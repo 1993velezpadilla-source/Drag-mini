@@ -7282,6 +7282,56 @@ func run_checks()->void:
 	if environmental_moves!=1 or terrain_guard.pos!=Vector2i(4,3) or int(terrain_guard.get("environment_guard_turn",-1))!=21 or terrain_guard.pp_primary!=0:failures.append("environment actual doorway movement")
 	checks+=1
 	print("KINDRIA_ENVIRONMENTAL_INTELLIGENCE checks=10")
+	# A doorway is still a cardinal terrain feature, but a defender can
+	# approach it diagonally and recognize an actual diagonal frontline.
+	var ce77_cases:int=0
+	for ce77_axis in Rules.DIR:
+		var ce77=Rules.new()
+		var ce77_side:=Vector2i(-ce77_axis.y,ce77_axis.x)
+		var ce77_gate:=Vector2i(7,7)
+		var ce77_min:=Vector2i(99,99)
+		var ce77_max:=Vector2i(-99,-99)
+		for ce77_y in range(4):
+			for ce77_x in range(-3,4):
+				var ce77_tile:Vector2i=ce77_gate+ce77_axis*ce77_x+ce77_side*ce77_y
+				ce77.cells[ce77_tile]=true
+				ce77_min=Vector2i(mini(ce77_min.x,ce77_tile.x),mini(ce77_min.y,ce77_tile.y))
+				ce77_max=Vector2i(maxi(ce77_max.x,ce77_tile.x),maxi(ce77_max.y,ce77_tile.y))
+		ce77.rooms.append(Rect2i(ce77_min,ce77_max-ce77_min+Vector2i.ONE))
+		ce77.cells[ce77_gate-ce77_side]=true;ce77.cells[ce77_gate-ce77_side*2]=true
+		var ce77_origin:Vector2i=ce77_gate+ce77_axis+ce77_side
+		ce77.player=ce77_gate-ce77_axis*2;ce77.stairs=Vector2i(13,13);ce77.relic=Vector2i(13,12);ce77.turns=20;ce77.hp=100;ce77.max_hp=100
+		var ce77_guard:Dictionary={"uid":771,"pos":ce77_origin,"hp":30,"max_hp":30,"kind":0,"species":"shellguard","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0,"pp_support":0,"pp_control":0}
+		var ce77_front:Dictionary={"uid":772,"pos":ce77_gate-ce77_axis+ce77_side,"hp":30,"max_hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"pp_primary":0,"pp_secondary":0}
+		ce77.enemies.append(ce77_guard);ce77.enemies.append(ce77_front)
+		var ce77_rng:int=ce77.rng.state
+		if ce77.enemy_terrain_kind(ce77_gate)!="doorway" or not ce77.enemy_melee_adjacent(ce77_front.pos,ce77.player) or ce77.enemy_environment_guard_step(ce77_guard,ce77.player)!=ce77_gate:failures.append("defensive diagonal doorway and support")
+		checks+=1
+		ce77.ai_legacy_cardinal_replay=true
+		if ce77.enemy_environment_guard_step(ce77_guard,ce77.player)!=ce77_origin:failures.append("defensive doorway legacy replay")
+		checks+=1
+		ce77.ai_legacy_cardinal_replay=false
+		ce77_front.hp=10
+		if ce77.enemy_environment_guard_step(ce77_guard,ce77.player)!=ce77_origin:failures.append("defensive diagonal requires healthy support")
+		checks+=1
+		ce77_front.hp=30
+		ce77.traps[ce77_gate]="snare"
+		if ce77.enemy_environment_guard_step(ce77_guard,ce77.player)!=ce77_origin:failures.append("defensive diagonal rejects trapped gate")
+		checks+=1
+		ce77.traps.clear()
+		var ce77_corner:Vector2i=ce77_gate+ce77_axis
+		ce77.cells.erase(ce77_corner)
+		if ce77.step_clear(ce77_origin,ce77_gate-ce77_origin) or ce77.enemy_environment_guard_step(ce77_guard,ce77.player)!=ce77_origin:failures.append("defensive diagonal rejects closed corner")
+		checks+=1
+		ce77.cells[ce77_corner]=true
+		ce77_guard["environment_guard_turn"]=19
+		if ce77.enemy_environment_guard_step(ce77_guard,ce77.player)!=ce77_origin:failures.append("defensive diagonal retry cooldown")
+		checks+=1
+		ce77_guard.erase("environment_guard_turn")
+		if ce77.enemy_environment_guard_step(ce77_guard,ce77.player)!=ce77_gate or ce77_guard.pos!=ce77_origin or ce77_guard.pp_primary!=0 or ce77.rng.state!=ce77_rng or not ce77.enemy_actions.is_empty():failures.append("defensive diagonal fresh gate and purity")
+		checks+=1
+		ce77_cases+=7
+	print("KINDRIA_DIAGONAL_ENVIRONMENT checks=%d"%ce77_cases)
 	# A witnessed reversal must consider a clear diagonal when every other
 	# forward tile is unsafe. Preserve the original cardinal replay contract.
 	var ce75_cases:int=0

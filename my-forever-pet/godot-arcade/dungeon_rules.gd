@@ -2296,12 +2296,13 @@ func enemy_terrain_position_bonus(e:Dictionary,q:Vector2i,target:Vector2i)->int:
 func enemy_environment_guard_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var origin:Vector2i=e.pos
 	if not enemy_reinforcement_eligible(e,target) or enemy_survival_profile(e)!="defensive" or int(e.get("stuck_turns",0))>0:return origin
-	if distance(origin,target)!=3 or turns<=int(e.get("environment_guard_turn",-9999))+2:return origin
+	if enemy_step_distance(origin,target)!=3 or turns<=int(e.get("environment_guard_turn",-9999))+2:return origin
 	if enemy_push_attack_coverage(e,target)>0:return origin
 	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
-	for d in DIR:
+	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
+		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
-		if distance(q,target)!=2 or not enemy_ambush_safe_tile(q) or reserved.has(q) or not enemy_line_of_sight(q,target):continue
+		if enemy_step_distance(q,target)!=2 or not enemy_ambush_safe_tile(q) or reserved.has(q) or not enemy_line_of_sight(q,target):continue
 		if enemy_terrain_kind(q) not in ["corridor","doorway"]:continue
 		var support:bool=false
 		var blocked:bool=false
@@ -2309,7 +2310,7 @@ func enemy_environment_guard_step(e:Dictionary,target:Vector2i)->Vector2i:
 			if not enemy_squad_lane_peer(e,other,target):continue
 			if enemy_relief_blocks_lane(other,q,target):blocked=true;break
 			if not enemy_line_of_sight(other.pos,target):continue
-			if distance(other.pos,target)==1 and int(other.hp)*2>maxi(1,int(other.get("max_hp",other.hp))):support=true
+			if enemy_melee_adjacent(other.pos,target) and int(other.hp)*2>maxi(1,int(other.get("max_hp",other.hp))):support=true
 		if not blocked and support:return q
 	return origin
 
