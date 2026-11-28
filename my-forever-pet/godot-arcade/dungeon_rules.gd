@@ -2558,21 +2558,25 @@ func enemy_firing_lane_stage_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var memo:Dictionary={}
 	var best:Vector2i=origin
 	var best_score:int=-2147483647
-	for d in DIR:
+	var headings:Array=DIR if ai_legacy_cardinal_replay else COMBAT_DIR
+	for d in headings:
+		if not step_clear(target,d):continue
 		var post:Vector2i=target+d
-		if distance(origin,post)!=3 or not enemy_ambush_safe_tile(post) or reserved.has(post) or not enemy_line_of_sight(origin,post):continue
+		if enemy_step_distance(origin,post)!=3 or not enemy_ambush_safe_tile(post) or reserved.has(post) or not enemy_line_of_sight(origin,post):continue
 		if not enemy_recovery_lane_blocked(peers,post,target,memo):continue
-		for heading in DIR:
+		for heading in headings:
+			if not step_clear(origin,heading):continue
 			var q:Vector2i=origin+heading
-			if distance(q,post)!=2 or not enemy_ambush_safe_tile(q) or reserved.has(q) or enemy_strategy_reversal(e,q,target):continue
+			if enemy_step_distance(q,post)!=2 or not enemy_ambush_safe_tile(q) or reserved.has(q) or enemy_strategy_reversal(e,q,target):continue
 			if not enemy_line_of_sight(q,post) or not enemy_line_of_sight(q,target) or enemy_recovery_lane_blocked(peers,q,target,memo):continue
 			# At distance two, require a real intermediate tile that can reach
 			# the post once its firing reservation expires. The final post
 			# remains reserved; no movement into it is authorized here.
 			var has_access:bool=false
-			for access_dir in DIR:
+			for access_dir in headings:
+				if not step_clear(q,access_dir):continue
 				var access:Vector2i=q+access_dir
-				if distance(access,post)!=1 or not enemy_ambush_safe_tile(access) or reserved.has(access):continue
+				if not enemy_melee_adjacent(access,post) or not enemy_ambush_safe_tile(access) or reserved.has(access):continue
 				if not enemy_line_of_sight(access,target) or enemy_recovery_lane_blocked(peers,access,target,memo):continue
 				has_access=true;break
 			if not has_access:continue
@@ -2623,14 +2627,17 @@ func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true)->V
 	var attack_memo:Dictionary={}
 	var best:Vector2i=origin
 	var best_score:int=-2147483647
-	for d in DIR:
+	var headings:Array=DIR if ai_legacy_cardinal_replay else COMBAT_DIR
+	for d in headings:
+		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
 		if not enemy_ambush_safe_tile(q) or reserved.has(q) or not enemy_line_of_sight(q,target) or enemy_strategy_reversal(e,q,target):continue
 		if enemy_recovery_lane_blocked(recovery_peers,q,target,lane_memo):continue
 		var value:int=0
 		if enemy_recovery_attack_tile(e,q,target,attack_memo):value=20
 		else:
-			for next_dir in DIR:
+			for next_dir in headings:
+				if not step_clear(q,next_dir):continue
 				var post:Vector2i=q+next_dir
 				if post==origin or reserved.has(post) or not enemy_ambush_safe_tile(post) or not enemy_line_of_sight(post,target):continue
 				if not enemy_recovery_lane_blocked(recovery_peers,post,target,lane_memo) and enemy_recovery_attack_tile(e,post,target,attack_memo):value=10;break
@@ -2651,7 +2658,8 @@ func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true)->V
 		# A witnessed opening can be four steps away around two occupied posts.
 		# Retain the node cap, safe tiles and normal one-step action budget.
 		if int(depth[tile])>=(4 if early_detour else 6):continue
-		for d in DIR:
+		for d in headings:
+			if not step_clear(tile,d):continue
 			var q:Vector2i=tile+d
 			if depth.has(q) or not enemy_ambush_safe_tile(q) or reserved.has(q):continue
 			if tile==origin and enemy_strategy_reversal(e,q,target):continue

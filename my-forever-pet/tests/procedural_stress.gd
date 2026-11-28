@@ -2802,6 +2802,54 @@ func run_checks()->void:
 	stall_fixture.turns=24
 	if stall_fixture.enemy_unstall_step(stall_actor,stall_fixture.player)!=stall_actor.pos:failures.append("unstall stale observations rejected")
 	checks+=1
+	# A stalled actor must discover a legal diagonal recovery when cardinal movement is unsafe.
+	for us_diag in [Vector2i(1,-1),Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1)]:
+		var us_dir:Vector2i=us_diag
+		var us8=Rules.new()
+		for us_y in range(1,12):
+			for us_x in range(1,12):us8.cells[Vector2i(us_x,us_y)]=true
+		us8.player=Vector2i(6,6);us8.stairs=Vector2i(11,11);us8.relic=Vector2i(11,10);us8.turns=22;us8.hp=100;us8.max_hp=100
+		var us_origin:Vector2i=us8.player+us_dir*3
+		var us_first:Vector2i=us8.player+us_dir*2
+		var us_post:Vector2i=us8.player+us_dir
+		var us_actor:Dictionary={"uid":899,"pos":us_origin,"hp":30,"max_hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0,"stall_count":2,"stall_turn":21,"stall_target":us8.player}
+		us8.enemies.append(us_actor)
+		for us_d in Rules.DIR8:
+			if us_d!=-us_dir:us8.player_traps[us_origin+us_d]="snare"
+		var us_rng:int=us8.rng.state
+		if us8.enemy_unstall_step(us_actor,us8.player,false)!=us_first:failures.append("octant unstall diagonal two step route "+str(us_dir))
+		checks+=1
+		if us_actor.pos!=us_origin or us_actor.pp_primary!=0 or us8.rng.state!=us_rng or not us8.enemy_actions.is_empty():failures.append("octant unstall pure plan "+str(us_dir))
+		checks+=1
+		us8.player_traps[us_first]="snare"
+		if us8.enemy_unstall_step(us_actor,us8.player,false)!=us_origin:failures.append("octant unstall trapped route "+str(us_dir))
+		us8.player_traps.erase(us_first)
+		checks+=1
+		var us_corner:Vector2i=us_origin-Vector2i(us_dir.x,0)
+		us8.cells.erase(us_corner)
+		if us8.enemy_unstall_step(us_actor,us8.player,false)!=us_origin:failures.append("octant unstall strict corner "+str(us_dir))
+		us8.cells[us_corner]=true
+		checks+=1
+		us_actor["unstall_turn"]=21
+		if us8.enemy_unstall_step(us_actor,us8.player,false)!=us_origin:failures.append("octant unstall retry guard "+str(us_dir))
+		us_actor.erase("unstall_turn")
+		checks+=1
+		us8.shield_kind="protect";us8.shield_turns=2
+		if us8.enemy_unstall_step(us_actor,us8.player,false)!=us_origin:failures.append("octant unstall respects protect "+str(us_dir))
+		us8.shield_kind="";us8.shield_turns=0
+		checks+=1
+		us8.charge_phase="vanish"
+		if us8.enemy_unstall_step(us_actor,us8.player,false)!=us_origin:failures.append("octant unstall hidden target "+str(us_dir))
+		us8.charge_phase=""
+		checks+=1
+		us_actor["stall_turn"]=19
+		if us8.enemy_unstall_step(us_actor,us8.player,false)!=us_origin:failures.append("octant unstall stale observation "+str(us_dir))
+		us_actor["stall_turn"]=21
+		checks+=1
+		us_actor.pos=us_first
+		if us8.enemy_unstall_step(us_actor,us8.player,false)!=us_post:failures.append("octant unstall next diagonal attack post "+str(us_dir))
+		checks+=1
+	print("KINDRIA_OCTANT_UNSTALL checks=36")
 	# Three-step detour around a friendly frontline; no learned move is available.
 	var detour_fixture=Rules.new()
 	detour_fixture.ai_legacy_cardinal_replay=true # Archived exact cardinal scenario.
