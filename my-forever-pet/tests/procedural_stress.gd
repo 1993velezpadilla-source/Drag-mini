@@ -701,10 +701,78 @@ func full_turn_intelligence_gauntlet(failures:Array[String])->int:
 	for entry in leaf_trace:print("KINDRIA_LEAFWISP_FULL_TURN ",entry)
 	return checks_local
 
+# Exercise real public player inputs on generated floors, rather than
+# teleporting the player or invoking the enemy scheduler in isolation.
+func generated_gameplay_replay(failures:Array[String])->int:
+	var checks_local:int=0
+	var moves:int=0
+	var attacks:int=0
+	var diagonals:int=0
+	var timings:Array[int]=[]
+	for sample in range(18):
+		var cached=Rules.new()
+		var reference=Rules.new()
+		cached.ai_cache_enabled=true;reference.ai_cache_enabled=false
+		for arena in [cached,reference]:
+			arena.setup(sample%3,24,0,false,false,932100+sample,sample%3,false)
+		if cached.cells!=reference.cells or cached.player!=reference.player or cached.enemies!=reference.enemies:failures.append("generated replay initial parity %d"%sample)
+		checks_local+=1
+		for tick in range(48):
+			if cached.finished or reference.finished:break
+			var aim:=Vector2i.ZERO
+			for d in Rules.DIR8:
+				if cached.step_clear(cached.player,d) and cached.enemy_at(cached.player+d)>=0:
+					aim=d;break
+			var walk:=Vector2i.ZERO
+			if aim==Vector2i.ZERO:
+				# Rotate the search preference deterministically; periodically
+				# prioritize a diagonal to exercise actual corner checks.
+				var best_score:int=2147483647
+				for offset in range(8):
+					var d:Vector2i=Rules.DIR8[(sample+tick+offset)%8]
+					var q:Vector2i=cached.player+d
+					if not cached.step_clear(cached.player,d) or cached.ally_at(q)>=0 or cached.enemy_at(q)>=0:continue
+					var nearest:int=100
+					for other in cached.enemies:
+						if int(other.hp)>0:nearest=mini(nearest,cached.enemy_step_distance(q,other.pos))
+					var score:int=nearest*4+offset
+					if tick%4==0 and d not in Rules.DIR:score-=12
+					if score<best_score:best_score=score;walk=d
+				if walk==Vector2i.ZERO:break
+			var before:Vector2i=cached.player
+			var start:int=Time.get_ticks_usec()
+			var accepted:bool=cached.attack(false,aim) if aim!=Vector2i.ZERO else cached.move(before+walk)
+			timings.append(Time.get_ticks_usec()-start)
+			var replay_accepted:bool=reference.attack(false,aim) if aim!=Vector2i.ZERO else reference.move(before+walk)
+			if accepted!=replay_accepted or cached.player!=reference.player or cached.enemies!=reference.enemies or cached.allies!=reference.allies or cached.hp!=reference.hp or cached.energy!=reference.energy or cached.turns!=reference.turns or cached.enemy_actions!=reference.enemy_actions or cached.rng.state!=reference.rng.state or cached.traps!=reference.traps or cached.player_traps!=reference.player_traps or cached.finished!=reference.finished or cached.belly_tenths!=reference.belly_tenths:failures.append("generated gameplay public input parity %d:%d"%[sample,tick])
+			checks_local+=1
+			if accepted:
+				if aim!=Vector2i.ZERO:attacks+=1
+				else:
+					moves+=1
+					var delta:Vector2i=cached.player-before
+					if absi(delta.x)==1 and absi(delta.y)==1:diagonals+=1
+			var occupied:Dictionary={}
+			var overlap:bool=false
+			for other in cached.enemies:
+				if int(other.hp)<=0:continue
+				if not cached.cells.has(other.pos) or other.pos==cached.player or occupied.has(other.pos) or cached.ally_at(other.pos)>=0:overlap=true
+				occupied[other.pos]=true
+			if overlap or not cached.cells.has(cached.player):failures.append("generated gameplay occupancy %d:%d"%[sample,tick])
+			checks_local+=1
+			if cached.ai_cache_active or cached.ai_actor_cache_active or reference.ai_cache_active or reference.ai_actor_cache_active:failures.append("generated gameplay cache escaped input %d:%d"%[sample,tick])
+			checks_local+=1
+	if moves<=0 or attacks<=0 or diagonals<=0:failures.append("generated gameplay input coverage")
+	checks_local+=1
+	timings.sort()
+	var p95:int=0 if timings.is_empty() else timings[int((timings.size()-1)*0.95)]
+	print("KINDRIA_GENERATED_GAMEPLAY moves=",moves," attacks=",attacks," diagonals=",diagonals," checks=",checks_local," p95_usec=",p95)
+	return checks_local
+
 func run_checks()->void:
 	if "--ai-integration" in OS.get_cmdline_user_args():
 		var integration_failures:Array[String]=[]
-		var integration_checks:int=enemy_adversarial_gauntlet(integration_failures)+enemy_integration_gauntlet(integration_failures)+living_dungeon_gauntlet(integration_failures)+full_turn_intelligence_gauntlet(integration_failures)
+		var integration_checks:int=enemy_adversarial_gauntlet(integration_failures)+enemy_integration_gauntlet(integration_failures)+living_dungeon_gauntlet(integration_failures)+full_turn_intelligence_gauntlet(integration_failures)+generated_gameplay_replay(integration_failures)
 		print("KINDRIA_AI_INTEGRATION_RESULT checks=",integration_checks," failures=",integration_failures.size())
 		for failure in integration_failures:push_error(failure)
 		quit(0 if integration_failures.is_empty() else 1);return
