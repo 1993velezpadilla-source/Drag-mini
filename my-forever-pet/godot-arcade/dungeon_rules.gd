@@ -2977,7 +2977,7 @@ func enemy_tactical_step(e:Dictionary,target:Vector2i,pattern:String,reach:int)-
 
 # Bounded local formation search: a second attacker finds a separate firing lane
 # instead of queuing behind a nearby enemy. Search never spends PP or rolls RNG.
-func enemy_cooperative_step(e:Dictionary,target:Vector2i,pattern:String,reach:int)->Vector2i:
+func enemy_cooperative_step(e:Dictionary,target:Vector2i,pattern:String,reach:int,prune_dominated:bool=true,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	if not bool(e.get("ecology_search_enabled",false)) or int(e.get("kind",0))==3 or int(e.get("stuck_turns",0))>0:return origin
 	if distance(origin,target)>enemy_awareness(e) or not enemy_line_of_sight(origin,target):return origin
@@ -3006,13 +3006,17 @@ func enemy_cooperative_step(e:Dictionary,target:Vector2i,pattern:String,reach:in
 	while cursor<queue.size():
 		var here:Vector2i=queue[cursor];cursor+=1
 		var depth:int=int(depths[here])
+		# Separation contributes at most eight; the reach penalty is nonnegative.
+		# FIFO depths never decrease, and equal scores cannot replace a winner.
+		if prune_dominated and depth>0 and best_score>=108-depth*16:break
+		if work.has("nodes"):work["nodes"]+=1
 		if depth>0 and distance(here,target)<=enemy_awareness(e) and enemy_line_of_sight(here,target) and enemy_projected_attack_aim(e,here,target,pattern,reach)!=Vector2i.ZERO:
 			var separation:int=8
 			for op in partners:separation=mini(separation,distance(here,op))
 			# Shortest usable lane first; prefer separation only among equal-length routes.
 			var score:int=100-depth*16+mini(separation,4)*2- absi(distance(here,target)-reach)
 			if score>best_score:best_score=score;best=first_steps[here]
-		if depth>=3:continue
+		if depth>=3 or (prune_dominated and best_score>=108-(depth+1)*16):continue
 		for j in range(4 if ai_legacy_cardinal_replay else 8):
 			var direction:Vector2i=DIR[(phase+j)%4] if j<4 else COMBAT_DIR[4+(phase+j-4)%4]
 			if not step_clear(here,direction):continue

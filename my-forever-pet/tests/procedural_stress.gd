@@ -1337,6 +1337,39 @@ func run_checks()->void:
 	var pack_actor:Dictionary={"uid":0,"pos":pack_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"pp_primary":12,"pp_secondary":0}
 	var pack_partner:Dictionary={"uid":1,"pos":Vector2i(4,4),"hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true}
 	pack_fixture.enemies.append(pack_actor);pack_fixture.enemies.append(pack_partner)
+	# Compare bounded flanking against the original exhaustive planner in
+	# both movement modes, across hazards and changing firing commitments.
+	var coop_fast:Dictionary={"nodes":0}
+	var coop_ref:Dictionary={"nodes":0}
+	var coop_shooter:Dictionary={"uid":88,"pos":Vector2i(5,2),"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"pp_primary":12,"pp_secondary":0}
+	pack_fixture.enemies.append(coop_shooter)
+	var coop_cases:int=0
+	var coop_winners:int=0
+	var coop_rng:int=pack_fixture.rng.state
+	for coop_legacy in [true,false]:
+		pack_fixture.ai_legacy_cardinal_replay=coop_legacy
+		for coop_trap in [Vector2i.ZERO,Vector2i(3,3),Vector2i(3,5),Vector2i(4,3)]:
+			if coop_trap!=Vector2i.ZERO:pack_fixture.traps[coop_trap]="snare"
+			for coop_state in range(3):
+				coop_shooter["windup"]=coop_state==0
+				coop_shooter["aim"]=Vector2i.DOWN
+				coop_shooter["cooldown"]=1 if coop_state==1 else 0
+				coop_shooter["sleep_turns"]=2 if coop_state==2 else 0
+				for coop_pattern in ["front","line","fan"]:
+					var coop_reach:int=1 if coop_pattern=="front" else 2
+					var coop_actual:Vector2i=pack_fixture.enemy_cooperative_step(pack_actor,pack_fixture.player,coop_pattern,coop_reach,true,coop_fast)
+					var coop_expected:Vector2i=pack_fixture.enemy_cooperative_step(pack_actor,pack_fixture.player,coop_pattern,coop_reach,false,coop_ref)
+					if coop_actual!=coop_expected:failures.append("cooperative score bound exact first step parity")
+					if coop_actual!=pack_origin:coop_winners+=1
+					coop_cases+=1;checks+=1
+			pack_fixture.traps.erase(coop_trap)
+	if int(coop_fast.nodes)>=int(coop_ref.nodes) or coop_winners<=0:failures.append("cooperative score bound work coverage")
+	checks+=1
+	if pack_fixture.rng.state!=coop_rng or pack_actor.pos!=pack_origin or pack_actor.pp_primary!=12 or not pack_fixture.enemy_actions.is_empty():failures.append("cooperative score bound purity")
+	checks+=1
+	pack_fixture.enemies.pop_back()
+	pack_fixture.ai_legacy_cardinal_replay=true
+	print("KINDRIA_COOPERATIVE_BOUND cases=%d winners=%d optimized=%d reference=%d"%[coop_cases,coop_winners,int(coop_fast.nodes),int(coop_ref.nodes)])
 	var pack_step:Vector2i=pack_fixture.enemy_cooperative_step(pack_actor,pack_fixture.player,"front",1)
 	if pack_step not in [Vector2i(3,3),Vector2i(3,5)] or pack_actor.pos!=pack_origin or pack_actor.pp_primary!=12:failures.append("cooperative flank and purity")
 	checks+=1
