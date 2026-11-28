@@ -3578,11 +3578,30 @@ func enemy_charge_party_exposure(e:Dictionary,lookahead:int=1)->Dictionary:
 # One-step continuation is a preference, never an executed action.
 # Do not count returning to the threatened origin, occupied cells, blocked
 # diagonal edges, traps, reserved posts, or observed party attack range.
-func enemy_charge_escape_has_exit(origin:Vector2i,q:Vector2i,threat:Dictionary,exposure:Dictionary,reserved:Dictionary,occupied:Dictionary)->bool:
+# The memo is local to one read-only evaluation and stores destination
+# safety only. Never cache an incoming edge: diagonal corners differ.
+func enemy_charge_exit_tile_safe(next:Vector2i,origin:Vector2i,threat:Dictionary,exposure:Dictionary,reserved:Dictionary,occupied:Dictionary,memo:Dictionary,reuse_tiles:bool,work:Dictionary)->bool:
+	if reuse_tiles and memo.has(next):
+		if work.has("exit_hits"):work["exit_hits"]+=1
+		return bool(memo[next])
+	if work.has("exit_checks"):work["exit_checks"]+=1
+	var safe:bool=next!=origin and not threat.has(next) and not exposure.has(next) and not reserved.has(next) and enemy_ambush_safe_tile(next,occupied)
+	if reuse_tiles:memo[next]=safe
+	return safe
+
+func enemy_charge_escape_has_exit(origin:Vector2i,q:Vector2i,threat:Dictionary,exposure:Dictionary,reserved:Dictionary,occupied:Dictionary,memo:Dictionary={},reuse_tiles:bool=true,work:Dictionary={})->bool:
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 		var next:Vector2i=q+d
-		if next==origin or threat.has(next) or exposure.has(next) or reserved.has(next):continue
-		if step_clear(q,d) and enemy_ambush_safe_tile(next,occupied):return true
+		if step_clear(q,d) and enemy_charge_exit_tile_safe(next,origin,threat,exposure,reserved,occupied,memo,reuse_tiles,work):return true
+	return false
+
+# A safe follow-up tile with a real projected attack is worth a small
+# positional preference, not a promise of damage or a second movement.
+func enemy_charge_escape_attack(e:Dictionary,q:Vector2i,threat:Dictionary,exposure:Dictionary,reserved:Dictionary,occupied:Dictionary,memo:Dictionary,attack_memo:Dictionary,reuse_tiles:bool=true,work:Dictionary={})->bool:
+	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
+		var next:Vector2i=q+d
+		if not step_clear(q,d) or not enemy_charge_exit_tile_safe(next,e.pos,threat,exposure,reserved,occupied,memo,reuse_tiles,work):continue
+		if enemy_recovery_attack_tile(e,next,player,attack_memo):return true
 	return false
 
 func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionary={})->Vector2i:
@@ -3601,6 +3620,8 @@ func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionar
 	# Only adjacent peers can affect congestion; eligibility is constant
 	# across candidate posts in this read-only evaluation.
 	var peer_memo:Dictionary={}
+	var exit_memo:Dictionary={}
+	var attack_memo:Dictionary={}
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 		# Equal-risk, equally open routes preserve the cardinal preference.
 		if d not in DIR and cardinal_safe and best_exposure==0 and best_has_exit:continue
@@ -3608,7 +3629,7 @@ func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionar
 		if not step_clear(origin,d) or threat.has(q) or not enemy_ambush_safe_tile(q,occupied) or reserved.has(q):continue
 		var risk:int=int(exposure.get(q,0))
 		if risk>best_exposure:continue
-		var has_exit:bool=enemy_charge_escape_has_exit(origin,q,threat,exposure,reserved,occupied)
+		var has_exit:bool=enemy_charge_escape_has_exit(origin,q,threat,exposure,reserved,occupied,exit_memo,reuse_peers,work)
 		if risk==best_exposure:
 			if best_has_exit and not has_exit:continue
 			if best_has_exit==has_exit and d not in DIR and cardinal_safe:continue
@@ -3631,7 +3652,8 @@ func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionar
 				# cannot alter this candidate's score or tie priority.
 				if reuse_peers and nearby>=3:break
 		score-=mini(nearby,3)*2
-		if enemy_strategy_attack_tile(e,q,player):score+=4
+		if enemy_recovery_attack_tile(e,q,player,attack_memo):score+=4
+		elif has_exit and enemy_charge_escape_attack(e,q,threat,exposure,reserved,occupied,exit_memo,attack_memo,reuse_peers,work):score+=2
 		if risk<best_exposure or (has_exit and not best_has_exit) or score>best_score:
 			best_exposure=risk;best_has_exit=has_exit;best_score=score;best=q;cardinal_safe=d in DIR
 	return best

@@ -6168,6 +6168,57 @@ func run_checks()->void:
 	if charge_counter_fixture.rng.state!=ce55_rng or charge_counter_actor.pos!=ce55_origin or charge_counter_actor.pp_primary!=12 or not charge_counter_fixture.enemy_actions.is_empty():failures.append("charge route lookahead purity")
 	checks+=1
 	print("KINDRIA_CHARGE_ESCAPE_ROUTE checks=10")
+	# A safe second-step firing tile is useful only when its edge, occupancy,
+	# hazards and observed attack geometry all agree with the live rules.
+	var ce56_q:=Vector2i(1,4)
+	var ce56_next:=Vector2i(2,4)
+	var ce56_blocks:Dictionary=charge_counter_fixture.navigation_occupancy(false)
+	for ce56_d in Rules.DIR8:
+		if ce56_q+ce56_d!=ce56_next:charge_counter_fixture.traps[ce56_q+ce56_d]="snare"
+	var ce56_rng:int=charge_counter_fixture.rng.state
+	if charge_counter_fixture.enemy_recovery_attack_tile(charge_counter_actor,ce56_q,charge_counter_fixture.player,{}) or not charge_counter_fixture.enemy_recovery_attack_tile(charge_counter_actor,ce56_next,charge_counter_fixture.player,{}):failures.append("charge counterattack projected geometry")
+	checks+=1
+	if not charge_counter_fixture.enemy_charge_escape_attack(charge_counter_actor,ce56_q,counter_threat,{},{},ce56_blocks,{},{}):failures.append("charge counterattack safe followup")
+	checks+=1
+	for ce56_reason in range(3):
+		var ce56_exposure:Dictionary={}
+		var ce56_reserved:Dictionary={}
+		var ce56_occupied:Dictionary=ce56_blocks.duplicate()
+		if ce56_reason==0:ce56_exposure[ce56_next]=1
+		if ce56_reason==1:ce56_reserved[ce56_next]=true
+		if ce56_reason==2:ce56_occupied[ce56_next]=true
+		if charge_counter_fixture.enemy_charge_escape_attack(charge_counter_actor,ce56_q,counter_threat,ce56_exposure,ce56_reserved,ce56_occupied,{},{}):failures.append("charge counterattack unsafe followup")
+		checks+=1
+	charge_counter_fixture.traps.clear()
+	# Exact cached/uncached decisions across trap layouts and both direction modes.
+	var ce56_fast:Dictionary={"exit_checks":0,"exit_hits":0}
+	var ce56_ref:Dictionary={"exit_checks":0}
+	var ce56_cases:int=0
+	for ce56_mode in [false,true]:
+		charge_counter_fixture.ai_legacy_cardinal_replay=ce56_mode
+		for ce56_move in ["eos_075","eos_060"]:
+			charge_counter_fixture.charged_move_id=ce56_move
+			for ce56_mask in range(16):
+				for ce56_i in range(4):
+					var ce56_tile:Vector2i=charge_counter_actor.pos+Rules.DIR[ce56_i]
+					if (ce56_mask & (1<<ce56_i))!=0:charge_counter_fixture.traps[ce56_tile]="snare"
+				var ce56_actual:Vector2i=charge_counter_fixture.enemy_charge_evasion_step(charge_counter_actor,true,ce56_fast)
+				var ce56_expected:Vector2i=charge_counter_fixture.enemy_charge_evasion_step(charge_counter_actor,false,ce56_ref)
+				if ce56_actual!=ce56_expected:failures.append("charge escape cached exact parity")
+				charge_counter_fixture.traps.clear()
+				ce56_cases+=1;checks+=1
+	charge_counter_fixture.ai_legacy_cardinal_replay=false;charge_counter_fixture.charged_move_id="eos_075"
+	# Guaranteed overlap in the two public read-only exit probes.
+	var ce56_memo:Dictionary={}
+	var ce56_probe:Dictionary={"exit_checks":0,"exit_hits":0}
+	for ce56_repeat in range(2):
+		if not charge_counter_fixture.enemy_charge_escape_has_exit(charge_counter_actor.pos,Vector2i(2,2),counter_threat,{},{},ce56_blocks,ce56_memo,true,ce56_probe):failures.append("charge escape repeated safe probe")
+		checks+=1
+	if int(ce56_probe.exit_hits)<=0 or int(ce56_fast.exit_checks)>int(ce56_ref.exit_checks):failures.append("charge escape reuse coverage")
+	checks+=1
+	if charge_counter_fixture.rng.state!=ce56_rng or charge_counter_actor.pos!=Vector2i(2,3) or charge_counter_actor.pp_primary!=12 or not charge_counter_fixture.enemy_actions.is_empty():failures.append("charge counterattack planning purity")
+	checks+=1
+	print("KINDRIA_CHARGE_COUNTERATTACK_ROUTE cases=%d optimized=%d reference=%d hits=%d"%[ce56_cases,int(ce56_fast.exit_checks),int(ce56_ref.exit_checks),int(ce56_fast.exit_hits)])
 	var counter_push:Dictionary=charge_counter_fixture.enemy_push_plan(charge_counter_actor,charge_counter_fixture.player)
 	if charge_counter_fixture.enemy_charge_push_bonus(charge_counter_actor,counter_push)!=3 or charge_counter_fixture.player!=Vector2i(3,3):failures.append("charge counter push shifts release origin without mutation")
 	checks+=1
