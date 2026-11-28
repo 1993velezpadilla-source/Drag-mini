@@ -6571,6 +6571,49 @@ func run_checks()->void:
 	checks+=1
 	ce61.enemies.erase(ce65_peer)
 	print("KINDRIA_COVERAGE_VISIBILITY_REUSE cases=%d visibility=%d/%d reused=%d crowd=%d/%d"%[ce65_cases,int(ce65_fast.visibility_checks),int(ce65_ref.visibility_checks),int(ce65_fast.visibility_reuses),int(ce63_fast.visibility_checks),int(ce63_ref.visibility_checks)])
+	# Identical valid and rejected tile claims may be deduplicated, but an
+	# invalid claimant must never suppress a later valid claimant.
+	var ce66_peers:Array[Dictionary]=[]
+	var ce66_positions:Array[Vector2i]=[Vector2i(3,5),Vector2i(4,4),Vector2i(4,6),Vector2i(5,3),Vector2i(5,7),Vector2i(6,4)]
+	var ce66_post:=Vector2i(4,5)
+	for ce66_i in range(ce66_positions.size()):
+		var ce66_peer:Dictionary={"uid":660+ce66_i,"pos":ce66_positions[ce66_i],"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":12,"pp_secondary":0,"pack_post":ce66_post,"pack_target":ce61.player,"pack_turn":ce61.turns}
+		ce66_peers.append(ce66_peer);ce61.enemies.append(ce66_peer)
+	var ce66_fast:Dictionary={"claim_hits":0,"claim_tile_checks":0,"occupancy_reads":0,"occupancy_scans":0}
+	var ce66_ref:Dictionary={"claim_tile_checks":0,"occupancy_reads":0,"occupancy_scans":0}
+	var ce66_cases:int=0
+	for ce66_legacy in [false,true]:
+		ce61.ai_legacy_cardinal_replay=ce66_legacy
+		for ce66_mode in range(8):
+			for ce66_peer in ce66_peers:
+				ce66_peer["sleep_turns"]=2 if ce66_mode==1 and int(ce66_peer.uid)==660 else 0
+				ce66_peer["slow_turns"]=2 if ce66_mode==2 and int(ce66_peer.uid)==660 else 0
+				ce66_peer["pack_turn"]=ce61.turns-2 if ce66_mode==3 else ce61.turns
+				ce66_peer["windup"]=ce66_mode==4
+			if ce66_mode==5:ce61.traps[ce66_post]="snare"
+			if ce66_mode==6:ce61.allies.append({"uid":669,"pos":ce66_post,"hp":20})
+			if ce66_mode==7:ce61.cells.erase(ce66_post)
+			var ce66_actual:Dictionary=ce61.enemy_pack_reserved_posts(ce61_actor,ce61.player,ce61.navigation_occupancy(false),true,ce66_fast)
+			var ce66_expected:Dictionary=ce61.enemy_pack_reserved_posts(ce61_actor,ce61.player,null,false,ce66_ref)
+			if ce66_actual!=ce66_expected or (ce66_mode<3 and not ce66_actual.has(ce66_post)) or (ce66_mode>=3 and not ce66_actual.is_empty()):failures.append("shared claim exact parity")
+			ce66_cases+=1;checks+=1
+			ce61.traps.clear();ce61.allies.clear();ce61.cells[ce66_post]=true
+	ce61.ai_legacy_cardinal_replay=false
+	if int(ce66_fast.claim_hits)<=0 or int(ce66_fast.claim_tile_checks)>=int(ce66_ref.claim_tile_checks) or int(ce66_fast.occupancy_scans)!=0 or int(ce66_ref.occupancy_scans)<=0:failures.append("shared claim work reduction")
+	checks+=1
+	for ce66_peer in ce66_peers:
+		ce66_peer["pack_turn"]=ce61.turns;ce66_peer["windup"]=false
+	ce61.allies.append({"uid":669,"pos":ce66_post,"hp":0})
+	if not ce61.enemy_pack_reserved_posts(ce61_actor,ce61.player,ce61.navigation_occupancy(false)).has(ce66_post):failures.append("shared claim dead ally not occupied")
+	checks+=1
+	ce61.allies[0].hp=20
+	if ce61.enemy_pack_reserved_posts(ce61_actor,ce61.player,ce61.navigation_occupancy(false)).has(ce66_post):failures.append("shared claim fresh occupancy")
+	checks+=1
+	ce61.allies.clear()
+	if ce61.rng.state!=ce61_rng or ce61_actor.pos!=Vector2i(3,4) or not ce61.enemy_actions.is_empty():failures.append("shared claim planning purity")
+	checks+=1
+	for ce66_peer in ce66_peers:ce61.enemies.erase(ce66_peer)
+	print("KINDRIA_SHARED_RESERVATION cases=%d tile=%d/%d hits=%d occupancy_scans=%d/%d"%[ce66_cases,int(ce66_fast.claim_tile_checks),int(ce66_ref.claim_tile_checks),int(ce66_fast.claim_hits),int(ce66_fast.occupancy_scans),int(ce66_ref.occupancy_scans)])
 	# A diagonal firing post must be available even when all cardinal posts
 	# are hazardous, but a blocked corner must invalidate that specific step.
 	var diagonal_post_fixture=Rules.new()

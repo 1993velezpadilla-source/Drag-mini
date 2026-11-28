@@ -3822,8 +3822,8 @@ func enemy_post_evasion_recovery(e:Dictionary,target:Vector2i,reuse_headings:boo
 	var attack_memo:Dictionary={}
 	if enemy_recovery_attack_tile(e,origin,target,attack_memo):return origin
 	var exposure:Dictionary=enemy_charge_party_exposure(e)
-	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
 	var occupied:Dictionary=navigation_occupancy(false)
+	var reserved:Dictionary=enemy_pack_reserved_posts(e,target,occupied,reuse_headings,work)
 	var peers:Array[Dictionary]=[]
 	for other in enemies:
 		if enemy_squad_partner(e,other):peers.append(other)
@@ -4647,7 +4647,6 @@ func enemy_reserve_route(e:Dictionary,target:Vector2i,memoize_lanes:bool=true,ma
 		elif enemy_relief_ranged_ready(other,target) and enemy_push_attack_coverage(other,target)>0:
 			backup.append(other);vacancy=true
 	if not vacancy:return {}
-	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
 	var lane_peers:Array[Dictionary]=backup.duplicate()
 	for friend in committed_lanes:
 		if not lane_peers.has(friend):lane_peers.append(friend)
@@ -4656,6 +4655,7 @@ func enemy_reserve_route(e:Dictionary,target:Vector2i,memoize_lanes:bool=true,ma
 	# Synchronous read-only search: take a fresh roster snapshot rather than
 	# depending on a previous actor's cached positions.
 	var occupied:Variant=navigation_occupancy(false) if snapshot_occupancy else null
+	var reserved:Dictionary=enemy_pack_reserved_posts(e,target,occupied,memoize_lanes,work)
 	if snapshot_occupancy and work.has("snapshot_builds"):work["snapshot_builds"]+=1
 	var queue:Array[Vector2i]=[origin]
 	var depths:Dictionary={origin:0}
@@ -6043,8 +6043,11 @@ func enemy_squad_focus_bonus(e:Dictionary,target_uid:int,tile:Vector2i)->float:
 # of an engaged partner. At most three cardinal steps are considered.
 # Short-lived, local intentions prevent multiple hunters choosing the same flank.
 # Claims are advisory, never physical blockers or promises of extra movement.
-func enemy_pack_reserved_posts(e:Dictionary,target:Vector2i)->Dictionary:
+func enemy_pack_reserved_posts(e:Dictionary,target:Vector2i,occupied:Variant=null,reuse_tiles:bool=true,work:Dictionary={})->Dictionary:
 	var out:Dictionary={}
+	# Safety is invariant only within this read-only scan. A caller may
+	# supply the same fresh occupancy snapshot used for route planning.
+	var rejected:Dictionary={}
 	# An advisory flank claim cannot reveal a concealed or unwitnessed player.
 	if target==player and not enemy_live_contact(e,target):return out
 	for other in enemies:
@@ -6052,7 +6055,14 @@ func enemy_pack_reserved_posts(e:Dictionary,target:Vector2i)->Dictionary:
 		var age:int=turns-int(other.get("pack_turn",-9999))
 		var post:Vector2i=other.pack_post
 		if age<0 or age>1 or other.get("pack_target",Vector2i.ZERO)!=target or bool(other.get("windup",false)) or int(other.get("stuck_turns",0))>0:continue
-		if enemy_step_distance(other.pos,post)>2 or not enemy_melee_adjacent(post,target) or not enemy_ambush_safe_tile(post):continue
+		if reuse_tiles and (out.has(post) or rejected.has(post)):
+			if work.has("claim_hits"):work["claim_hits"]+=1
+			continue
+		if enemy_step_distance(other.pos,post)>2 or not enemy_melee_adjacent(post,target):continue
+		if work.has("claim_tile_checks"):work["claim_tile_checks"]+=1
+		if not enemy_ambush_safe_tile(post,occupied,work):
+			if reuse_tiles:rejected[post]=true
+			continue
 		if not enemy_squad_partner(e,other):continue
 		# A skipped slow phase cannot justify holding an otherwise useful post.
 		if int(other.get("slow_turns",0))>0 and int(other.slow_turns)%2==0:continue
