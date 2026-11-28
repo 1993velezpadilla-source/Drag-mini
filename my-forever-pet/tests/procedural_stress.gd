@@ -6029,6 +6029,40 @@ func run_checks()->void:
 	var counter_threat:Dictionary=charge_counter_fixture.enemy_visible_charge_threat(charge_counter_actor)
 	if not counter_threat.has(charge_counter_actor.pos) or counter_threat.has(Vector2i(2,2)):failures.append("charge counter real focused fist footprint")
 	checks+=1
+	# Compare saturated congestion scoring to full-roster evaluation while
+	# preserving real charged geometry and counterattack preferences.
+	var ce53_fast:Dictionary={"peer_checks":0}
+	var ce53_ref:Dictionary={"peer_checks":0}
+	var ce53_peers:Array[Dictionary]=[]
+	for ce53_pos in [Vector2i(1,1),Vector2i(2,1),Vector2i(3,1),Vector2i(1,5),Vector2i(2,5),Vector2i(3,5),Vector2i(5,2),Vector2i(5,4)]:
+		var ce53_peer:Dictionary={"uid":530+ce53_peers.size(),"pos":ce53_pos,"hp":20,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"pp_primary":12}
+		ce53_peers.append(ce53_peer);charge_counter_fixture.enemies.append(ce53_peer)
+	var ce53_rng:int=charge_counter_fixture.rng.state
+	var ce53_cases:int=0
+	var ce53_winners:int=0
+	for ce53_mode in [false,true]:
+		charge_counter_fixture.ai_legacy_cardinal_replay=ce53_mode
+		for ce53_move in ["eos_075","eos_060"]:
+			charge_counter_fixture.charged_move_id=ce53_move
+			for ce53_state in range(4):
+				ce53_peers[0].hp=0 if ce53_state==1 else 20
+				ce53_peers[1]["sleep_turns"]=2 if ce53_state==2 else 0
+				ce53_peers[2].pos=Vector2i(3,2) if ce53_state==3 else Vector2i(3,1)
+				for ce53_trap in [Vector2i.ZERO,Vector2i(2,2),Vector2i(2,4)]:
+					if ce53_trap!=Vector2i.ZERO:charge_counter_fixture.traps[ce53_trap]="snare"
+					var ce53_actual:Vector2i=charge_counter_fixture.enemy_charge_evasion_step(charge_counter_actor,true,ce53_fast)
+					var ce53_expected:Vector2i=charge_counter_fixture.enemy_charge_evasion_step(charge_counter_actor,false,ce53_ref)
+					if ce53_actual!=ce53_expected:failures.append("charge evasion congestion exact parity")
+					if ce53_actual!=charge_counter_actor.pos:ce53_winners+=1
+					charge_counter_fixture.traps.erase(ce53_trap)
+					ce53_cases+=1;checks+=1
+	if int(ce53_fast.peer_checks)>=int(ce53_ref.peer_checks) or ce53_winners<=0:failures.append("charge evasion congestion work coverage")
+	checks+=1
+	if charge_counter_fixture.rng.state!=ce53_rng or charge_counter_actor.pos!=Vector2i(2,3) or charge_counter_actor.pp_primary!=12 or not charge_counter_fixture.enemy_actions.is_empty():failures.append("charge evasion congestion purity")
+	checks+=1
+	for ce53_peer in ce53_peers:charge_counter_fixture.enemies.erase(ce53_peer)
+	charge_counter_fixture.ai_legacy_cardinal_replay=false;charge_counter_fixture.charged_move_id="eos_075"
+	print("KINDRIA_CHARGE_EVASION_ROSTER cases=%d winners=%d optimized=%d reference=%d"%[ce53_cases,ce53_winners,int(ce53_fast.peer_checks),int(ce53_ref.peer_checks)])
 	var counter_evade:Vector2i=charge_counter_fixture.enemy_charge_evasion_step(charge_counter_actor)
 	if counter_evade==charge_counter_actor.pos or counter_threat.has(counter_evade) or not charge_counter_fixture.enemy_ambush_safe_tile(counter_evade) or charge_counter_actor.pp_primary!=12:failures.append("charge counter pure safe evasion")
 	checks+=1

@@ -3559,7 +3559,7 @@ func enemy_visible_charge_threat(e:Dictionary)->Dictionary:
 	if str(move.get("charge_phase",""))!="gather" or str(move.get("pattern","")) not in ["front","corner_front"] or int(move.get("power",0))<=0:return {}
 	return attack_footprint(player,charged_aim,str(move.pattern),int(move.reach),true)
 
-func enemy_charge_evasion_step(e:Dictionary)->Vector2i:
+func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	if enemy_survival_profile(e) not in ["cautious","defensive"] or int(e.get("stuck_turns",0))>0:return origin
 	var threat:Dictionary=enemy_visible_charge_threat(e)
@@ -3568,6 +3568,9 @@ func enemy_charge_evasion_step(e:Dictionary)->Vector2i:
 	var best_score:int=-2147483647
 	var reserved:Dictionary=enemy_pack_reserved_posts(e,player)
 	var cardinal_safe:bool=false
+	# Only adjacent peers can affect congestion; eligibility is constant
+	# across candidate posts in this read-only evaluation.
+	var peer_memo:Dictionary={}
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 		if d not in DIR and cardinal_safe:continue
 		var q:Vector2i=origin+d
@@ -3575,8 +3578,21 @@ func enemy_charge_evasion_step(e:Dictionary)->Vector2i:
 		var score:int=enemy_terrain_position_bonus(e,q,player)
 		# Do not evade into a tightly packed group if an equally safe tile exists.
 		var nearby:int=0
-		for other in enemies:
-			if enemy_squad_partner(e,other) and distance(q,other.pos)==1:nearby+=1
+		for i in range(enemies.size()):
+			var other:Dictionary=enemies[i]
+			if reuse_peers and distance(q,other.pos)!=1:continue
+			var eligible:bool
+			if reuse_peers and peer_memo.has(i):
+				eligible=bool(peer_memo[i])
+			else:
+				eligible=enemy_squad_partner(e,other)
+				if work.has("peer_checks"):work["peer_checks"]+=1
+				if reuse_peers:peer_memo[i]=eligible
+			if eligible and distance(q,other.pos)==1:
+				nearby+=1
+				# The scoring penalty saturates at three. Further peers
+				# cannot alter this candidate's score or tie priority.
+				if reuse_peers and nearby>=3:break
 		score-=mini(nearby,3)*2
 		if enemy_strategy_attack_tile(e,q,player):score+=4
 		if d in DIR:cardinal_safe=true
