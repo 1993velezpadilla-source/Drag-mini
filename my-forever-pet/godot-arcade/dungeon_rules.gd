@@ -4116,15 +4116,22 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 	if not enemy_live_contact(e,target):return origin
 	if not bool(e.get("ecology_search_enabled",false)) or (bool(e.get("monster_house",false)) and not bool(e.get("house_tactical",false))) or int(e.get("kind",0))==3 or int(e.get("stuck_turns",0))>0:return origin
 	if enemy_survival_profile(e) not in ["aggressive","defensive"] or bool(e.get("windup",false)) or enemy_step_distance(origin,target)>3 or not enemy_line_of_sight(origin,target):return origin
-	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
+	var occupied:Dictionary=navigation_occupancy(false)
+	var reserved:Dictionary=enemy_pack_reserved_posts(e,target,occupied)
+	var coordinate:bool=not ai_legacy_cardinal_replay and bool(e.get("personality_enabled",false))
+	var engaged:Array[Vector2i]=[]
 	var peers:Array[Dictionary]=[]
 	for other in enemies:
-		if enemy_squad_partner(e,other):peers.append(other)
+		if enemy_squad_partner(e,other):
+			peers.append(other)
+			if coordinate and enemy_melee_adjacent(other.pos,target) and enemy_line_of_sight(other.pos,target):engaged.append(other.pos)
 	var memo:Dictionary={}
+	var best:Vector2i=origin
+	var best_score:int=-2147483647
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
-		if distance(q,target)!=1 or not cells.has(q) or q==stairs or q==relic or q in side_rewards or traps.has(q) or player_traps.has(q) or enemy_at(q)>=0 or ally_at(q)>=0:continue
+		if distance(q,target)!=1 or not enemy_ambush_safe_tile(q,occupied):continue
 		if reserved.has(q) or enemy_recovery_lane_blocked(peers,q,target,memo):continue
 		var openings:int=0
 		for side in DIR:
@@ -4136,8 +4143,17 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 				if room.has_point(target) and not room.has_point(q):doorway=true;break
 		if openings!=2 and not doorway:continue
 		var continuation:Vector2i=q+(q-target)
-		if cells.has(continuation) and (continuation==origin or enemy_at(continuation)<0) and ally_at(continuation)<0:return q
-	return origin
+		if not cells.has(continuation) or (continuation!=origin and occupied.has(continuation)) or ally_at(continuation)>=0:continue
+		if not coordinate or engaged.is_empty():return q
+		# Compare actual complementary coverage, not hypothetical hidden allies.
+		var separation:int=8
+		var opposite:bool=false
+		for op in engaged:
+			separation=mini(separation,enemy_step_distance(q,op))
+			if op-target==target-q:opposite=true
+		var score:int=separation*4+(5 if opposite else 0)
+		if score>best_score:best_score=score;best=q
+	return best
 
 # Congestion recovery is deliberately a fallback, not a new movement budget.
 # A blocked actor can yield a firing lane to a visible ranged partner.

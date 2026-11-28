@@ -1736,6 +1736,57 @@ func run_checks()->void:
 	exit_actor.pos=Vector2i(4,2)
 	if exit_fixture.enemy_exit_block_step(exit_actor,exit_fixture.player)!=Vector2i(4,3):failures.append("control side doorway intercept")
 	checks+=1
+	# Two genuine exit gates are reachable from the same tile. A visible
+	# frontline actor should bias the guard toward complementary coverage.
+	var ce82_cases:int=0
+	for ce82_axis in Rules.DIR:
+		var ce82=Rules.new()
+		var ce82_side:=Vector2i(-ce82_axis.y,ce82_axis.x)
+		var ce82_target:=Vector2i(7,7)
+		var ce82_gate_a:Vector2i=ce82_target-ce82_axis
+		var ce82_gate_b:Vector2i=ce82_target-ce82_side
+		var ce82_origin:Vector2i=ce82_target-ce82_axis-ce82_side
+		var ce82_min:=Vector2i(99,99)
+		var ce82_max:=Vector2i(-99,-99)
+		for ce82_x in range(2):
+			for ce82_y in range(2):
+				var ce82_tile:Vector2i=ce82_target+ce82_axis*ce82_x+ce82_side*ce82_y
+				ce82.cells[ce82_tile]=true
+				ce82_min=Vector2i(mini(ce82_min.x,ce82_tile.x),mini(ce82_min.y,ce82_tile.y))
+				ce82_max=Vector2i(maxi(ce82_max.x,ce82_tile.x),maxi(ce82_max.y,ce82_tile.y))
+		ce82.rooms.append(Rect2i(ce82_min,ce82_max-ce82_min+Vector2i.ONE))
+		for ce82_tile in [ce82_gate_a,ce82_gate_b,ce82_origin,ce82_gate_a-ce82_axis,ce82_gate_b-ce82_side]:ce82.cells[ce82_tile]=true
+		ce82.player=ce82_target;ce82.stairs=Vector2i(13,13);ce82.relic=Vector2i(13,12);ce82.turns=20;ce82.hp=100;ce82.max_hp=100
+		var ce82_actor:Dictionary={"uid":821,"pos":ce82_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0}
+		var ce82_peer:Dictionary={"uid":822,"pos":ce82_target+ce82_axis,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"pp_primary":0,"pp_secondary":0}
+		ce82.enemies.append(ce82_actor);ce82.enemies.append(ce82_peer)
+		var ce82_rng:int=ce82.rng.state
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_gate_a:failures.append("exit coordination opposite first gate")
+		checks+=1
+		ce82_peer.pos=ce82_target+ce82_side
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_gate_b:failures.append("exit coordination opposite second gate")
+		checks+=1
+		ce82.traps[ce82_gate_b]="snare"
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_gate_a:failures.append("exit coordination prefers safe alternative")
+		checks+=1
+		ce82.traps.clear()
+		ce82_actor.personality_enabled=false
+		var ce82_first:Vector2i=ce82.enemy_exit_block_step(ce82_actor,ce82_target)
+		ce82_actor.personality_enabled=true;ce82_peer["sleep_turns"]=2
+		if ce82_first not in [ce82_gate_a,ce82_gate_b] or ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_first:failures.append("exit coordination ignores sleeping peer")
+		checks+=1
+		ce82_peer.erase("sleep_turns");ce82_peer.hp=0
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_first:failures.append("exit coordination ignores defeated peer")
+		checks+=1
+		ce82_peer.hp=30
+		ce82.traps[ce82_gate_a]="snare";ce82.traps[ce82_gate_b]="snare"
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_origin:failures.append("exit coordination rejects all hazardous gates")
+		checks+=1
+		ce82.traps.clear()
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_gate_b or ce82_actor.pos!=ce82_origin or ce82_actor.pp_primary!=0 or ce82.rng.state!=ce82_rng or not ce82.enemy_actions.is_empty():failures.append("exit coordination fresh geometry and purity")
+		checks+=1
+		ce82_cases+=7
+	print("KINDRIA_COORDINATED_EXIT checks=%d"%ce82_cases)
 	# Control and exit specialists must not block a ready teammate's attack.
 	var control_shooter:Dictionary={"uid":94,"pos":Vector2i(1,3),"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"pp_primary":12,"pp_secondary":0}
 	control_fixture.enemies.append(control_shooter)
