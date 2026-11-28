@@ -6090,6 +6090,39 @@ func run_checks()->void:
 	if charge_counter_fixture.enemy_charge_evasion_step(charge_counter_actor)!=charge_counter_actor.pos:failures.append("charge counter no unsafe escape")
 	charge_counter_fixture.traps.clear()
 	checks+=1
+	# Two visible party members cover every otherwise legal cardinal escape.
+	# A safer diagonal must win without granting an extra action or revealing
+	# hidden party members. Cardinal replay remains restricted to four headings.
+	var ce54_a:Dictionary={"uid":540,"pos":Vector2i(1,2),"hp":20}
+	var ce54_b:Dictionary={"uid":541,"pos":Vector2i(2,5),"hp":20}
+	charge_counter_fixture.allies.append(ce54_a);charge_counter_fixture.allies.append(ce54_b)
+	var ce54_map:Dictionary=charge_counter_fixture.enemy_charge_party_exposure(charge_counter_actor)
+	for ce54_q in [Vector2i(1,3),Vector2i(2,2),Vector2i(2,4)]:
+		if int(ce54_map.get(ce54_q,0))!=1:failures.append("multi-threat cardinal exposure")
+		checks+=1
+	var ce54_rng:int=charge_counter_fixture.rng.state
+	var ce54_step:Vector2i=charge_counter_fixture.enemy_charge_evasion_step(charge_counter_actor)
+	if ce54_step==charge_counter_actor.pos or (ce54_step-charge_counter_actor.pos) in Rules.DIR or ce54_map.has(ce54_step) or counter_threat.has(ce54_step) or not charge_counter_fixture.enemy_ambush_safe_tile(ce54_step) or not charge_counter_fixture.step_clear(charge_counter_actor.pos,ce54_step-charge_counter_actor.pos):failures.append("multi-threat safer diagonal")
+	checks+=1
+	charge_counter_fixture.ai_legacy_cardinal_replay=true
+	var ce54_legacy:Vector2i=charge_counter_fixture.enemy_charge_evasion_step(charge_counter_actor)
+	if (ce54_legacy-charge_counter_actor.pos) not in Rules.DIR or int(ce54_map.get(ce54_legacy,0))!=1:failures.append("multi-threat cardinal replay")
+	checks+=1
+	charge_counter_fixture.ai_legacy_cardinal_replay=false
+	ce54_a.hp=0
+	if charge_counter_fixture.enemy_charge_party_exposure(charge_counter_actor).has(Vector2i(1,3)):failures.append("multi-threat dead ally ignored")
+	checks+=1
+	ce54_a.hp=20;ce54_b.hp=0
+	charge_counter_fixture.cells.erase(Vector2i(1,2))
+	if not charge_counter_fixture.enemy_charge_party_exposure(charge_counter_actor).is_empty():failures.append("multi-threat off-map ally ignored")
+	charge_counter_fixture.cells[Vector2i(1,2)]=true
+	checks+=1
+	if charge_counter_fixture.rng.state!=ce54_rng or charge_counter_actor.pos!=Vector2i(2,3) or charge_counter_actor.pp_primary!=12 or not charge_counter_fixture.enemy_actions.is_empty():failures.append("multi-threat planning purity")
+	checks+=1
+	charge_counter_fixture.allies.clear()
+	if charge_counter_fixture.enemy_charge_evasion_step(charge_counter_actor)!=counter_evade:failures.append("multi-threat no ally parity")
+	checks+=1
+	print("KINDRIA_MULTI_THREAT_EVASION checks=9")
 	var counter_push:Dictionary=charge_counter_fixture.enemy_push_plan(charge_counter_actor,charge_counter_fixture.player)
 	if charge_counter_fixture.enemy_charge_push_bonus(charge_counter_actor,counter_push)!=3 or charge_counter_fixture.player!=Vector2i(3,3):failures.append("charge counter push shifts release origin without mutation")
 	checks+=1

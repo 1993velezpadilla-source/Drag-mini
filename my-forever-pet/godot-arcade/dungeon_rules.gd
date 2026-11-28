@@ -3559,6 +3559,22 @@ func enemy_visible_charge_threat(e:Dictionary)->Dictionary:
 	if str(move.get("charge_phase",""))!="gather" or str(move.get("pattern","")) not in ["front","corner_front"] or int(move.get("power",0))<=0:return {}
 	return attack_footprint(player,charged_aim,str(move.pattern),int(move.reach),true)
 
+# Map only personally observed, living party members that can reach an
+# adjacent escape tile using the same Manhattan attack range as ally_turn_actions.
+# This is potential exposure, not a prediction of their exact target or action.
+func enemy_charge_party_exposure(e:Dictionary)->Dictionary:
+	var origin:Vector2i=e.pos
+	var exposure:Dictionary={}
+	for a in allies:
+		var pos:Vector2i=a.pos
+		if int(a.hp)<=0 or not cells.has(pos) or distance(origin,pos)>mini(3,enemy_awareness(e)):continue
+		if not enemy_line_of_sight(origin,pos):continue
+		for d in DIR:
+			var q:Vector2i=pos+d
+			if q==origin or q-origin not in DIR8:continue
+			exposure[q]=int(exposure.get(q,0))+1
+	return exposure
+
 func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	if enemy_survival_profile(e) not in ["cautious","defensive"] or int(e.get("stuck_turns",0))>0:return origin
@@ -3568,13 +3584,18 @@ func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionar
 	var best_score:int=-2147483647
 	var reserved:Dictionary=enemy_pack_reserved_posts(e,player)
 	var cardinal_safe:bool=false
+	var exposure:Dictionary=enemy_charge_party_exposure(e)
+	var best_exposure:int=2147483647
 	# Only adjacent peers can affect congestion; eligibility is constant
 	# across candidate posts in this read-only evaluation.
 	var peer_memo:Dictionary={}
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
-		if d not in DIR and cardinal_safe:continue
+		# Preserve cardinal preference at equal risk, but allow a safer diagonal.
+		if d not in DIR and cardinal_safe and best_exposure==0:continue
 		var q:Vector2i=origin+d
 		if not step_clear(origin,d) or threat.has(q) or not enemy_ambush_safe_tile(q) or reserved.has(q):continue
+		var risk:int=int(exposure.get(q,0))
+		if risk>best_exposure or (risk==best_exposure and d not in DIR and cardinal_safe):continue
 		var score:int=enemy_terrain_position_bonus(e,q,player)
 		# Do not evade into a tightly packed group if an equally safe tile exists.
 		var nearby:int=0
@@ -3595,8 +3616,8 @@ func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionar
 				if reuse_peers and nearby>=3:break
 		score-=mini(nearby,3)*2
 		if enemy_strategy_attack_tile(e,q,player):score+=4
-		if d in DIR:cardinal_safe=true
-		if score>best_score:best_score=score;best=q
+		if risk<best_exposure or score>best_score:
+			best_exposure=risk;best_score=score;best=q;cardinal_safe=d in DIR
 	return best
 
 func enemy_charge_push_bonus(e:Dictionary,plan:Dictionary)->int:
