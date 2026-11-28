@@ -6112,7 +6112,7 @@ func enemy_formation_post_bonus(e:Dictionary,post:Vector2i,target:Vector2i,conte
 		if enemy_formation_support_count(e,target)==0:score+=2
 	return score
 
-func enemy_pack_intercept_plan(e:Dictionary,target:Vector2i,reuse_formation:bool=true,work:Dictionary={},prune_routes:bool=true)->Dictionary:
+func enemy_pack_intercept_plan(e:Dictionary,target:Vector2i,reuse_formation:bool=true,work:Dictionary={},prune_routes:bool=true,reuse_support:bool=true)->Dictionary:
 	var origin:Vector2i=e.pos
 	if not bool(e.get("ecology_search_enabled",false)) or (bool(e.get("monster_house",false)) and not bool(e.get("house_tactical",false))) or int(e.get("kind",0))==3 or int(e.get("stuck_turns",0))>0 or bool(e.get("windup",false)):return {}
 	if enemy_survival_profile(e) not in ["aggressive","defensive"] or distance(origin,target)>mini(5,enemy_awareness(e)) or not enemy_line_of_sight(origin,target):return {}
@@ -6143,6 +6143,10 @@ func enemy_pack_intercept_plan(e:Dictionary,target:Vector2i,reuse_formation:bool
 	var best_score:int=-2147483647
 	var cursor:int=0
 	var rejected:Dictionary={}
+	# All living, visible support positions are invariant for this synchronous plan.
+	var support_ready:bool=false
+	var support_positions:Array[Vector2i]=[]
+	var support_distances:Array[int]=[]
 	while cursor<queue.size():
 		var here:Vector2i=queue[cursor];cursor+=1
 		var steps:int=int(depth[here])
@@ -6152,8 +6156,22 @@ func enemy_pack_intercept_plan(e:Dictionary,target:Vector2i,reuse_formation:bool
 			for op in engaged:separation=mini(separation,distance(here,op))
 			var onward:Vector2i=here+(here-target)
 			var score:int=separation*6-steps*4+(5 if cells.has(onward) and not occupied.has(onward) else 0)+enemy_formation_post_bonus(e,here,target,context,work)
-			for a in allies:
-				if int(a.hp)>0 and distance(target,a.pos)<=3 and enemy_line_of_sight(origin,a.pos) and distance(here,a.pos)<distance(target,a.pos):score+=2
+			if reuse_support:
+				if not support_ready:
+					for a in allies:
+						if work.has("flank_support_checks"):work["flank_support_checks"]+=1
+						if int(a.hp)<=0:continue
+						var support_gap:int=distance(target,a.pos)
+						if support_gap>3 or not enemy_line_of_sight(origin,a.pos):continue
+						support_positions.append(a.pos)
+						support_distances.append(support_gap)
+					support_ready=true
+				for support_index in range(support_positions.size()):
+					if distance(here,support_positions[support_index])<support_distances[support_index]:score+=2
+			else:
+				for a in allies:
+					if work.has("flank_support_checks"):work["flank_support_checks"]+=1
+					if int(a.hp)>0 and distance(target,a.pos)<=3 and enemy_line_of_sight(origin,a.pos) and distance(here,a.pos)<distance(target,a.pos):score+=2
 			if score>best_score:best_score=score;best=first[here];best_post=here
 		if steps>=3:continue
 		for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):

@@ -6654,6 +6654,33 @@ func run_checks()->void:
 	if ce67.rng.state!=ce67_rng or ce67_actor.pos!=Vector2i(3,6) or ce67_actor.pp_primary!=12 or not ce67.enemy_actions.is_empty():failures.append("bounded flank route purity")
 	checks+=1
 	print("KINDRIA_BOUNDED_FLANK cases=%d nodes=%d/%d tiles=%d/%d pruned=%d"%[ce67_cases,int(ce67_fast.route_nodes),int(ce67_ref.route_nodes),int(ce67_fast.route_tile_checks),int(ce67_ref.route_tile_checks),int(ce67_fast.route_pruned)])
+	# Support scoring must use current visible allies, not stale positions or HP.
+	var ce68_fast:Dictionary={"flank_support_checks":0}
+	var ce68_ref:Dictionary={"flank_support_checks":0}
+	var ce68_cases:int=0
+	var ce68_ally:Dictionary={"uid":680,"pos":Vector2i(6,4),"hp":20}
+	var ce68_other:Dictionary={"uid":681,"pos":Vector2i(8,7),"hp":20}
+	ce67.allies.append(ce68_ally);ce67.allies.append(ce68_other)
+	for ce68_legacy in [false,true]:
+		ce67.ai_legacy_cardinal_replay=ce68_legacy
+		for ce68_d in Rules.DIR8:
+			ce67_actor.pos=ce67.player+ce68_d*2
+			for ce68_mode in range(5):
+				ce68_ally.hp=0 if ce68_mode==1 else 20
+				ce68_ally.pos=Vector2i(6,3) if ce68_mode==2 else Vector2i(6,4)
+				ce68_other.pos=Vector2i(10,10) if ce68_mode==3 else Vector2i(8,7)
+				if ce68_mode==4:ce67.cells.erase(Vector2i(6,5))
+				var ce68_actual:Dictionary=ce67.enemy_pack_intercept_plan(ce67_actor,ce67.player,true,ce68_fast,true,true)
+				var ce68_expected:Dictionary=ce67.enemy_pack_intercept_plan(ce67_actor,ce67.player,true,ce68_ref,true,false)
+				if ce68_actual!=ce68_expected:failures.append("flank support snapshot exact parity")
+				ce68_cases+=1;checks+=1
+				ce67.cells[Vector2i(6,5)]=true
+	if int(ce68_fast.flank_support_checks)<=0 or int(ce68_fast.flank_support_checks)>=int(ce68_ref.flank_support_checks):failures.append("flank support snapshot work reduction")
+	checks+=1
+	if ce67.rng.state!=ce67_rng or ce67_actor.pp_primary!=12 or not ce67.enemy_actions.is_empty() or ce68_ally.hp!=20 or ce68_ally.pos!=Vector2i(6,4):failures.append("flank support snapshot purity")
+	checks+=1
+	ce67.allies.clear();ce67.ai_legacy_cardinal_replay=false;ce67_actor.pos=Vector2i(3,6)
+	print("KINDRIA_FLANK_SUPPORT cases=%d checks=%d/%d"%[ce68_cases,int(ce68_fast.flank_support_checks),int(ce68_ref.flank_support_checks)])
 	# A diagonal firing post must be available even when all cardinal posts
 	# are hazardous, but a blocked corner must invalidate that specific step.
 	var diagonal_post_fixture=Rules.new()
