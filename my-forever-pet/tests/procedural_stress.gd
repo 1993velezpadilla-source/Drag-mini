@@ -5366,6 +5366,37 @@ func run_checks()->void:
 	if f8actor.pos!=Vector2i(2,2) or f8actor.pp_primary!=0 or flank8.rng.state!=f8rng or not flank8.enemy_actions.is_empty():failures.append("pack diagonal planning purity")
 	checks+=1
 	print("KINDRIA_OCTANT_FLANK checks=8")
+	# Formation context must not change exact post selection or persist after
+	# a shooter cancels a telegraph, allies move, or the board changes.
+	var fc_fast:Dictionary={"peer_checks":0,"support_checks":0}
+	var fc_ref:Dictionary={"peer_checks":0,"support_checks":0}
+	flank8.charge_phase="";flank8.traps.clear()
+	var fc_ally:Dictionary={"uid":1102,"pos":Vector2i(5,5),"hp":20}
+	flank8.allies.append(fc_ally)
+	var fc_cases:int=0
+	var fc_winners:int=0
+	for fc_mode in [false,true]:
+		flank8.ai_legacy_cardinal_replay=fc_mode
+		for fc_pos in [Vector2i(2,2),Vector2i(2,4),Vector2i(3,5)]:
+			f8actor.pos=fc_pos
+			for fc_state in range(4):
+				f8shooter["windup"]=fc_state==0
+				f8shooter["aim"]=Vector2i.RIGHT
+				f8shooter["sleep_turns"]=2 if fc_state==1 else 0
+				fc_ally.hp=0 if fc_state>=2 else 20
+				for fc_trap in [Vector2i.ZERO,Vector2i(3,3),Vector2i(3,4)]:
+					if fc_trap!=Vector2i.ZERO:flank8.traps[fc_trap]="snare"
+					var fc_actual:Dictionary=flank8.enemy_pack_intercept_plan(f8actor,flank8.player,true,fc_fast)
+					var fc_expected:Dictionary=flank8.enemy_pack_intercept_plan(f8actor,flank8.player,false,fc_ref)
+					if fc_actual!=fc_expected:failures.append("formation context exact plan parity")
+					if not fc_actual.is_empty():fc_winners+=1
+					flank8.traps.erase(fc_trap)
+					fc_cases+=1;checks+=1
+	if int(fc_fast.peer_checks)>=int(fc_ref.peer_checks) or int(fc_fast.support_checks)>int(fc_ref.support_checks) or fc_winners<=0:failures.append("formation context work coverage")
+	checks+=1
+	if flank8.rng.state!=f8rng or f8actor.pp_primary!=0 or not flank8.enemy_actions.is_empty():failures.append("formation context purity")
+	checks+=1
+	print("KINDRIA_FORMATION_CONTEXT cases=%d winners=%d peer_fast=%d peer_ref=%d support_fast=%d support_ref=%d"%[fc_cases,fc_winners,int(fc_fast.peer_checks),int(fc_ref.peer_checks),int(fc_fast.support_checks),int(fc_ref.support_checks)])
 	# Forecast only witnessed retreats, and commit only a safe ordinary step.
 	var forecast=Rules.new()
 	for y in range(1,9):

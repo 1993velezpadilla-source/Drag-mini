@@ -5767,24 +5767,40 @@ func enemy_squad_intercept_step(e:Dictionary,target:Vector2i)->Vector2i:
 
 # Prefer distinct attack directions and avoid occupying a visible partner's
 # firing line. Positional bonuses do not create collision or attack effects.
-func enemy_formation_post_bonus(e:Dictionary,post:Vector2i,target:Vector2i)->int:
+func enemy_formation_post_bonus(e:Dictionary,post:Vector2i,target:Vector2i,context:Dictionary={},work:Dictionary={})->int:
 	if not bool(e.get("personality_enabled",false)) or not enemy_melee_adjacent(post,target):return 0
 	var score:int=0
 	var distinct:bool=false
 	var opposite:bool=false
-	for other in enemies:
-		if not enemy_squad_lane_peer(e,other,target):continue
-		if enemy_relief_blocks_lane(other,post,target):return -12
-		if not enemy_line_of_sight(other.pos,target) or not enemy_melee_adjacent(other.pos,target):continue
-		if other.pos-target==target-post:opposite=true
-		elif other.pos!=post:distinct=true
+	if not context.is_empty():
+		# The context is created and consumed only by the synchronous planner.
+		# A committed ray can be occluded from the target but still reserve tiles.
+		if enemy_recovery_lane_blocked(context.peers,post,target,context.lane_memo):return -12
+		for op in context.engaged:
+			if op-target==target-post:opposite=true
+			elif op!=post:distinct=true
+	else:
+		for other in enemies:
+			if work.has("peer_checks"):work["peer_checks"]+=1
+			if not enemy_squad_lane_peer(e,other,target):continue
+			if enemy_relief_blocks_lane(other,post,target):return -12
+			if not enemy_line_of_sight(other.pos,target) or not enemy_melee_adjacent(other.pos,target):continue
+			if other.pos-target==target-post:opposite=true
+			elif other.pos!=post:distinct=true
 	if opposite:score+=4
 	elif distinct:score+=2
 	# An isolated target is easier to surround, but never ignore real obstacles.
-	if enemy_formation_support_count(e,target)==0:score+=2
+	if not context.is_empty():
+		if not context.has("isolated"):
+			context["isolated"]=enemy_formation_support_count(e,target)==0
+			if work.has("support_checks"):work["support_checks"]+=1
+		if bool(context.isolated):score+=2
+	else:
+		if work.has("support_checks"):work["support_checks"]+=1
+		if enemy_formation_support_count(e,target)==0:score+=2
 	return score
 
-func enemy_pack_intercept_plan(e:Dictionary,target:Vector2i)->Dictionary:
+func enemy_pack_intercept_plan(e:Dictionary,target:Vector2i,reuse_formation:bool=true,work:Dictionary={})->Dictionary:
 	var origin:Vector2i=e.pos
 	if not bool(e.get("ecology_search_enabled",false)) or (bool(e.get("monster_house",false)) and not bool(e.get("house_tactical",false))) or int(e.get("kind",0))==3 or int(e.get("stuck_turns",0))>0 or bool(e.get("windup",false)):return {}
 	if enemy_survival_profile(e) not in ["aggressive","defensive"] or distance(origin,target)>mini(5,enemy_awareness(e)) or not enemy_line_of_sight(origin,target):return {}
@@ -5796,7 +5812,13 @@ func enemy_pack_intercept_plan(e:Dictionary,target:Vector2i)->Dictionary:
 	var lane_peers:Array[Dictionary]=[]
 	var lane_memo:Dictionary={}
 	for other in enemies:
+		if work.has("peer_checks"):work["peer_checks"]+=1
 		if enemy_squad_lane_peer(e,other,target):lane_peers.append(other)
+	var context:Dictionary={}
+	if reuse_formation:
+		# The engaged list satisfies the same visible/melee predicates as the
+		# scoring helper. Share the identical lane peer list and tile memo.
+		context={"peers":lane_peers,"engaged":engaged,"lane_memo":lane_memo}
 	var occupied:Dictionary=navigation_occupancy()
 	var queue:Array[Vector2i]=[origin]
 	var depth:Dictionary={origin:0}
@@ -5812,7 +5834,7 @@ func enemy_pack_intercept_plan(e:Dictionary,target:Vector2i)->Dictionary:
 			var separation:int=8
 			for op in engaged:separation=mini(separation,distance(here,op))
 			var onward:Vector2i=here+(here-target)
-			var score:int=separation*6-steps*4+(5 if cells.has(onward) and not occupied.has(onward) else 0)+enemy_formation_post_bonus(e,here,target)
+			var score:int=separation*6-steps*4+(5 if cells.has(onward) and not occupied.has(onward) else 0)+enemy_formation_post_bonus(e,here,target,context,work)
 			for a in allies:
 				if int(a.hp)>0 and distance(target,a.pos)<=3 and enemy_line_of_sight(origin,a.pos) and distance(here,a.pos)<distance(target,a.pos):score+=2
 			if score>best_score:best_score=score;best=first[here];best_post=here
