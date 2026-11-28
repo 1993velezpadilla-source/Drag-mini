@@ -1990,6 +1990,40 @@ func run_checks()->void:
 	if ce91_fast_checks>=ce91_reference_checks:failures.append("forecast coverage short circuit reduces attack checks")
 	checks+=1;ce91_cases+=1
 	print("KINDRIA_FORECAST_COVERAGE_OPTIMIZATION checks=%d optimized=%d reference=%d"%[ce91_cases,ce91_fast_checks,ce91_reference_checks])
+	var ce92_cases:int=0
+	var ce92_fast_total:int=0
+	var ce92_ref_total:int=0
+	for ce92_dir in Rules.DIR8:
+		var ce92=Rules.new()
+		var ce92_target:=Vector2i(7,7)
+		var ce92_future:Vector2i=ce92_target+ce92_dir
+		var ce92_origin:Vector2i=ce92_target+Vector2i(-ce92_dir.y,ce92_dir.x)
+		for ce92_x in range(-4,5):
+			for ce92_y in range(-4,5):ce92.cells[ce92_target+Vector2i(ce92_x,ce92_y)]=true
+		ce92.player=ce92_target;ce92.hp=100;ce92.max_hp=100;ce92.turns=20;ce92.stairs=Vector2i(13,13);ce92.relic=Vector2i(13,12)
+		var ce92_actor:Dictionary={"uid":920,"pos":ce92_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0,"adaptive_seen":ce92_target,"adaptive_seen_turn":20,"adaptive_heading":ce92_dir,"adaptive_streak":2}
+		ce92.enemies.append(ce92_actor)
+		var ce92_rng:int=ce92.rng.state
+		for ce92_mode in range(8):
+			ce92_actor.pos=ce92_origin if ce92_mode!=1 else ce92_target-ce92_dir
+			ce92_actor["adaptive_seen_turn"]=ce92.turns-1 if ce92_mode==2 else ce92.turns
+			ce92_actor["adaptive_streak"]=1 if ce92_mode==3 else 2
+			ce92_actor["windup"]=ce92_mode==5
+			ce92_actor["personality_enabled"]=ce92_mode!=6
+			ce92.ai_legacy_cardinal_replay=ce92_mode==7
+			ce92.traps.clear()
+			if ce92_mode==4:ce92.traps[ce92_future]="snare"
+			var ce92_fast:Dictionary={"prediction_checks":0}
+			var ce92_ref:Dictionary={"prediction_checks":0}
+			var ce92_before:Vector2i=ce92_actor.pos
+			var ce92_expected:Vector2i=ce92.enemy_role_predictive_step(ce92_actor,ce92_target,false,ce92_ref)
+			var ce92_actual:Vector2i=ce92.enemy_role_predictive_step(ce92_actor,ce92_target,true,ce92_fast)
+			if ce92_actual!=ce92_expected or int(ce92_fast.prediction_checks)>int(ce92_ref.prediction_checks) or ce92_actor.pos!=ce92_before or ce92.rng.state!=ce92_rng or not ce92.enemy_actions.is_empty():failures.append("predictive decision snapshot equivalence")
+			checks+=1;ce92_cases+=1
+			ce92_fast_total+=int(ce92_fast.prediction_checks);ce92_ref_total+=int(ce92_ref.prediction_checks)
+	if ce92_fast_total>=ce92_ref_total:failures.append("predictive decision snapshot reduces validation")
+	checks+=1;ce92_cases+=1
+	print("KINDRIA_PREDICTION_SNAPSHOT checks=%d optimized=%d reference=%d"%[ce92_cases,ce92_fast_total,ce92_ref_total])
 	print("KINDRIA_TACTICAL_COMMANDER checks=24")
 	print("KINDRIA_PREDICTIVE_ROLE_ALLOCATION checks=24")
 	print("KINDRIA_COORDINATED_PREDICTIVE_COVERAGE checks=%d"%ce88_cases)

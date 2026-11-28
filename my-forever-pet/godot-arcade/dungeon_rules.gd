@@ -2050,7 +2050,8 @@ func enemy_observe_movement(e:Dictionary,observed:Vector2i)->void:
 		e.erase("adaptive_heading");e.erase("adaptive_streak")
 	e["adaptive_seen"]=observed;e["adaptive_seen_turn"]=turns
 
-func enemy_retreat_prediction(e:Dictionary,target:Vector2i)->Vector2i:
+func enemy_retreat_prediction(e:Dictionary,target:Vector2i,work:Dictionary={})->Vector2i:
+	if work.has("prediction_checks"):work["prediction_checks"]+=1
 	var threshold:int=1 if int(e.get("kind",0))==2 else 2
 	# A personally observed ranged-hit pattern plus a witnessed retreat is
 	# stronger evidence of kiting than a retreat alone.
@@ -2067,10 +2068,10 @@ func enemy_retreat_prediction(e:Dictionary,target:Vector2i)->Vector2i:
 
 # A prediction is a preference for one legal movement, never a guaranteed hit.
 # Do not abandon pursuit unless the projected tile can be occupied this turn.
-func enemy_adaptive_intercept_step(e:Dictionary,target:Vector2i)->Vector2i:
+func enemy_adaptive_intercept_step(e:Dictionary,target:Vector2i,validated_forecast:Variant=null,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	if bool(e.get("windup",false)) or int(e.get("stuck_turns",0))>0:return origin
-	var predicted:Vector2i=enemy_retreat_prediction(e,target)
+	var predicted:Vector2i=enemy_retreat_prediction(e,target,work) if validated_forecast==null else validated_forecast
 	if predicted==target or enemy_step_distance(origin,predicted)!=1 or not step_clear(origin,predicted-origin):return origin
 	return predicted
 
@@ -2080,10 +2081,10 @@ func enemy_adaptive_intercept_step(e:Dictionary,target:Vector2i)->Vector2i:
 func enemy_prediction_safe_tile(q:Vector2i,target:Vector2i)->bool:
 	return cells.has(q) and q!=target and q!=player and q!=stairs and q!=relic and q not in side_rewards and not traps.has(q) and not player_traps.has(q) and enemy_at(q)<0 and ally_at(q)<0
 
-func enemy_predictive_cutoff_step(e:Dictionary,target:Vector2i,reserved:Dictionary={},peers:Array[Dictionary]=[])->Vector2i:
+func enemy_predictive_cutoff_step(e:Dictionary,target:Vector2i,reserved:Dictionary={},peers:Array[Dictionary]=[],validated_forecast:Variant=null,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	if bool(e.get("windup",false)) or int(e.get("stuck_turns",0))>0:return origin
-	var predicted:Vector2i=enemy_retreat_prediction(e,target)
+	var predicted:Vector2i=enemy_retreat_prediction(e,target,work) if validated_forecast==null else validated_forecast
 	if predicted==target:return origin
 	var heading:Vector2i=predicted-target
 	if heading not in DIR:return origin # A strict diagonal continuation is not a two-opening bottleneck.
@@ -4177,21 +4178,24 @@ func enemy_exit_uncovered_forecast(e:Dictionary,target:Vector2i,peers:Array[Dict
 # The dispatcher must apply the same coverage policy to its earlier
 # predictive movement branch, not only to its later exit-gate scoring.
 # Returning origin defers to ordinary tactical choices in this same turn.
-func enemy_role_predictive_step(e:Dictionary,target:Vector2i)->Vector2i:
+func enemy_role_predictive_step(e:Dictionary,target:Vector2i,reuse_forecast:bool=true,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	if not ai_legacy_cardinal_replay and bool(e.get("personality_enabled",false)):
-		var forecast:Vector2i=enemy_retreat_prediction(e,target)
+		var forecast:Vector2i=enemy_retreat_prediction(e,target,work)
 		if forecast==target:return origin
 		var peers:Array[Dictionary]=[]
 		for other in enemies:
 			if enemy_squad_partner(e,other):peers.append(other)
 		if enemy_forecast_has_coverage(e,target,forecast,peers,{},true):return origin
 		var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
-		var step:Vector2i=enemy_adaptive_intercept_step(e,target)
+		# All helpers below are synchronous and read-only. The validated
+		# value never survives this decision or crosses an actor boundary.
+		var shared:Variant=forecast if reuse_forecast else null
+		var step:Vector2i=enemy_adaptive_intercept_step(e,target,shared,work)
 		if step!=origin and not reserved.has(step) and not enemy_recovery_lane_blocked(peers,step,target,{}):return step
-		return enemy_predictive_cutoff_step(e,target,reserved,peers)
-	var step:Vector2i=enemy_adaptive_intercept_step(e,target)
-	if step==origin:step=enemy_predictive_cutoff_step(e,target)
+		return enemy_predictive_cutoff_step(e,target,reserved,peers,shared,work)
+	var step:Vector2i=enemy_adaptive_intercept_step(e,target,null,work)
+	if step==origin:step=enemy_predictive_cutoff_step(e,target,{},[],null,work)
 	return step
 
 func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
