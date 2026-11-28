@@ -2024,6 +2024,48 @@ func run_checks()->void:
 	if ce92_fast_total>=ce92_ref_total:failures.append("predictive decision snapshot reduces validation")
 	checks+=1;ce92_cases+=1
 	print("KINDRIA_PREDICTION_SNAPSHOT checks=%d optimized=%d reference=%d"%[ce92_cases,ce92_fast_total,ce92_ref_total])
+	# Compare a prefiltered local roster against the complete enemy scan.
+	var ce93_cases:int=0
+	var ce93_fast_total:int=0
+	var ce93_ref_total:int=0
+	for ce93_axis in Rules.DIR8:
+		var ce93=Rules.new()
+		var ce93_target:=Vector2i(10,10)
+		var ce93_post:Vector2i=ce93_target+ce93_axis
+		var ce93_origin:Vector2i=ce93_target-ce93_axis
+		for ce93_x in range(-7,8):
+			for ce93_y in range(-7,8):ce93.cells[ce93_target+Vector2i(ce93_x,ce93_y)]=true
+		ce93.player=ce93_target;ce93.hp=100;ce93.max_hp=100;ce93.turns=20;ce93.stairs=Vector2i(19,19);ce93.relic=Vector2i(19,18)
+		var ce93_actor:Dictionary={"uid":930,"pos":ce93_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true}
+		ce93.enemies.append(ce93_actor)
+		var ce93_side:=Vector2i(-ce93_axis.y,ce93_axis.x)
+		var ce93_peer:Dictionary={"uid":931,"pos":ce93_target+Vector2i(signi(ce93_side.x),signi(ce93_side.y)),"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"pack_post":ce93_post,"pack_target":ce93_target,"pack_turn":20}
+		ce93.enemies.append(ce93_peer)
+		for ce93_i in range(8):
+			ce93.enemies.append({"uid":940+ce93_i,"pos":ce93_target+Rules.DIR8[ce93_i]*6,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"pack_post":ce93_post,"pack_target":ce93_target,"pack_turn":20})
+		var ce93_rng:int=ce93.rng.state
+		for ce93_mode in range(7):
+			ce93_peer["sleep_turns"]=2 if ce93_mode==1 else 0
+			ce93_peer["slow_turns"]=2 if ce93_mode==2 else 0
+			ce93_peer["pack_turn"]=18 if ce93_mode==3 else 20
+			ce93_peer["windup"]=ce93_mode==4
+			ce93.traps.clear();ce93.allies.clear()
+			if ce93_mode==5:ce93.traps[ce93_post]="snare"
+			if ce93_mode==6:ce93.allies.append({"uid":959,"pos":ce93_post,"hp":20})
+			var ce93_valid:Array[Dictionary]=[]
+			for ce93_other in ce93.enemies:
+				if ce93.enemy_squad_partner(ce93_actor,ce93_other):ce93_valid.append(ce93_other)
+			var ce93_work:Dictionary={"claim_roster_checks":0,"claim_partner_checks":0}
+			var ce93_reference:Dictionary={"claim_roster_checks":0,"claim_partner_checks":0}
+			var ce93_occupied:Dictionary=ce93.navigation_occupancy(false)
+			var ce93_expected:Dictionary=ce93.enemy_pack_reserved_posts(ce93_actor,ce93_target,ce93_occupied,true,ce93_reference)
+			var ce93_actual:Dictionary=ce93.enemy_pack_reserved_posts(ce93_actor,ce93_target,ce93_occupied,true,ce93_work,ce93_valid)
+			if ce93_expected!=ce93_actual or int(ce93_work.claim_partner_checks)!=0 or (ce93_mode==0 and not ce93_actual.has(ce93_post)) or (ce93_mode!=0 and not ce93_actual.is_empty()) or ce93.rng.state!=ce93_rng or not ce93.enemy_actions.is_empty():failures.append("reservation roster exact equivalence")
+			checks+=1;ce93_cases+=1
+			ce93_fast_total+=int(ce93_work.claim_roster_checks);ce93_ref_total+=int(ce93_reference.claim_roster_checks)
+	if ce93_fast_total>=ce93_ref_total:failures.append("reservation roster scan reduction")
+	checks+=1;ce93_cases+=1
+	print("KINDRIA_RESERVATION_ROSTER checks=%d optimized=%d reference=%d"%[ce93_cases,ce93_fast_total,ce93_ref_total])
 	print("KINDRIA_TACTICAL_COMMANDER checks=24")
 	print("KINDRIA_PREDICTIVE_ROLE_ALLOCATION checks=24")
 	print("KINDRIA_COORDINATED_PREDICTIVE_COVERAGE checks=%d"%ce88_cases)

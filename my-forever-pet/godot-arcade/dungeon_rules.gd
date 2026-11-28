@@ -4187,7 +4187,7 @@ func enemy_role_predictive_step(e:Dictionary,target:Vector2i,reuse_forecast:bool
 		for other in enemies:
 			if enemy_squad_partner(e,other):peers.append(other)
 		if enemy_forecast_has_coverage(e,target,forecast,peers,{},true):return origin
-		var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
+		var reserved:Dictionary=enemy_pack_reserved_posts(e,target,null,true,work,peers)
 		# All helpers below are synchronous and read-only. The validated
 		# value never survives this decision or crosses an actor boundary.
 		var shared:Variant=forecast if reuse_forecast else null
@@ -4204,7 +4204,6 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 	if not bool(e.get("ecology_search_enabled",false)) or (bool(e.get("monster_house",false)) and not bool(e.get("house_tactical",false))) or int(e.get("kind",0))==3 or int(e.get("stuck_turns",0))>0:return origin
 	if enemy_survival_profile(e) not in ["aggressive","defensive"] or bool(e.get("windup",false)) or enemy_step_distance(origin,target)>3 or not enemy_line_of_sight(origin,target):return origin
 	var occupied:Dictionary=navigation_occupancy(false)
-	var reserved:Dictionary=enemy_pack_reserved_posts(e,target,occupied)
 	var coordinate:bool=not ai_legacy_cardinal_replay and bool(e.get("personality_enabled",false))
 	var engaged:Array[Vector2i]=[]
 	var peers:Array[Dictionary]=[]
@@ -4212,6 +4211,7 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 		if enemy_squad_partner(e,other):
 			peers.append(other)
 			if coordinate and enemy_melee_adjacent(other.pos,target) and enemy_line_of_sight(other.pos,target):engaged.append(other.pos)
+	var reserved:Dictionary=enemy_pack_reserved_posts(e,target,occupied,true,{},peers)
 	# Validated short-lived flank claims influence separation, but never
 	# masquerade as occupied terrain in the actual escape route index.
 	if coordinate:
@@ -6267,14 +6267,18 @@ func enemy_squad_focus_bonus(e:Dictionary,target_uid:int,tile:Vector2i)->float:
 # of an engaged partner. At most three cardinal steps are considered.
 # Short-lived, local intentions prevent multiple hunters choosing the same flank.
 # Claims are advisory, never physical blockers or promises of extra movement.
-func enemy_pack_reserved_posts(e:Dictionary,target:Vector2i,occupied:Variant=null,reuse_tiles:bool=true,work:Dictionary={})->Dictionary:
+func enemy_pack_reserved_posts(e:Dictionary,target:Vector2i,occupied:Variant=null,reuse_tiles:bool=true,work:Dictionary={},prevalidated_peers:Variant=null)->Dictionary:
 	var out:Dictionary={}
 	# Safety is invariant only within this read-only scan. A caller may
 	# supply the same fresh occupancy snapshot used for route planning.
 	var rejected:Dictionary={}
 	# An advisory flank claim cannot reveal a concealed or unwitnessed player.
 	if target==player and not enemy_live_contact(e,target):return out
-	for other in enemies:
+	# A synchronous caller may already have filtered the same squad roster.
+	# Never retain that roster after this decision.
+	var candidates:Variant=enemies if prevalidated_peers==null else prevalidated_peers
+	for other in candidates:
+		if work.has("claim_roster_checks"):work["claim_roster_checks"]+=1
 		if not other.has("pack_post"):continue
 		var age:int=turns-int(other.get("pack_turn",-9999))
 		var post:Vector2i=other.pack_post
@@ -6287,7 +6291,9 @@ func enemy_pack_reserved_posts(e:Dictionary,target:Vector2i,occupied:Variant=nul
 		if not enemy_ambush_safe_tile(post,occupied,work):
 			if reuse_tiles:rejected[post]=true
 			continue
-		if not enemy_squad_partner(e,other):continue
+		if prevalidated_peers==null:
+			if work.has("claim_partner_checks"):work["claim_partner_checks"]+=1
+			if not enemy_squad_partner(e,other):continue
 		# A skipped slow phase cannot justify holding an otherwise useful post.
 		if int(other.get("slow_turns",0))>0 and int(other.slow_turns)%2==0:continue
 		if target==player and not enemy_live_contact(other,target):continue
