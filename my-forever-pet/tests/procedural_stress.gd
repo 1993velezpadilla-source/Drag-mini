@@ -707,9 +707,11 @@ func generated_gameplay_replay(failures:Array[String])->int:
 	var checks_local:int=0
 	var moves:int=0
 	var attacks:int=0
+	var power_attacks:int=0
 	var diagonals:int=0
 	var timings:Array[int]=[]
-	for sample in range(18):
+	# Keep all 18 original traces; the next 18 exercise powered attacks.
+	for sample in range(36):
 		var cached=Rules.new()
 		var reference=Rules.new()
 		cached.ai_cache_enabled=true;reference.ai_cache_enabled=false
@@ -740,14 +742,17 @@ func generated_gameplay_replay(failures:Array[String])->int:
 					if score<best_score:best_score=score;walk=d
 				if walk==Vector2i.ZERO:break
 			var before:Vector2i=cached.player
+			var power:bool=sample>=18 and aim!=Vector2i.ZERO and tick%3==0 and cached.energy>=2
 			var start:int=Time.get_ticks_usec()
-			var accepted:bool=cached.attack(false,aim) if aim!=Vector2i.ZERO else cached.move(before+walk)
+			var accepted:bool=cached.attack(power,aim) if aim!=Vector2i.ZERO else cached.move(before+walk)
 			timings.append(Time.get_ticks_usec()-start)
-			var replay_accepted:bool=reference.attack(false,aim) if aim!=Vector2i.ZERO else reference.move(before+walk)
+			var replay_accepted:bool=reference.attack(power,aim) if aim!=Vector2i.ZERO else reference.move(before+walk)
 			if accepted!=replay_accepted or cached.player!=reference.player or cached.enemies!=reference.enemies or cached.allies!=reference.allies or cached.hp!=reference.hp or cached.energy!=reference.energy or cached.turns!=reference.turns or cached.enemy_actions!=reference.enemy_actions or cached.rng.state!=reference.rng.state or cached.traps!=reference.traps or cached.player_traps!=reference.player_traps or cached.finished!=reference.finished or cached.belly_tenths!=reference.belly_tenths:failures.append("generated gameplay public input parity %d:%d"%[sample,tick])
 			checks_local+=1
 			if accepted:
-				if aim!=Vector2i.ZERO:attacks+=1
+				if aim!=Vector2i.ZERO:
+					attacks+=1
+					if power:power_attacks+=1
 				else:
 					moves+=1
 					var delta:Vector2i=cached.player-before
@@ -762,17 +767,59 @@ func generated_gameplay_replay(failures:Array[String])->int:
 			checks_local+=1
 			if cached.ai_cache_active or cached.ai_actor_cache_active or reference.ai_cache_active or reference.ai_actor_cache_active:failures.append("generated gameplay cache escaped input %d:%d"%[sample,tick])
 			checks_local+=1
-	if moves<=0 or attacks<=0 or diagonals<=0:failures.append("generated gameplay input coverage")
+	if moves<=0 or attacks<=0 or diagonals<=0 or power_attacks<=0:failures.append("generated gameplay input coverage")
 	checks_local+=1
 	timings.sort()
 	var p95:int=0 if timings.is_empty() else timings[int((timings.size()-1)*0.95)]
-	print("KINDRIA_GENERATED_GAMEPLAY moves=",moves," attacks=",attacks," diagonals=",diagonals," checks=",checks_local," p95_usec=",p95)
+	print("KINDRIA_GENERATED_GAMEPLAY moves=",moves," attacks=",attacks," power_attacks=",power_attacks," diagonals=",diagonals," checks=",checks_local," p95_usec=",p95)
+	return checks_local
+
+# Rejected commands must not advance enemy turns, spend resources or roll RNG.
+# UI messages may change; they are intentionally excluded from this snapshot.
+func rejected_input_snapshot(arena)->Array:
+	return [arena.player,arena.turns,arena.hp,arena.energy,arena.belly_tenths,arena.rng.state,arena.enemies.duplicate(true),arena.allies.duplicate(true),arena.move_pp.duplicate(true),arena.enemy_actions.duplicate(true),arena.finished]
+
+func rejected_gameplay_inputs(failures:Array[String])->int:
+	var checks_local:int=0
+	for cache_mode in [true,false]:
+		for sample in range(9):
+			var arena=Rules.new()
+			arena.ai_cache_enabled=cache_mode
+			arena.setup(sample%3,24,0,false,false,943200+sample,sample%3,false)
+			var before:Array=rejected_input_snapshot(arena)
+			if arena.move(arena.player+Vector2i(2,0)) or rejected_input_snapshot(arena)!=before:failures.append("invalid long movement changed gameplay state")
+			checks_local+=1
+			if arena.attack(false,Vector2i(2,1)) or rejected_input_snapshot(arena)!=before:failures.append("invalid attack direction changed gameplay state")
+			checks_local+=1
+			if arena.cast_move("__invalid_kindria_move__",Vector2i(1,0)) or rejected_input_snapshot(arena)!=before:failures.append("unknown move changed gameplay state")
+			checks_local+=1
+			arena.energy=0
+			before=rejected_input_snapshot(arena)
+			if arena.attack(true,Vector2i(1,0)) or rejected_input_snapshot(arena)!=before:failures.append("unaffordable power attack changed gameplay state")
+			checks_local+=1
+		# Explicit corner obstruction, rotated across all four diagonals.
+		for d in Rules.DIR8:
+			if d in Rules.DIR:continue
+			for side in range(2):
+				var arena=Rules.new()
+				arena.ai_cache_enabled=cache_mode
+				arena.player=Vector2i(5,5)
+				arena.cells[arena.player]=true
+				arena.cells[arena.player+d]=true
+				var open_side:Vector2i=Vector2i(d.x,0) if side==0 else Vector2i(0,d.y)
+				arena.cells[arena.player+open_side]=true
+				var before:Array=rejected_input_snapshot(arena)
+				if arena.move(arena.player+d) or rejected_input_snapshot(arena)!=before:failures.append("blocked diagonal moved or advanced turn")
+				checks_local+=1
+				if arena.ai_cache_active or arena.ai_actor_cache_active:failures.append("rejected input leaked cache")
+				checks_local+=1
+	print("KINDRIA_REJECTED_GAMEPLAY_INPUTS checks=",checks_local)
 	return checks_local
 
 func run_checks()->void:
 	if "--ai-integration" in OS.get_cmdline_user_args():
 		var integration_failures:Array[String]=[]
-		var integration_checks:int=enemy_adversarial_gauntlet(integration_failures)+enemy_integration_gauntlet(integration_failures)+living_dungeon_gauntlet(integration_failures)+full_turn_intelligence_gauntlet(integration_failures)+generated_gameplay_replay(integration_failures)
+		var integration_checks:int=enemy_adversarial_gauntlet(integration_failures)+enemy_integration_gauntlet(integration_failures)+living_dungeon_gauntlet(integration_failures)+full_turn_intelligence_gauntlet(integration_failures)+generated_gameplay_replay(integration_failures)+rejected_gameplay_inputs(integration_failures)
 		print("KINDRIA_AI_INTEGRATION_RESULT checks=",integration_checks," failures=",integration_failures.size())
 		for failure in integration_failures:push_error(failure)
 		quit(0 if integration_failures.is_empty() else 1);return
