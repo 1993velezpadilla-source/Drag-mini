@@ -3687,6 +3687,33 @@ func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionar
 			best_exposure=risk;best_has_exit=has_exit;best_blocks_peer=blocks_peer;best_score=score;best=q;cardinal_safe=d in DIR
 	return best
 
+# A real evasion supplies one turn of local evidence. Never follow a stale
+# target, interrupt a usable attack, or move into an observed firing lane.
+func enemy_post_evasion_recovery(e:Dictionary,target:Vector2i)->Vector2i:
+	var origin:Vector2i=e.pos
+	if turns-int(e.get("charge_evade_turn",-9999))!=1 or e.get("charge_evade_post",Vector2i(-9999,-9999))!=origin or e.get("charge_evade_target",Vector2i(-9999,-9999))!=target:return origin
+	if target!=player or not charge_phase.is_empty() or not enemy_opportunity_eligible(e) or int(e.get("stuck_turns",0))>0:return origin
+	if shield_turns>0 and shield_kind=="protect":return origin
+	var attack_memo:Dictionary={}
+	if enemy_recovery_attack_tile(e,origin,target,attack_memo):return origin
+	var exposure:Dictionary=enemy_charge_party_exposure(e)
+	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
+	var occupied:Dictionary=navigation_occupancy(false)
+	var peers:Array[Dictionary]=[]
+	for other in enemies:
+		if enemy_squad_partner(e,other):peers.append(other)
+	var lane_memo:Dictionary={}
+	var best:Vector2i=origin
+	var best_score:int=-2147483647
+	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
+		var q:Vector2i=origin+d
+		if not step_clear(origin,d) or reserved.has(q) or exposure.has(q) or not enemy_ambush_safe_tile(q,occupied):continue
+		if enemy_recovery_lane_blocked(peers,q,target,lane_memo) or not enemy_recovery_attack_tile(e,q,target,attack_memo):continue
+		var score:int=enemy_terrain_position_bonus(e,q,target)
+		if enemy_strategy_reversal(e,q,target):score-=4
+		if score>best_score:best=q;best_score=score
+	return best
+
 func enemy_charge_push_bonus(e:Dictionary,plan:Dictionary)->int:
 	if not enemy_visible_charge_threat(e).has(e.pos) or plan.is_empty():return 0
 	var destination:Vector2i=plan.get("destination",player)
@@ -6733,6 +6760,8 @@ func enemy_turn_actions_impl():
 		ai_begin_actor_cache()
 		if int(enemies[i].hp)<=0:continue
 		var p:Vector2i=enemies[i].pos
+		if enemies[i].has("charge_evade_turn") and (turns-int(enemies[i].charge_evade_turn)>1 or turns<int(enemies[i].charge_evade_turn) or enemies[i].get("charge_evade_post",Vector2i(-9999,-9999))!=p):
+			enemies[i].erase("charge_evade_turn");enemies[i].erase("charge_evade_post");enemies[i].erase("charge_evade_target")
 		if enemies[i].has("reserve_hold_turn") or enemies[i].has("congestion_hold_turn") or enemies[i].has("lane_hold_turn") or enemies[i].has("stage_turn") or enemies[i].has("stage_target") or enemies[i].has("stage_position"):enemy_expire_frontline_holds(enemies[i])
 		if int(enemies[i].get("slow_turns",0))>0 and int(enemies[i].slow_turns)%2==0:
 			enemy_tick_all_cooldowns(enemies[i]);continue
@@ -6783,6 +6812,7 @@ func enemy_turn_actions_impl():
 				var evade_uid:int=int(enemies[i].get("uid",-1))
 				if evade_uid>=0:enemy_charge_evasion_posts[evade_uid]={"from":p,"to":charge_evade}
 				enemies[i].pos=charge_evade
+				enemies[i]["charge_evade_turn"]=turns;enemies[i]["charge_evade_post"]=charge_evade;enemies[i]["charge_evade_target"]=player
 				enemy_tick_all_cooldowns(enemies[i])
 				enemy_actions.append({"uid":enemies[i].get("uid",i),"phase":"move","from":p,"to":charge_evade,"gait":enemies[i].get("gait","walk")})
 				continue
@@ -6812,6 +6842,13 @@ func enemy_turn_actions_impl():
 			for cd_key in ["support_cooldown","cooldown","alt_cooldown","control_cooldown"]:
 				if int(enemies[i].get(cd_key,0))>0:enemies[i][cd_key]=int(enemies[i][cd_key])-1
 			enemy_actions.append({"uid":enemies[i].get("uid",i),"phase":"move","from":p,"to":retreat,"gait":enemies[i].get("gait","walk")})
+			continue
+		var regroup:Vector2i=p if finish_priority else enemy_post_evasion_recovery(enemies[i],player)
+		if regroup!=p:
+			enemies[i].pos=regroup
+			enemy_tick_all_cooldowns(enemies[i])
+			enemy_commit_recovery(enemies[i],p,regroup,"immediate")
+			enemy_actions.append({"uid":enemies[i].get("uid",i),"phase":"move","from":p,"to":regroup,"gait":enemies[i].get("gait","walk")})
 			continue
 		if gap>3 and gap<=enemy_awareness(enemies[i]) and enemy_line_of_sight(p,player):enemies[i].erase("spacing_count")
 		var spacing:Vector2i=p if finish_priority else enemy_cautious_spacing_step(enemies[i],player)

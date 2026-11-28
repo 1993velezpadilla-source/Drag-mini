@@ -6270,6 +6270,37 @@ func run_checks()->void:
 	if not charge_counter_fixture.enemy_charge_evasion_posts.is_empty():failures.append("charge group phase evidence cleared")
 	checks+=1
 	print("KINDRIA_CHARGE_COUNTERPLAY checks=12")
+	if int(charge_counter_actor.get("charge_evade_turn",-1))!=charge_counter_fixture.turns or charge_counter_actor.get("charge_evade_post",Vector2i.ZERO)!=charge_counter_actor.pos or charge_counter_actor.get("charge_evade_target",Vector2i.ZERO)!=charge_counter_fixture.player:failures.append("post evade actual evidence")
+	checks+=1
+	var ce58_origin:=Vector2i(1,4)
+	charge_counter_actor.pos=ce58_origin
+	charge_counter_actor["charge_evade_post"]=ce58_origin
+	charge_counter_fixture.turns+=1
+	charge_counter_fixture.charge_phase=""
+	charge_counter_fixture.enemy_actions.clear()
+	var ce58_rng:int=charge_counter_fixture.rng.state
+	var ce58_step:Vector2i=charge_counter_fixture.enemy_post_evasion_recovery(charge_counter_actor,charge_counter_fixture.player)
+	if ce58_step==ce58_origin or not charge_counter_fixture.step_clear(ce58_origin,ce58_step-ce58_origin) or not charge_counter_fixture.enemy_recovery_attack_tile(charge_counter_actor,ce58_step,charge_counter_fixture.player,{}) or not charge_counter_fixture.enemy_ambush_safe_tile(ce58_step):failures.append("post evade legal offensive recovery")
+	checks+=1
+	for ce58_guard in range(5):
+		if ce58_guard==0:charge_counter_fixture.charge_phase="gather"
+		if ce58_guard==1:charge_counter_actor["stuck_turns"]=2
+		if ce58_guard==2:charge_counter_actor["charge_evade_turn"]=charge_counter_fixture.turns-2
+		if ce58_guard==3:charge_counter_actor["charge_evade_target"]=Vector2i(4,3)
+		if ce58_guard==4:charge_counter_actor["charge_evade_post"]=Vector2i(1,5)
+		if charge_counter_fixture.enemy_post_evasion_recovery(charge_counter_actor,charge_counter_fixture.player)!=ce58_origin:failures.append("post evade invalid evidence guard")
+		charge_counter_fixture.charge_phase="";charge_counter_actor.erase("stuck_turns")
+		charge_counter_actor["charge_evade_turn"]=charge_counter_fixture.turns-1
+		charge_counter_actor["charge_evade_target"]=charge_counter_fixture.player;charge_counter_actor["charge_evade_post"]=ce58_origin
+		checks+=1
+	for ce58_d in Rules.DIR8:
+		charge_counter_fixture.traps[ce58_origin+ce58_d]="snare"
+	if charge_counter_fixture.enemy_post_evasion_recovery(charge_counter_actor,charge_counter_fixture.player)!=ce58_origin:failures.append("post evade blocked route")
+	checks+=1
+	charge_counter_fixture.traps.clear()
+	if charge_counter_fixture.rng.state!=ce58_rng or charge_counter_actor.pos!=ce58_origin or charge_counter_actor.pp_primary!=12 or not charge_counter_fixture.enemy_actions.is_empty():failures.append("post evade planning purity")
+	checks+=1
+	print("KINDRIA_POST_EVASION_RECOVERY checks=9")
 	# A diagonal firing post must be available even when all cardinal posts
 	# are hazardous, but a blocked corner must invalidate that specific step.
 	var diagonal_post_fixture=Rules.new()
