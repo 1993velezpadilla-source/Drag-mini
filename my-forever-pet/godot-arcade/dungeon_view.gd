@@ -111,6 +111,10 @@ var native_aim_pointer:int=-2
 var native_aim_origin:Vector2
 var native_aim_dragged:bool=false
 var native_move_button:Button
+var selected_move_button:Button
+var move_gesture_dragged:bool=false
+var move_gesture_started_ms:int=0
+var move_gesture_facing:Vector2i=Vector2i.ZERO
 var native_touch_suppressed:bool=false
 var joystick:Control
 var joy_direction:Vector2i=Vector2i.ZERO
@@ -1035,6 +1039,7 @@ func update_move_card(button_control:Button,move:Dictionary,current:int,charged:
 
 func refresh_move_dock()->void:
 	if not is_instance_valid(move_dock):return
+	cancel_native_combat()
 	dock_move_ids=run.equipped_moves.duplicate()
 	move_buttons.clear()
 	for child in move_dock.get_children():
@@ -1219,65 +1224,117 @@ func capture_field_aim(event:InputEvent)->bool:
 		return true
 	return false
 
-func cancel_native_combat()->void:
-	touch_feedback(native_move_button,false);touch_feedback(aim_button,false)
-	if native_move_pointer!=-2:
-		hold_active=false;hold_visible=false;hold_move={};hold_action=Callable()
-		if is_instance_valid(hold_info):hold_info.hide()
-	native_move_pointer=-2;native_aim_pointer=-2;native_move_button=null
-	native_aim_dragged=false
+# Selected technique survives aiming, but not an explicit different gameplay action.
+func clear_move_selection()->void:
+	touch_feedback(selected_move_button,false)
+	selected_move_button=null
+	if is_instance_valid(hold_info):hold_info.hide()
 	if is_instance_valid(aim_preview):aim_preview.queue_redraw()
 
+func select_move_card(b:Button)->void:
+	if not is_instance_valid(b) or b.disabled:return
+	if selected_move_button!=b:touch_feedback(selected_move_button,false)
+	selected_move_button=b;touch_feedback(b,true)
+	if is_instance_valid(hold_info):
+		hold_info.text=held_attack_description(b.get_meta("native_move",{}));hold_info.show()
+	if is_instance_valid(aim_preview):aim_preview.queue_redraw()
+
+func activate_move_card(b:Button)->void:
+	if not is_instance_valid(b) or b.disabled or controls_modal() or notified or run.finished or tile_cast_active():return
+	path.clear();strike_pending=false
+	if selected_move_button!=b:
+		select_move_card(b);return
+	var action:Callable=b.get_meta("native_action",Callable())
+	clear_move_selection()
+	if action.is_valid():action.call()
+
+func begin_move_gesture(b:Button,point:Vector2)->void:
+	native_move_button=b;touch_feedback(b,true);touch_haptic()
+	strike_pending=false;path.clear()
+	hold_active=true;hold_visible=false;hold_age=0.0;hold_origin=point
+	hold_move=b.get_meta("native_move",{});hold_is_dev=false
+	move_gesture_dragged=false;move_gesture_started_ms=Time.get_ticks_msec();move_gesture_facing=facing
+
+func drag_move_gesture(point:Vector2)->void:
+	var delta:Vector2=point-hold_origin
+	if delta.length()>18.0:
+		move_gesture_dragged=true
+		show_held_attack();set_combat_facing(Rules.aim8(delta))
+		if is_instance_valid(aim_preview):aim_preview.queue_redraw()
+
+func finish_move_gesture(valid:bool,inside:bool)->void:
+	var b:Button=native_move_button
+	var aimed:bool=move_gesture_dragged or hold_age>=.28 or Time.get_ticks_msec()-move_gesture_started_ms>=280
+	var old_facing:Vector2i=move_gesture_facing
+	touch_feedback(b,false)
+	native_move_pointer=-2;native_move_button=null
+	hold_active=false;hold_visible=false;hold_move={};hold_action=Callable()
+	move_gesture_dragged=false
+	if not valid:
+		set_combat_facing(old_facing)
+		if is_instance_valid(selected_move_button):select_move_card(selected_move_button)
+		else:clear_move_selection()
+	elif aimed:
+		# Release only confirms aim; a subsequent tap casts exactly once.
+		select_move_card(b)
+	elif inside:activate_move_card(b)
+	elif is_instance_valid(selected_move_button):select_move_card(selected_move_button)
+	else:clear_move_selection()
+	if is_instance_valid(aim_preview):aim_preview.queue_redraw()
+
+func cancel_native_combat()->void:
+	touch_feedback(native_move_button,false);touch_feedback(aim_button,false)
+	hold_active=false;hold_visible=false;hold_move={};hold_action=Callable();hold_release_pending=false
+	native_move_pointer=-2;native_aim_pointer=-2;native_move_button=null
+	native_aim_dragged=false;move_gesture_dragged=false
+	clear_move_selection()
+
 func capture_native_combat(event:InputEvent)->bool:
-	if event is InputEventMouseButton or event is InputEventMouseMotion:
-		if event.device!=-1:return false
+	var is_touch:bool=event is InputEventScreenTouch or event is InputEventScreenDrag
+	var is_mouse:bool=event is InputEventMouseButton or event is InputEventMouseMotion
+	if not is_touch and not is_mouse:return false
+	if is_mouse and event.device==-1:
 		if native_touch_suppressed:
 			if event is InputEventMouseButton and not event.pressed:native_touch_suppressed=false
 			return true
 		return false
-	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):return false
+	if event is InputEventMouseButton and event.button_index!=MOUSE_BUTTON_LEFT:return false
 	var point:Vector2=event.position
-	var pointer:int=event.index
-	var down:bool=event is InputEventScreenTouch and event.pressed
-	var up:bool=event is InputEventScreenTouch and not event.pressed
+	var pointer:int=event.index if is_touch else -1
+	var down:bool=(event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed)
+	var up:bool=(event is InputEventScreenTouch and not event.pressed) or (event is InputEventMouseButton and not event.pressed)
+	var drag:bool=event is InputEventScreenDrag or event is InputEventMouseMotion
+	var canceled:bool=event is InputEventScreenTouch and event.canceled
 	if pointer==native_move_pointer:
-		if event is InputEventScreenDrag:
-			var delta:=point-hold_origin
-			if delta.length()>18.0:
-				show_held_attack();set_combat_facing(Rules.aim8(delta));aim_preview.queue_redraw()
+		if drag:drag_move_gesture(point)
 		elif up:
-			var action:=hold_action
-			var valid:bool=not event.canceled and is_instance_valid(native_move_button) and not native_move_button.disabled and native_move_button.is_visible_in_tree() and not controls_modal()
-			cancel_native_combat()
-			if valid and not notified and not run.finished and not tile_cast_active() and action.is_valid():action.call()
+			var valid:bool=not canceled and is_instance_valid(native_move_button) and not native_move_button.disabled and native_move_button.is_visible_in_tree() and not controls_modal() and not notified and not run.finished and not tile_cast_active()
+			finish_move_gesture(valid,control_contains(native_move_button,point))
 		return true
 	if pointer==native_aim_pointer:
-		if event is InputEventScreenDrag:
-			var delta:=point-native_aim_origin
+		if drag:
+			var delta:Vector2=point-native_aim_origin
 			if delta.length()>9.0:
 				native_aim_dragged=true;set_combat_facing(Rules.aim8(delta));aim_preview.queue_redraw()
 		elif up:
-			var rotate:bool=not native_aim_dragged and not event.canceled and control_contains(aim_button,point)
+			var rotate:bool=not native_aim_dragged and not canceled and control_contains(aim_button,point)
 			native_aim_pointer=-2;native_aim_dragged=false;touch_feedback(aim_button,false);aim_preview.queue_redraw()
 			if rotate and not controls_modal():rotate_combat_aim()
 		return true
-	if down and pointer==0:native_touch_suppressed=false
+	if down and is_touch and pointer==0:native_touch_suppressed=false
 	if not down or controls_modal() or notified or run.finished:return false
 	if control_contains(aim_button,point):
-		if pointer==0:native_touch_suppressed=true
+		if is_touch and pointer==0:native_touch_suppressed=true
 		if native_aim_pointer==-2 and not hold_active and field_pointer==-2 and strike_pointer==-2 and not tile_cast_active():
 			native_aim_pointer=pointer;native_aim_origin=point;native_aim_dragged=false;path.clear();strike_pending=false
 			touch_feedback(aim_button,true);touch_haptic()
 		return true
 	for b in move_buttons:
 		if not control_contains(b,point):continue
-		if pointer==0:native_touch_suppressed=true
+		if is_touch and pointer==0:native_touch_suppressed=true
 		if not b.disabled and not hold_active and not hold_release_pending and native_aim_pointer==-2 and field_pointer==-2 and strike_pointer==-2 and not tile_cast_active():
-			native_move_pointer=pointer;native_move_button=b
-			touch_feedback(b,true);touch_haptic()
-			strike_pending=false;path.clear()
-			hold_active=true;hold_visible=false;hold_age=0.0;hold_origin=point
-			hold_move=b.get_meta("native_move");hold_action=b.get_meta("native_action");hold_is_dev=false
+			native_move_pointer=pointer
+			begin_move_gesture(b,point)
 		return true
 	return false
 
@@ -1341,7 +1398,7 @@ func strike_buffer_valid(direction:Vector2i,floor_id:int,current_floor:int)->boo
 
 func request_strike()->void:
 	if utility_drag_suppress or hold_active or hold_release_pending or native_aim_pointer!=-2 or field_pointer!=-2 or not strike_available():return
-	path.clear()
+	clear_move_selection();path.clear()
 	if attack_time>0.0:
 		strike_pending=true;strike_buffer_direction=facing;strike_buffer_floor=run.floor_revision
 		return
@@ -20067,18 +20124,11 @@ func draw_map():
 	var player_point=(Vector2(run.player)+Vector2(.5,.5))*unit+offset
 	map.draw_circle(player_point,maxf(4.0,unit*.85),Color("#73e4cc55"))
 	map.draw_circle(player_point,maxf(2.0,unit*.5),Color("#d5fff0"))
-func bind_attack_gesture(b:Button,move:Dictionary,action:Callable,is_dev:bool=false)->void:
-	if not is_dev:
-		b.set_meta("native_move",move);b.set_meta("native_action",action)
-	# Native button activation (keyboard/accessibility or programmatic press) remains valid.
-	# A captured pointer release is dispatched separately and must not cast twice.
+func bind_attack_gesture(b:Button,move:Dictionary,action:Callable)->void:
+	b.set_meta("native_move",move);b.set_meta("native_action",action)
+	# Pointer events are captured globally. Keyboard/accessibility uses the same two-step action.
 	b.pressed.connect(func():
-		if not hold_active and not hold_release_pending and not notified and not run.finished:action.call())
-	# Godot emulates mouse from touch on Android. Capture the release globally so a drag may leave the button.
-	b.gui_input.connect(func(event:InputEvent):
-		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed and not b.disabled and not hold_active and not hold_release_pending and not tile_cast_active():
-			strike_pending=false
-			hold_active=true;hold_visible=false;hold_age=0.0;hold_origin=b.get_global_transform_with_canvas()*event.position;hold_move=move;hold_action=action;hold_is_dev=is_dev;path.clear())
+		if not hold_active and not hold_release_pending:activate_move_card(b))
 
 func held_attack_description(m:Dictionary)->String:
 	var pattern:String=str(m.get("pattern","front"));var reach:int=int(m.get("reach",1))
@@ -20110,32 +20160,12 @@ func _notification(what:int)->void:
 func _input(event:InputEvent)->void:
 	if capture_native_combat(event) or capture_control_pointer(event) or capture_field_aim(event):
 		get_viewport().set_input_as_handled();return
-	if handle_utility_drag(event):
-		get_viewport().set_input_as_handled();return
-	if not hold_active or native_move_pointer!=-2:return
-	if event is InputEventMouseMotion:
-		var delta:Vector2=event.position-hold_origin
-		if delta.length()>18.0:
-			show_held_attack();set_combat_facing(Rules.aim8(delta))
-		get_viewport().set_input_as_handled()
-	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
-		if native_move_pointer!=-2:return
-		var action:=hold_action
-		hold_active=false;hold_visible=false;hold_move={};hold_release_pending=true
-		if is_instance_valid(hold_info):hold_info.hide()
-		if hold_is_dev and is_instance_valid(dev_detail):dev_detail.visible=dev_info_mode
-		if is_instance_valid(aim_preview):aim_preview.queue_redraw()
-		# Allow the GUI to see release so BaseButton clears its pressed state.
-		finish_attack_release.call_deferred(action)
-
-func finish_attack_release(action:Callable)->void:
-	if not hold_release_pending:return
-	hold_release_pending=false
-	if action.is_valid() and not notified and not run.finished and not tile_cast_active():action.call()
+	if handle_utility_drag(event):get_viewport().set_input_as_handled()
 
 func draw_aim_preview()->void:
-	if not ((hold_active and hold_visible) or (utility_drag_kind=="aim" and utility_drag_moved) or (native_aim_pointer!=-2 and native_aim_dragged) or field_aiming) or not is_instance_valid(camera) or viewport.size.x<=0 or viewport.size.y<=0:return
-	var footprint:Dictionary=run.attack_footprint(run.player,facing,str(hold_move.get("pattern","front")),int(hold_move.get("reach",1)),true)
+	if not ((hold_active and hold_visible) or is_instance_valid(selected_move_button) or (utility_drag_kind=="aim" and utility_drag_moved) or (native_aim_pointer!=-2 and native_aim_dragged) or field_aiming) or not is_instance_valid(camera) or viewport.size.x<=0 or viewport.size.y<=0:return
+	var preview_move:Dictionary=hold_move if hold_active else selected_move_button.get_meta("native_move",{}) if is_instance_valid(selected_move_button) else {}
+	var footprint:Dictionary=run.attack_footprint(run.player,facing,str(preview_move.get("pattern","front")),int(preview_move.get("reach",1)),true)
 	var ratio:=area.size/Vector2(viewport.size)
 	for tile in footprint:
 		var p:=camera.unproject_position(pos(tile)+Vector3(0,.12,0))*ratio
@@ -20169,8 +20199,8 @@ func world_tap(point:Vector2)->void:
 	var hit=origin+ray*(-origin.y/ray.y)
 	var target=Vector2i(roundi(hit.x/1.4),roundi(hit.z/1.4))
 	if target==run.player or not run.cells.has(target):return
-	# Only a valid world interaction supersedes a buffered Strike.
-	strike_pending=false
+	# Tapping Moxie is inert; only a different valid world action clears selection.
+	clear_move_selection();strike_pending=false
 	if run.enemy_at(target)>=0 and run.revealed.has(target):
 		var delta:Vector2i=target-run.player
 		facing=Rules.aim8(Vector2(delta))
@@ -20387,7 +20417,7 @@ func sync_creature_discoveries()->void:
 func sync():
 	run.dev_refill()
 	if run.floor_revision!=active_floor:
-		strike_pending=false;path.clear();reset_joystick();build_floor()
+		cancel_native_combat();strike_pending=false;path.clear();reset_joystick();build_floor()
 		if run.floor_number>1 and not run.dev_sandbox:
 			floor_banner.text="Floor cleared  ·  "+floor_name()
 			if run.last_completed_floor_bonus>0:floor_banner.text+="  +%d coins"%run.last_completed_floor_bonus
@@ -20465,6 +20495,7 @@ func update_hud():
 		var charged:bool=id==run.charged_move_id
 		var locked:bool=not run.charged_move_id.is_empty() and not charged or (run.charged_move_id.is_empty() and int(run.move_pp[id])<=0)
 		update_move_card(move_buttons[i],move,int(run.move_pp[id]),charged,locked)
+		if locked and selected_move_button==move_buttons[i]:clear_move_selection()
 	power_button.text="%s %d/8"%[["Burst","Bolt","Drain"][run.skill_kind],run.energy];power_button.disabled=run.energy<2
 	heal_button.text="Berry ∞" if run.dev_sandbox else "Berry ×%d"%run.potions;heal_button.disabled=run.potions==0 or run.hp==run.max_hp
 	stairs_button.text="Descend ›" if run.dev_sandbox or run.floor_number<run.floor_count else "Complete expedition"
@@ -20715,13 +20746,13 @@ func _process(dt:float):
 		elif n.has_meta("float_item"):
 			n.position.y=.12+.07*sin(elapsed*4.0+n.position.x);n.rotation.y=elapsed*1.8
 	if controls_modal():
-		if native_move_pointer!=-2 or native_aim_pointer!=-2:cancel_native_combat()
+		if native_move_pointer!=-2 or native_aim_pointer!=-2 or is_instance_valid(selected_move_button):cancel_native_combat()
 		if joy_pointer!=-2:reset_joystick()
 		if field_pointer!=-2:
 			field_pointer=-2;field_aiming=false;aim_preview.queue_redraw()
 	if movement_joystick and joy_direction!=Vector2i.ZERO and tick<=0.0 and attack_time<=0.0 and not strike_pending and not hold_active and not hold_release_pending and strike_pointer==-2 and field_pointer==-2 and native_aim_pointer==-2 and not controls_modal() and not run.finished:
 		if run.charged_move_id.is_empty() and run.step_clear(run.player,joy_direction):
-			path.clear();path.append(run.player+joy_direction)
+			clear_move_selection();path.clear();path.append(run.player+joy_direction)
 		else:tick=.16
 	if tick<=0 and not path.is_empty() and not run.finished and attack_time<=0.0 and not hold_active and native_aim_pointer==-2 and field_pointer==-2 and strike_pointer==-2 and not controls_modal():
 		var next:Vector2i=path.pop_front()
