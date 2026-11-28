@@ -4409,19 +4409,33 @@ func house_formation_step(e:Dictionary,target:Vector2i)->Vector2i:
 	if role in ["vanguard","controller"]:return origin
 	var best:Vector2i=origin
 	var best_score:int=0
-	for d in DIR:
+	# Peer eligibility and the ranged kit are invariant during this planner.
+	var screens:Array[Dictionary]=[]
+	var lanes:Array[Dictionary]=[]
+	for other in enemies:
+		if role=="guard" and str(other.get("house_role",""))=="ranged" and int(other.get("monster_house_spawn_serial",-1))==int(e.get("monster_house_spawn_serial",-2)) and enemy_squad_partner(e,other):screens.append(other)
+		if not ai_legacy_cardinal_replay and enemy_squad_lane_peer(e,other,target):lanes.append(other)
+	var skill:Array=signature_skill(e) if role=="ranged" else []
+	var pattern:String=str(ATTACK_PATTERNS.get(e.get("species",""),"line"))
+	for j in range(4 if ai_legacy_cardinal_replay else 8):
+		# Cardinal posts retain priority; diagonal screening fills genuine gaps.
+		if j==4 and best!=origin:break
+		var d:Vector2i=COMBAT_DIR[j]
+		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
-		if not cells.has(q) or q==target or q==player or q==stairs or q==relic or q in side_rewards or traps.has(q) or player_traps.has(q) or enemy_at(q)>=0 or ally_at(q)>=0:continue
+		if q==target or not enemy_ambush_safe_tile(q):continue
 		if not enemy_line_of_sight(q,target):continue
+		var blocked:bool=false
+		for friend in lanes:
+			if enemy_relief_blocks_lane(friend,q,target):blocked=true;break
+		if blocked:continue
 		var score:int=0
 		if role=="ranged":
-			var skill:Array=signature_skill(e)
-			var pattern:String=str(ATTACK_PATTERNS.get(e.get("species",""),"line"))
-			if attack_aim(q,target,pattern,int(skill[0]))==Vector2i.ZERO:continue
+			var aim:Vector2i=attack_aim(q,target,pattern,int(skill[0])) if ai_legacy_cardinal_replay else enemy_projected_attack_aim(e,q,target,pattern,int(skill[0]))
+			if aim==Vector2i.ZERO:continue
 			score=6+distance(q,target)-absi(distance(q,target)-int(skill[0]))*3
 		elif role=="guard":
-			for other in enemies:
-				if not enemy_squad_partner(e,other) or str(other.get("house_role",""))!="ranged" or int(other.get("monster_house_spawn_serial",-1))!=int(e.get("monster_house_spawn_serial",-2)):continue
+			for other in screens:
 				var op:Vector2i=other.pos
 				if distance(q,op)!=1 or distance(q,target)>=distance(op,target) or distance(q,target)>3:continue
 				# Stand beside the ranged creature without plugging its own line.

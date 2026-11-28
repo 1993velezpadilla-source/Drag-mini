@@ -2056,6 +2056,48 @@ func run_checks()->void:
 	if house_tactics.enemy_pursuit_target(house_guard,Vector2i(5,5))==Vector2i(5,5):failures.append("house tactical memory expires behind wall")
 	checks+=2
 	print("KINDRIA_HOUSE_TACTICS roles=1 spawn=3 stairs=1 formation=3 memory=2")
+	# Diagonal screening becomes available only when no cardinal post works.
+	var house8=Rules.new()
+	for h8_y in range(1,10):
+		for h8_x in range(1,10):house8.cells[Vector2i(h8_x,h8_y)]=true
+	house8.player=Vector2i(5,5);house8.stairs=Vector2i(9,9);house8.relic=Vector2i(9,8);house8.hp=30
+	var h8_guard:Dictionary={"uid":880,"pos":Vector2i(3,7),"hp":30,"kind":1,"species":"mossmite","house_tactical":true,"house_role":"guard","monster_house":true,"monster_house_spawn_serial":1,"ecology_search_enabled":true}
+	var h8_ranged:Dictionary={"uid":881,"pos":Vector2i(4,7),"hp":30,"kind":1,"species":"leafwisp","house_tactical":true,"house_role":"ranged","monster_house":true,"monster_house_spawn_serial":1,"ecology_search_enabled":true,"pp_primary":12}
+	house8.enemies.append(h8_guard);house8.enemies.append(h8_ranged)
+	var h8_rng:int=house8.rng.state
+	if house8.house_formation_step(h8_guard,house8.player)!=Vector2i(4,6):failures.append("house diagonal guard screening")
+	checks+=1
+	house8.ai_legacy_cardinal_replay=true
+	if house8.house_formation_step(h8_guard,house8.player)!=h8_guard.pos:failures.append("house diagonal legacy isolation")
+	checks+=1
+	house8.ai_legacy_cardinal_replay=false
+	house8.traps[Vector2i(4,6)]="snare"
+	if house8.house_formation_step(h8_guard,house8.player)!=h8_guard.pos:failures.append("house diagonal trap rejection")
+	checks+=1
+	house8.traps.clear();house8.cells.erase(Vector2i(3,6))
+	if house8.house_formation_step(h8_guard,house8.player)!=h8_guard.pos:failures.append("house diagonal strict corner")
+	checks+=1
+	house8.cells[Vector2i(3,6)]=true;h8_ranged["windup"]=true;h8_ranged["aim"]=Vector2i.UP
+	if house8.house_formation_step(h8_guard,house8.player)!=h8_guard.pos:failures.append("house guard protects announced shot")
+	checks+=1
+	h8_ranged.erase("windup");h8_ranged.erase("aim");h8_ranged["monster_house_spawn_serial"]=2
+	if house8.house_formation_step(h8_guard,house8.player)!=h8_guard.pos:failures.append("house guard encounter isolation")
+	checks+=1
+	h8_ranged["monster_house_spawn_serial"]=1;h8_ranged.hp=0
+	if house8.house_formation_step(h8_guard,house8.player)!=h8_guard.pos:failures.append("house guard defeated peer")
+	checks+=1
+	h8_ranged.hp=30
+	if house8.house_formation_step(h8_guard,house8.player)!=Vector2i(4,6):failures.append("house guard refreshed peer")
+	checks+=1
+	if house8.rng.state!=h8_rng or h8_guard.pos!=Vector2i(3,7) or not house8.enemy_actions.is_empty():failures.append("house diagonal planner purity")
+	checks+=1
+	# The ranged actor can step back along its own firing line: its old
+	# position is vacant in the projected board, not a phantom blocker.
+	house8.enemies.clear();house8.enemies.append(h8_ranged)
+	h8_ranged.pos=Vector2i(4,4);house8.player=Vector2i(6,4)
+	if house8.house_formation_step(h8_ranged,house8.player)!=Vector2i(3,4):failures.append("house ranged projected retreat shot")
+	checks+=1
+	print("KINDRIA_HOUSE_OCTANT_FORMATION checks=10")
 	# Guardian tactics change decisions, not the original combat action budget.
 	var boss_fixture=Rules.new()
 	for y in range(1,10):
