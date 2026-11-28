@@ -2850,6 +2850,40 @@ func run_checks()->void:
 		if us8.enemy_unstall_step(us_actor,us8.player,false)!=us_post:failures.append("octant unstall next diagonal attack post "+str(us_dir))
 		checks+=1
 	print("KINDRIA_OCTANT_UNSTALL checks=36")
+	# Compare local tile memoization to the uncached reference, including mutations.
+	var opt_checks:int=0
+	var opt_hits:int=0
+	var opt_ref:int=0
+	for opt_dir in [Vector2i(1,-1),Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1)]:
+		var opt8=Rules.new()
+		for opt_y in range(1,14):
+			for opt_x in range(1,14):opt8.cells[Vector2i(opt_x,opt_y)]=true
+		opt8.player=Vector2i(7,7);opt8.stairs=Vector2i(13,13);opt8.relic=Vector2i(13,12);opt8.turns=22;opt8.hp=100;opt8.max_hp=100
+		var opt_origin:Vector2i=opt8.player+opt_dir*3
+		var opt_actor:Dictionary={"uid":906,"pos":opt_origin,"hp":30,"max_hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0,"stall_count":2,"stall_turn":21,"stall_target":opt8.player}
+		opt8.enemies.append(opt_actor)
+		for opt_d in Rules.DIR8:opt8.player_traps[opt8.player+opt_d]="snare"
+		var opt_rng:int=opt8.rng.state
+		for opt_case in range(4):
+			if opt_case==1:opt8.player_traps.erase(opt8.player+opt_dir)
+			if opt_case==2:opt8.enemies.append({"uid":907,"pos":opt8.player+opt_dir,"hp":30,"kind":0})
+			if opt_case==3:
+				opt8.enemies.pop_back();opt8.player_traps[opt8.player+opt_dir]="snare"
+				opt8.cells.erase(opt_origin-Vector2i(opt_dir.x,0))
+			var opt_work:Dictionary={"tile_checks":0,"tile_hits":0}
+			var opt_reference:Dictionary={"tile_checks":0,"tile_hits":0}
+			var opt_result:Vector2i=opt8.enemy_unstall_step(opt_actor,opt8.player,false,true,opt_work)
+			var opt_expected:Vector2i=opt8.enemy_unstall_step(opt_actor,opt8.player,false,false,opt_reference)
+			if opt_result!=opt_expected:failures.append("octant recovery memo parity "+str(opt_dir)+":"+str(opt_case))
+			checks+=1
+			if int(opt_work.tile_checks)>int(opt_reference.tile_checks) or int(opt_work.tile_checks)+int(opt_work.tile_hits)!=int(opt_reference.tile_checks):failures.append("octant recovery memo work parity "+str(opt_dir)+":"+str(opt_case))
+			checks+=1
+			opt_checks+=int(opt_work.tile_checks);opt_hits+=int(opt_work.tile_hits);opt_ref+=int(opt_reference.tile_checks)
+		if opt_actor.pos!=opt_origin or opt_actor.pp_primary!=0 or opt8.rng.state!=opt_rng or not opt8.enemy_actions.is_empty():failures.append("octant recovery memo purity "+str(opt_dir))
+		checks+=1
+	if opt_hits<=0 or opt_checks>=opt_ref:failures.append("octant recovery memo must eliminate redundant checks")
+	checks+=1
+	print("KINDRIA_RECOVERY_MEMO checks=37 optimized_tiles=",opt_checks," reference_tiles=",opt_ref," reused=",opt_hits)
 	# Three-step detour around a friendly frontline; no learned move is available.
 	var detour_fixture=Rules.new()
 	detour_fixture.ai_legacy_cardinal_replay=true # Archived exact cardinal scenario.

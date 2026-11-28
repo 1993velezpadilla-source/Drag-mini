@@ -2358,6 +2358,17 @@ func enemy_recovery_lane_blocked(peers:Array[Dictionary],q:Vector2i,target:Vecto
 	memo[q]=blocked
 	return blocked
 
+# Tile safety and reservations remain invariant only within one planning call.
+# Edge legality still depends on the incoming direction and is never cached here.
+func enemy_recovery_safe_tile(q:Vector2i,reserved:Dictionary,memo:Dictionary,reuse_tiles:bool=true,work:Dictionary={})->bool:
+	if reuse_tiles and memo.has(q):
+		if work.has("tile_hits"):work["tile_hits"]+=1
+		return bool(memo[q])
+	if work.has("tile_checks"):work["tile_checks"]+=1
+	var safe:bool=not reserved.has(q) and enemy_ambush_safe_tile(q)
+	if reuse_tiles:memo[q]=safe
+	return safe
+
 func enemy_recovery_attack_tile(e:Dictionary,q:Vector2i,target:Vector2i,memo:Dictionary)->bool:
 	if memo.has(q):return bool(memo[q])
 	# A footprint may bend around a corner, but a recovery destination must
@@ -2545,7 +2556,7 @@ func enemy_open_frontline_detour(e:Dictionary,target:Vector2i)->bool:
 
 # Prepare just outside an active firing lane rather than occupy its reserved
 # attack post. Stop at distance two so a waiting actor cannot orbit the lane.
-func enemy_firing_lane_stage_step(e:Dictionary,target:Vector2i)->Vector2i:
+func enemy_firing_lane_stage_step(e:Dictionary,target:Vector2i,reuse_tiles:bool=true,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	# Staging has its own short anti-oscillation interval, not a detour cooldown.
 	if e.get("stage_target",Vector2i.ZERO)==target and e.get("stage_position",Vector2i(-9999,-9999))==origin and turns-int(e.get("stage_turn",-9999)) in [0,1,2]:return origin
@@ -2556,18 +2567,19 @@ func enemy_firing_lane_stage_step(e:Dictionary,target:Vector2i)->Vector2i:
 	for other in enemies:
 		if enemy_squad_partner(e,other):peers.append(other)
 	var memo:Dictionary={}
+	var safe_memo:Dictionary={}
 	var best:Vector2i=origin
 	var best_score:int=-2147483647
 	var headings:Array=DIR if ai_legacy_cardinal_replay else COMBAT_DIR
 	for d in headings:
 		if not step_clear(target,d):continue
 		var post:Vector2i=target+d
-		if enemy_step_distance(origin,post)!=3 or not enemy_ambush_safe_tile(post) or reserved.has(post) or not enemy_line_of_sight(origin,post):continue
+		if enemy_step_distance(origin,post)!=3 or not enemy_recovery_safe_tile(post,reserved,safe_memo,reuse_tiles,work) or not enemy_line_of_sight(origin,post):continue
 		if not enemy_recovery_lane_blocked(peers,post,target,memo):continue
 		for heading in headings:
 			if not step_clear(origin,heading):continue
 			var q:Vector2i=origin+heading
-			if enemy_step_distance(q,post)!=2 or not enemy_ambush_safe_tile(q) or reserved.has(q) or enemy_strategy_reversal(e,q,target):continue
+			if enemy_step_distance(q,post)!=2 or not enemy_recovery_safe_tile(q,reserved,safe_memo,reuse_tiles,work) or enemy_strategy_reversal(e,q,target):continue
 			if not enemy_line_of_sight(q,post) or not enemy_line_of_sight(q,target) or enemy_recovery_lane_blocked(peers,q,target,memo):continue
 			# At distance two, require a real intermediate tile that can reach
 			# the post once its firing reservation expires. The final post
@@ -2576,7 +2588,7 @@ func enemy_firing_lane_stage_step(e:Dictionary,target:Vector2i)->Vector2i:
 			for access_dir in headings:
 				if not step_clear(q,access_dir):continue
 				var access:Vector2i=q+access_dir
-				if not enemy_melee_adjacent(access,post) or not enemy_ambush_safe_tile(access) or reserved.has(access):continue
+				if not enemy_melee_adjacent(access,post) or not enemy_recovery_safe_tile(access,reserved,safe_memo,reuse_tiles,work):continue
 				if not enemy_line_of_sight(access,target) or enemy_recovery_lane_blocked(peers,access,target,memo):continue
 				has_access=true;break
 			if not has_access:continue
@@ -2584,7 +2596,7 @@ func enemy_firing_lane_stage_step(e:Dictionary,target:Vector2i)->Vector2i:
 			if score>best_score:best=q;best_score=score
 	return best
 
-func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true)->Vector2i:
+func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true,reuse_tiles:bool=true,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	if not enemy_opportunity_eligible(e) or not enemy_live_contact(e,target) or int(e.get("stuck_turns",0))>0:return origin
 	if shield_turns>0 and shield_kind=="protect":return origin
@@ -2625,13 +2637,14 @@ func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true)->V
 		if enemy_squad_partner(e,other):recovery_peers.append(other)
 	var lane_memo:Dictionary={}
 	var attack_memo:Dictionary={}
+	var safe_memo:Dictionary={}
 	var best:Vector2i=origin
 	var best_score:int=-2147483647
 	var headings:Array=DIR if ai_legacy_cardinal_replay else COMBAT_DIR
 	for d in headings:
 		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
-		if not enemy_ambush_safe_tile(q) or reserved.has(q) or not enemy_line_of_sight(q,target) or enemy_strategy_reversal(e,q,target):continue
+		if not enemy_recovery_safe_tile(q,reserved,safe_memo,reuse_tiles,work) or not enemy_line_of_sight(q,target) or enemy_strategy_reversal(e,q,target):continue
 		if enemy_recovery_lane_blocked(recovery_peers,q,target,lane_memo):continue
 		var value:int=0
 		if enemy_recovery_attack_tile(e,q,target,attack_memo):value=20
@@ -2639,7 +2652,7 @@ func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true)->V
 			for next_dir in headings:
 				if not step_clear(q,next_dir):continue
 				var post:Vector2i=q+next_dir
-				if post==origin or reserved.has(post) or not enemy_ambush_safe_tile(post) or not enemy_line_of_sight(post,target):continue
+				if post==origin or not enemy_recovery_safe_tile(post,reserved,safe_memo,reuse_tiles,work) or not enemy_line_of_sight(post,target):continue
 				if not enemy_recovery_lane_blocked(recovery_peers,post,target,lane_memo) and enemy_recovery_attack_tile(e,post,target,attack_memo):value=10;break
 		if value==0:continue
 		var score:int=value+enemy_terrain_position_bonus(e,q,target)+distance(origin,target)-distance(q,target)
@@ -2661,13 +2674,13 @@ func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true)->V
 		for d in headings:
 			if not step_clear(tile,d):continue
 			var q:Vector2i=tile+d
-			if depth.has(q) or not enemy_ambush_safe_tile(q) or reserved.has(q):continue
+			if depth.has(q) or not enemy_recovery_safe_tile(q,reserved,safe_memo,reuse_tiles,work):continue
 			if tile==origin and enemy_strategy_reversal(e,q,target):continue
 			if enemy_recovery_lane_blocked(recovery_peers,q,target,lane_memo):continue
 			depth[q]=int(depth[tile])+1
 			first[q]=q if tile==origin else first[tile]
 			queue.append(q)
-	return enemy_firing_lane_stage_step(e,target) if allow_staging else origin
+	return enemy_firing_lane_stage_step(e,target,reuse_tiles,work) if allow_staging else origin
 
 # When the visible player cannot be approached, a stalled actor may seek
 # a legal attack position against a personally visible opposing ally.
