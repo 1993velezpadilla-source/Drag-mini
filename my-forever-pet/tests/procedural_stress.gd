@@ -6123,6 +6123,51 @@ func run_checks()->void:
 	if charge_counter_fixture.enemy_charge_evasion_step(charge_counter_actor)!=counter_evade:failures.append("multi-threat no ally parity")
 	checks+=1
 	print("KINDRIA_MULTI_THREAT_EVASION checks=9")
+	# The only legal cardinal escape is a pocket with no safe onward step.
+	# The diagonal route is legal and leads out of the visible danger zone.
+	var ce55_origin:Vector2i=charge_counter_actor.pos
+	var ce55_pocket:=Vector2i(2,2)
+	for ce55_trap in [Vector2i(1,1),Vector2i(2,1),Vector2i(3,1),Vector2i(1,2),Vector2i(3,2),Vector2i(1,3),Vector2i(2,4)]:
+		charge_counter_fixture.traps[ce55_trap]="snare"
+	var ce55_occupied:Dictionary=charge_counter_fixture.navigation_occupancy(false)
+	if charge_counter_fixture.enemy_charge_escape_has_exit(ce55_origin,ce55_pocket,counter_threat,{},{},ce55_occupied):failures.append("charge route pocket rejects return and hazards")
+	checks+=1
+	var ce55_rng:int=charge_counter_fixture.rng.state
+	var ce55_step:Vector2i=charge_counter_fixture.enemy_charge_evasion_step(charge_counter_actor)
+	if ce55_step==ce55_origin or (ce55_step-ce55_origin) in Rules.DIR or counter_threat.has(ce55_step) or not charge_counter_fixture.step_clear(ce55_origin,ce55_step-ce55_origin) or not charge_counter_fixture.enemy_charge_escape_has_exit(ce55_origin,ce55_step,counter_threat,{},{},ce55_occupied):failures.append("charge route open diagonal wins pocket")
+	checks+=1
+	charge_counter_fixture.ai_legacy_cardinal_replay=true
+	if charge_counter_fixture.enemy_charge_evasion_step(charge_counter_actor)!=ce55_pocket:failures.append("charge route cardinal fallback when trapped")
+	checks+=1
+	charge_counter_fixture.ai_legacy_cardinal_replay=false
+	charge_counter_fixture.traps.clear()
+	# Restrict the direct helper to one diagonal exit: corner walls,
+	# a reservation, occupancy, and second-step danger must each veto it.
+	var ce55_q:=Vector2i(2,2)
+	var ce55_next:=Vector2i(1,1)
+	for ce55_d in Rules.DIR8:
+		if ce55_q+ce55_d!=ce55_next and ce55_q+ce55_d!=ce55_origin:charge_counter_fixture.traps[ce55_q+ce55_d]="snare"
+	if not charge_counter_fixture.enemy_charge_escape_has_exit(ce55_origin,ce55_q,counter_threat,{},{},ce55_occupied):failures.append("charge route legal onward diagonal")
+	checks+=1
+	for ce55_reason in range(4):
+		var ce55_exposure:Dictionary={}
+		var ce55_reserve:Dictionary={}
+		var ce55_blocks:Dictionary=ce55_occupied.duplicate()
+		if ce55_reason==0:ce55_exposure[ce55_next]=1
+		if ce55_reason==1:ce55_reserve[ce55_next]=true
+		if ce55_reason==2:ce55_blocks[ce55_next]=true
+		if ce55_reason==3:charge_counter_fixture.cells.erase(Vector2i(1,2))
+		if charge_counter_fixture.enemy_charge_escape_has_exit(ce55_origin,ce55_q,counter_threat,ce55_exposure,ce55_reserve,ce55_blocks):failures.append("charge route unsafe onward veto")
+		if ce55_reason==3:charge_counter_fixture.cells[Vector2i(1,2)]=true
+		checks+=1
+	charge_counter_fixture.traps.clear()
+	charge_counter_fixture.allies.append({"uid":550,"pos":Vector2i(4,6),"hp":20})
+	if charge_counter_fixture.enemy_charge_party_exposure(charge_counter_actor).has(Vector2i(4,5)) or int(charge_counter_fixture.enemy_charge_party_exposure(charge_counter_actor,2).get(Vector2i(4,5),0))!=1:failures.append("charge route second-step visible party range")
+	checks+=1
+	charge_counter_fixture.allies.clear()
+	if charge_counter_fixture.rng.state!=ce55_rng or charge_counter_actor.pos!=ce55_origin or charge_counter_actor.pp_primary!=12 or not charge_counter_fixture.enemy_actions.is_empty():failures.append("charge route lookahead purity")
+	checks+=1
+	print("KINDRIA_CHARGE_ESCAPE_ROUTE checks=10")
 	var counter_push:Dictionary=charge_counter_fixture.enemy_push_plan(charge_counter_actor,charge_counter_fixture.player)
 	if charge_counter_fixture.enemy_charge_push_bonus(charge_counter_actor,counter_push)!=3 or charge_counter_fixture.player!=Vector2i(3,3):failures.append("charge counter push shifts release origin without mutation")
 	checks+=1

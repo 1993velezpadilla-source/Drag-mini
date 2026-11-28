@@ -3562,18 +3562,28 @@ func enemy_visible_charge_threat(e:Dictionary)->Dictionary:
 # Map only personally observed, living party members that can reach an
 # adjacent escape tile using the same Manhattan attack range as ally_turn_actions.
 # This is potential exposure, not a prediction of their exact target or action.
-func enemy_charge_party_exposure(e:Dictionary)->Dictionary:
+func enemy_charge_party_exposure(e:Dictionary,lookahead:int=1)->Dictionary:
 	var origin:Vector2i=e.pos
 	var exposure:Dictionary={}
 	for a in allies:
 		var pos:Vector2i=a.pos
-		if int(a.hp)<=0 or not cells.has(pos) or distance(origin,pos)>mini(3,enemy_awareness(e)):continue
+		if int(a.hp)<=0 or not cells.has(pos) or distance(origin,pos)>mini(2*lookahead+1,enemy_awareness(e)):continue
 		if not enemy_line_of_sight(origin,pos):continue
 		for d in DIR:
 			var q:Vector2i=pos+d
-			if q==origin or q-origin not in DIR8:continue
+			if q==origin or maxi(absi(q.x-origin.x),absi(q.y-origin.y))>lookahead:continue
 			exposure[q]=int(exposure.get(q,0))+1
 	return exposure
+
+# One-step continuation is a preference, never an executed action.
+# Do not count returning to the threatened origin, occupied cells, blocked
+# diagonal edges, traps, reserved posts, or observed party attack range.
+func enemy_charge_escape_has_exit(origin:Vector2i,q:Vector2i,threat:Dictionary,exposure:Dictionary,reserved:Dictionary,occupied:Dictionary)->bool:
+	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
+		var next:Vector2i=q+d
+		if next==origin or threat.has(next) or exposure.has(next) or reserved.has(next):continue
+		if step_clear(q,d) and enemy_ambush_safe_tile(next,occupied):return true
+	return false
 
 func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
@@ -3584,18 +3594,24 @@ func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionar
 	var best_score:int=-2147483647
 	var reserved:Dictionary=enemy_pack_reserved_posts(e,player)
 	var cardinal_safe:bool=false
-	var exposure:Dictionary=enemy_charge_party_exposure(e)
+	var exposure:Dictionary=enemy_charge_party_exposure(e,2)
+	var occupied:Dictionary=navigation_occupancy(false)
 	var best_exposure:int=2147483647
+	var best_has_exit:bool=false
 	# Only adjacent peers can affect congestion; eligibility is constant
 	# across candidate posts in this read-only evaluation.
 	var peer_memo:Dictionary={}
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
-		# Preserve cardinal preference at equal risk, but allow a safer diagonal.
-		if d not in DIR and cardinal_safe and best_exposure==0:continue
+		# Equal-risk, equally open routes preserve the cardinal preference.
+		if d not in DIR and cardinal_safe and best_exposure==0 and best_has_exit:continue
 		var q:Vector2i=origin+d
-		if not step_clear(origin,d) or threat.has(q) or not enemy_ambush_safe_tile(q) or reserved.has(q):continue
+		if not step_clear(origin,d) or threat.has(q) or not enemy_ambush_safe_tile(q,occupied) or reserved.has(q):continue
 		var risk:int=int(exposure.get(q,0))
-		if risk>best_exposure or (risk==best_exposure and d not in DIR and cardinal_safe):continue
+		if risk>best_exposure:continue
+		var has_exit:bool=enemy_charge_escape_has_exit(origin,q,threat,exposure,reserved,occupied)
+		if risk==best_exposure:
+			if best_has_exit and not has_exit:continue
+			if best_has_exit==has_exit and d not in DIR and cardinal_safe:continue
 		var score:int=enemy_terrain_position_bonus(e,q,player)
 		# Do not evade into a tightly packed group if an equally safe tile exists.
 		var nearby:int=0
@@ -3616,8 +3632,8 @@ func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionar
 				if reuse_peers and nearby>=3:break
 		score-=mini(nearby,3)*2
 		if enemy_strategy_attack_tile(e,q,player):score+=4
-		if risk<best_exposure or score>best_score:
-			best_exposure=risk;best_score=score;best=q;cardinal_safe=d in DIR
+		if risk<best_exposure or (has_exit and not best_has_exit) or score>best_score:
+			best_exposure=risk;best_has_exit=has_exit;best_score=score;best=q;cardinal_safe=d in DIR
 	return best
 
 func enemy_charge_push_bonus(e:Dictionary,plan:Dictionary)->int:
