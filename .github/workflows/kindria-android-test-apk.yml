@@ -22,6 +22,22 @@ jobs:
           curl -fL --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+      - name: Gate V30 candidate on same-source Android gameplay certification
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          mkdir -p /tmp/kindria-apk-rules
+          cp my-forever-pet/godot-arcade/dungeon_rules.gd my-forever-pet/tests/procedural_stress.gd /tmp/kindria-apk-rules/
+          printf 'config_version=5\n[application]\nconfig/name="Kindria APK Certification"\n' > /tmp/kindria-apk-rules/project.godot
+          timeout 600 "$G" --headless --path /tmp/kindria-apk-rules --script res://procedural_stress.gd -- --ai-integration 2>&1 | tee /tmp/kindria-apk-ai.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/kindria-apk-ai.log; then exit 1; fi
+          grep -E 'KINDRIA_AI_INTEGRATION_RESULT checks=[1-9][0-9]* failures=0$' /tmp/kindria-apk-ai.log
+          grep -E 'KINDRIA_GENERATED_GAMEPLAY moves=[1-9][0-9]* attacks=[1-9][0-9]* power_attacks=[1-9][0-9]* diagonals=[1-9][0-9]* checks=[1-9][0-9]* p95_usec=[0-9]+$' /tmp/kindria-apk-ai.log
+          grep -E 'KINDRIA_REJECTED_GAMEPLAY_INPUTS checks=104$' /tmp/kindria-apk-ai.log
+          timeout 600 "$G" --headless --path /tmp/kindria-apk-rules --script res://procedural_stress.gd 2>&1 | tee /tmp/kindria-apk-procedural.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/kindria-apk-procedural.log; then exit 1; fi
+          grep -E 'KINDRIA_PROCEDURAL_RESULT floors=1024 unique=1024 .* failures=0$' /tmp/kindria-apk-procedural.log
       - name: Fail fast on GDScript parser errors
         run: |
           set -euo pipefail
@@ -203,7 +219,12 @@ jobs:
           test -s /tmp/My-Forever-Pet-Godot-arm64.apk
           python3 my-forever-pet/godot-arcade/verify_apk_combat_packs.py /tmp/My-Forever-Pet-Godot-arm64.apk my-forever-pet/godot-arcade /tmp/kindria-apk-pack-verification.json
           "$SDK/build-tools/34.0.0/apksigner" verify /tmp/My-Forever-Pet-Godot-arm64.apk
-          "$SDK/build-tools/34.0.0/aapt" dump badging /tmp/My-Forever-Pet-Godot-arm64.apk | grep -F "org.myforeverpet.godot"
+          "$SDK/build-tools/34.0.0/aapt" dump badging /tmp/My-Forever-Pet-Godot-arm64.apk > /tmp/kindria-apk-badging.log
+          grep -F "package: name='org.myforeverpet.godot.v29'" /tmp/kindria-apk-badging.log
+          grep -F "native-code: 'arm64-v8a'" /tmp/kindria-apk-badging.log
+          grep -F "launchable-activity:" /tmp/kindria-apk-badging.log
+          cmp my-forever-pet/godot-arcade/dungeon_rules.gd /tmp/kindria-apk-rules/dungeon_rules.gd
+          cmp my-forever-pet/tests/procedural_stress.gd /tmp/kindria-apk-rules/procedural_stress.gd
           unzip -l /tmp/My-Forever-Pet-Godot-arm64.apk | grep -F lib/arm64-v8a/libgodot_android.so
           "$SDK/build-tools/34.0.0/aapt" dump xmltree /tmp/My-Forever-Pet-Godot-arm64.apk AndroidManifest.xml > /tmp/wallpaper-manifest.log
           grep -F org.myforeverpet.wallpaper.ForeverWallpaperService /tmp/wallpaper-manifest.log
@@ -225,13 +246,18 @@ jobs:
               'apk_sha256': hashlib.sha256(apk.read_bytes()).hexdigest(),
               'architecture': 'arm64-v8a',
               'combat_gauntlet': 'passed',
+              'candidate': 'Kindria V30.0',
+              'ai_integration': 'passed',
+              'procedural_regression': 'passed',
+              'rules_sha256': hashlib.sha256(Path('my-forever-pet/godot-arcade/dungeon_rules.gd').read_bytes()).hexdigest(),
+              'regression_script_sha256': hashlib.sha256(Path('my-forever-pet/tests/procedural_stress.gd').read_bytes()).hexdigest(),
               'device_performance_tested': False,
           }
           Path('/tmp/kindria-apk-provenance.json').write_text(json.dumps(record, indent=2))
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Kindria-Android-ARM64-test-${{ github.run_id }}
+          name: Kindria-V30-candidate-Android-ARM64-${{ github.run_id }}
           path: |
             /tmp/My-Forever-Pet-Godot-arm64.apk
             /tmp/kindria-apk-provenance.json
@@ -245,6 +271,9 @@ jobs:
           path: |
             /tmp/kindria-apk-export-*.log
             /tmp/kindria-apk-engine.log
+            /tmp/kindria-apk-ai.log
+            /tmp/kindria-apk-procedural.log
+            /tmp/kindria-apk-badging.log
             /tmp/kindria-apk-gauntlet.log
             /tmp/kindria-apk-provenance.json
             /tmp/kindria-apk-audio-pack.log
