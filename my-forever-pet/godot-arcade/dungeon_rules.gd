@@ -955,6 +955,15 @@ func attack_ray_contains(origin:Vector2i,target:Vector2i,d:Vector2i,reach:int,va
 		if not step_clear(tile-d,d) or (tile!=vacated and enemy_at(tile)>=0):return false
 	return true
 
+# Diagonal fan/corner use three independent rays. A projected actor may
+# vacate its old tile, but must not ignore any other enemy on those rays.
+func attack_diagonal_branch_contains(origin:Vector2i,target:Vector2i,d:Vector2i,pattern:String,reach:int,vacated:Vector2i=Vector2i(-99999,-99999))->bool:
+	for ray in [d,Vector2i(d.x,0),Vector2i(0,d.y)]:
+		if pattern=="corner_front":
+			if target==origin+ray and step_clear(origin,ray,true):return true
+		elif attack_ray_contains(origin,target,ray,reach,vacated):return true
+	return false
+
 # Fixed-heading checks cannot rotate a committed telegraph. Diagonal fan and
 # corner use three independent rays, unlike their cardinal branching geometry.
 func attack_fixed_contains(origin:Vector2i,target:Vector2i,d:Vector2i,pattern:String,reach:int,prune:bool=true)->bool:
@@ -966,11 +975,7 @@ func attack_fixed_contains(origin:Vector2i,target:Vector2i,d:Vector2i,pattern:St
 		if pattern in ["line","front"]:
 			return attack_ray_contains(origin,target,d,1 if pattern=="front" else reach)
 		if pattern in ["fan","corner","corner_front"]:
-			for ray in [d,Vector2i(d.x,0),Vector2i(0,d.y)]:
-				if pattern=="corner_front":
-					if target==origin+ray and step_clear(origin,ray,true):return true
-				elif attack_ray_contains(origin,target,ray,reach):return true
-			return false
+			return attack_diagonal_branch_contains(origin,target,d,pattern,reach)
 	return attack_footprint(origin,d,pattern,reach).has(target)
 
 func attack_aim_contains(origin:Vector2i,target:Vector2i,d:Vector2i,pattern:String,reach:int,prune:bool,work:Dictionary)->bool:
@@ -1018,7 +1023,12 @@ func enemy_projected_attack_aim(e:Dictionary,post:Vector2i,target:Vector2i,patte
 		if prune_symmetric and d in DIR and pattern in ["fan","corner","corner_front"]:
 			if work.has("targeted"):work["targeted"]+=1
 			if attack_cardinal_contains(post,target,d,pattern,reach,e.pos):return d
-		elif compute_attack_footprint(post,d,pattern,reach,false,e.pos).has(target):return d
+		elif prune_symmetric and d in DIR8 and d.x!=0 and d.y!=0 and pattern in ["fan","corner","corner_front"]:
+			if work.has("targeted"):work["targeted"]+=1
+			if attack_diagonal_branch_contains(post,target,d,pattern,reach,e.pos):return d
+		else:
+			if work.has("full"):work["full"]+=1
+			if compute_attack_footprint(post,d,pattern,reach,false,e.pos).has(target):return d
 	return Vector2i.ZERO
 
 func warning_tiles(enemy:Dictionary)->Array:

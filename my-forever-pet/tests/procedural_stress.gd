@@ -3863,6 +3863,39 @@ func run_checks()->void:
 	if int(branch_work_fast.footprints)>=int(branch_work_full.footprints):failures.append("projected branching headings reduce footprint work")
 	checks+=1
 	print("KINDRIA_BRANCH_RAY_WORK optimized=%d reference=%d"%[int(branch_work_fast.footprints),int(branch_work_full.footprints)])
+	# Projected diagonal branches must preserve the exact original heading,
+	# including zero reach, corner-front's loose corner rule and old vacancy.
+	var diag_branch=Rules.new()
+	for db_y in range(1,8):
+		for db_x in range(1,8):diag_branch.cells[Vector2i(db_x,db_y)]=true
+	var db_actor:Dictionary={"uid":990,"pos":Vector2i(4,4),"hp":30}
+	diag_branch.enemies.append(db_actor)
+	var db_fast:Dictionary={"full":0,"targeted":0}
+	var db_ref:Dictionary={"full":0}
+	var db_cases:int=0
+	var db_rng:int=diag_branch.rng.state
+	for db_board in range(3):
+		if db_board==1:
+			diag_branch.cells.erase(Vector2i(4,3))
+			diag_branch.cells.erase(Vector2i(2,4))
+			diag_branch.enemies.append({"uid":991,"pos":Vector2i(5,5),"hp":30})
+		elif db_board==2:
+			diag_branch.cells[Vector2i(4,3)]=true
+			diag_branch.cells.erase(Vector2i(3,4))
+			diag_branch.enemies.back()["hp"]=0
+		for db_post in [Vector2i(3,3),Vector2i(5,3),Vector2i(3,5),Vector2i(5,5)]:
+			for db_y in range(1,8):
+				for db_x in range(1,8):
+					for db_pattern in ["fan","corner","corner_front"]:
+						for db_reach in [0,1,2,3]:
+							var db_target:=Vector2i(db_x,db_y)
+							if diag_branch.enemy_projected_attack_aim(db_actor,db_post,db_target,db_pattern,db_reach,true,db_fast)!=diag_branch.enemy_projected_attack_aim(db_actor,db_post,db_target,db_pattern,db_reach,false,db_ref):failures.append("projected diagonal branch exact heading parity")
+							db_cases+=1;checks+=1
+	if int(db_fast.full)!=0 or int(db_fast.targeted)<=0 or int(db_ref.full)<=0:failures.append("projected diagonal branch eliminates full footprints")
+	checks+=1
+	if diag_branch.rng.state!=db_rng or db_actor.pos!=Vector2i(4,4) or not diag_branch.enemy_actions.is_empty():failures.append("projected diagonal branch purity")
+	checks+=1
+	print("KINDRIA_PROJECTED_DIAGONAL_BRANCH cases=%d full_optimized=%d full_reference=%d targeted=%d"%[db_cases,int(db_fast.full),int(db_ref.full),int(db_fast.targeted)])
 	# Live aiming uses a different preferred-heading order from projected aiming.
 	# Compare exact directions, not merely hit/miss, across blocked and open boards.
 	var live_aim=Rules.new()
