@@ -4156,6 +4156,22 @@ func enemy_exit_uncovered_forecast(e:Dictionary,target:Vector2i,peers:Array[Dict
 	if not enemy_regroup_forecast_headings(e,target,forecast,peers).is_empty():return target
 	return forecast
 
+# The dispatcher must apply the same coverage policy to its earlier
+# predictive movement branch, not only to its later exit-gate scoring.
+# Returning origin defers to ordinary tactical choices in this same turn.
+func enemy_role_predictive_step(e:Dictionary,target:Vector2i)->Vector2i:
+	var origin:Vector2i=e.pos
+	if not ai_legacy_cardinal_replay and bool(e.get("personality_enabled",false)):
+		var forecast:Vector2i=enemy_retreat_prediction(e,target)
+		if forecast==target:return origin
+		var peers:Array[Dictionary]=[]
+		for other in enemies:
+			if enemy_squad_partner(e,other):peers.append(other)
+		if not enemy_regroup_forecast_headings(e,target,forecast,peers).is_empty():return origin
+	var step:Vector2i=enemy_adaptive_intercept_step(e,target)
+	if step==origin:step=enemy_predictive_cutoff_step(e,target)
+	return step
+
 func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var origin:Vector2i=e.pos
 	if not enemy_live_contact(e,target):return origin
@@ -7379,8 +7395,7 @@ func enemy_turn_actions_impl():
 				tactical=house_formation_step(enemies[i],player)
 			var predictive_move:bool=false
 			if tactical==p and not charged and pursuit_target==player:
-				tactical=enemy_adaptive_intercept_step(enemies[i],player)
-				if tactical==p:tactical=enemy_predictive_cutoff_step(enemies[i],player)
+				tactical=enemy_role_predictive_step(enemies[i],player)
 				predictive_move=tactical!=p
 			if tactical==p and not charged and pursuit_target==player:
 				tactical=enemy_counterplay_escape_step(enemies[i],player)

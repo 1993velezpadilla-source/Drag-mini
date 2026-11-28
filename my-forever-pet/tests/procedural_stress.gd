@@ -1897,6 +1897,29 @@ func run_checks()->void:
 		if ce88.enemy_exit_uncovered_forecast(ce88_actor,ce88_target,ce88_peers)!=ce88_target or ce88_actor.pos!=ce88_origin or ce88_actor.pp_primary!=0 or ce88.rng.state!=ce88_rng or not ce88.enemy_actions.is_empty():failures.append("predictive coverage fresh pure decision")
 		checks+=1
 		ce88_cases+=8
+		# The early movement branch must defer rather than duplicate a
+		# ready teammate's pressure; legacy callers retain their policy.
+		ce88_actor.pos=ce88_target-ce88_side
+		var ce89_origin:Vector2i=ce88_actor.pos
+		if ce88.enemy_adaptive_intercept_step(ce88_actor,ce88_target)!=ce88_future or ce88.enemy_role_predictive_step(ce88_actor,ce88_target)!=ce89_origin:failures.append("role allocation defers covered direct intercept")
+		checks+=1
+		ce88_peer["sleep_turns"]=2
+		if ce88.enemy_role_predictive_step(ce88_actor,ce88_target)!=ce88_future:failures.append("role allocation restores uncovered intercept")
+		checks+=1
+		ce88_peer.erase("sleep_turns");ce88.enemy_phase_spent[882]=true
+		if ce88.enemy_role_predictive_step(ce88_actor,ce88_target)!=ce88_future:failures.append("role allocation ignores spent coverage")
+		checks+=1
+		ce88.enemy_phase_spent.clear()
+		ce88_actor.personality_enabled=false
+		if ce88.enemy_role_predictive_step(ce88_actor,ce88_target)!=ce88_future:failures.append("role allocation personality compatibility")
+		checks+=1
+		ce88_actor.personality_enabled=true;ce88.traps[ce88_future]="snare"
+		if ce88.enemy_role_predictive_step(ce88_actor,ce88_target)!=ce89_origin:failures.append("role allocation hazard safety")
+		checks+=1
+		ce88.traps.clear()
+		if ce88.enemy_role_predictive_step(ce88_actor,ce88_target)!=ce89_origin or ce88_actor.pos!=ce89_origin or ce88_actor.pp_primary!=0 or ce88.rng.state!=ce88_rng or not ce88.enemy_actions.is_empty() or ce88_actor.has("prediction_turn"):failures.append("role allocation fresh pure decision")
+		checks+=1
+	print("KINDRIA_PREDICTIVE_ROLE_ALLOCATION checks=24")
 	print("KINDRIA_COORDINATED_PREDICTIVE_COVERAGE checks=%d"%ce88_cases)
 	print("KINDRIA_SURROUND_CLAIMS checks=24")
 	print("KINDRIA_COORDINATED_EXIT checks=%d"%ce82_cases)
