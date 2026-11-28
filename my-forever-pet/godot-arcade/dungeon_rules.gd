@@ -4407,17 +4407,23 @@ func enemy_reserve_route(e:Dictionary,target:Vector2i,memoize_lanes:bool=true,ma
 			depths[q]=depth+1;first[q]=q if depth==0 else first[here];queue.append(q)
 	return {}
 
-func enemy_dynamic_reserve_plan(e:Dictionary,target:Vector2i,prune_competitors:bool=true)->Dictionary:
+func enemy_dynamic_reserve_plan(e:Dictionary,target:Vector2i,prune_competitors:bool=true,work:Dictionary={})->Dictionary:
 	if not enemy_reserve_candidate(e,target):return {}
 	var plan:Dictionary=enemy_reserve_route(e,target,prune_competitors)
 	if plan.is_empty():return {}
 	for other in enemies:
-		if not enemy_squad_partner(e,other) or not enemy_reserve_candidate(other,target):continue
-		if bool(e.get("monster_house",false)) and int(e.get("monster_house_spawn_serial",-1))!=int(other.get("monster_house_spawn_serial",-2)):continue
-		# One legal step reduces the appropriate movement metric by at most one.
-		# A rival whose optimistic cost cannot win need not search a route.
+		# Reject rivals that cannot win before expensive perception, attack
+		# coverage and route queries. This does not grant a rival eligibility.
 		var lower_bound:int=maxi(0,enemy_step_distance(other.pos,target)-1)
-		if prune_competitors and (lower_bound>int(plan.cost) or (lower_bound==int(plan.cost) and int(other.get("uid",0))>=int(e.get("uid",0)))):continue
+		if prune_competitors and (lower_bound>int(plan.cost) or (lower_bound==int(plan.cost) and int(other.get("uid",0))>=int(e.get("uid",0)))):
+			if work.has("bound_skips"):work["bound_skips"]+=1
+			continue
+		if prune_competitors and bool(e.get("monster_house",false)) and int(e.get("monster_house_spawn_serial",-1))!=int(other.get("monster_house_spawn_serial",-2)):continue
+		if work.has("partner_checks"):work["partner_checks"]+=1
+		if not enemy_squad_partner(e,other):continue
+		if work.has("candidate_checks"):work["candidate_checks"]+=1
+		if not enemy_reserve_candidate(other,target):continue
+		if not prune_competitors and bool(e.get("monster_house",false)) and int(e.get("monster_house_spawn_serial",-1))!=int(other.get("monster_house_spawn_serial",-2)):continue
 		var winning_limit:int=int(plan.cost)-(1 if int(other.get("uid",0))>=int(e.get("uid",0)) else 0)
 		var alternative:Dictionary=enemy_reserve_route(other,target,prune_competitors,winning_limit if prune_competitors else 3)
 		if alternative.is_empty():continue

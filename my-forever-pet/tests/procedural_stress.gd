@@ -5224,6 +5224,40 @@ func run_checks()->void:
 					if reserve_fixture.enemy_dynamic_reserve_plan(reserve_subject,reserve_fixture.player)!=reserve_fixture.enemy_dynamic_reserve_plan(reserve_subject,reserve_fixture.player,false):failures.append("reserve lower bound election parity")
 					checks+=1
 				reserve_fixture.traps.erase(reserve_trap)
+	# Dense reserve elections must reject mathematically noncompetitive
+	# rivals without evaluating their attack coverage or perception.
+	var rv51_fast:Dictionary={"partner_checks":0,"candidate_checks":0,"bound_skips":0}
+	var rv51_ref:Dictionary={"partner_checks":0,"candidate_checks":0,"bound_skips":0}
+	var rv51_extra:Array[Dictionary]=[]
+	for rv51_i in range(10):
+		var rv51_tile:=Vector2i(1+rv51_i%8,8+int(rv51_i/8.0))
+		var rv51_rival:Dictionary={"uid":100+rv51_i,"pos":rv51_tile,"hp":30,"max_hp":30,"kind":0,"species":"bramble_pup","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0,"squad_loss_turn":29}
+		rv51_extra.append(rv51_rival);reserve_fixture.enemies.append(rv51_rival)
+	var rv51_rng:int=reserve_fixture.rng.state
+	var rv51_cases:int=0
+	var rv51_winners:int=0
+	for rv51_mode in [true,false]:
+		reserve_fixture.ai_legacy_cardinal_replay=rv51_mode
+		for rv51_pos in [Vector2i(6,4),Vector2i(7,4),Vector2i(5,6)]:
+			reserve_peer.pos=rv51_pos
+			for rv51_uid in [10,30]:
+				reserve_peer.uid=rv51_uid
+				for rv51_state in range(3):
+					reserve_peer["sleep_turns"]=2 if rv51_state==1 else 0
+					if rv51_state==2:reserve_fixture.traps[Vector2i(4,5)]="snare"
+					var rv51_actual:Dictionary=reserve_fixture.enemy_dynamic_reserve_plan(reserve_actor,reserve_fixture.player,true,rv51_fast)
+					var rv51_expected:Dictionary=reserve_fixture.enemy_dynamic_reserve_plan(reserve_actor,reserve_fixture.player,false,rv51_ref)
+					if rv51_actual!=rv51_expected:failures.append("reserve early bound exact election parity")
+					if not rv51_actual.is_empty():rv51_winners+=1
+					reserve_fixture.traps.erase(Vector2i(4,5))
+					rv51_cases+=1;checks+=1
+	if int(rv51_fast.partner_checks)>=int(rv51_ref.partner_checks) or int(rv51_fast.candidate_checks)>int(rv51_ref.candidate_checks) or int(rv51_fast.bound_skips)<=0 or rv51_winners<=0:failures.append("reserve early bound work coverage")
+	checks+=1
+	if reserve_fixture.rng.state!=rv51_rng or reserve_actor.pos!=Vector2i(4,6) or reserve_actor.pp_primary!=0 or not reserve_fixture.enemy_actions.is_empty():failures.append("reserve early bound purity")
+	checks+=1
+	for rv51_rival in rv51_extra:reserve_fixture.enemies.erase(rv51_rival)
+	reserve_fixture.ai_legacy_cardinal_replay=true;reserve_peer.erase("sleep_turns")
+	print("KINDRIA_RESERVE_EARLY_BOUND cases=%d winners=%d partner_fast=%d partner_ref=%d candidate_fast=%d candidate_ref=%d skips=%d"%[rv51_cases,rv51_winners,int(rv51_fast.partner_checks),int(rv51_ref.partner_checks),int(rv51_fast.candidate_checks),int(rv51_ref.candidate_checks),int(rv51_fast.bound_skips)])
 	reserve_peer.pos=Vector2i(6,4);reserve_peer.uid=10
 	# A bounded route must return the same shortest path if it fits,
 	# and no path when the winner's cost cannot be matched.
