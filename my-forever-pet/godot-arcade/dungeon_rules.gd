@@ -698,6 +698,8 @@ func gain_enemy_ev(enemy:Dictionary)->void:
 var enemy_actions:Array[Dictionary]=[]
 # Transient dispatch bookkeeping, never retained between enemy phases.
 var enemy_phase_spent:Dictionary={}
+# Ephemeral evidence from actual evasion actions in the current enemy phase.
+var enemy_charge_evasion_posts:Dictionary={}
 var player_attack_fx:String="basic_strike"
 var player_attack_cells:Array[Vector2i]=[]
 # Presentation-only strike counts for the most recent resolved reference move.
@@ -3604,6 +3606,28 @@ func enemy_charge_escape_attack(e:Dictionary,q:Vector2i,threat:Dictionary,exposu
 		if enemy_recovery_attack_tile(e,next,player,attack_memo):return true
 	return false
 
+# Preserve a visible partner's sole safe continuation when another equally
+# safe escape exists. Claims are advisory and vanish at the phase boundary.
+func enemy_charge_group_exits(e:Dictionary,threat:Dictionary,exposure:Dictionary,occupied:Dictionary)->Dictionary:
+	var protected:Dictionary={}
+	if enemy_charge_evasion_posts.is_empty():return protected
+	for other in enemies:
+		var uid:int=int(other.get("uid",-1))
+		if not enemy_charge_evasion_posts.has(uid) or not enemy_squad_partner(e,other):continue
+		var entry:Dictionary=enemy_charge_evasion_posts[uid]
+		var post:Vector2i=other.pos
+		var old:Vector2i=entry.from
+		if entry.to!=post or not threat.has(old) or threat.has(post):continue
+		var sole:Vector2i=post
+		var count:int=0
+		for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
+			var next:Vector2i=post+d
+			if next==old or threat.has(next) or exposure.has(next) or not step_clear(post,d) or not enemy_ambush_safe_tile(next,occupied):continue
+			sole=next;count+=1
+			if count>1:break
+		if count==1:protected[sole]=true
+	return protected
+
 func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	if enemy_survival_profile(e) not in ["cautious","defensive"] or int(e.get("stuck_turns",0))>0:return origin
@@ -3617,6 +3641,8 @@ func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionar
 	var occupied:Dictionary=navigation_occupancy(false)
 	var best_exposure:int=2147483647
 	var best_has_exit:bool=false
+	var protected:Dictionary=enemy_charge_group_exits(e,threat,exposure,occupied)
+	var best_blocks_peer:bool=true
 	# Only adjacent peers can affect congestion; eligibility is constant
 	# across candidate posts in this read-only evaluation.
 	var peer_memo:Dictionary={}
@@ -3624,15 +3650,18 @@ func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionar
 	var attack_memo:Dictionary={}
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 		# Equal-risk, equally open routes preserve the cardinal preference.
-		if d not in DIR and cardinal_safe and best_exposure==0 and best_has_exit:continue
+		if d not in DIR and cardinal_safe and best_exposure==0 and best_has_exit and not best_blocks_peer:continue
 		var q:Vector2i=origin+d
 		if not step_clear(origin,d) or threat.has(q) or not enemy_ambush_safe_tile(q,occupied) or reserved.has(q):continue
 		var risk:int=int(exposure.get(q,0))
 		if risk>best_exposure:continue
 		var has_exit:bool=enemy_charge_escape_has_exit(origin,q,threat,exposure,reserved,occupied,exit_memo,reuse_peers,work)
+		var blocks_peer:bool=protected.has(q)
 		if risk==best_exposure:
 			if best_has_exit and not has_exit:continue
-			if best_has_exit==has_exit and d not in DIR and cardinal_safe:continue
+			if best_has_exit==has_exit:
+				if not best_blocks_peer and blocks_peer:continue
+				if best_blocks_peer==blocks_peer and d not in DIR and cardinal_safe:continue
 		var score:int=enemy_terrain_position_bonus(e,q,player)
 		# Do not evade into a tightly packed group if an equally safe tile exists.
 		var nearby:int=0
@@ -3654,8 +3683,8 @@ func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionar
 		score-=mini(nearby,3)*2
 		if enemy_recovery_attack_tile(e,q,player,attack_memo):score+=4
 		elif has_exit and enemy_charge_escape_attack(e,q,threat,exposure,reserved,occupied,exit_memo,attack_memo,reuse_peers,work):score+=2
-		if risk<best_exposure or (has_exit and not best_has_exit) or score>best_score:
-			best_exposure=risk;best_has_exit=has_exit;best_score=score;best=q;cardinal_safe=d in DIR
+		if risk<best_exposure or (has_exit and not best_has_exit) or (has_exit==best_has_exit and best_blocks_peer and not blocks_peer) or score>best_score:
+			best_exposure=risk;best_has_exit=has_exit;best_blocks_peer=blocks_peer;best_score=score;best=q;cardinal_safe=d in DIR
 	return best
 
 func enemy_charge_push_bonus(e:Dictionary,plan:Dictionary)->int:
@@ -6680,8 +6709,10 @@ func enemy_turn_actions():
 	if ai_wait_audit_enabled or not ai_wait_audit.is_empty():ai_wait_audit.clear()
 	if ai_recovery_trace_uid>=0:ai_recovery_trace.clear()
 	enemy_phase_spent.clear()
+	enemy_charge_evasion_posts.clear()
 	ai_begin_turn_cache()
 	enemy_turn_actions_impl()
+	enemy_charge_evasion_posts.clear()
 	enemy_phase_spent.clear()
 	ai_end_turn_cache()
 	enemy_clear_acted_frontline_holds()
@@ -6749,6 +6780,8 @@ func enemy_turn_actions_impl():
 				continue
 			var charge_evade:Vector2i=enemy_charge_evasion_step(enemies[i])
 			if charge_evade!=p:
+				var evade_uid:int=int(enemies[i].get("uid",-1))
+				if evade_uid>=0:enemy_charge_evasion_posts[evade_uid]={"from":p,"to":charge_evade}
 				enemies[i].pos=charge_evade
 				enemy_tick_all_cooldowns(enemies[i])
 				enemy_actions.append({"uid":enemies[i].get("uid",i),"phase":"move","from":p,"to":charge_evade,"gait":enemies[i].get("gait","walk")})

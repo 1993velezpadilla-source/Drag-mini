@@ -6219,6 +6219,45 @@ func run_checks()->void:
 	if charge_counter_fixture.rng.state!=ce56_rng or charge_counter_actor.pos!=Vector2i(2,3) or charge_counter_actor.pp_primary!=12 or not charge_counter_fixture.enemy_actions.is_empty():failures.append("charge counterattack planning purity")
 	checks+=1
 	print("KINDRIA_CHARGE_COUNTERATTACK_ROUTE cases=%d optimized=%d reference=%d hits=%d"%[ce56_cases,int(ce56_fast.exit_checks),int(ce56_ref.exit_checks),int(ce56_fast.exit_hits)])
+	# A previously evading visible partner at the map edge has one exit.
+	# Protect it when another equally safe escape is available, not as a wall.
+	charge_counter_fixture.charged_move_id="eos_060"
+	var ce57_threat:Dictionary=charge_counter_fixture.enemy_visible_charge_threat(charge_counter_actor)
+	var ce57_peer:Dictionary={"uid":570,"pos":Vector2i(1,2),"hp":20,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"pp_primary":12}
+	charge_counter_fixture.enemies.append(ce57_peer)
+	charge_counter_fixture.traps[Vector2i(1,1)]="snare";charge_counter_fixture.traps[Vector2i(2,1)]="snare"
+	charge_counter_fixture.enemy_charge_evasion_posts[570]={"from":Vector2i(2,2),"to":ce57_peer.pos}
+	var ce57_protected:Dictionary=charge_counter_fixture.enemy_charge_group_exits(charge_counter_actor,ce57_threat,{},charge_counter_fixture.navigation_occupancy(false))
+	if ce57_protected.size()!=1 or not ce57_protected.has(Vector2i(1,3)):failures.append("charge group sole exit claim")
+	checks+=1
+	var ce57_rng:int=charge_counter_fixture.rng.state
+	var ce57_step:Vector2i=charge_counter_fixture.enemy_charge_evasion_step(charge_counter_actor)
+	if ce57_step==charge_counter_actor.pos or ce57_protected.has(ce57_step) or ce57_threat.has(ce57_step):failures.append("charge group complementary escape")
+	checks+=1
+	# If no alternative exists, the advisory claim never prevents survival.
+	for ce57_d in Rules.DIR8:
+		var ce57_tile:Vector2i=charge_counter_actor.pos+ce57_d
+		if ce57_tile!=Vector2i(1,3):charge_counter_fixture.traps[ce57_tile]="snare"
+	if charge_counter_fixture.enemy_charge_evasion_step(charge_counter_actor)!=Vector2i(1,3):failures.append("charge group survival overrides claim")
+	checks+=1
+	charge_counter_fixture.traps.clear()
+	charge_counter_fixture.traps[Vector2i(1,1)]="snare";charge_counter_fixture.traps[Vector2i(2,1)]="snare"
+	for ce57_reason in range(4):
+		ce57_peer.hp=0 if ce57_reason==0 else 20
+		ce57_peer["sleep_turns"]=2 if ce57_reason==1 else 0
+		charge_counter_fixture.enemy_charge_evasion_posts[570]={"from":Vector2i(5,5) if ce57_reason==2 else Vector2i(2,2),"to":Vector2i(1,1) if ce57_reason==3 else ce57_peer.pos}
+		if not charge_counter_fixture.enemy_charge_group_exits(charge_counter_actor,ce57_threat,{},charge_counter_fixture.navigation_occupancy(false)).is_empty():failures.append("charge group invalid claim ignored")
+		checks+=1
+	charge_counter_fixture.enemy_charge_evasion_posts[570]={"from":Vector2i(2,2),"to":ce57_peer.pos}
+	charge_counter_fixture.traps.erase(Vector2i(1,1))
+	if not charge_counter_fixture.enemy_charge_group_exits(charge_counter_actor,ce57_threat,{},charge_counter_fixture.navigation_occupancy(false)).is_empty():failures.append("charge group multiple exits not exclusive")
+	checks+=1
+	if charge_counter_fixture.rng.state!=ce57_rng or charge_counter_actor.pos!=Vector2i(2,3) or charge_counter_actor.pp_primary!=12 or not charge_counter_fixture.enemy_actions.is_empty():failures.append("charge group planning purity")
+	checks+=1
+	charge_counter_fixture.enemies.erase(ce57_peer);charge_counter_fixture.traps.clear()
+	charge_counter_fixture.enemy_charge_evasion_posts.clear()
+	charge_counter_fixture.charged_move_id="eos_075"
+	print("KINDRIA_CHARGE_GROUP_ESCAPE checks=9")
 	var counter_push:Dictionary=charge_counter_fixture.enemy_push_plan(charge_counter_actor,charge_counter_fixture.player)
 	if charge_counter_fixture.enemy_charge_push_bonus(charge_counter_actor,counter_push)!=3 or charge_counter_fixture.player!=Vector2i(3,3):failures.append("charge counter push shifts release origin without mutation")
 	checks+=1
@@ -6228,7 +6267,9 @@ func run_checks()->void:
 	charge_counter_fixture.enemy_turn_actions()
 	if charge_counter_actor.pos==Vector2i(2,3) or counter_threat.has(charge_counter_actor.pos) or charge_counter_fixture.enemy_actions.size()!=1 or str(charge_counter_fixture.enemy_actions[0].phase)!="move" or charge_counter_actor.pp_primary!=12 or charge_counter_fixture.charged_move_id!="eos_075":failures.append("charge counter actual single evasion preserves release")
 	checks+=1
-	print("KINDRIA_CHARGE_COUNTERPLAY checks=11")
+	if not charge_counter_fixture.enemy_charge_evasion_posts.is_empty():failures.append("charge group phase evidence cleared")
+	checks+=1
+	print("KINDRIA_CHARGE_COUNTERPLAY checks=12")
 	# A diagonal firing post must be available even when all cardinal posts
 	# are hazardous, but a blocked corner must invalidate that specific step.
 	var diagonal_post_fixture=Rules.new()
