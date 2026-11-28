@@ -2066,6 +2066,46 @@ func run_checks()->void:
 	if ce93_fast_total>=ce93_ref_total:failures.append("reservation roster scan reduction")
 	checks+=1;ce93_cases+=1
 	print("KINDRIA_RESERVATION_ROSTER checks=%d optimized=%d reference=%d"%[ce93_cases,ce93_fast_total,ce93_ref_total])
+	# Rotate and reflect a two-step corridor, testing fresh occupancy,
+	# hazards, direct intercepts and parity with the original linear queries.
+	var ce94_cases:int=0
+	var ce94_reads:int=0
+	var ce94_scans:int=0
+	var ce94_snapshots:int=0
+	for ce94_axis in Rules.DIR:
+		var ce94=Rules.new()
+		var ce94_target:=Vector2i(10,10)
+		var ce94_side:=Vector2i(-ce94_axis.y,ce94_axis.x)
+		var ce94_post:Vector2i=ce94_target+ce94_axis*2
+		var ce94_step:Vector2i=ce94_target+ce94_axis*3
+		var ce94_origin:Vector2i=ce94_target+ce94_axis*4
+		for ce94_x in range(-5,6):
+			for ce94_y in range(-5,6):ce94.cells[ce94_target+Vector2i(ce94_x,ce94_y)]=true
+		ce94.cells.erase(ce94_post+ce94_side);ce94.cells.erase(ce94_post-ce94_side)
+		ce94.player=ce94_target;ce94.hp=100;ce94.max_hp=100;ce94.turns=20;ce94.stairs=Vector2i(19,19);ce94.relic=Vector2i(19,18)
+		var ce94_actor:Dictionary={"uid":940,"pos":ce94_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"adaptive_seen":ce94_target,"adaptive_seen_turn":20,"adaptive_heading":ce94_axis,"adaptive_streak":2}
+		ce94.enemies.append(ce94_actor)
+		var ce94_rng:int=ce94.rng.state
+		for ce94_mode in range(8):
+			ce94_actor.pos=ce94_step if ce94_mode==7 else ce94_origin
+			ce94.allies.clear();ce94.traps.clear();ce94.player_traps.clear()
+			if ce94_mode==1:ce94.allies.append({"uid":941,"pos":ce94_step,"hp":20})
+			if ce94_mode==2:ce94.allies.append({"uid":941,"pos":ce94_step,"hp":0})
+			if ce94_mode==3:ce94.allies.append({"uid":941,"pos":ce94_post,"hp":20})
+			if ce94_mode==4:ce94.traps[ce94_step]="snare"
+			if ce94_mode==5:ce94.player_traps[ce94_post]="snare"
+			if ce94_mode==6:ce94.enemies.append({"uid":942,"pos":ce94_step,"hp":30})
+			var ce94_fast:Dictionary={"prediction_occupancy_reads":0,"prediction_occupancy_scans":0,"prediction_occupancy_snapshots":0}
+			var ce94_ref:Dictionary={"prediction_occupancy_scans":0}
+			var ce94_expected:Vector2i=ce94.enemy_predictive_cutoff_step(ce94_actor,ce94_target,{},[],null,ce94_ref,false)
+			var ce94_actual:Vector2i=ce94.enemy_predictive_cutoff_step(ce94_actor,ce94_target,{},[],null,ce94_fast,true)
+			if ce94_actual!=ce94_expected or (ce94_mode in [0,2] and ce94_actual!=ce94_step) or (ce94_mode==7 and (ce94_actual!=ce94_post or int(ce94_fast.prediction_occupancy_snapshots)!=0)) or ce94.rng.state!=ce94_rng or not ce94.enemy_actions.is_empty():failures.append("prediction occupancy exact parity")
+			checks+=1;ce94_cases+=1
+			ce94_reads+=int(ce94_fast.prediction_occupancy_reads);ce94_scans+=int(ce94_ref.prediction_occupancy_scans);ce94_snapshots+=int(ce94_fast.prediction_occupancy_snapshots)
+			if ce94_mode==6:ce94.enemies.pop_back()
+	if ce94_reads<=0 or ce94_snapshots<=0 or ce94_scans<=ce94_snapshots:failures.append("prediction occupancy staged scan reuse")
+	checks+=1;ce94_cases+=1
+	print("KINDRIA_PREDICTION_OCCUPANCY checks=%d reads=%d reference_scans=%d snapshots=%d"%[ce94_cases,ce94_reads,ce94_scans,ce94_snapshots])
 	print("KINDRIA_TACTICAL_COMMANDER checks=24")
 	print("KINDRIA_PREDICTIVE_ROLE_ALLOCATION checks=24")
 	print("KINDRIA_COORDINATED_PREDICTIVE_COVERAGE checks=%d"%ce88_cases)

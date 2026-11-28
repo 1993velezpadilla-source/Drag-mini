@@ -2078,10 +2078,15 @@ func enemy_adaptive_intercept_step(e:Dictionary,target:Vector2i,validated_foreca
 # A second projected tile is useful only at a visible real bottleneck.
 # A narrow cardinal corridor is a topology test, not a diagonal movement lane.
 # Search at most two cardinal movements; never reserve tiles or move twice.
-func enemy_prediction_safe_tile(q:Vector2i,target:Vector2i)->bool:
-	return cells.has(q) and q!=target and q!=player and q!=stairs and q!=relic and q not in side_rewards and not traps.has(q) and not player_traps.has(q) and enemy_at(q)<0 and ally_at(q)<0
+func enemy_prediction_safe_tile(q:Vector2i,target:Vector2i,occupied:Variant=null,work:Dictionary={})->bool:
+	if not cells.has(q) or q==target or q==player or q==stairs or q==relic or q in side_rewards or traps.has(q) or player_traps.has(q):return false
+	if occupied!=null:
+		if work.has("prediction_occupancy_reads"):work["prediction_occupancy_reads"]+=1
+		return not occupied.has(q)
+	if work.has("prediction_occupancy_scans"):work["prediction_occupancy_scans"]+=1
+	return enemy_at(q)<0 and ally_at(q)<0
 
-func enemy_predictive_cutoff_step(e:Dictionary,target:Vector2i,reserved:Dictionary={},peers:Array[Dictionary]=[],validated_forecast:Variant=null,work:Dictionary={})->Vector2i:
+func enemy_predictive_cutoff_step(e:Dictionary,target:Vector2i,reserved:Dictionary={},peers:Array[Dictionary]=[],validated_forecast:Variant=null,work:Dictionary={},reuse_occupancy:bool=true)->Vector2i:
 	var origin:Vector2i=e.pos
 	if bool(e.get("windup",false)) or int(e.get("stuck_turns",0))>0:return origin
 	var predicted:Vector2i=enemy_retreat_prediction(e,target,work) if validated_forecast==null else validated_forecast
@@ -2089,7 +2094,7 @@ func enemy_predictive_cutoff_step(e:Dictionary,target:Vector2i,reserved:Dictiona
 	var heading:Vector2i=predicted-target
 	if heading not in DIR:return origin # A strict diagonal continuation is not a two-opening bottleneck.
 	var post:Vector2i=predicted+heading
-	if not enemy_prediction_safe_tile(post,target) or not enemy_line_of_sight(origin,post) or enemy_step_distance(origin,post)>2:return origin
+	if not enemy_line_of_sight(origin,post) or enemy_step_distance(origin,post)>2:return origin
 	if not cells.has(post+heading):return origin
 	var openings:int=0
 	for d in DIR:
@@ -2098,14 +2103,22 @@ func enemy_predictive_cutoff_step(e:Dictionary,target:Vector2i,reserved:Dictiona
 		# A room doorway leading into a genuine straight corridor is also a
 		# bottleneck. Do not reinterpret arbitrary open-room tiles as exits.
 		if ai_legacy_cardinal_replay or enemy_terrain_kind(post)!="doorway" or enemy_terrain_kind(post+heading)!="corridor":return origin
+	# Direct interception needs only one tile query. A staged route can
+	# examine several candidates, so reuse one fresh read-only occupancy map.
+	var direct:bool=enemy_melee_adjacent(origin,post)
+	var occupied:Variant=null
+	if reuse_occupancy and not direct:
+		occupied=navigation_occupancy(false)
+		if work.has("prediction_occupancy_snapshots"):work["prediction_occupancy_snapshots"]+=1
+	if not enemy_prediction_safe_tile(post,target,occupied,work):return origin
 	var lane_memo:Dictionary={}
 	# Do not plan toward a post that belongs to another valid tactical role.
 	if reserved.has(post) or enemy_recovery_lane_blocked(peers,post,target,lane_memo):return origin
-	if enemy_melee_adjacent(origin,post):return post
+	if direct:return post
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
-		if not enemy_melee_adjacent(q,post) or q==predicted or not enemy_prediction_safe_tile(q,target):continue
+		if not enemy_melee_adjacent(q,post) or q==predicted or not enemy_prediction_safe_tile(q,target,occupied,work):continue
 		if not enemy_line_of_sight(q,target) or enemy_step_distance(q,target)>enemy_step_distance(origin,target):continue
 		if reserved.has(q) or enemy_recovery_lane_blocked(peers,q,target,lane_memo):continue
 		return q
