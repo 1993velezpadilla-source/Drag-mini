@@ -1786,7 +1786,59 @@ func run_checks()->void:
 		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_gate_b or ce82_actor.pos!=ce82_origin or ce82_actor.pp_primary!=0 or ce82.rng.state!=ce82_rng or not ce82.enemy_actions.is_empty():failures.append("exit coordination fresh geometry and purity")
 		checks+=1
 		ce82_cases+=7
+		# The opposite gate's continuation is unsafe, so the real exit wins.
+		var ce83_end:Vector2i=ce82_gate_b-ce82_side
+		ce82.traps[ce83_end]="snare"
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_gate_a:failures.append("exit coverage rejects trapped continuation")
+		checks+=1
+		ce82.traps.clear()
+		ce82.player_traps[ce83_end]="snare"
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_gate_a:failures.append("exit coverage rejects player trap continuation")
+		checks+=1
+		ce82.player_traps.clear()
+		ce82.allies.append({"uid":823,"pos":ce83_end,"hp":20})
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_gate_a:failures.append("exit coverage rejects occupied continuation")
+		checks+=1
+		ce82.allies.clear()
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_gate_b or ce82.rng.state!=ce82_rng:failures.append("exit coverage fresh continuation")
+		checks+=1
 	print("KINDRIA_COORDINATED_EXIT checks=%d"%ce82_cases)
+	# Independent rotated and reflected diagonal branches: no corner cutting,
+	# no occupied or hazardous endpoints, and vacated origin is considered.
+	var ce83_cases:int=16
+	for ce83_axis in Rules.DIR:
+		for ce83_sign in [-1,1]:
+			var ce83=Rules.new()
+			var ce83_target:=Vector2i(7,7)
+			var ce83_side:=Vector2i(-ce83_axis.y,ce83_axis.x)*int(ce83_sign)
+			var ce83_gate:Vector2i=ce83_target+ce83_axis
+			var ce83_forward:Vector2i=ce83_gate+ce83_axis
+			var ce83_flank:Vector2i=ce83_gate+ce83_side
+			var ce83_diagonal:Vector2i=ce83_forward+ce83_side
+			for ce83_tile in [ce83_target,ce83_gate,ce83_forward,ce83_flank,ce83_diagonal]:ce83.cells[ce83_tile]=true
+			var ce83_occupied:Dictionary={ce83_forward:true}
+			var ce83_origin:Vector2i=ce83_diagonal
+			if ce83.enemy_exit_onward_count(ce83_target,ce83_gate,ce83_origin,ce83_occupied)!=1:failures.append("exit coverage diagonal branch")
+			checks+=1
+			ce83.cells.erase(ce83_flank)
+			if ce83.enemy_exit_onward_count(ce83_target,ce83_gate,ce83_origin,ce83_occupied)!=0:failures.append("exit coverage diagonal corner")
+			checks+=1
+			ce83.cells[ce83_flank]=true
+			ce83_occupied[ce83_diagonal]=true
+			if ce83.enemy_exit_onward_count(ce83_target,ce83_gate,ce83_origin,ce83_occupied)!=1:failures.append("exit coverage vacated origin")
+			checks+=1
+			if ce83.enemy_exit_onward_count(ce83_target,ce83_gate,ce83_target,ce83_occupied)!=0:failures.append("exit coverage occupied diagonal")
+			checks+=1
+			ce83_occupied.erase(ce83_diagonal)
+			ce83.traps[ce83_diagonal]="snare"
+			if ce83.enemy_exit_onward_count(ce83_target,ce83_gate,ce83_origin,ce83_occupied)!=0:failures.append("exit coverage diagonal hazard")
+			checks+=1
+			ce83.traps.clear()
+			ce83_occupied[ce83_gate]=true
+			if ce83.enemy_exit_onward_count(ce83_target,ce83_gate,ce83_origin,ce83_occupied)!=0:failures.append("exit coverage occupied gate")
+			checks+=1
+			ce83_cases+=6
+	print("KINDRIA_ESCAPE_ROUTE_COVERAGE checks=%d"%ce83_cases)
 	# Control and exit specialists must not block a ready teammate's attack.
 	var control_shooter:Dictionary={"uid":94,"pos":Vector2i(1,3),"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"pp_primary":12,"pp_secondary":0}
 	control_fixture.enemies.append(control_shooter)

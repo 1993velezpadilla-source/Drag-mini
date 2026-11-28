@@ -4111,6 +4111,20 @@ func enemy_counterplay_escape_step(e:Dictionary,target:Vector2i)->Vector2i:
 		if score>best_score:best_score=score;best=q
 	return best
 
+# A gate matters only if the target could continue beyond its melee ring.
+# Count legal two-step escape branches before the guard occupies the gate.
+# The guard's original tile is vacated by this hypothetical move.
+func enemy_exit_onward_count(target:Vector2i,gate:Vector2i,origin:Vector2i,occupied:Dictionary)->int:
+	if not step_clear(target,gate-target) or traps.has(gate) or player_traps.has(gate):return 0
+	if gate!=origin and occupied.has(gate):return 0
+	var count:int=0
+	for d in DIR8:
+		var next:Vector2i=gate+d
+		if maxi(absi(next.x-target.x),absi(next.y-target.y))<=1 or not step_clear(gate,d):continue
+		if traps.has(next) or player_traps.has(next) or (next!=origin and occupied.has(next)):continue
+		count+=1
+	return count
+
 func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var origin:Vector2i=e.pos
 	if not enemy_live_contact(e,target):return origin
@@ -4143,15 +4157,19 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 				if room.has_point(target) and not room.has_point(q):doorway=true;break
 		if openings!=2 and not doorway:continue
 		var continuation:Vector2i=q+(q-target)
-		if not cells.has(continuation) or (continuation!=origin and occupied.has(continuation)) or ally_at(continuation)>=0:continue
-		if not coordinate or engaged.is_empty():return q
-		# Compare actual complementary coverage, not hypothetical hidden allies.
+		if not coordinate:
+			if not cells.has(continuation) or (continuation!=origin and occupied.has(continuation)) or ally_at(continuation)>=0:continue
+			return q
+		var onward:int=enemy_exit_onward_count(target,q,origin,occupied)
+		if onward==0:continue
+		if engaged.is_empty():return q
+		# Prefer real escape branches, then complementary visible coverage.
 		var separation:int=8
 		var opposite:bool=false
 		for op in engaged:
 			separation=mini(separation,enemy_step_distance(q,op))
 			if op-target==target-q:opposite=true
-		var score:int=separation*4+(5 if opposite else 0)
+		var score:int=onward*64+separation*4+(5 if opposite else 0)
 		if score>best_score:best_score=score;best=q
 	return best
 
