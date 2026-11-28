@@ -3103,7 +3103,7 @@ func enemy_reinforcement_eligible(e:Dictionary,target:Vector2i)->bool:
 func enemy_reinforcement_wait(e:Dictionary,target:Vector2i)->bool:
 	if not enemy_reinforcement_eligible(e,target) or int(e.get("stuck_turns",0))>0 or turns<=int(e.get("reinforcement_turn",-9999))+4:return false
 	if enemy_survival_profile(e) not in ["cautious","defensive"]:return false
-	var gap:int=distance(e.pos,target)
+	var gap:int=enemy_step_distance(e.pos,target)
 	if gap<3 or gap>4 or enemy_push_attack_coverage(e,target)>0 or enemy_risk_has_finisher(e) or enemy_has_party_area_attack(e):return false
 	var after_actor:bool=false
 	for other in enemies:
@@ -3111,11 +3111,18 @@ func enemy_reinforcement_wait(e:Dictionary,target:Vector2i)->bool:
 			after_actor=true;continue
 		if not after_actor or not enemy_squad_partner(e,other) or int(other.get("stuck_turns",0))>0 or bool(other.get("windup",false)) or int(other.get("slow_turns",0))>0:continue
 		if int(other.hp)*2<=maxi(1,int(other.get("max_hp",other.hp))) or not enemy_line_of_sight(other.pos,target):continue
-		var other_gap:int=distance(other.pos,target)
+		var other_gap:int=enemy_step_distance(other.pos,target)
 		if other_gap!=2 or enemy_push_attack_coverage(other,target)>0:continue
-		for d in DIR:
+		if enemy_phase_spent.has(int(other.get("uid",-1))):continue
+		var reserved:Dictionary=enemy_pack_reserved_posts(other,target)
+		for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
+			if not step_clear(other.pos,d):continue
 			var q:Vector2i=other.pos+d
-			if distance(q,target)==1 and enemy_ambush_safe_tile(q):return true
+			if not enemy_melee_adjacent(q,target) or not enemy_ambush_safe_tile(q) or reserved.has(q):continue
+			var blocked:bool=false
+			for peer in enemies:
+				if enemy_squad_lane_peer(other,peer,target) and enemy_relief_blocks_lane(peer,q,target):blocked=true;break
+			if not blocked:return true
 	return false
 
 # A wounded cautious creature can retreat toward a teammate with a real
@@ -3123,30 +3130,34 @@ func enemy_reinforcement_wait(e:Dictionary,target:Vector2i)->bool:
 func enemy_lure_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var origin:Vector2i=e.pos
 	if not enemy_reinforcement_eligible(e,target) or enemy_survival_profile(e)!="cautious" or int(e.get("stuck_turns",0))>0 or turns<=int(e.get("lure_turn",-9999))+4:return origin
-	if int(e.hp)*2>maxi(1,int(e.get("max_hp",e.hp))) or not enemy_recent_threat(e) or distance(origin,target)!=2 or enemy_risk_has_finisher(e) or enemy_has_party_area_attack(e):return origin
+	if int(e.hp)*2>maxi(1,int(e.get("max_hp",e.hp))) or not enemy_recent_threat(e) or enemy_step_distance(origin,target)!=2 or enemy_risk_has_finisher(e) or enemy_has_party_area_attack(e):return origin
+	var headings:Array=DIR if ai_legacy_cardinal_replay else COMBAT_DIR
 	var pursuit_tiles:Array[Vector2i]=[]
-	for d in DIR:
+	for d in headings:
+		if not step_clear(target,d):continue
 		var tile:Vector2i=target+d
-		if distance(tile,origin)==1 and enemy_ambush_safe_tile(tile):pursuit_tiles.append(tile)
+		if enemy_melee_adjacent(tile,origin) and enemy_ambush_safe_tile(tile):pursuit_tiles.append(tile)
 	if pursuit_tiles.is_empty():return origin
 	var best:Vector2i=origin
 	var best_score:int=0
-	for d in DIR:
+	for d in headings:
+		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
-		if not enemy_ambush_safe_tile(q) or distance(q,target)<=2:continue
+		if not enemy_ambush_safe_tile(q) or enemy_step_distance(q,target)<=2:continue
 		var safe_exit:bool=false
-		for onward in DIR:
-			if q+onward!=origin and enemy_ambush_safe_tile(q+onward):safe_exit=true;break
+		for onward in headings:
+			if step_clear(q,onward) and q+onward!=origin and enemy_ambush_safe_tile(q+onward):safe_exit=true;break
 		if not safe_exit:continue
 		var exposed:bool=false
 		for a in allies:
-			if int(a.hp)>0 and enemy_line_of_sight(origin,a.pos) and distance(origin,a.pos)<=enemy_awareness(e) and distance(q,a.pos)<distance(origin,a.pos):exposed=true;break
+			if int(a.hp)>0 and enemy_line_of_sight(origin,a.pos) and distance(origin,a.pos)<=enemy_awareness(e) and enemy_step_distance(q,a.pos)<enemy_step_distance(origin,a.pos):exposed=true;break
 		if exposed:continue
 		var score:int=0
 		for other in enemies:
-			if not enemy_squad_partner(e,other) or int(other.hp)*2<=maxi(1,int(other.get("max_hp",other.hp))) or distance(q,other.pos)>=distance(origin,other.pos):continue
+			if not enemy_squad_partner(e,other) or int(other.hp)*2<=maxi(1,int(other.get("max_hp",other.hp))) or enemy_step_distance(q,other.pos)>=enemy_step_distance(origin,other.pos):continue
 			if enemy_relief_blocks_lane(other,q,target):continue
 			for tile in pursuit_tiles:
+				if not ai_legacy_cardinal_replay and (enemy_step_distance(tile,q)>=enemy_step_distance(target,q) or enemy_relief_blocks_lane(other,q,tile)):continue
 				if enemy_push_attack_coverage(other,tile)>=2:
 					score+=2;break
 		if score>best_score:best_score=score;best=q

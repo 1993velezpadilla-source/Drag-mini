@@ -5576,6 +5576,7 @@ func run_checks()->void:
 	print("KINDRIA_ENEMY_RISK_ASSESSMENT checks=10")
 	# Reinforcement holds spend one ordinary turn, with no forced pursuit.
 	var reinforcement=Rules.new()
+	reinforcement.ai_legacy_cardinal_replay=true # Archived cardinal reinforcement and lure.
 	for y in range(1,9):
 		for x in range(1,9):reinforcement.cells[Vector2i(x,y)]=true
 	reinforcement.player=Vector2i(5,3);reinforcement.stairs=Vector2i(8,8);reinforcement.relic=Vector2i(8,7);reinforcement.turns=20
@@ -5627,6 +5628,60 @@ func run_checks()->void:
 	if lure_actions!=1 or waiting_actor.pos!=Vector2i(3,4) or int(waiting_actor.get("lure_turn",-1))!=27 or reinforcement.player!=Vector2i(5,3):failures.append("reinforcement actual lure no forced movement")
 	checks+=1
 	print("KINDRIA_REINFORCEMENT_AMBUSH checks=10")
+	# Four reflected formations: diagonal reinforcement and actual firing support.
+	for diag in [Vector2i(1,-1),Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1)]:
+		var ld:Vector2i=diag
+		var rw8=Rules.new()
+		for yy in range(1,12):
+			for xx in range(1,12):rw8.cells[Vector2i(xx,yy)]=true
+		rw8.player=Vector2i(6,6);rw8.stairs=Vector2i(11,11);rw8.relic=Vector2i(11,10);rw8.turns=20;rw8.hp=100;rw8.max_hp=100
+		var rwait:Dictionary={"uid":870,"pos":rw8.player+Vector2i(3*ld.x,0),"hp":30,"max_hp":30,"kind":0,"species":"leafwisp","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0,"cooldown":2}
+		var rpeer:Dictionary={"uid":871,"pos":rw8.player+ld*2,"hp":30,"max_hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0}
+		rw8.enemies.append(rwait);rw8.enemies.append(rpeer)
+		var rwpost:Vector2i=rw8.player+ld
+		if not rw8.enemy_reinforcement_wait(rwait,rw8.player) or rwait.has("reinforcement_turn"):failures.append("octant reinforcement diagonal approach "+str(ld))
+		checks+=1
+		rw8.player_traps[rwpost]="snare"
+		if rw8.enemy_reinforcement_wait(rwait,rw8.player):failures.append("octant reinforcement trap veto "+str(ld))
+		rw8.player_traps.clear()
+		checks+=1
+		var rwcorner:Vector2i=rpeer.pos-Vector2i(ld.x,0)
+		rw8.cells.erase(rwcorner)
+		if rw8.enemy_reinforcement_wait(rwait,rw8.player):failures.append("octant reinforcement strict corner "+str(ld))
+		rw8.cells[rwcorner]=true
+		checks+=1
+		rw8.enemy_phase_spent[871]=true
+		if rw8.enemy_reinforcement_wait(rwait,rw8.player):failures.append("octant reinforcement spent peer "+str(ld))
+		rw8.enemy_phase_spent.clear()
+		checks+=1
+		rw8.enemy_turn_actions()
+		if int(rwait.get("reinforcement_turn",-1))!=21 or rwait.pos!=rw8.player+Vector2i(3*ld.x,0) or int(rwait.cooldown)!=1:failures.append("octant reinforcement real spent hold "+str(ld))
+		checks+=1
+		var lu8=Rules.new()
+		for yy in range(1,12):
+			for xx in range(1,12):lu8.cells[Vector2i(xx,yy)]=true
+		lu8.player=Vector2i(6,6);lu8.stairs=Vector2i(11,11);lu8.relic=Vector2i(11,10);lu8.turns=20;lu8.hp=100;lu8.max_hp=100
+		var luorigin:Vector2i=lu8.player+Vector2i(2*ld.x,0)
+		var ludest:Vector2i=luorigin+ld
+		var luactor:Dictionary={"uid":872,"pos":luorigin,"hp":12,"max_hp":30,"kind":0,"species":"leafwisp","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0,"incoming_turn":20,"incoming_damage":10}
+		var lusupport:Dictionary={"uid":873,"pos":lu8.player+Vector2i(ld.x,3*ld.y),"hp":30,"max_hp":30,"kind":0,"species":"leafwisp","ecology_role":"hunter","ecology_search_enabled":true,"pp_primary":12,"pp_secondary":0}
+		lu8.enemies.append(luactor);lu8.enemies.append(lusupport)
+		lu8.player_traps[luorigin+Vector2i(ld.x,0)]="snare";lu8.player_traps[luorigin+Vector2i(ld.x,-ld.y)]="snare"
+		var lu_rng:int=lu8.rng.state
+		if lu8.enemy_lure_step(luactor,lu8.player)!=ludest or luactor.pos!=luorigin or lu8.rng.state!=lu_rng or not lu8.enemy_actions.is_empty():failures.append("octant lure diagonal safe support "+str(ld))
+		checks+=1
+		lusupport.pp_primary=0
+		if lu8.enemy_lure_step(luactor,lu8.player)!=luorigin:failures.append("octant lure no executable support "+str(ld))
+		lusupport.pp_primary=12
+		checks+=1
+		lu8.player_traps[ludest]="snare"
+		if lu8.enemy_lure_step(luactor,lu8.player)!=luorigin:failures.append("octant lure trap veto "+str(ld))
+		lu8.player_traps.erase(ludest)
+		checks+=1
+		lu8.enemy_turn_actions()
+		if luactor.pos!=ludest or int(luactor.get("lure_turn",-1))!=21 or lu8.player!=Vector2i(6,6) or luactor.pp_primary!=0:failures.append("octant lure actual no forced pursuit "+str(ld))
+		checks+=1
+	print("KINDRIA_OCTANT_REINFORCEMENT checks=36")
 	# Terrain is classified from real floor geometry, not cosmetic biome.
 	var environment_fixture=Rules.new()
 	for y in range(2,6):
