@@ -3736,6 +3736,30 @@ func enemy_regroup_forecast_bonus(e:Dictionary,post:Vector2i,target:Vector2i,for
 	if not enemy_recovery_attack_tile(e,post,forecast,memo):return 0
 	return 2
 
+# Forecast coverage belongs to the observer's own prediction, not shared
+# hidden knowledge. Count only visible peers with a remaining legal attack;
+# committed windups retain their fixed aim via the coverage helper.
+func enemy_regroup_forecast_headings(e:Dictionary,target:Vector2i,forecast:Vector2i,peers:Array[Dictionary],work:Dictionary={})->Dictionary:
+	var headings:Dictionary={}
+	if forecast==target or not enemy_live_contact(e,target) or not enemy_line_of_sight(e.pos,forecast):return headings
+	for other in peers:
+		if not enemy_squad_partner(e,other) or not enemy_live_contact(other,target) or enemy_phase_spent.has(int(other.get("uid",-1))):continue
+		if work.has("forecast_checks"):work["forecast_checks"]+=1
+		if enemy_push_attack_coverage(other,forecast)<=0:continue
+		var offset:Vector2i=other.pos-forecast
+		var heading:=Vector2i(signi(offset.x),signi(offset.y))
+		if heading in DIR8:headings[heading]=true
+	return headings
+
+# Retain the existing forecast bonus even when a bearing is occupied.
+# A complementary bearing earns only one extra point, bounded independently
+# of the squad size and never overriding the current-target legality gate.
+func enemy_regroup_forecast_diversity(post:Vector2i,forecast:Vector2i,headings:Dictionary)->int:
+	if post==forecast or headings.is_empty():return 0
+	var offset:Vector2i=post-forecast
+	var heading:=Vector2i(signi(offset.x),signi(offset.y))
+	return 0 if headings.has(heading) else 1
+
 func enemy_post_evasion_recovery(e:Dictionary,target:Vector2i)->Vector2i:
 	var origin:Vector2i=e.pos
 	if turns-int(e.get("charge_evade_turn",-9999))!=1 or e.get("charge_evade_post",Vector2i(-9999,-9999))!=origin:return origin
@@ -3754,13 +3778,16 @@ func enemy_post_evasion_recovery(e:Dictionary,target:Vector2i)->Vector2i:
 	var headings:Dictionary=enemy_regroup_attack_headings(e,target,peers)
 	var forecast:Vector2i=enemy_retreat_prediction(e,target)
 	var forecast_memo:Dictionary={}
+	var forecast_headings:Dictionary=enemy_regroup_forecast_headings(e,target,forecast,peers)
 	var best:Vector2i=origin
 	var best_score:int=-2147483647
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 		var q:Vector2i=origin+d
 		if not step_clear(origin,d) or reserved.has(q) or exposure.has(q) or not enemy_ambush_safe_tile(q,occupied):continue
 		if enemy_recovery_lane_blocked(peers,q,target,lane_memo) or not enemy_recovery_attack_tile(e,q,target,attack_memo):continue
-		var score:int=enemy_terrain_position_bonus(e,q,target)+enemy_regroup_heading_bonus(q,target,headings)+enemy_regroup_forecast_bonus(e,q,target,forecast,forecast_memo)
+		var forecast_bonus:int=enemy_regroup_forecast_bonus(e,q,target,forecast,forecast_memo)
+		if forecast_bonus>0:forecast_bonus+=enemy_regroup_forecast_diversity(q,forecast,forecast_headings)
+		var score:int=enemy_terrain_position_bonus(e,q,target)+enemy_regroup_heading_bonus(q,target,headings)+forecast_bonus
 		if enemy_strategy_reversal(e,q,target):score-=4
 		if score>best_score:best=q;best_score=score
 	return best

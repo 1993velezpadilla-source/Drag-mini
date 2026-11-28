@@ -6415,6 +6415,48 @@ func run_checks()->void:
 	if ce61.rng.state!=ce61_rng or ce61_actor.pos!=Vector2i(3,4) or ce61_actor.pp_primary!=12 or not ce61.enemy_actions.is_empty():failures.append("regroup forecast planning purity")
 	checks+=1
 	print("KINDRIA_REGROUP_FORECAST checks=53")
+	# A visible remaining attack covers one bearing of the observer's
+	# predicted tile. Duplicate bearings must not stack with squad size.
+	var ce62_peer:Dictionary={"uid":620,"pos":Vector2i(5,4),"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":12,"pp_secondary":0}
+	var ce62_peers:Array[Dictionary]=[ce62_peer]
+	ce61.enemies.append(ce62_peer)
+	var ce62_forecast:=Vector2i(6,5)
+	var ce62_work:Dictionary={"forecast_checks":0}
+	var ce62_mask:Dictionary=ce61.enemy_regroup_forecast_headings(ce61_actor,ce61.player,ce62_forecast,ce62_peers,ce62_work)
+	if ce62_mask.size()!=1 or not ce62_mask.has(Vector2i(-1,-1)) or int(ce62_work.forecast_checks)!=1:failures.append("predictive squad witnessed diagonal coverage")
+	checks+=1
+	for ce62_d in Rules.DIR8:
+		var ce62_heading:Dictionary={ce62_d:true}
+		for ce62_candidate in Rules.DIR8:
+			var ce62_expected:int=0 if ce62_candidate==ce62_d else 1
+			if ce61.enemy_regroup_forecast_diversity(ce62_forecast+ce62_candidate,ce62_forecast,ce62_heading)!=ce62_expected:failures.append("predictive squad eight bearing diversity")
+			checks+=1
+	if ce61.enemy_regroup_forecast_diversity(ce62_forecast,ce62_forecast,ce62_mask)!=0 or ce61.enemy_regroup_forecast_diversity(Vector2i(4,5),ce62_forecast,{})!=0:failures.append("predictive squad neutral empty or occupied forecast")
+	checks+=1
+	for ce62_reason in range(6):
+		ce62_peer.hp=0 if ce62_reason==0 else 30
+		ce62_peer["sleep_turns"]=2 if ce62_reason==1 else 0
+		ce62_peer["slow_turns"]=2 if ce62_reason==2 else 0
+		ce62_peer["whiffer_turns"]=2 if ce62_reason==3 else 0
+		if ce62_reason==4:ce61.enemy_phase_spent[620]=true
+		if ce62_reason==5:ce62_peer.pos=Vector2i(9,7)
+		if not ce61.enemy_regroup_forecast_headings(ce61_actor,ce61.player,ce62_forecast,ce62_peers).is_empty():failures.append("predictive squad unavailable peer")
+		ce61.enemy_phase_spent.clear()
+		checks+=1
+	ce62_peer.pos=Vector2i(5,4);ce62_peer.hp=30;ce62_peer["sleep_turns"]=0;ce62_peer["slow_turns"]=0;ce62_peer["whiffer_turns"]=0
+	ce62_peer["windup"]=true;ce62_peer["aim"]=Vector2i.DOWN
+	if not ce61.enemy_regroup_forecast_headings(ce61_actor,ce61.player,ce62_forecast,ce62_peers).is_empty():failures.append("predictive squad committed aim cannot rotate")
+	checks+=1
+	ce62_peer["aim"]=Vector2i(1,1)
+	if not ce61.enemy_regroup_forecast_headings(ce61_actor,ce61.player,ce62_forecast,ce62_peers).has(Vector2i(-1,-1)):failures.append("predictive squad committed diagonal aim")
+	checks+=1
+	ce62_peer["windup"]=false
+	if not ce61.enemy_regroup_forecast_headings(ce61_actor,ce61.player,ce61.player,ce62_peers).is_empty():failures.append("predictive squad no forecast parity")
+	checks+=1
+	if ce61.rng.state!=ce61_rng or ce61_actor.pos!=Vector2i(3,4) or ce61_actor.pp_primary!=12 or ce62_peer.pp_primary!=12 or not ce61.enemy_actions.is_empty():failures.append("predictive squad planning purity")
+	checks+=1
+	ce61.enemies.erase(ce62_peer)
+	print("KINDRIA_PREDICTIVE_SQUAD checks=76")
 	# A diagonal firing post must be available even when all cardinal posts
 	# are hazardous, but a blocked corner must invalidate that specific step.
 	var diagonal_post_fixture=Rules.new()
