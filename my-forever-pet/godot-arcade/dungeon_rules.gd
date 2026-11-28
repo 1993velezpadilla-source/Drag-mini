@@ -3689,6 +3689,31 @@ func enemy_charge_evasion_step(e:Dictionary,reuse_peers:bool=true,work:Dictionar
 
 # A real evasion supplies one turn of local evidence. Never follow a stale
 # target, interrupt a usable attack, or move into an observed firing lane.
+# Build a local eight-heading mask once per recovery. Only observed peers
+# with a remaining credible attack contribute; earlier actions cannot be
+# counted again as synchronized attacks.
+func enemy_regroup_attack_headings(e:Dictionary,target:Vector2i,peers:Array[Dictionary],work:Dictionary={})->Dictionary:
+	var headings:Dictionary={}
+	if not enemy_live_contact(e,target):return headings
+	for other in peers:
+		if not enemy_squad_partner(e,other) or not enemy_live_contact(other,target):continue
+		if enemy_phase_spent.has(int(other.get("uid",-1))):continue
+		if work.has("coverage_checks"):work["coverage_checks"]+=1
+		if enemy_push_attack_coverage(other,target)<=0:continue
+		var offset:Vector2i=other.pos-target
+		var heading:=Vector2i(signi(offset.x),signi(offset.y))
+		if heading in DIR8:headings[heading]=true
+	return headings
+
+# Direction diversity is advisory. An opposite attack earns the strongest
+# preference; sharing a bearing never earns the distinct-bearing bonus.
+func enemy_regroup_heading_bonus(post:Vector2i,target:Vector2i,headings:Dictionary)->int:
+	var offset:Vector2i=post-target
+	var heading:=Vector2i(signi(offset.x),signi(offset.y))
+	if heading==Vector2i.ZERO or headings.is_empty():return 0
+	var bonus:int=4 if headings.has(-heading) else (2 if headings.size()>int(headings.has(heading)) else 0)
+	return bonus-2 if headings.has(heading) else bonus
+
 func enemy_post_evasion_recovery(e:Dictionary,target:Vector2i)->Vector2i:
 	var origin:Vector2i=e.pos
 	if turns-int(e.get("charge_evade_turn",-9999))!=1 or e.get("charge_evade_post",Vector2i(-9999,-9999))!=origin or e.get("charge_evade_target",Vector2i(-9999,-9999))!=target:return origin
@@ -3703,13 +3728,14 @@ func enemy_post_evasion_recovery(e:Dictionary,target:Vector2i)->Vector2i:
 	for other in enemies:
 		if enemy_squad_partner(e,other):peers.append(other)
 	var lane_memo:Dictionary={}
+	var headings:Dictionary=enemy_regroup_attack_headings(e,target,peers)
 	var best:Vector2i=origin
 	var best_score:int=-2147483647
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 		var q:Vector2i=origin+d
 		if not step_clear(origin,d) or reserved.has(q) or exposure.has(q) or not enemy_ambush_safe_tile(q,occupied):continue
 		if enemy_recovery_lane_blocked(peers,q,target,lane_memo) or not enemy_recovery_attack_tile(e,q,target,attack_memo):continue
-		var score:int=enemy_terrain_position_bonus(e,q,target)
+		var score:int=enemy_terrain_position_bonus(e,q,target)+enemy_regroup_heading_bonus(q,target,headings)
 		if enemy_strategy_reversal(e,q,target):score-=4
 		if score>best_score:best=q;best_score=score
 	return best

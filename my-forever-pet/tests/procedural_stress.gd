@@ -6301,6 +6301,41 @@ func run_checks()->void:
 	if charge_counter_fixture.rng.state!=ce58_rng or charge_counter_actor.pos!=ce58_origin or charge_counter_actor.pp_primary!=12 or not charge_counter_fixture.enemy_actions.is_empty():failures.append("post evade planning purity")
 	checks+=1
 	print("KINDRIA_POST_EVASION_RECOVERY checks=9")
+	# Synchronized recovery counts only visible, unspent allies with a
+	# credible attack. All eight bearings must rotate symmetrically.
+	var ce59_peer:Dictionary={"uid":590,"pos":Vector2i(2,2),"hp":20,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":12,"pp_secondary":0}
+	var ce59_peers:Array[Dictionary]=[ce59_peer]
+	charge_counter_fixture.enemies.append(ce59_peer)
+	var ce59_work:Dictionary={"coverage_checks":0}
+	var ce59_headings:Dictionary=charge_counter_fixture.enemy_regroup_attack_headings(charge_counter_actor,charge_counter_fixture.player,ce59_peers,ce59_work)
+	if ce59_headings.size()!=1 or not ce59_headings.has(Vector2i(-1,-1)) or int(ce59_work.coverage_checks)!=1:failures.append("regroup witnessed diagonal attack heading")
+	checks+=1
+	for ce59_d in Rules.DIR8:
+		var ce59_mask:Dictionary={ce59_d:true}
+		for ce59_candidate in Rules.DIR8:
+			var ce59_expected:int=4 if ce59_candidate==-ce59_d else (-2 if ce59_candidate==ce59_d else 2)
+			if charge_counter_fixture.enemy_regroup_heading_bonus(charge_counter_fixture.player+ce59_candidate,charge_counter_fixture.player,ce59_mask)!=ce59_expected:failures.append("regroup eight direction symmetry")
+			checks+=1
+	for ce59_reason in range(5):
+		ce59_peer.hp=0 if ce59_reason==0 else 20
+		ce59_peer["sleep_turns"]=2 if ce59_reason==1 else 0
+		ce59_peer["slow_turns"]=2 if ce59_reason==2 else 0
+		ce59_peer["whiffer_turns"]=2 if ce59_reason==3 else 0
+		if ce59_reason==4:charge_counter_fixture.enemy_phase_spent[590]=true
+		if not charge_counter_fixture.enemy_regroup_attack_headings(charge_counter_actor,charge_counter_fixture.player,ce59_peers).is_empty():failures.append("regroup unavailable peer excluded")
+		checks+=1
+	charge_counter_fixture.enemy_phase_spent.clear()
+	ce59_peer.hp=20;ce59_peer["sleep_turns"]=0;ce59_peer["slow_turns"]=0;ce59_peer["whiffer_turns"]=0
+	var ce59_rng:int=charge_counter_fixture.rng.state
+	var ce59_step:Vector2i=charge_counter_fixture.enemy_post_evasion_recovery(charge_counter_actor,charge_counter_fixture.player)
+	if ce59_step!=ce58_origin and (not charge_counter_fixture.step_clear(ce58_origin,ce59_step-ce58_origin) or not charge_counter_fixture.enemy_ambush_safe_tile(ce59_step) or charge_counter_fixture.enemy_relief_blocks_lane(ce59_peer,ce59_step,charge_counter_fixture.player)):failures.append("regroup coordinated legal movement")
+	checks+=1
+	if charge_counter_fixture.rng.state!=ce59_rng or charge_counter_actor.pos!=ce58_origin or charge_counter_actor.pp_primary!=12 or not charge_counter_fixture.enemy_actions.is_empty():failures.append("regroup synchronized planning purity")
+	checks+=1
+	charge_counter_fixture.enemies.erase(ce59_peer)
+	if charge_counter_fixture.enemy_post_evasion_recovery(charge_counter_actor,charge_counter_fixture.player)!=ce58_step:failures.append("regroup no peer parity")
+	checks+=1
+	print("KINDRIA_SYNCHRONIZED_RECOVERY checks=73")
 	# A diagonal firing post must be available even when all cardinal posts
 	# are hazardous, but a blocked corner must invalidate that specific step.
 	var diagonal_post_fixture=Rules.new()
