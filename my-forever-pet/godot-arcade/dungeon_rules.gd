@@ -4629,7 +4629,7 @@ func enemy_reserve_candidate(e:Dictionary,target:Vector2i)->bool:
 	# A creature with an immediate ranged attack should keep its firing role.
 	return enemy_push_attack_coverage(e,target)==0
 
-func enemy_reserve_route(e:Dictionary,target:Vector2i,memoize_lanes:bool=true,max_cost:int=3,work:Dictionary={},snapshot_occupancy:bool=true)->Dictionary:
+func enemy_reserve_route(e:Dictionary,target:Vector2i,memoize_lanes:bool=true,max_cost:int=3,work:Dictionary={},snapshot_occupancy:bool=true,early_edge_pruning:bool=true)->Dictionary:
 	var origin:Vector2i=e.pos
 	var cost_limit:int=clampi(max_cost,0,3)
 	if cost_limit==0 or (memoize_lanes and enemy_step_distance(origin,target)-1>cost_limit):return {}
@@ -4667,12 +4667,18 @@ func enemy_reserve_route(e:Dictionary,target:Vector2i,memoize_lanes:bool=true,ma
 		if depth>0 and enemy_melee_adjacent(here,target):return {"step":first[here],"post":here,"cost":depth}
 		if depth>=cost_limit:continue
 		for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
-			# Edge-specific corner legality must never poison the tile memo.
-			if not step_clear(here,d):continue
 			var q:Vector2i=here+d
-			if depths.has(q) or (memoize_lanes and rejected.has(q)):continue
-			# This bound depends on path depth: do not put it in rejected.
-			if memoize_lanes and depth+1+maxi(0,enemy_step_distance(q,target)-1)>cost_limit:continue
+			# Skip known tiles and impossible remaining distances before checking
+			# the edge. Only tile failures may enter the rejection memo.
+			if early_edge_pruning:
+				if depths.has(q) or (memoize_lanes and rejected.has(q)):continue
+				if memoize_lanes and depth+1+maxi(0,enemy_step_distance(q,target)-1)>cost_limit:continue
+			if work.has("reserve_edge_checks"):work["reserve_edge_checks"]+=1
+			# A failed diagonal edge must not reject a tile from another origin.
+			if not step_clear(here,d):continue
+			if not early_edge_pruning:
+				if depths.has(q) or (memoize_lanes and rejected.has(q)):continue
+				if memoize_lanes and depth+1+maxi(0,enemy_step_distance(q,target)-1)>cost_limit:continue
 			if work.has("tile_checks"):work["tile_checks"]+=1
 			var blocked:bool=reserved.has(q) or not enemy_ambush_safe_tile(q,occupied,work) or not enemy_line_of_sight(q,target)
 			if not blocked:

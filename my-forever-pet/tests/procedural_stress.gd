@@ -5412,6 +5412,34 @@ func run_checks()->void:
 				if reserve8.enemy_dynamic_reserve_plan(r8subject,reserve8.player)!=reserve8.enemy_dynamic_reserve_plan(r8subject,reserve8.player,false):failures.append("reserve octant election parity")
 				checks+=1;r8cases+=1
 			reserve8.traps.erase(r8trap)
+	# Compare edge-first and tile-first pruning with identical route budgets
+	# and local occupancy. Reordering must preserve FIFO ties and corner legality.
+	var ce69_fast:Dictionary={"reserve_edge_checks":0}
+	var ce69_ref:Dictionary={"reserve_edge_checks":0}
+	var ce69_cases:int=0
+	for ce69_legacy in [false,true]:
+		reserve8.ai_legacy_cardinal_replay=ce69_legacy
+		for ce69_dir in Rules.DIR8:
+			r8actor.pos=reserve8.player+ce69_dir*2
+			for ce69_mask in range(8):
+				if (ce69_mask & 1)!=0:reserve8.cells.erase(Vector2i(5,4))
+				if (ce69_mask & 2)!=0:reserve8.cells.erase(Vector2i(4,5))
+				if (ce69_mask & 4)!=0:reserve8.traps[Vector2i(5,5)]="snare"
+				for ce69_budget in range(1,4):
+					var ce69_actual:Dictionary=reserve8.enemy_reserve_route(r8actor,reserve8.player,true,ce69_budget,ce69_fast,true,true)
+					var ce69_expected:Dictionary=reserve8.enemy_reserve_route(r8actor,reserve8.player,true,ce69_budget,ce69_ref,true,false)
+					if ce69_actual!=ce69_expected:failures.append("reserve edge ordering exact route parity")
+					if not ce69_actual.is_empty() and not reserve8.step_clear(r8actor.pos,ce69_actual.step-r8actor.pos):failures.append("reserve edge ordering legal first move")
+					ce69_cases+=1;checks+=1
+				reserve8.cells[Vector2i(5,4)]=true
+				reserve8.cells[Vector2i(4,5)]=true
+				reserve8.traps.erase(Vector2i(5,5))
+	reserve8.ai_legacy_cardinal_replay=false
+	if int(ce69_fast.reserve_edge_checks)<=0 or int(ce69_fast.reserve_edge_checks)>=int(ce69_ref.reserve_edge_checks):failures.append("reserve early edge check reduction")
+	checks+=1
+	if reserve8.rng.state!=r8rng or not reserve8.enemy_actions.is_empty() or r8actor.pp_primary!=0:failures.append("reserve early edge purity")
+	checks+=1
+	print("KINDRIA_RESERVE_EDGE_PRUNING cases=%d edges=%d/%d"%[ce69_cases,int(ce69_fast.reserve_edge_checks),int(ce69_ref.reserve_edge_checks)])
 	r8actor.pos=Vector2i(6,6);reserve8.cells.erase(Vector2i(5,6))
 	var r8blocked:Dictionary=reserve8.enemy_reserve_route(r8actor,reserve8.player)
 	if r8blocked.get("step")==Vector2i(5,5) or r8blocked!=reserve8.enemy_reserve_route(r8actor,reserve8.player,false):failures.append("reserve octant corner constraint")
