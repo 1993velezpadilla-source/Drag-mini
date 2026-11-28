@@ -3728,6 +3728,14 @@ func enemy_regroup_target_matches(e:Dictionary,target:Vector2i)->bool:
 	if int(e.get("search_heading_turn",-9999))!=turns or e.get("search_heading_anchor",Vector2i.ZERO)!=target or e.get("search_heading",Vector2i.ZERO)!=delta:return false
 	return step_clear(old,delta)
 
+# Forecast is a small positional preference only, not a new target or an
+# attack. Keep present-target geometry mandatory in the caller, and do not
+# reward occupying the forecast tile itself as if it were an attack post.
+func enemy_regroup_forecast_bonus(e:Dictionary,post:Vector2i,target:Vector2i,forecast:Vector2i,memo:Dictionary)->int:
+	if forecast==target or forecast==post:return 0
+	if not enemy_recovery_attack_tile(e,post,forecast,memo):return 0
+	return 2
+
 func enemy_post_evasion_recovery(e:Dictionary,target:Vector2i)->Vector2i:
 	var origin:Vector2i=e.pos
 	if turns-int(e.get("charge_evade_turn",-9999))!=1 or e.get("charge_evade_post",Vector2i(-9999,-9999))!=origin:return origin
@@ -3744,13 +3752,15 @@ func enemy_post_evasion_recovery(e:Dictionary,target:Vector2i)->Vector2i:
 		if enemy_squad_partner(e,other):peers.append(other)
 	var lane_memo:Dictionary={}
 	var headings:Dictionary=enemy_regroup_attack_headings(e,target,peers)
+	var forecast:Vector2i=enemy_retreat_prediction(e,target)
+	var forecast_memo:Dictionary={}
 	var best:Vector2i=origin
 	var best_score:int=-2147483647
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 		var q:Vector2i=origin+d
 		if not step_clear(origin,d) or reserved.has(q) or exposure.has(q) or not enemy_ambush_safe_tile(q,occupied):continue
 		if enemy_recovery_lane_blocked(peers,q,target,lane_memo) or not enemy_recovery_attack_tile(e,q,target,attack_memo):continue
-		var score:int=enemy_terrain_position_bonus(e,q,target)+enemy_regroup_heading_bonus(q,target,headings)
+		var score:int=enemy_terrain_position_bonus(e,q,target)+enemy_regroup_heading_bonus(q,target,headings)+enemy_regroup_forecast_bonus(e,q,target,forecast,forecast_memo)
 		if enemy_strategy_reversal(e,q,target):score-=4
 		if score>best_score:best=q;best_score=score
 	return best

@@ -6376,6 +6376,45 @@ func run_checks()->void:
 	if charge_counter_fixture.rng.state!=ce60_rng or charge_counter_actor.pos!=ce58_origin or charge_counter_actor.pp_primary!=12 or not charge_counter_fixture.enemy_actions.is_empty():failures.append("adaptive regroup planning purity")
 	checks+=1
 	print("KINDRIA_ADAPTIVE_REGROUP checks=38")
+	# Forecast coverage is a bounded preference, never a substitute for
+	# present attack geometry. Use an independent open-room fixture.
+	var ce61=Rules.new()
+	for ce61_y in range(1,10):
+		for ce61_x in range(1,10):ce61.cells[Vector2i(ce61_x,ce61_y)]=true
+	ce61.player=Vector2i(5,5);ce61.hp=100;ce61.max_hp=100
+	ce61.stairs=Vector2i(9,9);ce61.relic=Vector2i(9,8);ce61.turns=20
+	var ce61_actor:Dictionary={"uid":610,"pos":Vector2i(3,4),"hp":30,"max_hp":30,"kind":1,"species":"mossmite","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":12,"pp_secondary":0,"adaptive_seen_turn":20,"adaptive_seen":ce61.player,"adaptive_streak":2,"adaptive_heading":Vector2i.RIGHT}
+	ce61.enemies.append(ce61_actor)
+	var ce61_rng:int=ce61.rng.state
+	for ce61_d in Rules.DIR8:
+		ce61_actor["adaptive_heading"]=ce61_d
+		var ce61_prediction:Vector2i=ce61.enemy_retreat_prediction(ce61_actor,ce61.player)
+		if ce61_prediction!=ce61.player+ce61_d:failures.append("regroup forecast eight direction evidence")
+		checks+=1
+		for ce61_p in [Vector2i(4,4),Vector2i(4,5),Vector2i(4,6),Vector2i(3,3),ce61_prediction]:
+			var ce61_expected:int=2 if ce61_p!=ce61_prediction and ce61.enemy_recovery_attack_tile(ce61_actor,ce61_p,ce61_prediction,{}) else 0
+			if ce61.enemy_regroup_forecast_bonus(ce61_actor,ce61_p,ce61.player,ce61_prediction,{})!=ce61_expected:failures.append("regroup forecast exact geometry preference")
+			checks+=1
+	ce61_actor["adaptive_heading"]=Vector2i.RIGHT
+	ce61_actor["adaptive_streak"]=0
+	if ce61.enemy_retreat_prediction(ce61_actor,ce61.player)!=ce61.player or ce61.enemy_regroup_forecast_bonus(ce61_actor,Vector2i(4,4),ce61.player,ce61.player,{})!=0:failures.append("regroup forecast low evidence")
+	checks+=1
+	ce61_actor["adaptive_streak"]=2
+	ce61_actor["prediction_retry"]=21
+	if ce61.enemy_retreat_prediction(ce61_actor,ce61.player)!=ce61.player:failures.append("regroup forecast failed prediction cooldown")
+	checks+=1
+	ce61_actor.erase("prediction_retry")
+	ce61.traps[Vector2i(6,5)]="snare"
+	if ce61.enemy_retreat_prediction(ce61_actor,ce61.player)!=ce61.player:failures.append("regroup forecast blocked target")
+	checks+=1
+	ce61.traps.clear()
+	ce61.charge_phase="vanish"
+	if ce61.enemy_retreat_prediction(ce61_actor,ce61.player)!=ce61.player:failures.append("regroup forecast concealed target")
+	checks+=1
+	ce61.charge_phase=""
+	if ce61.rng.state!=ce61_rng or ce61_actor.pos!=Vector2i(3,4) or ce61_actor.pp_primary!=12 or not ce61.enemy_actions.is_empty():failures.append("regroup forecast planning purity")
+	checks+=1
+	print("KINDRIA_REGROUP_FORECAST checks=53")
 	# A diagonal firing post must be available even when all cardinal posts
 	# are hazardous, but a blocked corner must invalidate that specific step.
 	var diagonal_post_fixture=Rules.new()
