@@ -6336,6 +6336,46 @@ func run_checks()->void:
 	if charge_counter_fixture.enemy_post_evasion_recovery(charge_counter_actor,charge_counter_fixture.player)!=ce58_step:failures.append("regroup no peer parity")
 	checks+=1
 	print("KINDRIA_SYNCHRONIZED_RECOVERY checks=73")
+	# Actual observation must produce the heading before the recovery planner
+	# can retarget a changed player position. Test every direction and mode.
+	var ce60_old:Vector2i=charge_counter_fixture.player
+	var ce60_rng:int=charge_counter_fixture.rng.state
+	for ce60_legacy in [false,true]:
+		charge_counter_fixture.ai_legacy_cardinal_replay=ce60_legacy
+		for ce60_d in Rules.DIR8:
+			var ce60_target:Vector2i=ce60_old+ce60_d
+			charge_counter_fixture.player=ce60_target
+			charge_counter_actor["adaptive_seen"]=ce60_old
+			charge_counter_actor["adaptive_seen_turn"]=charge_counter_fixture.turns-1
+			charge_counter_actor.erase("search_heading");charge_counter_actor.erase("search_heading_turn");charge_counter_actor.erase("search_heading_anchor")
+			charge_counter_fixture.adaptive_walk_from=ce60_old;charge_counter_fixture.adaptive_walk_to=ce60_target;charge_counter_fixture.adaptive_walk_turn=charge_counter_fixture.turns-1
+			charge_counter_fixture.enemy_observe_movement(charge_counter_actor,ce60_target)
+			var ce60_legal:bool=not ce60_legacy or ce60_d in Rules.DIR
+			if charge_counter_fixture.enemy_regroup_target_matches(charge_counter_actor,ce60_target)!=ce60_legal:failures.append("adaptive regroup observed eight direction step")
+			checks+=1
+			charge_counter_fixture.adaptive_walk_turn=-9999
+			if charge_counter_fixture.enemy_regroup_target_matches(charge_counter_actor,ce60_target):failures.append("adaptive regroup no forced displacement")
+			checks+=1
+	charge_counter_fixture.ai_legacy_cardinal_replay=false
+	charge_counter_fixture.player=Vector2i(4,3)
+	charge_counter_actor["adaptive_seen"]=ce60_old;charge_counter_actor["adaptive_seen_turn"]=charge_counter_fixture.turns-1
+	charge_counter_fixture.adaptive_walk_from=ce60_old;charge_counter_fixture.adaptive_walk_to=charge_counter_fixture.player;charge_counter_fixture.adaptive_walk_turn=charge_counter_fixture.turns-1
+	charge_counter_fixture.enemy_observe_movement(charge_counter_actor,charge_counter_fixture.player)
+	var ce60_step:Vector2i=charge_counter_fixture.enemy_post_evasion_recovery(charge_counter_actor,charge_counter_fixture.player)
+	if ce60_step==ce58_origin or not charge_counter_fixture.step_clear(ce58_origin,ce60_step-ce58_origin) or not charge_counter_fixture.enemy_recovery_attack_tile(charge_counter_actor,ce60_step,charge_counter_fixture.player,{}) or not charge_counter_fixture.enemy_ambush_safe_tile(ce60_step):failures.append("adaptive regroup actual moved target recovery")
+	checks+=1
+	for ce60_guard in range(4):
+		charge_counter_actor["search_heading_turn"]=charge_counter_fixture.turns-1 if ce60_guard==0 else charge_counter_fixture.turns
+		charge_counter_actor["search_heading_anchor"]=ce60_old if ce60_guard==1 else charge_counter_fixture.player
+		charge_counter_actor["search_heading"]=Vector2i.LEFT if ce60_guard==2 else Vector2i.RIGHT
+		charge_counter_fixture.charge_phase="vanish" if ce60_guard==3 else ""
+		if charge_counter_fixture.enemy_post_evasion_recovery(charge_counter_actor,charge_counter_fixture.player)!=ce58_origin:failures.append("adaptive regroup stale or concealed evidence")
+		checks+=1
+	charge_counter_fixture.charge_phase=""
+	charge_counter_fixture.player=ce60_old
+	if charge_counter_fixture.rng.state!=ce60_rng or charge_counter_actor.pos!=ce58_origin or charge_counter_actor.pp_primary!=12 or not charge_counter_fixture.enemy_actions.is_empty():failures.append("adaptive regroup planning purity")
+	checks+=1
+	print("KINDRIA_ADAPTIVE_REGROUP checks=38")
 	# A diagonal firing post must be available even when all cardinal posts
 	# are hazardous, but a blocked corner must invalidate that specific step.
 	var diagonal_post_fixture=Rules.new()

@@ -3714,9 +3714,24 @@ func enemy_regroup_heading_bonus(post:Vector2i,target:Vector2i,headings:Dictiona
 	var bonus:int=4 if headings.has(-heading) else (2 if headings.size()>int(headings.has(heading)) else 0)
 	return bonus-2 if headings.has(heading) else bonus
 
+# A changed target is accepted only after a consecutive, personally
+# observed voluntary step from the remembered evasion target. Forced
+# displacement, teleportation and stale heading evidence cannot retarget.
+func enemy_regroup_target_matches(e:Dictionary,target:Vector2i)->bool:
+	if not enemy_live_contact(e,target):return false
+	var old:Vector2i=e.get("charge_evade_target",Vector2i(-9999,-9999))
+	if old==target:return true
+	var delta:Vector2i=target-old
+	if delta not in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):return false
+	if adaptive_walk_turn!=turns-1 or adaptive_walk_from!=old or adaptive_walk_to!=target:return false
+	if int(e.get("adaptive_seen_turn",-9999))!=turns or e.get("adaptive_seen",Vector2i.ZERO)!=target:return false
+	if int(e.get("search_heading_turn",-9999))!=turns or e.get("search_heading_anchor",Vector2i.ZERO)!=target or e.get("search_heading",Vector2i.ZERO)!=delta:return false
+	return step_clear(old,delta)
+
 func enemy_post_evasion_recovery(e:Dictionary,target:Vector2i)->Vector2i:
 	var origin:Vector2i=e.pos
-	if turns-int(e.get("charge_evade_turn",-9999))!=1 or e.get("charge_evade_post",Vector2i(-9999,-9999))!=origin or e.get("charge_evade_target",Vector2i(-9999,-9999))!=target:return origin
+	if turns-int(e.get("charge_evade_turn",-9999))!=1 or e.get("charge_evade_post",Vector2i(-9999,-9999))!=origin:return origin
+	if not enemy_regroup_target_matches(e,target):return origin
 	if target!=player or not charge_phase.is_empty() or not enemy_opportunity_eligible(e) or int(e.get("stuck_turns",0))>0:return origin
 	if shield_turns>0 and shield_kind=="protect":return origin
 	var attack_memo:Dictionary={}
