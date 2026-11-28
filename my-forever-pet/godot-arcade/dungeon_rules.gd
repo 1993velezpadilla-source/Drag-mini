@@ -3359,13 +3359,24 @@ func enemy_coverage_positive_score(e:Dictionary,skill:Array,secondary:bool,memo:
 	return positive
 
 func enemy_push_attack_coverage(e:Dictionary,tile:Vector2i,score_memo:Variant=null,work:Dictionary={})->int:
+	return enemy_attack_coverage_impl(e,tile,score_memo,work,false)
+
+# Only the synchronous fused scan may supply verified current contact,
+# immediately after enemy_live_contact for this exact actor and player tile.
+# Hypothetical destinations must always validate their own visibility.
+func enemy_attack_coverage_impl(e:Dictionary,tile:Vector2i,score_memo:Variant,work:Dictionary,current_contact_verified:bool)->int:
 	var origin:Vector2i=e.pos
 	# The landing tile is hypothetical; validate the actor and its remaining
 	# action independently of whether the player currently occupies that tile.
 	if not enemy_alert_eligible(e) or enemy_phase_spent.has(int(e.get("uid",-1))):return 0
 	var slow:int=int(e.get("slow_turns",0))
 	if slow>0 and slow%2==0:return 0
-	if distance(origin,tile)>enemy_awareness(e) or not enemy_line_of_sight(origin,tile) or int(e.get("whiffer_turns",0))>0:return 0
+	if int(e.get("whiffer_turns",0))>0:return 0
+	if current_contact_verified and tile==player:
+		if work.has("visibility_reuses"):work["visibility_reuses"]+=1
+	else:
+		if work.has("visibility_checks"):work["visibility_checks"]+=1
+		if distance(origin,tile)>enemy_awareness(e) or not enemy_line_of_sight(origin,tile):return 0
 	var species:String=str(e.get("species",""))
 	var skill:Array=signature_skill(e)
 	var pattern:String=str(ATTACK_PATTERNS.get(species,"line"))
@@ -3786,13 +3797,13 @@ func enemy_regroup_coverage_masks(e:Dictionary,target:Vector2i,forecast:Vector2i
 	var forecast_visible:bool=forecast!=target and enemy_line_of_sight(e.pos,forecast)
 	for other in peers:
 		if work.has("eligibility_checks"):work["eligibility_checks"]+=1
-		if not enemy_squad_partner(e,other) or not enemy_live_contact(other,target) or enemy_phase_spent.has(int(other.get("uid",-1))):continue
+		if enemy_phase_spent.has(int(other.get("uid",-1))) or not enemy_squad_partner(e,other) or not enemy_live_contact(other,target):continue
 		var score_memo:Dictionary={}
 		var offset:Vector2i=other.pos-target
 		var heading:=Vector2i(signi(offset.x),signi(offset.y))
 		if heading in DIR8 and not current.has(heading):
 			if work.has("coverage_checks"):work["coverage_checks"]+=1
-			if enemy_push_attack_coverage(other,target,score_memo,work)>0:current[heading]=true
+			if enemy_attack_coverage_impl(other,target,score_memo,work,true)>0:current[heading]=true
 		if forecast_visible:
 			var future_offset:Vector2i=other.pos-forecast
 			var future_heading:=Vector2i(signi(future_offset.x),signi(future_offset.y))

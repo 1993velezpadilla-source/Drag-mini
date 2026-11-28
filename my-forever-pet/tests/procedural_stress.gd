@@ -6464,8 +6464,8 @@ func run_checks()->void:
 	for ce63_i in range(ce63_positions.size()):
 		var ce63_peer:Dictionary={"uid":630+ce63_i,"pos":ce63_positions[ce63_i],"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":12,"pp_secondary":0}
 		ce63_peers.append(ce63_peer);ce61.enemies.append(ce63_peer)
-	var ce63_fast:Dictionary={"eligibility_checks":0,"coverage_checks":0,"forecast_checks":0,"score_checks":0,"score_hits":0}
-	var ce63_ref:Dictionary={"eligibility_checks":0,"coverage_checks":0,"forecast_checks":0,"score_checks":0,"score_hits":0}
+	var ce63_fast:Dictionary={"eligibility_checks":0,"coverage_checks":0,"forecast_checks":0,"score_checks":0,"score_hits":0,"visibility_checks":0,"visibility_reuses":0}
+	var ce63_ref:Dictionary={"eligibility_checks":0,"coverage_checks":0,"forecast_checks":0,"score_checks":0,"score_hits":0,"visibility_checks":0,"visibility_reuses":0}
 	var ce63_cases:int=0
 	for ce63_legacy in [false,true]:
 		ce61.ai_legacy_cardinal_replay=ce63_legacy
@@ -6534,6 +6534,43 @@ func run_checks()->void:
 	checks+=1
 	ce61.enemies.erase(ce64_peer)
 	print("KINDRIA_COVERAGE_SCORE_REUSE cases=%d score=%d/%d hits=%d fused_score=%d/%d"%[ce64_cases,int(ce64_work.score_checks),int(ce64_ref.score_checks),int(ce64_work.score_hits),int(ce63_fast.score_checks),int(ce63_ref.score_checks)])
+	# Verify exact mask parity under independent changes to the current
+	# and projected sight lines. Never reuse contact for a forecast tile.
+	var ce65_peer:Dictionary={"uid":650,"pos":Vector2i(4,5),"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":12,"pp_secondary":0}
+	var ce65_peers:Array[Dictionary]=[ce65_peer]
+	ce61.enemies.append(ce65_peer)
+	var ce65_fast:Dictionary={"visibility_checks":0,"visibility_reuses":0}
+	var ce65_ref:Dictionary={"visibility_checks":0}
+	var ce65_cases:int=0
+	var ce65_walls:Array[Vector2i]=[Vector2i(4,4),Vector2i(5,4),Vector2i(6,4),Vector2i(5,5),Vector2i(6,5),Vector2i(4,6),Vector2i(5,6)]
+	for ce65_legacy in [false,true]:
+		ce61.ai_legacy_cardinal_replay=ce65_legacy
+		for ce65_mask in range(16):
+			for ce65_i in range(ce65_walls.size()):
+				if (ce65_mask & (1<<(ce65_i%4)))!=0:ce61.cells.erase(ce65_walls[ce65_i])
+			for ce65_d in Rules.DIR8:
+				var ce65_future:Vector2i=ce61.player+ce65_d
+				var ce65_actual:Dictionary=ce61.enemy_regroup_coverage_masks(ce61_actor,ce61.player,ce65_future,ce65_peers,true,ce65_fast)
+				var ce65_expected:Dictionary=ce61.enemy_regroup_coverage_masks(ce61_actor,ce61.player,ce65_future,ce65_peers,false,ce65_ref)
+				if ce65_actual!=ce65_expected:failures.append("coverage verified current visibility exact parity")
+				ce65_cases+=1;checks+=1
+			for ce65_wall in ce65_walls:ce61.cells[ce65_wall]=true
+	ce61.ai_legacy_cardinal_replay=false
+	if int(ce65_fast.visibility_reuses)<=0 or int(ce65_fast.visibility_checks)>=int(ce65_ref.visibility_checks) or int(ce63_fast.visibility_checks)>=int(ce63_ref.visibility_checks):failures.append("coverage verified contact work reduction")
+	checks+=1
+	# Geometry for the forecast must remain independently valid even with
+	# known current contact. A fresh scan must notice newly blocked terrain.
+	var ce65_future:=Vector2i(6,5)
+	var ce65_open:Dictionary=ce61.enemy_regroup_coverage_masks(ce61_actor,ce61.player,ce65_future,ce65_peers)
+	ce61.cells.erase(ce65_future)
+	var ce65_closed:Dictionary=ce61.enemy_regroup_coverage_masks(ce61_actor,ce61.player,ce65_future,ce65_peers)
+	ce61.cells[ce65_future]=true
+	if ce65_open.current.is_empty() or ce65_open.forecast.is_empty() or not ce65_closed.forecast.is_empty() or ce65_open.current!=ce65_closed.current:failures.append("coverage verified contact fresh geometry")
+	checks+=1
+	if ce61.rng.state!=ce61_rng or ce61_actor.pos!=Vector2i(3,4) or ce65_peer.pp_primary!=12 or not ce61.enemy_actions.is_empty():failures.append("coverage verified contact purity")
+	checks+=1
+	ce61.enemies.erase(ce65_peer)
+	print("KINDRIA_COVERAGE_VISIBILITY_REUSE cases=%d visibility=%d/%d reused=%d crowd=%d/%d"%[ce65_cases,int(ce65_fast.visibility_checks),int(ce65_ref.visibility_checks),int(ce65_fast.visibility_reuses),int(ce63_fast.visibility_checks),int(ce63_ref.visibility_checks)])
 	# A diagonal firing post must be available even when all cardinal posts
 	# are hazardous, but a blocked corner must invalidate that specific step.
 	var diagonal_post_fixture=Rules.new()
