@@ -1828,6 +1828,33 @@ func run_checks()->void:
 		var ce86_routes:Dictionary=ce82.enemy_exit_route_index(ce82_target,ce82_origin,ce86_occupied)
 		if ce86_occupied.has(ce82_peer.pack_post) or ce86_routes.routes.is_empty() or ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_gate_a or ce82_actor.pos!=ce82_origin or ce82.rng.state!=ce82_rng or not ce82.enemy_actions.is_empty():failures.append("surround advisory reservation and purity")
 		checks+=1
+		# The two gates have symmetric geometry after releasing the flank
+		# claim. Only a fresh personal retreat forecast breaks that tie.
+		ce82_peer.erase("pack_post");ce82_peer.erase("pack_target");ce82_peer.erase("pack_turn")
+		var ce87_baseline:Vector2i=ce82.enemy_exit_block_step(ce82_actor,ce82_target)
+		var ce87_other:Vector2i=ce82_gate_b if ce87_baseline==ce82_gate_a else ce82_gate_a
+		ce82_actor["adaptive_seen"]=ce82_target;ce82_actor["adaptive_seen_turn"]=ce82.turns
+		ce82_actor["adaptive_heading"]=ce87_other-ce82_target;ce82_actor["adaptive_streak"]=2
+		if ce82.enemy_retreat_prediction(ce82_actor,ce82_target)!=ce87_other or ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce87_other:failures.append("formation redistribution follows personal forecast")
+		checks+=1
+		ce82_actor["adaptive_streak"]=1
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce87_baseline:failures.append("formation redistribution insufficient evidence")
+		checks+=1
+		ce82_actor["adaptive_streak"]=2;ce82_actor["adaptive_seen_turn"]=ce82.turns-1
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce87_baseline:failures.append("formation redistribution stale evidence")
+		checks+=1
+		ce82_actor["adaptive_seen_turn"]=ce82.turns;ce82_actor["prediction_retry"]=ce82.turns+2
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce87_baseline:failures.append("formation redistribution prediction cooldown")
+		checks+=1
+		ce82_actor.erase("prediction_retry")
+		ce82.traps[ce87_other]="snare"
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce87_baseline:failures.append("formation redistribution hazard overrides forecast")
+		checks+=1
+		ce82.traps.clear()
+		ce82_actor["adaptive_heading"]=ce87_baseline-ce82_target
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce87_baseline or ce82_actor.pos!=ce82_origin or ce82.rng.state!=ce82_rng or not ce82.enemy_actions.is_empty() or ce82_actor.has("prediction_turn"):failures.append("formation redistribution reversed forecast and purity")
+		checks+=1
+	print("KINDRIA_PREDICTIVE_FORMATION checks=24")
 	print("KINDRIA_SURROUND_CLAIMS checks=24")
 	print("KINDRIA_COORDINATED_EXIT checks=%d"%ce82_cases)
 	# Independent rotated and reflected diagonal branches: no corner cutting,

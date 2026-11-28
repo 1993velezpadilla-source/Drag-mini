@@ -4167,6 +4167,9 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 	if coordinate:
 		for post in reserved:
 			if post not in engaged:engaged.append(post)
+	# Reuse only the actor's own validated retreat prediction. Geometry and
+	# exclusive escape coverage remain stronger than this advisory preference.
+	var forecast:Vector2i=enemy_retreat_prediction(e,target) if coordinate else target
 	var memo:Dictionary={}
 	var route_index:Dictionary={}
 	var best:Vector2i=origin
@@ -4197,7 +4200,7 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 		if not coordinate:
 			if not cells.has(continuation) or (continuation!=origin and occupied.has(continuation)) or ally_at(continuation)>=0:continue
 			return q
-		if engaged.is_empty():
+		if engaged.is_empty() and forecast==target:
 			if enemy_exit_onward_count(target,q,origin,occupied)>0:return q
 			continue
 		if route_index.is_empty():route_index=enemy_exit_route_index(target,origin,occupied)
@@ -4210,7 +4213,7 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 		for op in engaged:
 			separation=mini(separation,enemy_step_distance(q,op))
 			if op-target==target-q:opposite=true
-		var score:int=exclusive*1024+onward*64+separation*4+(5 if opposite else 0)
+		var score:int=exclusive*1024+onward*64+separation*4+(5 if opposite else 0)+(16 if q==forecast else 0)
 		if score>best_score:best_score=score;best=q
 	return best
 
