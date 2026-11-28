@@ -4152,12 +4152,26 @@ func enemy_exit_exclusive_count(gate:Vector2i,index:Dictionary)->int:
 		if int(frequency.get(endpoint,0))==1:count+=1
 	return count
 
+# For callers needing only existence, stop at the first valid bearing.
+# The full heading mask remains the reference for directional planners.
+func enemy_forecast_has_coverage(e:Dictionary,target:Vector2i,forecast:Vector2i,peers:Array[Dictionary],work:Dictionary={},prevalidated_peers:bool=false)->bool:
+	if forecast==target or not enemy_live_contact(e,target) or not enemy_line_of_sight(e.pos,forecast):return false
+	for other in peers:
+		if work.has("eligibility_checks"):work["eligibility_checks"]+=1
+		if (not prevalidated_peers and not enemy_squad_partner(e,other)) or not enemy_live_contact(other,target) or enemy_phase_spent.has(int(other.get("uid",-1))):continue
+		var offset:Vector2i=other.pos-forecast
+		var heading:=Vector2i(signi(offset.x),signi(offset.y))
+		if heading not in DIR8:continue
+		if work.has("forecast_checks"):work["forecast_checks"]+=1
+		if enemy_push_attack_coverage(other,forecast,null,work)>0:return true
+	return false
+
 # A teammate's executable attack can already pressure the forecast tile.
 # Suppress only the advisory intercept bonus, not legal escape coverage.
 func enemy_exit_uncovered_forecast(e:Dictionary,target:Vector2i,peers:Array[Dictionary])->Vector2i:
 	var forecast:Vector2i=enemy_retreat_prediction(e,target)
 	if forecast==target:return target
-	if not enemy_regroup_forecast_headings(e,target,forecast,peers).is_empty():return target
+	if enemy_forecast_has_coverage(e,target,forecast,peers):return target
 	return forecast
 
 # The dispatcher must apply the same coverage policy to its earlier
@@ -4171,7 +4185,7 @@ func enemy_role_predictive_step(e:Dictionary,target:Vector2i)->Vector2i:
 		var peers:Array[Dictionary]=[]
 		for other in enemies:
 			if enemy_squad_partner(e,other):peers.append(other)
-		if not enemy_regroup_forecast_headings(e,target,forecast,peers).is_empty():return origin
+		if enemy_forecast_has_coverage(e,target,forecast,peers,{},true):return origin
 		var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
 		var step:Vector2i=enemy_adaptive_intercept_step(e,target)
 		if step!=origin and not reserved.has(step) and not enemy_recovery_lane_blocked(peers,step,target,{}):return step

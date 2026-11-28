@@ -1945,6 +1945,51 @@ func run_checks()->void:
 		ce88_peer.erase("windup")
 		if ce88.enemy_role_predictive_step(ce88_actor,ce88_target)!=ce88_future or ce88_actor.pos!=ce89_origin or ce88.rng.state!=ce88_rng or not ce88.enemy_actions.is_empty():failures.append("tactical commander releases completed ray and stays pure")
 		checks+=1
+	# Compare the boolean short circuit against the complete bearing mask.
+	# Each call uses fresh actors, occupancy and phase state.
+	var ce91_cases:int=0
+	var ce91_fast_checks:int=0
+	var ce91_reference_checks:int=0
+	for ce91_axis in Rules.DIR8:
+		var ce91=Rules.new()
+		var ce91_target:=Vector2i(7,7)
+		var ce91_future:Vector2i=ce91_target+ce91_axis
+		for ce91_x in range(-4,5):
+			for ce91_y in range(-4,5):ce91.cells[ce91_target+Vector2i(ce91_x,ce91_y)]=true
+		ce91.player=ce91_target;ce91.hp=100;ce91.max_hp=100
+		var ce91_actor:Dictionary={"uid":910,"pos":ce91_target-ce91_axis,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"pp_primary":0,"pp_secondary":0}
+		ce91.enemies.append(ce91_actor)
+		var ce91_peers:Array[Dictionary]=[]
+		for ce91_d in Rules.DIR:
+			var ce91_pos:Vector2i=ce91_future+ce91_d
+			if ce91_pos==ce91_target or ce91_pos==ce91_actor.pos:continue
+			var ce91_peer:Dictionary={"uid":911+ce91_peers.size(),"pos":ce91_pos,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"pp_primary":0,"pp_secondary":0}
+			ce91.enemies.append(ce91_peer);ce91_peers.append(ce91_peer)
+		var ce91_rng:int=ce91.rng.state
+		for ce91_mode in range(6):
+			ce91.enemy_phase_spent.clear()
+			for ce91_peer in ce91_peers:
+				ce91_peer.erase("sleep_turns");ce91_peer.erase("slow_turns");ce91_peer.erase("whiffer_turns")
+				if ce91_mode==1:ce91_peer["sleep_turns"]=2
+				if ce91_mode==2:ce91_peer["slow_turns"]=2
+				if ce91_mode==3:ce91.enemy_phase_spent[int(ce91_peer.uid)]=true
+				if ce91_mode==4:ce91_peer["whiffer_turns"]=2
+			var ce91_query:Vector2i=ce91_target if ce91_mode==5 else ce91_future
+			var ce91_full:Dictionary={"forecast_checks":0}
+			var ce91_fast:Dictionary={"forecast_checks":0}
+			var ce91_expected:bool=not ce91.enemy_regroup_forecast_headings(ce91_actor,ce91_target,ce91_query,ce91_peers,ce91_full).is_empty()
+			var ce91_actual:bool=ce91.enemy_forecast_has_coverage(ce91_actor,ce91_target,ce91_query,ce91_peers,ce91_fast)
+			var ce91_valid:Array[Dictionary]=[]
+			for ce91_peer in ce91_peers:
+				if ce91.enemy_squad_partner(ce91_actor,ce91_peer):ce91_valid.append(ce91_peer)
+			if ce91_expected!=ce91_actual or ce91_expected!=ce91.enemy_forecast_has_coverage(ce91_actor,ce91_target,ce91_query,ce91_valid,{},true) or int(ce91_fast.forecast_checks)>int(ce91_full.forecast_checks):failures.append("forecast coverage short circuit equivalence")
+			checks+=1;ce91_cases+=1
+			ce91_fast_checks+=int(ce91_fast.forecast_checks);ce91_reference_checks+=int(ce91_full.forecast_checks)
+		if ce91.rng.state!=ce91_rng or not ce91.enemy_actions.is_empty():failures.append("forecast coverage planning purity")
+		checks+=1;ce91_cases+=1
+	if ce91_fast_checks>=ce91_reference_checks:failures.append("forecast coverage short circuit reduces attack checks")
+	checks+=1;ce91_cases+=1
+	print("KINDRIA_FORECAST_COVERAGE_OPTIMIZATION checks=%d optimized=%d reference=%d"%[ce91_cases,ce91_fast_checks,ce91_reference_checks])
 	print("KINDRIA_TACTICAL_COMMANDER checks=24")
 	print("KINDRIA_PREDICTIVE_ROLE_ALLOCATION checks=24")
 	print("KINDRIA_COORDINATED_PREDICTIVE_COVERAGE checks=%d"%ce88_cases)
