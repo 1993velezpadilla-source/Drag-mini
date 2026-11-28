@@ -100,7 +100,7 @@ jobs:
           timeout 60 "$G" --headless --path my-forever-pet/godot-arcade -- --test 2>&1 | tee /tmp/godot-smoke.log
           grep -F PET_DASH_3D_SMOKE_PASS /tmp/godot-smoke.log
           ! grep -E 'SCRIPT ERROR|Parse Error' /tmp/godot-smoke.log
-      - name: Validate Kindria combat on the actual Android export engine
+      - name: Validate Kindria combat and initialized move preview on the actual Android export engine
         run: |
           set -euo pipefail
           G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64

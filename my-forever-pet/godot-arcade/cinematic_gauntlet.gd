@@ -644,6 +644,9 @@ func run_checks()->void:
 	checks+=2
 	# V30.1: the production gesture state machine, with a cast spy.
 	var gesture_view:=Dungeon.new()
+	gesture_view.hold_info=RichTextLabel.new()
+	gesture_view.add_child(gesture_view.hold_info)
+	gesture_view.hold_info.hide()
 	var move_probe:=Button.new()
 	var move_other:=Button.new()
 	var gesture_cast_spy:Array[Vector2i]=[]
@@ -651,7 +654,7 @@ func run_checks()->void:
 	gesture_view.bind_attack_gesture(move_other,{"name":"Other","pattern":"line","reach":2},func():gesture_cast_spy.append(gesture_view.facing))
 	gesture_view.begin_move_gesture(move_probe,Vector2.ZERO)
 	gesture_view.finish_move_gesture(true,true)
-	if gesture_cast_spy.size()!=0 or gesture_view.selected_move_button!=move_probe:failures.append("V30.1 first tap selects without cast")
+	if gesture_cast_spy.size()!=0 or gesture_view.selected_move_button!=move_probe or not gesture_view.hold_info.visible or not gesture_view.hold_info.text.begins_with("Probe"):failures.append("V30.1 first tap selects and displays info without cast")
 	checks+=1
 	for control_dir in control_dirs:
 		gesture_view.begin_move_gesture(move_probe,Vector2.ZERO)
@@ -666,7 +669,7 @@ func run_checks()->void:
 	checks+=1
 	gesture_view.begin_move_gesture(move_probe,Vector2.ZERO)
 	gesture_view.finish_move_gesture(true,true)
-	if gesture_cast_spy.size()!=1 or gesture_cast_spy[0]!=control_dirs.back() or is_instance_valid(gesture_view.selected_move_button):failures.append("V30.1 second tap gesture_cast_spy once with aimed direction")
+	if gesture_cast_spy.size()!=1 or gesture_cast_spy[0]!=control_dirs.back() or is_instance_valid(gesture_view.selected_move_button) or gesture_view.hold_info.visible:failures.append("V30.1 second tap casts once with aimed direction and hides info")
 	checks+=1
 	gesture_view.activate_move_card(move_probe)
 	gesture_view.activate_move_card(move_other)
@@ -678,7 +681,7 @@ func run_checks()->void:
 	if gesture_cast_spy.size()!=1 or gesture_view.selected_move_button!=move_other or gesture_view.facing!=control_dirs.back():failures.append("V30.1 canceled gesture")
 	checks+=1
 	gesture_view.cancel_native_combat()
-	if is_instance_valid(gesture_view.selected_move_button) or gesture_view.hold_active:failures.append("V30.1 canceled selection leaked")
+	if is_instance_valid(gesture_view.selected_move_button) or gesture_view.hold_active or gesture_view.hold_info.visible:failures.append("V30.1 canceled selection leaked")
 	checks+=1
 	move_probe.free();move_other.free();gesture_view.free()
 	print("KINDRIA_MOVE_GESTURES directions=8 checks=14")

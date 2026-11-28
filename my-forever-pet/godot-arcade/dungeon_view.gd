@@ -20143,8 +20143,9 @@ func show_held_attack()->void:
 	if hold_visible:return
 	hold_visible=true
 	if hold_is_dev:
-		dev_detail.text=held_attack_description(hold_move);dev_detail.show()
-	else:
+		if is_instance_valid(dev_detail):
+			dev_detail.text=held_attack_description(hold_move);dev_detail.show()
+	elif is_instance_valid(hold_info):
 		hold_info.text=held_attack_description(hold_move);hold_info.show()
 
 func _notification(what:int)->void:
