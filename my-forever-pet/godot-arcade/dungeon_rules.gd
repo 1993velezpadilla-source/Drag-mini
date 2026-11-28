@@ -2748,18 +2748,19 @@ func enemy_unstall_party_step(e:Dictionary,target:Vector2i,reuse_context:bool=tr
 	var visible:Array[Vector2i]=[]
 	for a in allies:
 		var q:Vector2i=a.pos
-		if early and distance(q,target)!=1:continue
+		if early and not (distance(q,target)==1 if ai_legacy_cardinal_replay else enemy_melee_adjacent(q,target)):continue
 		if int(a.hp)>0 and distance(origin,q)<=enemy_awareness(e) and enemy_line_of_sight(origin,q):visible.append(q)
 	if visible.is_empty():return origin
 	# The visible opponents and occupancy are invariant within this search.
-	# Build only the same cardinal basic-attack posts used by the old dispatcher.
+	# Build legal basic-attack posts using the same geometry as the dispatcher.
+	var headings:Array=DIR if ai_legacy_cardinal_replay else COMBAT_DIR
 	var attack_posts:Dictionary={}
 	if reuse_context:
 		for a in visible:
-			for direction in DIR:
+			for direction in headings:
 				var post:Vector2i=a+direction
 				if work.has("party_post_build_checks"):work["party_post_build_checks"]+=1
-				if distance(post,target)>1 and enemy_line_of_sight(post,a):attack_posts[post]=true
+				if enemy_step_distance(post,target)>1 and enemy_melee_adjacent(post,a) and enemy_line_of_sight(post,a):attack_posts[post]=true
 	var occupied:Variant=navigation_occupancy(false) if reuse_context else null
 	if reuse_context and work.has("party_snapshot_builds"):work["party_snapshot_builds"]+=1
 	var reserved:Dictionary=enemy_pack_reserved_posts(e,target,occupied)
@@ -2771,7 +2772,7 @@ func enemy_unstall_party_step(e:Dictionary,target:Vector2i,reuse_context:bool=tr
 	var depth:Dictionary={origin:0}
 	var first:Dictionary={}
 	var cursor:int=0
-	while cursor<queue.size() and cursor<48:
+	while cursor<queue.size() and cursor<(48 if ai_legacy_cardinal_replay else 49):
 		var tile:Vector2i=queue[cursor];cursor+=1
 		if tile!=origin:
 			if reuse_context:
@@ -2780,9 +2781,10 @@ func enemy_unstall_party_step(e:Dictionary,target:Vector2i,reuse_context:bool=tr
 			else:
 				for a in visible:
 					if work.has("party_target_checks"):work["party_target_checks"]+=1
-					if distance(tile,a)==1 and distance(tile,target)>1 and enemy_line_of_sight(tile,a):return first[tile]
+					if enemy_step_distance(tile,target)>1 and enemy_melee_adjacent(tile,a) and enemy_line_of_sight(tile,a):return first[tile]
 		if int(depth[tile])>=3:continue
-		for d in DIR:
+		for d in headings:
+			if not step_clear(tile,d):continue
 			var q:Vector2i=tile+d
 			if depth.has(q) or reserved.has(q) or not enemy_ambush_safe_tile(q,occupied,work):continue
 			if tile==origin and enemy_strategy_reversal(e,q,target):continue

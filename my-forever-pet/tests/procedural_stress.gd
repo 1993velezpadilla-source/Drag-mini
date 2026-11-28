@@ -3369,6 +3369,7 @@ func run_checks()->void:
 	checks+=1
 	# A blocked player route does not make a visible opposing ally irrelevant.
 	var party_recovery=Rules.new()
+	party_recovery.ai_legacy_cardinal_replay=true # Archived exact cardinal expectations.
 	for y in range(1,8):
 		for x in range(1,8):party_recovery.cells[Vector2i(x,y)]=true
 	party_recovery.player=Vector2i(4,4);party_recovery.stairs=Vector2i(7,7);party_recovery.relic=Vector2i(7,6);party_recovery.turns=22
@@ -3462,6 +3463,46 @@ func run_checks()->void:
 	if party_reserve.pos!=Vector2i(2,4) or party_reserve.pp_primary!=0 or not party_recovery.enemy_actions.is_empty():failures.append("party early recovery planning purity")
 	checks+=1
 	party_recovery.allies.clear()
+	# A cardinally trapped actor can still use a legal diagonal to reach a
+	# visible opposing ally. The normal dispatcher must execute that strike.
+	var ce74_cases:int=0
+	for ce74_dir in [Vector2i(1,1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(-1,-1)]:
+		var ce74=Rules.new()
+		for ce74_y in range(1,14):
+			for ce74_x in range(1,14):ce74.cells[Vector2i(ce74_x,ce74_y)]=true
+		var ce74_origin:=Vector2i(7,7)
+		var ce74_post:Vector2i=ce74_origin+ce74_dir
+		ce74.player=ce74_origin-ce74_dir*2;ce74.stairs=Vector2i(13,13);ce74.relic=Vector2i(13,12);ce74.turns=22;ce74.hp=100;ce74.max_hp=100
+		var ce74_actor:Dictionary={"uid":741,"pos":ce74_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0,"stall_count":2,"stall_turn":21,"stall_target":ce74.player}
+		var ce74_ally:Dictionary={"uid":742,"pos":ce74_origin+ce74_dir*2,"hp":30,"max_hp":30}
+		ce74.enemies.append(ce74_actor);ce74.allies.append(ce74_ally)
+		for ce74_d in Rules.DIR8:
+			if ce74_d!=ce74_dir:ce74.traps[ce74_origin+ce74_d]="snare"
+		var ce74_rng:int=ce74.rng.state
+		if ce74.enemy_unstall_party_step(ce74_actor,ce74.player)!=ce74_post:failures.append("party diagonal only safe recovery")
+		checks+=1
+		if ce74.enemy_unstall_party_step(ce74_actor,ce74.player,false)!=ce74_post:failures.append("party diagonal indexed reference parity")
+		checks+=1
+		ce74.ai_legacy_cardinal_replay=true
+		if ce74.enemy_unstall_party_step(ce74_actor,ce74.player)!=ce74_origin:failures.append("party recovery preserves legacy cardinal")
+		checks+=1
+		ce74.ai_legacy_cardinal_replay=false
+		var ce74_corner:Vector2i=ce74_origin+Vector2i(ce74_dir.x,0)
+		ce74.cells.erase(ce74_corner)
+		if ce74.enemy_unstall_party_step(ce74_actor,ce74.player)!=ce74_origin:failures.append("party recovery rejects blocked diagonal corner")
+		checks+=1
+		ce74.cells[ce74_corner]=true
+		if ce74_actor.pos!=ce74_origin or ce74_actor.pp_primary!=0 or ce74.rng.state!=ce74_rng or not ce74.enemy_actions.is_empty():failures.append("party diagonal planner purity")
+		checks+=1
+		# Apply the planned movement as a separate turn before attacking.
+		ce74_actor.pos=ce74_post;ce74.turns+=1
+		var ce74_plan:Dictionary=ce74.enemy_party_approach_plan(ce74_actor)
+		if ce74_plan.get("gap",0)!=1 or ce74_plan.get("step")!=ce74_post:failures.append("party diagonal real dispatcher target")
+		checks+=1
+		if not ce74.enemy_target_ally(0) or int(ce74_ally.hp)>=30 or ce74.enemy_actions.size()!=1 or ce74_actor.pp_primary!=0 or ce74_actor.pos!=ce74_post:failures.append("party diagonal real basic strike")
+		checks+=1
+		ce74_cases+=7
+	print("KINDRIA_PARTY_DIAGONAL_RECOVERY checks=%d"%ce74_cases)
 	# Compare memoized geometry against the underlying pure queries.
 	var memo_peers:Array[Dictionary]=[]
 	for other in ring_fixture.enemies:
