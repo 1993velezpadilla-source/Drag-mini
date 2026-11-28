@@ -2605,6 +2605,50 @@ func run_checks()->void:
 	if int(ce79_fast.ambush_peer_checks)>=int(ce79_ref.ambush_peer_checks) or int(ce79_fast.occupancy_reads)<=0 or int(ce79_fast.occupancy_scans)!=0 or int(ce79_fast.occupancy_reads)!=int(ce79_ref.occupancy_scans):failures.append("ambush local context work reduction")
 	checks+=1
 	print("KINDRIA_AMBUSH_CONTEXT cases=%d peers=%d/%d scans=%d/%d"%[ce79_cases,int(ce79_fast.ambush_peer_checks),int(ce79_ref.ambush_peer_checks),int(ce79_fast.occupancy_scans),int(ce79_ref.occupancy_scans)])
+	# Bound a committed route by the admissible remaining distance. Compare
+	# returned steps AND claim cancellation/retry state against the old BFS.
+	var ce80_fast:Dictionary={"occupancy_reads":0,"occupancy_scans":0,"ambush_route_snapshots":0,"ambush_route_edges":0}
+	var ce80_ref:Dictionary={"occupancy_reads":0,"occupancy_scans":0,"ambush_route_snapshots":0,"ambush_route_edges":0}
+	var ce80_cases:int=0
+	var ce80_moves:int=0
+	var ce80_holds:int=0
+	for ce80_axis in Rules.DIR8:
+		var ce80=Rules.new()
+		for ce80_y in range(1,14):
+			for ce80_x in range(1,14):ce80.cells[Vector2i(ce80_x,ce80_y)]=true
+		var ce80_origin:=Vector2i(7,7)
+		var ce80_post:Vector2i=ce80_origin+ce80_axis*2
+		if ce80_axis.x!=0 and ce80_axis.y!=0:ce80_post=ce80_origin+ce80_axis+Vector2i(ce80_axis.x,0)
+		var ce80_entry:Vector2i=ce80_post+Vector2i.DOWN
+		ce80.player=Vector2i(15,15);ce80.cells[ce80.player]=true;ce80.stairs=Vector2i(16,16);ce80.relic=Vector2i(16,15);ce80.turns=20
+		var ce80_actor:Dictionary={"uid":801,"pos":ce80_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"ecology_role":"sentry","ambush_enabled":true,"personality_enabled":true,"ecology_home":ce80_origin,"pp_primary":0,"pp_secondary":0,"ambush_post":ce80_post,"ambush_entry":ce80_entry,"ambush_gate":ce80_entry+Vector2i.DOWN,"ambush_plan_turn":19}
+		ce80.enemies.append(ce80_actor)
+		var ce80_blocker:Dictionary={"uid":802,"pos":Vector2i(12,12),"hp":20,"max_hp":20}
+		ce80.allies.append(ce80_blocker)
+		var ce80_rng:int=ce80.rng.state
+		for ce80_legacy in [false,true]:
+			ce80.ai_legacy_cardinal_replay=ce80_legacy
+			for ce80_mask in range(8):
+				var ce80_wall:Vector2i=ce80_origin+Vector2i(ce80_axis.x,0) if ce80_axis.x!=0 else ce80_origin+Vector2i(0,ce80_axis.y)
+				if (ce80_mask & 1)!=0:ce80.cells.erase(ce80_wall)
+				if (ce80_mask & 2)!=0:ce80.traps[ce80_post]="snare"
+				ce80_blocker.pos=ce80_origin+ce80_axis if (ce80_mask & 4)!=0 else Vector2i(12,12)
+				var ce80_actual_actor:Dictionary=ce80_actor.duplicate(true)
+				var ce80_expected_actor:Dictionary=ce80_actor.duplicate(true)
+				var ce80_actual:Vector2i=ce80.enemy_ambush_step(ce80_actual_actor,true,ce80_fast)
+				var ce80_expected:Vector2i=ce80.enemy_ambush_step(ce80_expected_actor,false,ce80_ref)
+				if ce80_actual!=ce80_expected or ce80_actual_actor!=ce80_expected_actor:failures.append("ambush bounded route exact step and claim parity")
+				if ce80_actual!=ce80_origin:
+					ce80_moves+=1
+					if not ce80.step_clear(ce80_origin,ce80_actual-ce80_origin) or not ce80.enemy_ambush_safe_tile(ce80_actual):failures.append("ambush bounded route legal first step")
+				else:ce80_holds+=1
+				ce80_cases+=1;checks+=1
+				ce80.cells[ce80_wall]=true;ce80.traps.clear()
+		if ce80_actor.pos!=ce80_origin or ce80_actor.pp_primary!=0 or ce80_actor.ambush_post!=ce80_post or ce80.rng.state!=ce80_rng or not ce80.enemy_actions.is_empty():failures.append("ambush route planner purity")
+		checks+=1
+	if ce80_moves<=0 or ce80_holds<=0 or int(ce80_fast.ambush_route_edges)>=int(ce80_ref.ambush_route_edges) or int(ce80_fast.occupancy_reads)<=0 or int(ce80_fast.occupancy_scans)!=0:failures.append("ambush bounded route work reduction")
+	checks+=1
+	print("KINDRIA_AMBUSH_ROUTE cases=%d moves=%d holds=%d edges=%d/%d scans=%d/%d snapshots=%d"%[ce80_cases,ce80_moves,ce80_holds,int(ce80_fast.ambush_route_edges),int(ce80_ref.ambush_route_edges),int(ce80_fast.occupancy_scans),int(ce80_ref.occupancy_scans),int(ce80_fast.ambush_route_snapshots)])
 	# Reflected diagonal ambush and party pursuit fixtures.
 	for diag in [Vector2i(1,-1),Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1)]:
 		var ad:Vector2i=diag

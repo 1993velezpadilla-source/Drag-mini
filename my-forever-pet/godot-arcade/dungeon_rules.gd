@@ -4329,7 +4329,7 @@ func enemy_ambush_plan(e:Dictionary,reuse_context:bool=true,work:Dictionary={})-
 func enemy_clear_ambush(e:Dictionary)->void:
 	e.erase("ambush_post");e.erase("ambush_entry");e.erase("ambush_gate");e.erase("ambush_plan_turn")
 
-func enemy_ambush_step(e:Dictionary)->Vector2i:
+func enemy_ambush_step(e:Dictionary,reuse_route:bool=true,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	if not bool(e.get("ambush_enabled",false)) or int(e.get("stuck_turns",0))>0 or bool(e.get("windup",false)):return origin
 	if e.has("ambush_post"):
@@ -4343,6 +4343,8 @@ func enemy_ambush_step(e:Dictionary)->Vector2i:
 		if cells.has(entry) and cells.has(gate) and cells.has(post) and (post==origin or enemy_ambush_safe_tile(post)):
 			if post==origin:return origin
 			var home:Vector2i=e.get("ecology_home",origin)
+			var occupied:Variant=navigation_occupancy(false) if reuse_route else null
+			if reuse_route and work.has("ambush_route_snapshots"):work["ambush_route_snapshots"]+=1
 			var queue:Array[Vector2i]=[origin]
 			var depths:Dictionary={origin:0}
 			var first:Dictionary={origin:origin}
@@ -4352,9 +4354,13 @@ func enemy_ambush_step(e:Dictionary)->Vector2i:
 				var depth:int=int(depths[here])
 				if depth>=3:continue
 				for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
-					if not step_clear(here,d):continue
 					var q:Vector2i=here+d
-					if depths.has(q) or distance(home,q)>3 or not enemy_ambush_safe_tile(q):continue
+					# A lower bound exceeding the remaining budget cannot lead to
+					# the fixed post. Never mark failed edges as visited tiles.
+					if reuse_route and (depths.has(q) or depth+1+enemy_step_distance(q,post)>3):continue
+					if work.has("ambush_route_edges"):work["ambush_route_edges"]+=1
+					if not step_clear(here,d):continue
+					if depths.has(q) or distance(home,q)>3 or not enemy_ambush_safe_tile(q,occupied,work):continue
 					depths[q]=depth+1;first[q]=q if depth==0 else first[here]
 					if q==post:return first[q]
 					queue.append(q)
@@ -4362,7 +4368,7 @@ func enemy_ambush_step(e:Dictionary)->Vector2i:
 		e["ambush_retry"]=turns+3
 		return origin
 	if turns<int(e.get("ambush_retry",-9999)):return origin
-	var plan:Dictionary=enemy_ambush_plan(e)
+	var plan:Dictionary=enemy_ambush_plan(e,reuse_route,work)
 	if plan.is_empty():
 		e["ambush_retry"]=turns+3
 		return origin
