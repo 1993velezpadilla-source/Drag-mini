@@ -73,8 +73,7 @@ jobs:
           set -euo pipefail
           /tmp/kindria-android-editor/Godot_v4.4.1-stable_linux.x86_64 --headless --path /tmp/kindria-android-parity --script res://procedural_stress.gd -- --ai-integration 2>&1 | tee /tmp/kindria-android-ai.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/kindria-android-ai.log
-          grep -E 'KINDRIA_AI_INTEGRATION_RESULT checks=[1-9][0-9]* failures=0
- /tmp/kindria-android-ai.log
+          grep -E 'KINDRIA_AI_INTEGRATION_RESULT checks=[1-9][0-9]* failures=0$' /tmp/kindria-android-ai.log
           grep -E 'KINDRIA_LIVING_GAUNTLET turns=[1-9][0-9]* checks=' /tmp/kindria-android-ai.log
       - name: Run full procedural regressions on export engine
         if: always()
@@ -82,8 +81,7 @@ jobs:
           set -euo pipefail
           /tmp/kindria-android-editor/Godot_v4.4.1-stable_linux.x86_64 --headless --path /tmp/kindria-android-parity --script res://procedural_stress.gd 2>&1 | tee /tmp/kindria-android-procedural.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/kindria-android-procedural.log
-          grep -E 'KINDRIA_PROCEDURAL_RESULT floors=1024 unique=1024 .* failures=0
- /tmp/kindria-android-procedural.log
+          grep -E 'KINDRIA_PROCEDURAL_RESULT floors=1024 unique=1024 .* failures=0$' /tmp/kindria-android-procedural.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
