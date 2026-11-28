@@ -152,6 +152,51 @@ func ai_path_regressions(failures:Array[String])->int:
 	if blocked_optimized!=blocked_reference or blocked_optimized.size()!=3 or corridor.ai_path_reused_searches!=1 or corridor.ai_path_nodes>=blocked_nodes:failures.append("path blocked search reuse")
 	corridor.ai_end_turn_cache()
 	checks_local+=1
+	# Multiple actors must actually share the reverse terrain BFS, not merely
+	# return the same paths after recomputing it. Keep cardinal and octant
+	# distances distinct even when the target is identical.
+	var shared_field=Rules.new()
+	for sf_y in range(1,9):
+		for sf_x in range(1,9):shared_field.cells[Vector2i(sf_x,sf_y)]=true
+	var sf_target:=Vector2i(8,8)
+	var sf_origin:=Vector2i(1,1)
+	shared_field.player=sf_target
+	shared_field.ai_begin_turn_cache()
+	var sf_queries:int=0
+	var sf_rng:int=shared_field.rng.state
+	for sf_mode in [false,true,false,true]:
+		shared_field.ai_legacy_cardinal_replay=sf_mode
+		for sf_actor in range(12):
+			shared_field.ai_begin_actor_cache()
+			var sf_distances:Dictionary=shared_field.ai_terrain_distances(sf_target)
+			if int(sf_distances.get(sf_origin,-1))!=(14 if sf_mode else 7):failures.append("shared terrain field separates movement modes")
+			checks_local+=1;sf_queries+=1
+	if shared_field.ai_cache_misses!=2 or shared_field.ai_cache_hits!=sf_queries-2 or shared_field.ai_terrain_cache.size()!=2:failures.append("shared terrain field actually reused between actors")
+	checks_local+=1
+	var sf_hits:int=shared_field.ai_cache_hits
+	var sf_builds:int=shared_field.ai_cache_misses
+	# Four entries are allowed; a fifth is computed but never evicts or
+	# pollutes the existing fields. Different targets must remain independent.
+	shared_field.ai_legacy_cardinal_replay=false
+	for sf_other in [Vector2i(8,1),Vector2i(1,8),Vector2i(4,4)]:
+		var sf_other_field:Dictionary=shared_field.ai_terrain_distances(sf_other)
+		if int(sf_other_field.get(sf_other,-1))!=0 or int(sf_other_field.get(sf_origin,-1))!=maxi(absi(sf_other.x-1),absi(sf_other.y-1)):failures.append("shared terrain field target isolation")
+		checks_local+=1
+	if shared_field.ai_terrain_cache.size()!=4 or shared_field.ai_cache_misses!=5:failures.append("shared terrain field bounded capacity")
+	checks_local+=1
+	if int(shared_field.ai_terrain_distances(sf_target).get(sf_origin,-1))!=7 or shared_field.ai_cache_hits!=sf_hits+1:failures.append("shared terrain field retains original entry")
+	checks_local+=1
+	shared_field.ai_end_turn_cache()
+	if not shared_field.ai_terrain_cache.is_empty():failures.append("shared terrain field turn cleanup")
+	checks_local+=1
+	shared_field.cells.erase(Vector2i(2,1));shared_field.cells.erase(Vector2i(1,2));shared_field.cells.erase(Vector2i(2,2))
+	shared_field.ai_begin_turn_cache()
+	if shared_field.ai_terrain_distances(sf_target).has(sf_origin) or shared_field.ai_cache_misses!=1:failures.append("shared terrain field fresh after topology change")
+	checks_local+=1
+	shared_field.ai_end_turn_cache()
+	if shared_field.rng.state!=sf_rng or not shared_field.enemy_actions.is_empty():failures.append("shared terrain field purity")
+	checks_local+=1
+	print("KINDRIA_SHARED_TERRAIN_FIELD queries=%d builds=%d hits=%d"%[sf_queries,sf_builds,sf_hits])
 	print("KINDRIA_PATH_OPTIMIZATION checks=",checks_local," reference_nodes=",expanded_reference," optimized_nodes=",expanded_optimized," fast=",fast_count," reused=",reuse_count)
 	return checks_local
 

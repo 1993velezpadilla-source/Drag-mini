@@ -4803,7 +4803,9 @@ func ai_terrain_distances(target:Vector2i)->Dictionary:
 			distances[q]=int(distances[p])+1;terrain_queue.append(q)
 	if ai_cache_active:
 		ai_cache_misses+=1
-		if ai_terrain_cache.size()<AI_TERRAIN_CAP:ai_terrain_cache[target]=distances
+		# Use the same target + movement-mode key for lookup and insertion.
+		# Actor movement does not invalidate this terrain-only field.
+		if ai_terrain_cache.size()<AI_TERRAIN_CAP:ai_terrain_cache[cache_key]=distances
 	return distances
 
 func enemy_approach_route(origin:Vector2i,target:Vector2i)->Array[Vector2i]:
