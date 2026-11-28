@@ -1855,6 +1855,49 @@ func run_checks()->void:
 		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce87_baseline or ce82_actor.pos!=ce82_origin or ce82.rng.state!=ce82_rng or not ce82.enemy_actions.is_empty() or ce82_actor.has("prediction_turn"):failures.append("formation redistribution reversed forecast and purity")
 		checks+=1
 	print("KINDRIA_PREDICTIVE_FORMATION checks=24")
+	# The forecast is redundant only while a visible, capable squadmate
+	# actually covers it. Occupied positions alone do not imply attack coverage.
+	var ce88_cases:int=0
+	for ce88_axis in Rules.DIR:
+		var ce88=Rules.new()
+		var ce88_target:=Vector2i(7,7)
+		var ce88_side:=Vector2i(-ce88_axis.y,ce88_axis.x)
+		var ce88_future:Vector2i=ce88_target+ce88_axis
+		var ce88_origin:Vector2i=ce88_target-ce88_axis
+		for ce88_x in range(-3,4):
+			for ce88_y in range(-3,4):ce88.cells[ce88_target+Vector2i(ce88_x,ce88_y)]=true
+		ce88.player=ce88_target;ce88.hp=100;ce88.max_hp=100;ce88.turns=20;ce88.stairs=Vector2i(13,13);ce88.relic=Vector2i(13,12)
+		var ce88_actor:Dictionary={"uid":881,"pos":ce88_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0,"adaptive_seen":ce88_target,"adaptive_seen_turn":20,"adaptive_heading":ce88_axis,"adaptive_streak":2}
+		var ce88_peer:Dictionary={"uid":882,"pos":ce88_future+ce88_side,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"pp_primary":0,"pp_secondary":0}
+		ce88.enemies.append(ce88_actor);ce88.enemies.append(ce88_peer)
+		var ce88_peers:Array[Dictionary]=[ce88_peer]
+		var ce88_rng:int=ce88.rng.state
+		if ce88.enemy_retreat_prediction(ce88_actor,ce88_target)!=ce88_future or ce88.enemy_exit_uncovered_forecast(ce88_actor,ce88_target,ce88_peers)!=ce88_target:failures.append("predictive coverage ready teammate suppresses redundancy")
+		checks+=1
+		ce88_peer["sleep_turns"]=2
+		if ce88.enemy_exit_uncovered_forecast(ce88_actor,ce88_target,ce88_peers)!=ce88_future:failures.append("predictive coverage sleeping teammate")
+		checks+=1
+		ce88_peer.erase("sleep_turns");ce88_peer["slow_turns"]=2
+		if ce88.enemy_exit_uncovered_forecast(ce88_actor,ce88_target,ce88_peers)!=ce88_future:failures.append("predictive coverage skipped teammate")
+		checks+=1
+		ce88_peer.erase("slow_turns");ce88.enemy_phase_spent[882]=true
+		if ce88.enemy_exit_uncovered_forecast(ce88_actor,ce88_target,ce88_peers)!=ce88_future:failures.append("predictive coverage spent teammate")
+		checks+=1
+		ce88.enemy_phase_spent.clear();ce88_peer["whiffer_turns"]=2
+		if ce88.enemy_exit_uncovered_forecast(ce88_actor,ce88_target,ce88_peers)!=ce88_future:failures.append("predictive coverage impaired teammate")
+		checks+=1
+		ce88_peer.erase("whiffer_turns");ce88_peer.pos=ce88_future+ce88_side*2
+		if ce88.enemy_exit_uncovered_forecast(ce88_actor,ce88_target,ce88_peers)!=ce88_future:failures.append("predictive coverage out of attack range")
+		checks+=1
+		ce88_peer.pos=ce88_future+ce88_side
+		ce88_actor["adaptive_seen_turn"]=ce88.turns-1
+		if ce88.enemy_exit_uncovered_forecast(ce88_actor,ce88_target,ce88_peers)!=ce88_target:failures.append("predictive coverage stale personal evidence")
+		checks+=1
+		ce88_actor["adaptive_seen_turn"]=ce88.turns
+		if ce88.enemy_exit_uncovered_forecast(ce88_actor,ce88_target,ce88_peers)!=ce88_target or ce88_actor.pos!=ce88_origin or ce88_actor.pp_primary!=0 or ce88.rng.state!=ce88_rng or not ce88.enemy_actions.is_empty():failures.append("predictive coverage fresh pure decision")
+		checks+=1
+		ce88_cases+=8
+	print("KINDRIA_COORDINATED_PREDICTIVE_COVERAGE checks=%d"%ce88_cases)
 	print("KINDRIA_SURROUND_CLAIMS checks=24")
 	print("KINDRIA_COORDINATED_EXIT checks=%d"%ce82_cases)
 	# Independent rotated and reflected diagonal branches: no corner cutting,

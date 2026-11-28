@@ -4148,6 +4148,14 @@ func enemy_exit_exclusive_count(gate:Vector2i,index:Dictionary)->int:
 		if int(frequency.get(endpoint,0))==1:count+=1
 	return count
 
+# A teammate's executable attack can already pressure the forecast tile.
+# Suppress only the advisory intercept bonus, not legal escape coverage.
+func enemy_exit_uncovered_forecast(e:Dictionary,target:Vector2i,peers:Array[Dictionary])->Vector2i:
+	var forecast:Vector2i=enemy_retreat_prediction(e,target)
+	if forecast==target:return target
+	if not enemy_regroup_forecast_headings(e,target,forecast,peers).is_empty():return target
+	return forecast
+
 func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var origin:Vector2i=e.pos
 	if not enemy_live_contact(e,target):return origin
@@ -4169,7 +4177,7 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 			if post not in engaged:engaged.append(post)
 	# Reuse only the actor's own validated retreat prediction. Geometry and
 	# exclusive escape coverage remain stronger than this advisory preference.
-	var forecast:Vector2i=enemy_retreat_prediction(e,target) if coordinate else target
+	var forecast:Vector2i=enemy_exit_uncovered_forecast(e,target,peers) if coordinate else target
 	var memo:Dictionary={}
 	var route_index:Dictionary={}
 	var best:Vector2i=origin
