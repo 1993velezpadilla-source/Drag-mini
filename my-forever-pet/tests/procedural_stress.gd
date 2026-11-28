@@ -4643,6 +4643,50 @@ func run_checks()->void:
 	stage_fixture.enemies.pop_back()
 	if stage_fixture.enemy_firing_lane_stage_step(stage_actor,stage_fixture.player) not in [Vector2i(5,6),Vector2i(6,5)]:failures.append("lane staging rechecks newly available intermediate access")
 	checks+=1
+	# Preserve exact staging choices with fresh occupancy and fixed-target LOS.
+	# Rotate the known working fixture, then vary blockers and firing readiness.
+	var ce72_fast:Dictionary={"occupancy_reads":0,"occupancy_scans":0,"stage_snapshot_builds":0,"recovery_los_checks":0,"recovery_los_hits":0}
+	var ce72_ref:Dictionary={"occupancy_reads":0,"occupancy_scans":0,"stage_snapshot_builds":0,"recovery_los_checks":0,"recovery_los_hits":0}
+	var ce72_cases:int=0
+	var ce72_moves:int=0
+	for ce72_axis in Rules.DIR:
+		var ce72=Rules.new()
+		for ce72_y in range(1,9):
+			for ce72_x in range(1,9):ce72.cells[Vector2i(ce72_x,ce72_y)]=true
+		ce72.player=Vector2i(4,4);ce72.stairs=Vector2i(8,8);ce72.relic=Vector2i(8,7);ce72.turns=22
+		var ce72_side:=Vector2i(-ce72_axis.y,ce72_axis.x)
+		var ce72_origin:Vector2i=ce72.player+ce72_axis*2+ce72_side*2
+		var ce72_actor:Dictionary={"uid":721,"pos":ce72_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0,"stall_count":1,"stall_turn":21,"stall_target":ce72.player}
+		var ce72_ranged:Dictionary={"uid":722,"pos":ce72.player+ce72_axis*2,"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"pp_primary":12,"pp_secondary":0}
+		ce72.enemies.append(ce72_actor);ce72.enemies.append(ce72_ranged)
+		for ce72_d in [-ce72_axis,ce72_side,-ce72_side]:
+			ce72.enemies.append({"uid":730+ce72.enemies.size(),"pos":ce72.player+ce72_d,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"pp_primary":0,"pp_secondary":0})
+		var ce72_access:Vector2i=ce72.player+ce72_axis+ce72_side
+		var ce72_ally:Dictionary={"uid":729,"pos":ce72_access,"hp":0}
+		ce72.allies.append(ce72_ally)
+		var ce72_rng:int=ce72.rng.state
+		for ce72_legacy in [true,false]:
+			ce72.ai_legacy_cardinal_replay=ce72_legacy
+			for ce72_mask in range(16):
+				ce72_ranged["cooldown"]=1 if (ce72_mask & 1)!=0 else 0
+				ce72_ally.hp=20 if (ce72_mask & 2)!=0 else 0
+				if (ce72_mask & 4)!=0:ce72.traps[ce72_access]="snare"
+				if (ce72_mask & 8)!=0:ce72.cells.erase(ce72_access)
+				var ce72_actual:Vector2i=ce72.enemy_firing_lane_stage_step(ce72_actor,ce72.player,true,ce72_fast,true)
+				var ce72_expected:Vector2i=ce72.enemy_firing_lane_stage_step(ce72_actor,ce72.player,true,ce72_ref,false)
+				if ce72_actual!=ce72_expected:failures.append("staging local context exact parity")
+				if ce72_actual!=ce72_origin:
+					ce72_moves+=1
+					if not ce72.step_clear(ce72_origin,ce72_actual-ce72_origin) or not ce72.enemy_ambush_safe_tile(ce72_actual):failures.append("staging local context legal move")
+				ce72_cases+=1;checks+=1
+				ce72.traps.clear();ce72.cells[ce72_access]=true
+		if ce72_actor.pos!=ce72_origin or ce72_ranged.pp_primary!=12 or ce72.rng.state!=ce72_rng or not ce72.enemy_actions.is_empty():failures.append("staging local context purity")
+		checks+=1
+	if ce72_moves<=0 or int(ce72_fast.occupancy_reads)<=0 or int(ce72_fast.occupancy_scans)!=0 or int(ce72_fast.occupancy_reads)!=int(ce72_ref.occupancy_scans) or int(ce72_fast.stage_snapshot_builds)<=0:failures.append("staging local context occupancy work")
+	checks+=1
+	if int(ce72_fast.recovery_los_checks)+int(ce72_fast.recovery_los_hits)!=int(ce72_ref.recovery_los_checks):failures.append("staging local context visibility work")
+	checks+=1
+	print("KINDRIA_STAGING_CONTEXT cases=%d moves=%d scans=%d/%d snapshots=%d los=%d/%d hits=%d"%[ce72_cases,ce72_moves,int(ce72_fast.occupancy_scans),int(ce72_ref.occupancy_scans),int(ce72_fast.stage_snapshot_builds),int(ce72_fast.recovery_los_checks),int(ce72_ref.recovery_los_checks),int(ce72_fast.recovery_los_hits)])
 	# Staging must not start the long detour cooldown or mask attack routes.
 	var stage_next:Vector2i=stage_fixture.enemy_firing_lane_stage_step(stage_actor,stage_fixture.player)
 	if stage_fixture.enemy_unstall_step(stage_actor,stage_fixture.player,false)!=stage_actor.pos or stage_next==stage_actor.pos:failures.append("staging separated from direct attack recovery")

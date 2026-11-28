@@ -2591,13 +2591,17 @@ func enemy_open_frontline_detour(e:Dictionary,target:Vector2i)->bool:
 
 # Prepare just outside an active firing lane rather than occupy its reserved
 # attack post. Stop at distance two so a waiting actor cannot orbit the lane.
-func enemy_firing_lane_stage_step(e:Dictionary,target:Vector2i,reuse_tiles:bool=true,work:Dictionary={})->Vector2i:
+func enemy_firing_lane_stage_step(e:Dictionary,target:Vector2i,reuse_tiles:bool=true,work:Dictionary={},reuse_context:bool=true)->Vector2i:
 	var origin:Vector2i=e.pos
 	# Staging has its own short anti-oscillation interval, not a detour cooldown.
 	if e.get("stage_target",Vector2i.ZERO)==target and e.get("stage_position",Vector2i(-9999,-9999))==origin and turns-int(e.get("stage_turn",-9999)) in [0,1,2]:return origin
 	if not enemy_open_frontline_detour(e,target) or enemy_strategy_attack_tile(e,origin,target):return origin
 	if int(e.get("stall_count",0))<1 or int(e.get("stall_turn",-9999))!=turns-1 or e.get("stall_target",Vector2i.ZERO)!=target:return origin
-	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
+	# Both the roster and fixed-target visibility are local to this decision.
+	var occupied:Variant=navigation_occupancy(false) if reuse_context else null
+	var visibility_memo:Variant={} if reuse_context else null
+	if reuse_context and work.has("stage_snapshot_builds"):work["stage_snapshot_builds"]+=1
+	var reserved:Dictionary=enemy_pack_reserved_posts(e,target,occupied)
 	var peers:Array[Dictionary]=[]
 	for other in enemies:
 		if enemy_squad_partner(e,other):peers.append(other)
@@ -2609,13 +2613,13 @@ func enemy_firing_lane_stage_step(e:Dictionary,target:Vector2i,reuse_tiles:bool=
 	for d in headings:
 		if not step_clear(target,d):continue
 		var post:Vector2i=target+d
-		if enemy_step_distance(origin,post)!=3 or not enemy_recovery_safe_tile(post,reserved,safe_memo,reuse_tiles,work) or not enemy_line_of_sight(origin,post):continue
+		if enemy_step_distance(origin,post)!=3 or not enemy_recovery_safe_tile(post,reserved,safe_memo,reuse_tiles,work,occupied) or not enemy_line_of_sight(origin,post):continue
 		if not enemy_recovery_lane_blocked(peers,post,target,memo):continue
 		for heading in headings:
 			if not step_clear(origin,heading):continue
 			var q:Vector2i=origin+heading
-			if enemy_step_distance(q,post)!=2 or not enemy_recovery_safe_tile(q,reserved,safe_memo,reuse_tiles,work) or enemy_strategy_reversal(e,q,target):continue
-			if not enemy_line_of_sight(q,post) or not enemy_line_of_sight(q,target) or enemy_recovery_lane_blocked(peers,q,target,memo):continue
+			if enemy_step_distance(q,post)!=2 or not enemy_recovery_safe_tile(q,reserved,safe_memo,reuse_tiles,work,occupied) or enemy_strategy_reversal(e,q,target):continue
+			if not enemy_line_of_sight(q,post) or not enemy_recovery_visible(q,target,visibility_memo,work) or enemy_recovery_lane_blocked(peers,q,target,memo):continue
 			# At distance two, require a real intermediate tile that can reach
 			# the post once its firing reservation expires. The final post
 			# remains reserved; no movement into it is authorized here.
@@ -2623,8 +2627,8 @@ func enemy_firing_lane_stage_step(e:Dictionary,target:Vector2i,reuse_tiles:bool=
 			for access_dir in headings:
 				if not step_clear(q,access_dir):continue
 				var access:Vector2i=q+access_dir
-				if not enemy_melee_adjacent(access,post) or not enemy_recovery_safe_tile(access,reserved,safe_memo,reuse_tiles,work):continue
-				if not enemy_line_of_sight(access,target) or enemy_recovery_lane_blocked(peers,access,target,memo):continue
+				if not enemy_melee_adjacent(access,post) or not enemy_recovery_safe_tile(access,reserved,safe_memo,reuse_tiles,work,occupied):continue
+				if not enemy_recovery_visible(access,target,visibility_memo,work) or enemy_recovery_lane_blocked(peers,access,target,memo):continue
 				has_access=true;break
 			if not has_access:continue
 			var score:int=enemy_terrain_position_bonus(e,q,target)+distance(origin,target)-distance(q,target)
