@@ -2734,7 +2734,7 @@ func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true,reu
 func enemy_party_pursuit_allowed(e:Dictionary,finish_priority:bool)->bool:
 	return not finish_priority and not allies.is_empty() and not boon_active("decoy") and not bool(e.get("boss_tactical",false)) and not enemy_has_party_area_attack(e)
 
-func enemy_unstall_party_step(e:Dictionary,target:Vector2i)->Vector2i:
+func enemy_unstall_party_step(e:Dictionary,target:Vector2i,reuse_context:bool=true,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	if not enemy_opportunity_eligible(e) or not enemy_live_contact(e,target) or int(e.get("stuck_turns",0))>0 or allies.is_empty():return origin
 	var stalls:int=int(e.get("stall_count",0))
@@ -2751,7 +2751,18 @@ func enemy_unstall_party_step(e:Dictionary,target:Vector2i)->Vector2i:
 		if early and distance(q,target)!=1:continue
 		if int(a.hp)>0 and distance(origin,q)<=enemy_awareness(e) and enemy_line_of_sight(origin,q):visible.append(q)
 	if visible.is_empty():return origin
-	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
+	# The visible opponents and occupancy are invariant within this search.
+	# Build only the same cardinal basic-attack posts used by the old dispatcher.
+	var attack_posts:Dictionary={}
+	if reuse_context:
+		for a in visible:
+			for direction in DIR:
+				var post:Vector2i=a+direction
+				if work.has("party_post_build_checks"):work["party_post_build_checks"]+=1
+				if distance(post,target)>1 and enemy_line_of_sight(post,a):attack_posts[post]=true
+	var occupied:Variant=navigation_occupancy(false) if reuse_context else null
+	if reuse_context and work.has("party_snapshot_builds"):work["party_snapshot_builds"]+=1
+	var reserved:Dictionary=enemy_pack_reserved_posts(e,target,occupied)
 	var peers:Array[Dictionary]=[]
 	for other in enemies:
 		if enemy_squad_partner(e,other):peers.append(other)
@@ -2763,15 +2774,17 @@ func enemy_unstall_party_step(e:Dictionary,target:Vector2i)->Vector2i:
 	while cursor<queue.size() and cursor<48:
 		var tile:Vector2i=queue[cursor];cursor+=1
 		if tile!=origin:
-			for a in visible:
-				# A basic attack is guaranteed available in melee; keep the
-				# projected opponent strictly nearer than the player so normal
-				# party dispatch can also execute it when learned PP is empty.
-				if distance(tile,a)==1 and distance(tile,target)>1 and enemy_line_of_sight(tile,a):return first[tile]
+			if reuse_context:
+				if work.has("party_post_lookups"):work["party_post_lookups"]+=1
+				if attack_posts.has(tile):return first[tile]
+			else:
+				for a in visible:
+					if work.has("party_target_checks"):work["party_target_checks"]+=1
+					if distance(tile,a)==1 and distance(tile,target)>1 and enemy_line_of_sight(tile,a):return first[tile]
 		if int(depth[tile])>=3:continue
 		for d in DIR:
 			var q:Vector2i=tile+d
-			if depth.has(q) or reserved.has(q) or not enemy_ambush_safe_tile(q):continue
+			if depth.has(q) or reserved.has(q) or not enemy_ambush_safe_tile(q,occupied,work):continue
 			if tile==origin and enemy_strategy_reversal(e,q,target):continue
 			if enemy_recovery_lane_blocked(peers,q,target,lane_memo):continue
 			depth[q]=int(depth[tile])+1;first[q]=q if tile==origin else first[tile];queue.append(q)

@@ -3402,6 +3402,46 @@ func run_checks()->void:
 	party_recovery.allies.clear()
 	if party_recovery.enemy_party_pursuit_allowed(party_reserve,false) or party_recovery.enemy_unstall_party_step(party_reserve,party_recovery.player)!=party_reserve.pos:failures.append("party recovery no opposing allies")
 	checks+=1
+	# Compare the indexed basic-attack posts with the original per-node
+	# target loop. Keep cardinal recovery semantics and the FIFO node cap.
+	var ce73_fast:Dictionary={"occupancy_reads":0,"occupancy_scans":0,"party_post_build_checks":0,"party_post_lookups":0,"party_snapshot_builds":0}
+	var ce73_ref:Dictionary={"occupancy_reads":0,"occupancy_scans":0,"party_target_checks":0}
+	var ce73_cases:int=0
+	var ce73_moves:int=0
+	for ce73_axis in Rules.DIR:
+		var ce73=Rules.new()
+		for ce73_y in range(1,14):
+			for ce73_x in range(1,14):ce73.cells[Vector2i(ce73_x,ce73_y)]=true
+		ce73.player=Vector2i(7,7);ce73.stairs=Vector2i(13,13);ce73.relic=Vector2i(13,12);ce73.turns=22
+		var ce73_side:=Vector2i(-ce73_axis.y,ce73_axis.x)
+		var ce73_origin:Vector2i=ce73.player+ce73_axis*2
+		var ce73_actor:Dictionary={"uid":731,"pos":ce73_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0,"stall_count":2,"stall_turn":21,"stall_target":ce73.player}
+		var ce73_ally:Dictionary={"uid":732,"pos":ce73_origin+ce73_side*3,"hp":30,"max_hp":30}
+		var ce73_other:Dictionary={"uid":733,"pos":ce73.player+ce73_side,"hp":30,"max_hp":30}
+		ce73.enemies.append(ce73_actor);ce73.allies.append(ce73_ally);ce73.allies.append(ce73_other)
+		var ce73_rng:int=ce73.rng.state
+		for ce73_stalls in [1,2]:
+			ce73_actor["stall_count"]=ce73_stalls
+			for ce73_mask in range(16):
+				ce73_ally.hp=0 if (ce73_mask & 1)!=0 else 30
+				ce73_other.hp=0 if (ce73_mask & 2)!=0 else 30
+				if (ce73_mask & 4)!=0:ce73.traps[ce73_origin+ce73_side]="snare"
+				if (ce73_mask & 8)!=0:ce73.cells.erase(ce73_origin+ce73_side*2)
+				var ce73_actual:Vector2i=ce73.enemy_unstall_party_step(ce73_actor,ce73.player,true,ce73_fast)
+				var ce73_expected:Vector2i=ce73.enemy_unstall_party_step(ce73_actor,ce73.player,false,ce73_ref)
+				if ce73_actual!=ce73_expected:failures.append("party indexed attack post exact parity")
+				if ce73_actual!=ce73_origin:
+					ce73_moves+=1
+					if not ce73.step_clear(ce73_origin,ce73_actual-ce73_origin) or not ce73.enemy_ambush_safe_tile(ce73_actual):failures.append("party indexed attack post legal step")
+				ce73_cases+=1;checks+=1
+				ce73.traps.clear();ce73.cells[ce73_origin+ce73_side*2]=true
+		if ce73_actor.pos!=ce73_origin or ce73_actor.pp_primary!=0 or ce73.rng.state!=ce73_rng or not ce73.enemy_actions.is_empty():failures.append("party indexed attack post purity")
+		checks+=1
+	if ce73_moves<=0 or int(ce73_fast.occupancy_reads)<=0 or int(ce73_fast.occupancy_scans)!=0 or int(ce73_fast.occupancy_reads)!=int(ce73_ref.occupancy_scans):failures.append("party recovery occupancy work")
+	checks+=1
+	if int(ce73_fast.party_post_build_checks)<=0 or int(ce73_fast.party_post_lookups)<=0 or int(ce73_ref.party_target_checks)<=0:failures.append("party recovery indexed post coverage")
+	checks+=1
+	print("KINDRIA_PARTY_RECOVERY_CONTEXT cases=%d moves=%d scans=%d/%d snapshots=%d post_build=%d lookups=%d reference_targets=%d"%[ce73_cases,ce73_moves,int(ce73_fast.occupancy_scans),int(ce73_ref.occupancy_scans),int(ce73_fast.party_snapshot_builds),int(ce73_fast.party_post_build_checks),int(ce73_fast.party_post_lookups),int(ce73_ref.party_target_checks)])
 	# Early party recovery requires a visible opposing frontline guard.
 	party_reserve["stall_count"]=1
 	party_recovery.allies.append({"uid":1001,"pos":Vector2i(4,3),"hp":30,"max_hp":30})
