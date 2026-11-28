@@ -1802,6 +1802,33 @@ func run_checks()->void:
 		ce82.allies.clear()
 		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_gate_b or ce82.rng.state!=ce82_rng:failures.append("exit coverage fresh continuation")
 		checks+=1
+		# A peer at the opposite diagonal has symmetric separation from
+		# both gates; its current flank claim resolves that tie.
+		ce82_peer.pos=ce82_target+ce82_axis+ce82_side
+		ce82_peer["pack_target"]=ce82_target;ce82_peer["pack_turn"]=ce82.turns
+		ce82_peer["pack_post"]=ce82_target+ce82_axis
+		if not ce82.enemy_pack_reserved_posts(ce82_actor,ce82_target).has(ce82_peer.pack_post) or ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_gate_a:failures.append("surround current first flank claim")
+		checks+=1
+		ce82_peer["pack_post"]=ce82_target+ce82_side
+		if not ce82.enemy_pack_reserved_posts(ce82_actor,ce82_target).has(ce82_peer.pack_post) or ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_gate_b:failures.append("surround changed flank claim")
+		checks+=1
+		ce82_peer["pack_turn"]=ce82.turns-2
+		var ce86_baseline:Vector2i=ce82.enemy_exit_block_step(ce82_actor,ce82_target)
+		if ce86_baseline not in [ce82_gate_a,ce82_gate_b] or not ce82.enemy_pack_reserved_posts(ce82_actor,ce82_target).is_empty():failures.append("surround expired flank claim")
+		checks+=1
+		ce82_peer["pack_turn"]=ce82.turns;ce82_peer["pack_target"]=ce82_target+ce82_axis
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce86_baseline:failures.append("surround obsolete target claim")
+		checks+=1
+		ce82_peer["pack_target"]=ce82_target;ce82_peer["slow_turns"]=2
+		if ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce86_baseline:failures.append("surround skipped peer claim")
+		checks+=1
+		ce82_peer.erase("slow_turns")
+		ce82_peer["pack_post"]=ce82_target+ce82_axis
+		var ce86_occupied:Dictionary=ce82.navigation_occupancy(false)
+		var ce86_routes:Dictionary=ce82.enemy_exit_route_index(ce82_target,ce82_origin,ce86_occupied)
+		if ce86_occupied.has(ce82_peer.pack_post) or ce86_routes.routes.is_empty() or ce82.enemy_exit_block_step(ce82_actor,ce82_target)!=ce82_gate_a or ce82_actor.pos!=ce82_origin or ce82.rng.state!=ce82_rng or not ce82.enemy_actions.is_empty():failures.append("surround advisory reservation and purity")
+		checks+=1
+	print("KINDRIA_SURROUND_CLAIMS checks=24")
 	print("KINDRIA_COORDINATED_EXIT checks=%d"%ce82_cases)
 	# Independent rotated and reflected diagonal branches: no corner cutting,
 	# no occupied or hazardous endpoints, and vacated origin is considered.

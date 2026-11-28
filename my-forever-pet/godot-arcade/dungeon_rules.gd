@@ -4162,6 +4162,11 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 		if enemy_squad_partner(e,other):
 			peers.append(other)
 			if coordinate and enemy_melee_adjacent(other.pos,target) and enemy_line_of_sight(other.pos,target):engaged.append(other.pos)
+	# Validated short-lived flank claims influence separation, but never
+	# masquerade as occupied terrain in the actual escape route index.
+	if coordinate:
+		for post in reserved:
+			if post not in engaged:engaged.append(post)
 	var memo:Dictionary={}
 	var route_index:Dictionary={}
 	var best:Vector2i=origin
