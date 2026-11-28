@@ -1919,6 +1919,33 @@ func run_checks()->void:
 		ce88.traps.clear()
 		if ce88.enemy_role_predictive_step(ce88_actor,ce88_target)!=ce89_origin or ce88_actor.pos!=ce89_origin or ce88_actor.pp_primary!=0 or ce88.rng.state!=ce88_rng or not ce88.enemy_actions.is_empty() or ce88_actor.has("prediction_turn"):failures.append("role allocation fresh pure decision")
 		checks+=1
+		# A valid flank claim is independent of immediate attack coverage.
+		ce88_peer.pos=ce88_future+ce88_side*2
+		ce88_peer["pack_post"]=ce88_future;ce88_peer["pack_target"]=ce88_target;ce88_peer["pack_turn"]=ce88.turns
+		if not ce88.enemy_pack_reserved_posts(ce88_actor,ce88_target).has(ce88_future) or ce88.enemy_role_predictive_step(ce88_actor,ce88_target)!=ce89_origin:failures.append("tactical commander respects flank claim")
+		checks+=1
+		ce88_peer["pack_turn"]=ce88.turns-2
+		if ce88.enemy_role_predictive_step(ce88_actor,ce88_target)!=ce88_future:failures.append("tactical commander releases expired claim")
+		checks+=1
+		ce88_peer["pack_turn"]=ce88.turns;ce88_peer["pack_target"]=ce88_target-ce88_axis
+		if ce88.enemy_role_predictive_step(ce88_actor,ce88_target)!=ce88_future:failures.append("tactical commander releases obsolete target claim")
+		checks+=1
+		ce88_peer["pack_target"]=ce88_target;ce88_peer["slow_turns"]=2
+		if ce88.enemy_role_predictive_step(ce88_actor,ce88_target)!=ce88_future:failures.append("tactical commander skipped claimant")
+		checks+=1
+		ce88_peer.erase("slow_turns");ce88_peer.erase("pack_post")
+		# An announced firing lane remains protected even if its actor
+		# already spent the current phase and cannot supply ordinary coverage.
+		ce88_peer.pos=ce88_target+ce88_axis*2
+		ce88_peer.species="leafwisp";ce88_peer.pp_primary=12
+		ce88_peer["windup"]=true;ce88_peer["aim"]=-ce88_axis
+		ce88.enemy_phase_spent[882]=true
+		if not ce88.enemy_relief_blocks_lane(ce88_peer,ce88_future,ce88_target) or ce88.enemy_role_predictive_step(ce88_actor,ce88_target)!=ce89_origin:failures.append("tactical commander preserves announced ray")
+		checks+=1
+		ce88_peer.erase("windup")
+		if ce88.enemy_role_predictive_step(ce88_actor,ce88_target)!=ce88_future or ce88_actor.pos!=ce89_origin or ce88.rng.state!=ce88_rng or not ce88.enemy_actions.is_empty():failures.append("tactical commander releases completed ray and stays pure")
+		checks+=1
+	print("KINDRIA_TACTICAL_COMMANDER checks=24")
 	print("KINDRIA_PREDICTIVE_ROLE_ALLOCATION checks=24")
 	print("KINDRIA_COORDINATED_PREDICTIVE_COVERAGE checks=%d"%ce88_cases)
 	print("KINDRIA_SURROUND_CLAIMS checks=24")

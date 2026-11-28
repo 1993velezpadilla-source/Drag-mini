@@ -2080,7 +2080,7 @@ func enemy_adaptive_intercept_step(e:Dictionary,target:Vector2i)->Vector2i:
 func enemy_prediction_safe_tile(q:Vector2i,target:Vector2i)->bool:
 	return cells.has(q) and q!=target and q!=player and q!=stairs and q!=relic and q not in side_rewards and not traps.has(q) and not player_traps.has(q) and enemy_at(q)<0 and ally_at(q)<0
 
-func enemy_predictive_cutoff_step(e:Dictionary,target:Vector2i)->Vector2i:
+func enemy_predictive_cutoff_step(e:Dictionary,target:Vector2i,reserved:Dictionary={},peers:Array[Dictionary]=[])->Vector2i:
 	var origin:Vector2i=e.pos
 	if bool(e.get("windup",false)) or int(e.get("stuck_turns",0))>0:return origin
 	var predicted:Vector2i=enemy_retreat_prediction(e,target)
@@ -2097,12 +2097,16 @@ func enemy_predictive_cutoff_step(e:Dictionary,target:Vector2i)->Vector2i:
 		# A room doorway leading into a genuine straight corridor is also a
 		# bottleneck. Do not reinterpret arbitrary open-room tiles as exits.
 		if ai_legacy_cardinal_replay or enemy_terrain_kind(post)!="doorway" or enemy_terrain_kind(post+heading)!="corridor":return origin
+	var lane_memo:Dictionary={}
+	# Do not plan toward a post that belongs to another valid tactical role.
+	if reserved.has(post) or enemy_recovery_lane_blocked(peers,post,target,lane_memo):return origin
 	if enemy_melee_adjacent(origin,post):return post
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
 		if not enemy_melee_adjacent(q,post) or q==predicted or not enemy_prediction_safe_tile(q,target):continue
 		if not enemy_line_of_sight(q,target) or enemy_step_distance(q,target)>enemy_step_distance(origin,target):continue
+		if reserved.has(q) or enemy_recovery_lane_blocked(peers,q,target,lane_memo):continue
 		return q
 	return origin
 
@@ -4168,6 +4172,10 @@ func enemy_role_predictive_step(e:Dictionary,target:Vector2i)->Vector2i:
 		for other in enemies:
 			if enemy_squad_partner(e,other):peers.append(other)
 		if not enemy_regroup_forecast_headings(e,target,forecast,peers).is_empty():return origin
+		var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
+		var step:Vector2i=enemy_adaptive_intercept_step(e,target)
+		if step!=origin and not reserved.has(step) and not enemy_recovery_lane_blocked(peers,step,target,{}):return step
+		return enemy_predictive_cutoff_step(e,target,reserved,peers)
 	var step:Vector2i=enemy_adaptive_intercept_step(e,target)
 	if step==origin:step=enemy_predictive_cutoff_step(e,target)
 	return step
