@@ -103,6 +103,9 @@ func ai_path_regressions(failures:Array[String])->int:
 	var expanded_optimized:int=0
 	var fast_count:int=0
 	var reuse_count:int=0
+	var shared_successes:int=0
+	var shared_disconnected:int=0
+	var shared_nodes:int=0
 	var path_rng:=RandomNumberGenerator.new()
 	path_rng.seed=663001
 	for sample in range(128):
@@ -131,8 +134,17 @@ func ai_path_regressions(failures:Array[String])->int:
 		fast_count+=arena.ai_path_fast_routes;reuse_count+=arena.ai_path_reused_searches
 		if optimized!=reference:failures.append("path eight direction pursuit equivalence %d"%sample)
 		if diagonal_optimized!=diagonal_reference:failures.append("path diagonal tie equivalence %d"%sample)
+		# Reuse a field already built for a previous pursuer on this board.
+		arena.ai_terrain_distances(target)
+		arena.ai_path_nodes=0
+		arena.ai_begin_actor_cache()
+		var shared_path:Array[Vector2i]=arena.enemy_approach_route(origin,target)
+		if shared_path!=reference:failures.append("shared gradient exact route parity %d"%sample)
+		shared_successes+=arena.ai_path_shared_routes
+		shared_disconnected+=arena.ai_path_disconnected_skips
+		shared_nodes+=arena.ai_path_nodes
 		arena.ai_end_turn_cache()
-		checks_local+=2
+		checks_local+=3
 	# Guaranteed straight and blocked-corridor cases exercise both fast paths.
 	var corridor=Rules.new()
 	for x in range(1,9):corridor.cells[Vector2i(x,3)]=true
@@ -197,6 +209,36 @@ func ai_path_regressions(failures:Array[String])->int:
 	if shared_field.rng.state!=sf_rng or not shared_field.enemy_actions.is_empty():failures.append("shared terrain field purity")
 	checks_local+=1
 	print("KINDRIA_SHARED_TERRAIN_FIELD queries=%d builds=%d hits=%d"%[sf_queries,sf_builds,sf_hits])
+	# Explicit diagonal and cardinal tie cases, disconnected terrain, and
+	# a blocked corridor that must fall back instead of returning a partial ray.
+	var gradient_fixture=Rules.new()
+	for gr_y in range(1,9):
+		for gr_x in range(1,9):gradient_fixture.cells[Vector2i(gr_x,gr_y)]=true
+	var gr_origin:=Vector2i(1,1)
+	gradient_fixture.player=Vector2i(7,5)
+	for gr_mode in [false,true]:
+		gradient_fixture.ai_legacy_cardinal_replay=gr_mode
+		gradient_fixture.ai_cache_enabled=false;gradient_fixture.ai_begin_turn_cache();gradient_fixture.ai_begin_actor_cache()
+		var gr_ref:Array[Vector2i]=gradient_fixture.enemy_approach_route(gr_origin,gradient_fixture.player)
+		gradient_fixture.ai_end_turn_cache()
+		gradient_fixture.ai_cache_enabled=true;gradient_fixture.ai_begin_turn_cache();gradient_fixture.ai_begin_actor_cache()
+		gradient_fixture.ai_terrain_distances(gradient_fixture.player)
+		var gr_fast:Array[Vector2i]=gradient_fixture.enemy_approach_route(gr_origin,gradient_fixture.player)
+		if gr_fast!=gr_ref or gradient_fixture.ai_path_shared_routes!=1 or gradient_fixture.ai_path_nodes!=0:failures.append("shared gradient guaranteed shortest route")
+		checks_local+=1
+		gradient_fixture.ai_end_turn_cache()
+	gradient_fixture.cells.erase(Vector2i(2,1));gradient_fixture.cells.erase(Vector2i(1,2));gradient_fixture.cells.erase(Vector2i(2,2))
+	gradient_fixture.ai_begin_turn_cache();gradient_fixture.ai_begin_actor_cache()
+	gradient_fixture.ai_terrain_distances(gradient_fixture.player)
+	if not gradient_fixture.enemy_approach_route(gr_origin,gradient_fixture.player).is_empty() or gradient_fixture.ai_path_disconnected_skips!=1 or gradient_fixture.ai_path_nodes!=0:failures.append("shared disconnected component skips BFS")
+	checks_local+=1
+	gradient_fixture.ai_end_turn_cache()
+	corridor.ai_begin_turn_cache();corridor.ai_begin_actor_cache()
+	corridor.ai_terrain_distances(corridor.player)
+	if corridor.enemy_approach_route(Vector2i(1,3),corridor.player)!=blocked_reference or corridor.ai_path_shared_routes!=0 or corridor.ai_path_reused_searches!=1:failures.append("shared gradient blocked route falls back")
+	checks_local+=1
+	corridor.ai_end_turn_cache()
+	print("KINDRIA_SHARED_GRADIENT cases=128 shortcuts=%d disconnected=%d expanded_nodes=%d"%[shared_successes,shared_disconnected,shared_nodes])
 	print("KINDRIA_PATH_OPTIMIZATION checks=",checks_local," reference_nodes=",expanded_reference," optimized_nodes=",expanded_optimized," fast=",fast_count," reused=",reuse_count)
 	return checks_local
 

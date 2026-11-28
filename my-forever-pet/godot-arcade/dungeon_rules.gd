@@ -797,6 +797,7 @@ func ai_begin_turn_cache()->void:
 	ai_cache_active=ai_cache_enabled
 	ai_cache_hits=0;ai_cache_misses=0
 	ai_path_nodes=0;ai_path_fast_routes=0;ai_path_reused_searches=0
+	ai_path_shared_routes=0;ai_path_disconnected_skips=0
 
 func ai_end_actor_cache()->void:
 	ai_actor_cache_active=false
@@ -4702,6 +4703,8 @@ func navigation_occupancy(reuse_actor:bool=true)->Dictionary:
 var ai_path_nodes:int=0
 var ai_path_fast_routes:int=0
 var ai_path_reused_searches:int=0
+var ai_path_shared_routes:int=0
+var ai_path_disconnected_skips:int=0
 
 func ai_straight_route(a:Vector2i,b:Vector2i,blocked:Dictionary)->Array[Vector2i]:
 	var result:Array[Vector2i]=[]
@@ -4723,6 +4726,25 @@ func ai_reconstruct_route(previous:Dictionary,a:Vector2i,b:Vector2i)->Array[Vect
 	result.reverse()
 	return result
 
+# If a previously built terrain field yields an unobstructed shortest
+# route, following the first decreasing neighbor in combat order preserves
+# the BFS tie break. If any greedy step fails, discard it and use full BFS.
+func ai_shared_gradient_route(origin:Vector2i,target:Vector2i,blocked:Dictionary,distances:Dictionary)->Array[Vector2i]:
+	var result:Array[Vector2i]=[]
+	var p:Vector2i=origin
+	var remaining:int=int(distances.get(p,-1))
+	if remaining<=0:return result
+	while remaining>0:
+		var advanced:bool=false
+		for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
+			var q:Vector2i=p+d
+			if int(distances.get(q,-1))!=remaining-1 or not step_clear(p,d) or (q!=target and blocked.has(q)):continue
+			p=q;remaining-=1;result.append(q);advanced=true;break
+		if not advanced:
+			result.clear();return result
+	if p!=target:result.clear()
+	return result
+
 # For pursuit of the player, a failed direct search already contains every
 # reachable tile in exactly the order used by the old fallback search.
 func ai_combined_player_route(origin:Vector2i,target:Vector2i)->Array[Vector2i]:
@@ -4732,6 +4754,16 @@ func ai_combined_player_route(origin:Vector2i,target:Vector2i)->Array[Vector2i]:
 	var straight:Array[Vector2i]=ai_straight_route(origin,target,blocked)
 	if not straight.is_empty():
 		ai_path_fast_routes+=1;return straight
+	var field_key:=Vector3i(target.x,target.y,0 if ai_legacy_cardinal_replay else 1)
+	# Only reuse a field that already exists: no extra reverse BFS on the
+	# common direct-path case. A disconnected component cannot reach target.
+	if ai_cache_active and ai_terrain_cache.has(field_key):
+		var field:Dictionary=ai_terrain_cache[field_key]
+		if not field.has(origin):
+			ai_path_disconnected_skips+=1;return result
+		var shared_route:Array[Vector2i]=ai_shared_gradient_route(origin,target,blocked,field)
+		if not shared_route.is_empty():
+			ai_path_shared_routes+=1;return shared_route
 	var previous:Dictionary={origin:origin}
 	var queue:Array[Vector2i]=[origin]
 	var cursor:int=0
