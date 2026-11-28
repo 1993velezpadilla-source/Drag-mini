@@ -2649,6 +2649,61 @@ func run_checks()->void:
 	if ce80_moves<=0 or ce80_holds<=0 or int(ce80_fast.ambush_route_edges)>=int(ce80_ref.ambush_route_edges) or int(ce80_fast.occupancy_reads)<=0 or int(ce80_fast.occupancy_scans)!=0:failures.append("ambush bounded route work reduction")
 	checks+=1
 	print("KINDRIA_AMBUSH_ROUTE cases=%d moves=%d holds=%d edges=%d/%d scans=%d/%d snapshots=%d"%[ce80_cases,ce80_moves,ce80_holds,int(ce80_fast.ambush_route_edges),int(ce80_ref.ambush_route_edges),int(ce80_fast.occupancy_scans),int(ce80_ref.occupancy_scans),int(ce80_fast.ambush_route_snapshots)])
+	# A live plan is not permanent ownership. Recheck a real entrance and
+	# witnessed competing claims, with stable age/UID arbitration.
+	var ce81_cases:int=0
+	for ce81_axis in Rules.DIR:
+		var ce81=Rules.new()
+		var ce81_side:=Vector2i(-ce81_axis.y,ce81_axis.x)
+		var ce81_entry:=Vector2i(7,7)
+		var ce81_gate:Vector2i=ce81_entry-ce81_axis
+		var ce81_post:Vector2i=ce81_entry+ce81_side
+		var ce81_origin:Vector2i=ce81_post+ce81_axis
+		var ce81_min:=Vector2i(99,99)
+		var ce81_max:=Vector2i(-99,-99)
+		for ce81_x in range(5):
+			for ce81_y in range(-2,3):
+				var ce81_tile:Vector2i=ce81_entry+ce81_axis*ce81_x+ce81_side*ce81_y
+				ce81.cells[ce81_tile]=true
+				ce81_min=Vector2i(mini(ce81_min.x,ce81_tile.x),mini(ce81_min.y,ce81_tile.y))
+				ce81_max=Vector2i(maxi(ce81_max.x,ce81_tile.x),maxi(ce81_max.y,ce81_tile.y))
+		ce81.rooms.append(Rect2i(ce81_min,ce81_max-ce81_min+Vector2i.ONE))
+		ce81.cells[ce81_gate]=true;ce81.cells[ce81_gate-ce81_axis]=true
+		ce81.player=Vector2i(15,15);ce81.cells[ce81.player]=true;ce81.stairs=Vector2i(16,16);ce81.relic=Vector2i(16,15);ce81.turns=20
+		var ce81_actor:Dictionary={"uid":811,"pos":ce81_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"ecology_role":"sentry","ambush_enabled":true,"personality_enabled":true,"ecology_home":ce81_origin,"pp_primary":0,"pp_secondary":0,"ambush_post":ce81_post,"ambush_entry":ce81_entry,"ambush_gate":ce81_gate,"ambush_plan_turn":19}
+		var ce81_peer:Dictionary={"uid":810,"pos":ce81_entry+ce81_axis,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"ambush_enabled":true,"ambush_post":ce81_post,"ambush_entry":ce81_entry,"ambush_gate":ce81_gate,"ambush_plan_turn":18}
+		ce81.enemies.append(ce81_actor);ce81.enemies.append(ce81_peer)
+		var ce81_rng:int=ce81.rng.state
+		var ce81_probe:Dictionary=ce81_actor.duplicate(true)
+		if ce81.enemy_ambush_step(ce81_probe)!=ce81_origin or ce81_probe.has("ambush_post") or int(ce81_probe.get("ambush_retry",0))!=23:failures.append("ambush older claim cancels duplicate")
+		checks+=1
+		ce81_peer["ambush_plan_turn"]=19
+		if not ce81.enemy_ambush_claim_lost(ce81_actor,ce81_post) or ce81.enemy_ambush_claim_lost(ce81_peer,ce81_post):failures.append("ambush deterministic claim UID arbitration")
+		checks+=1
+		ce81_peer["ambush_plan_turn"]=20
+		ce81_probe=ce81_actor.duplicate(true)
+		if ce81.enemy_ambush_step(ce81_probe)!=ce81_post or not ce81_probe.has("ambush_post"):failures.append("ambush retains older valid claim")
+		checks+=1
+		ce81_peer["ambush_plan_turn"]=18;ce81_peer["sleep_turns"]=2
+		if ce81.enemy_ambush_claim_lost(ce81_actor,ce81_post):failures.append("ambush ignores sleeping competing claim")
+		checks+=1
+		ce81_peer.erase("sleep_turns");ce81_peer["ambush_plan_turn"]=12
+		if ce81.enemy_ambush_claim_lost(ce81_actor,ce81_post):failures.append("ambush ignores expired competing claim")
+		checks+=1
+		ce81.cells.erase(ce81_gate-ce81_axis)
+		ce81_probe=ce81_actor.duplicate(true)
+		if ce81.enemy_ambush_step(ce81_probe)!=ce81_origin or ce81_probe.has("ambush_post"):failures.append("ambush cancels disconnected corridor")
+		checks+=1
+		ce81.cells[ce81_gate-ce81_axis]=true;ce81.cells[ce81_gate+ce81_side]=true
+		ce81_probe=ce81_actor.duplicate(true)
+		if ce81.enemy_ambush_step(ce81_probe)!=ce81_origin or ce81_probe.has("ambush_post"):failures.append("ambush cancels expanded corridor")
+		checks+=1
+		ce81.cells.erase(ce81_gate+ce81_side)
+		ce81_probe=ce81_actor.duplicate(true)
+		if ce81.enemy_ambush_step(ce81_probe)!=ce81_post or ce81_actor.pos!=ce81_origin or ce81_actor.pp_primary!=0 or ce81.rng.state!=ce81_rng or not ce81.enemy_actions.is_empty():failures.append("ambush restored gate and planning purity")
+		checks+=1
+		ce81_cases+=8
+	print("KINDRIA_DYNAMIC_AMBUSH checks=%d"%ce81_cases)
 	# Reflected diagonal ambush and party pursuit fixtures.
 	for diag in [Vector2i(1,-1),Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1)]:
 		var ad:Vector2i=diag

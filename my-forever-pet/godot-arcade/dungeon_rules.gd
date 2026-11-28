@@ -4329,6 +4329,33 @@ func enemy_ambush_plan(e:Dictionary,reuse_context:bool=true,work:Dictionary={})-
 func enemy_clear_ambush(e:Dictionary)->void:
 	e.erase("ambush_post");e.erase("ambush_entry");e.erase("ambush_gate");e.erase("ambush_plan_turn")
 
+# A committed ambush may wait only while its actual entrance still exists.
+# Keep legacy replay and explicitly supplied non-room watch posts compatible.
+func enemy_ambush_gate_valid(entry:Vector2i,gate:Vector2i,post:Vector2i)->bool:
+	var direction:Vector2i=gate-entry
+	if direction not in DIR or not cells.has(entry) or not cells.has(gate) or not cells.has(post):return false
+	for room in rooms:
+		if not room.has_point(entry) or room.has_point(gate):continue
+		if not room.has_point(post) or not cells.has(gate+direction) or gate==stairs or gate==relic:return false
+		var openings:int=0
+		for side in DIR:
+			if cells.has(gate+side):openings+=1
+		return openings<=2
+	return true
+
+# Revalidate a visible competing claim without making two actors yield to
+# each other. A physically occupied post wins, otherwise older claim then UID.
+func enemy_ambush_claim_lost(e:Dictionary,post:Vector2i)->bool:
+	var mine:int=int(e.get("ambush_plan_turn",-9999))
+	for other in enemies:
+		if not enemy_squad_partner(e,other) or not enemy_alert_eligible(other) or other.get("ambush_post")!=post:continue
+		var theirs:int=int(other.get("ambush_plan_turn",-9999))
+		if turns-theirs<0 or turns-theirs>5 or not enemy_line_of_sight(e.pos,post):continue
+		if other.pos==post:return true
+		if e.pos==post:continue
+		if theirs<mine or (theirs==mine and int(other.get("uid",-1))<int(e.get("uid",-1))):return true
+	return false
+
 func enemy_ambush_step(e:Dictionary,reuse_route:bool=true,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	if not bool(e.get("ambush_enabled",false)) or int(e.get("stuck_turns",0))>0 or bool(e.get("windup",false)):return origin
@@ -4337,6 +4364,9 @@ func enemy_ambush_step(e:Dictionary,reuse_route:bool=true,work:Dictionary={})->V
 		var entry:Vector2i=e.ambush_entry
 		var gate:Vector2i=e.ambush_gate
 		if bool(e.get("personality_enabled",false)):
+			if not ai_legacy_cardinal_replay and (not enemy_ambush_gate_valid(entry,gate,post) or enemy_ambush_claim_lost(e,post)):
+				enemy_clear_ambush(e);e["ambush_retry"]=turns+3
+				return origin
 			if turns-int(e.get("ambush_plan_turn",-9999))>5 or not enemy_ambush_attack_ready(e,post,entry) or (post==origin and (traps.has(post) or player_traps.has(post))):
 				enemy_clear_ambush(e);e["ambush_retry"]=turns+3
 				return origin
