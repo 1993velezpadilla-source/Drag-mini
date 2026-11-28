@@ -1652,6 +1652,56 @@ func run_checks()->void:
 	control_fixture.enemies.append({"uid":1,"pos":Vector2i(5,3),"hp":20,"kind":0})
 	if int(control_fixture.enemy_push_plan(controller,control_fixture.player).get("score",0))>=5:failures.append("control avoid friendly collision")
 	checks+=1
+	# A learned push may be prepared and executed on all four diagonals.
+	# Validate the same path against real trap and opposing-ally collisions.
+	var ce76_cases:int=0
+	for ce76_dir in [Vector2i(1,1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(-1,-1)]:
+		var ce76=Rules.new()
+		for ce76_y in range(1,14):
+			for ce76_x in range(1,14):ce76.cells[Vector2i(ce76_x,ce76_y)]=true
+		var ce76_target:=Vector2i(7,7)
+		var ce76_origin:Vector2i=ce76_target-ce76_dir*2
+		var ce76_post:Vector2i=ce76_target-ce76_dir
+		var ce76_landing:Vector2i=ce76_target+ce76_dir*2
+		ce76.player=ce76_target;ce76.stairs=Vector2i(13,13);ce76.relic=Vector2i(13,12);ce76.hp=100;ce76.max_hp=100
+		var ce76_actor:Dictionary={"uid":761,"pos":ce76_origin,"hp":30,"max_hp":30,"kind":1,"species":"sylphowl","ecology_role":"scout","ecology_search_enabled":true,"personality_enabled":true,"control_move":"eos_268","pp_control":5,"pp_primary":0,"pp_secondary":0,"stages":{"accuracy":10}}
+		ce76.enemies.append(ce76_actor)
+		ce76.traps[ce76_landing]="snare"
+		var ce76_rng:int=ce76.rng.state
+		if ce76.enemy_control_setup_step(ce76_actor,ce76.player)!=ce76_post:failures.append("diagonal control chooses useful setup")
+		checks+=1
+		if ce76_actor.pos!=ce76_origin or ce76_actor.pp_control!=5 or ce76.rng.state!=ce76_rng or not ce76.enemy_actions.is_empty():failures.append("diagonal control setup purity")
+		checks+=1
+		ce76_actor.pos=ce76_post
+		var ce76_plan:Dictionary=ce76.enemy_push_plan(ce76_actor,ce76.player)
+		if ce76_plan.get("kind")!="trap" or ce76_plan.get("destination")!=ce76_landing or ce76_plan.get("path",[]).size()!=2:failures.append("diagonal control exact trap path")
+		checks+=1
+		ce76.ai_legacy_cardinal_replay=true
+		if not ce76.enemy_push_plan(ce76_actor,ce76.player).is_empty():failures.append("diagonal control legacy replay")
+		checks+=1
+		ce76.ai_legacy_cardinal_replay=false
+		var ce76_corner:Vector2i=ce76_target+Vector2i(ce76_dir.x,0)
+		ce76.cells.erase(ce76_corner)
+		var ce76_wall:Dictionary=ce76.enemy_push_plan(ce76_actor,ce76.player)
+		if ce76_wall.get("kind")!="wall" or ce76_wall.get("destination")!=ce76_target or not ce76_wall.get("path",[]).is_empty():failures.append("diagonal control cannot push through corner")
+		checks+=1
+		ce76.cells[ce76_corner]=true
+		ce76_actor.pp_control=0
+		if ce76.enemy_execute_control(0) or ce76.player!=ce76_target or ce76.rng.state!=ce76_rng:failures.append("diagonal control depleted PP")
+		checks+=1
+		ce76_actor.pp_control=5
+		if not ce76.enemy_execute_control(0) or ce76.player!=ce76_landing or ce76.traps.has(ce76_landing) or ce76_actor.pp_control!=4 or ce76.enemy_actions.size()!=1:failures.append("diagonal control actual trap execution")
+		checks+=1
+		ce76.player=ce76_target;ce76_actor["control_cooldown"]=0
+		var ce76_ally:Dictionary={"uid":762,"pos":ce76_landing,"hp":20,"max_hp":20}
+		ce76.allies.append(ce76_ally)
+		var ce76_party:Dictionary=ce76.enemy_push_plan(ce76_actor,ce76.player)
+		if ce76_party.get("kind")!="party" or ce76_party.get("collision")!=ce76_landing or ce76_party.get("destination")!=ce76_target+ce76_dir:failures.append("diagonal control party collision geometry")
+		checks+=1
+		if not ce76.enemy_execute_control(0) or ce76.player!=ce76_target+ce76_dir or ce76_ally.hp!=15 or ce76_actor.pp_control!=3 or ce76.enemy_actions.size()!=2:failures.append("diagonal control actual opposing collision")
+		checks+=1
+		ce76_cases+=9
+	print("KINDRIA_DIAGONAL_CONTROL checks=%d"%ce76_cases)
 	var exit_fixture=Rules.new()
 	exit_fixture.ai_legacy_cardinal_replay=true # Archived cardinal interception cases.
 	for x in range(1,7):exit_fixture.cells[Vector2i(x,3)]=true

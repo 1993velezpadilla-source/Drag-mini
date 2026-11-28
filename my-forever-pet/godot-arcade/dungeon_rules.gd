@@ -3457,7 +3457,7 @@ func enemy_push_position_bonus(e:Dictionary,target:Vector2i,destination:Vector2i
 
 func enemy_push_plan(e:Dictionary,target:Vector2i)->Dictionary:
 	var origin:Vector2i=e.pos
-	if distance(origin,target)!=1 or not enemy_line_of_sight(origin,target):return {}
+	if not enemy_melee_adjacent(origin,target) or not enemy_line_of_sight(origin,target):return {}
 	var direction:Vector2i=target-origin
 	var path:Array[Vector2i]=[]
 	var collision:Vector2i=target
@@ -3465,7 +3465,7 @@ func enemy_push_plan(e:Dictionary,target:Vector2i)->Dictionary:
 	var score:int=0
 	for step in range(1,cells.size()+1):
 		var q:Vector2i=target+direction*step
-		if not cells.has(q):
+		if not step_clear(q-direction,direction):
 			collision=q;kind="wall";score=3;break
 		if ally_at(q)>=0:
 			collision=q;kind="party";score=8;break
@@ -3497,7 +3497,7 @@ func enemy_control_setup_step(e:Dictionary,target:Vector2i)->Vector2i:
 	if not bool(e.get("ecology_search_enabled",false)) or (bool(e.get("monster_house",false)) and not bool(e.get("house_tactical",false))) or bool(e.get("windup",false)) or int(e.get("stuck_turns",0))>0:return origin
 	if int(e.get("control_cooldown",0))>0 or not MOVE_LIBRARY.has(id) or str(MOVE_LIBRARY[id].get("special_rule",""))!="push" or not enemy_move_allowed(e,"control"):return origin
 	if player_has_ability("anchored") or boon_active("ingrain") or charge_phase in ["underground","airborne","vanish"] or (shield_turns>0 and shield_kind=="protect") or boon_active("magic_coat"):return origin
-	if not enemy_line_of_sight(origin,target) or distance(origin,target)!=2:return origin
+	if not enemy_line_of_sight(origin,target) or (distance(origin,target)!=2 and enemy_step_distance(origin,target)!=2):return origin
 	var best:Vector2i=origin
 	var best_score:int=4
 	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
@@ -3505,9 +3505,10 @@ func enemy_control_setup_step(e:Dictionary,target:Vector2i)->Vector2i:
 	for other in enemies:
 		if enemy_squad_partner(e,other):peers.append(other)
 	var memo:Dictionary={}
-	for d in DIR:
+	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
+		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
-		if distance(q,target)!=1 or not cells.has(q) or q==stairs or q==relic or q in side_rewards or traps.has(q) or player_traps.has(q) or enemy_at(q)>=0 or ally_at(q)>=0:continue
+		if not enemy_melee_adjacent(q,target) or not cells.has(q) or q==stairs or q==relic or q in side_rewards or traps.has(q) or player_traps.has(q) or enemy_at(q)>=0 or ally_at(q)>=0:continue
 		if reserved.has(q) or enemy_recovery_lane_blocked(peers,q,target,memo):continue
 		if mirror_veil_blocks(q,true,"front"):continue
 		var hypothetical:Dictionary=e.duplicate()
