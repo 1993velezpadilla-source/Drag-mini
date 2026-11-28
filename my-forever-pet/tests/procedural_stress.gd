@@ -2106,6 +2106,58 @@ func run_checks()->void:
 	if ce94_reads<=0 or ce94_snapshots<=0 or ce94_scans<=ce94_snapshots:failures.append("prediction occupancy staged scan reuse")
 	checks+=1;ce94_cases+=1
 	print("KINDRIA_PREDICTION_OCCUPANCY checks=%d reads=%d reference_scans=%d snapshots=%d"%[ce94_cases,ce94_reads,ce94_scans,ce94_snapshots])
+	# Build a narrow diagonal corridor with actual orthogonal corner supports.
+	var ce95_cases:int=0
+	for ce95_axis in Rules.DIR8:
+		if ce95_axis in Rules.DIR:continue
+		var ce95=Rules.new()
+		var ce95_target:=Vector2i(10,10)
+		var ce95_future:Vector2i=ce95_target+ce95_axis
+		var ce95_post:Vector2i=ce95_future+ce95_axis
+		var ce95_origin:Vector2i=ce95_post+ce95_axis
+		var ce95_x:=Vector2i(ce95_axis.x,0)
+		var ce95_y:=Vector2i(0,ce95_axis.y)
+		for ce95_i in range(4):
+			var ce95_tile:Vector2i=ce95_target+ce95_axis*ce95_i
+			ce95.cells[ce95_tile]=true
+			if ce95_i<3:
+				ce95.cells[ce95_tile+ce95_x]=true;ce95.cells[ce95_tile+ce95_y]=true
+		ce95.player=ce95_target;ce95.hp=100;ce95.max_hp=100;ce95.turns=20;ce95.stairs=Vector2i(19,19);ce95.relic=Vector2i(19,18)
+		var ce95_actor:Dictionary={"uid":950,"pos":ce95_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"personality_enabled":true,"adaptive_seen":ce95_target,"adaptive_seen_turn":20,"adaptive_heading":ce95_axis,"adaptive_streak":2}
+		ce95.enemies.append(ce95_actor)
+		var ce95_rng:int=ce95.rng.state
+		if not ce95.enemy_diagonal_cutoff_mouth(ce95_post,ce95_axis) or ce95.enemy_predictive_cutoff_step(ce95_actor,ce95_target)!=ce95_post:failures.append("diagonal prediction narrow legal corridor")
+		checks+=1
+		ce95.ai_legacy_cardinal_replay=true
+		if ce95.enemy_predictive_cutoff_step(ce95_actor,ce95_target)!=ce95_origin:failures.append("diagonal prediction legacy replay")
+		checks+=1
+		ce95.ai_legacy_cardinal_replay=false;ce95_actor.personality_enabled=false
+		if ce95.enemy_predictive_cutoff_step(ce95_actor,ce95_target)!=ce95_origin:failures.append("diagonal prediction personality compatibility")
+		checks+=1
+		ce95_actor.personality_enabled=true
+		ce95.cells.erase(ce95_post+ce95_x)
+		if ce95.enemy_diagonal_cutoff_mouth(ce95_post,ce95_axis) or ce95.enemy_predictive_cutoff_step(ce95_actor,ce95_target)!=ce95_origin:failures.append("diagonal prediction corner blocked")
+		checks+=1
+		ce95.cells[ce95_post+ce95_x]=true
+		var ce95_lateral:Vector2i=ce95_post+ce95_x-ce95_y
+		ce95.cells[ce95_lateral]=true
+		if ce95.enemy_diagonal_cutoff_mouth(ce95_post,ce95_axis) or ce95.enemy_predictive_cutoff_step(ce95_actor,ce95_target)!=ce95_origin:failures.append("diagonal prediction lateral branch")
+		checks+=1
+		ce95.cells.erase(ce95_lateral)
+		ce95.traps[ce95_post]="snare"
+		if ce95.enemy_predictive_cutoff_step(ce95_actor,ce95_target)!=ce95_origin:failures.append("diagonal prediction trapped post")
+		checks+=1
+		ce95.traps.clear()
+		ce95.allies.append({"uid":951,"pos":ce95_post,"hp":20})
+		if ce95.enemy_predictive_cutoff_step(ce95_actor,ce95_target)!=ce95_origin:failures.append("diagonal prediction occupied post")
+		checks+=1
+		ce95.allies.clear()
+		if ce95.enemy_predictive_cutoff_step(ce95_actor,ce95_target,{ce95_post:true})!=ce95_origin:failures.append("diagonal prediction reserved post")
+		checks+=1
+		if ce95.enemy_predictive_cutoff_step(ce95_actor,ce95_target)!=ce95_post or ce95_actor.pos!=ce95_origin or ce95.rng.state!=ce95_rng or not ce95.enemy_actions.is_empty():failures.append("diagonal prediction fresh pure decision")
+		checks+=1
+		ce95_cases+=9
+	print("KINDRIA_DIAGONAL_PREDICTION checks=%d"%ce95_cases)
 	print("KINDRIA_TACTICAL_COMMANDER checks=24")
 	print("KINDRIA_PREDICTIVE_ROLE_ALLOCATION checks=24")
 	print("KINDRIA_COORDINATED_PREDICTIVE_COVERAGE checks=%d"%ce88_cases)

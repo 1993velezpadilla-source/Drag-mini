@@ -2086,23 +2086,40 @@ func enemy_prediction_safe_tile(q:Vector2i,target:Vector2i,occupied:Variant=null
 	if work.has("prediction_occupancy_scans"):work["prediction_occupancy_scans"]+=1
 	return enemy_at(q)<0 and ally_at(q)<0
 
+# A diagonal corridor needs four cardinal corner supports, so the
+# cardinal degree-two rule cannot identify it. Require the two legal
+# diagonal neighbors to be opposite, with no lateral diagonal branches.
+func enemy_diagonal_cutoff_mouth(post:Vector2i,heading:Vector2i)->bool:
+	if heading not in DIR8 or heading in DIR or not cells.has(post):return false
+	if not step_clear(post,-heading) or not step_clear(post,heading):return false
+	for room in rooms:
+		if room.has_point(post):return false
+	for d in DIR8:
+		if d in DIR or d==heading or d==-heading:continue
+		if step_clear(post,d):return false
+	return true
+
 func enemy_predictive_cutoff_step(e:Dictionary,target:Vector2i,reserved:Dictionary={},peers:Array[Dictionary]=[],validated_forecast:Variant=null,work:Dictionary={},reuse_occupancy:bool=true)->Vector2i:
 	var origin:Vector2i=e.pos
 	if bool(e.get("windup",false)) or int(e.get("stuck_turns",0))>0:return origin
 	var predicted:Vector2i=enemy_retreat_prediction(e,target,work) if validated_forecast==null else validated_forecast
 	if predicted==target:return origin
 	var heading:Vector2i=predicted-target
-	if heading not in DIR:return origin # A strict diagonal continuation is not a two-opening bottleneck.
+	var diagonal:bool=heading in DIR8 and heading not in DIR
+	if heading not in DIR and (not diagonal or ai_legacy_cardinal_replay or not bool(e.get("personality_enabled",false))):return origin
 	var post:Vector2i=predicted+heading
 	if not enemy_line_of_sight(origin,post) or enemy_step_distance(origin,post)>2:return origin
 	if not cells.has(post+heading):return origin
-	var openings:int=0
-	for d in DIR:
-		if cells.has(post+d):openings+=1
-	if openings!=2:
-		# A room doorway leading into a genuine straight corridor is also a
-		# bottleneck. Do not reinterpret arbitrary open-room tiles as exits.
-		if ai_legacy_cardinal_replay or enemy_terrain_kind(post)!="doorway" or enemy_terrain_kind(post+heading)!="corridor":return origin
+	if diagonal:
+		if not enemy_diagonal_cutoff_mouth(post,heading):return origin
+	else:
+		var openings:int=0
+		for d in DIR:
+			if cells.has(post+d):openings+=1
+		if openings!=2:
+			# A room doorway leading into a genuine straight corridor is also a
+			# bottleneck. Do not reinterpret arbitrary open-room tiles as exits.
+			if ai_legacy_cardinal_replay or enemy_terrain_kind(post)!="doorway" or enemy_terrain_kind(post+heading)!="corridor":return origin
 	# Direct interception needs only one tile query. A staged route can
 	# examine several candidates, so reuse one fresh read-only occupancy map.
 	var direct:bool=enemy_melee_adjacent(origin,post)
