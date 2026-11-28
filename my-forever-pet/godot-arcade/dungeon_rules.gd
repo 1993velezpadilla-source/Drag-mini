@@ -958,11 +958,14 @@ func attack_ray_contains(origin:Vector2i,target:Vector2i,d:Vector2i,reach:int,va
 # Diagonal fan/corner use three independent rays. A projected actor may
 # vacate its old tile, but must not ignore any other enemy on those rays.
 func attack_diagonal_branch_contains(origin:Vector2i,target:Vector2i,d:Vector2i,pattern:String,reach:int,vacated:Vector2i=Vector2i(-99999,-99999))->bool:
-	for ray in [d,Vector2i(d.x,0),Vector2i(0,d.y)]:
-		if pattern=="corner_front":
-			if target==origin+ray and step_clear(origin,ray,true):return true
-		elif attack_ray_contains(origin,target,ray,reach,vacated):return true
-	return false
+	# A non-origin tile can belong to only one of the three distinct rays.
+	# Derive its heading directly rather than constructing and testing all rays.
+	var delta:Vector2i=target-origin
+	if delta==Vector2i.ZERO:return false
+	var ray:Vector2i=Vector2i(signi(delta.x),signi(delta.y))
+	if ray!=d and ray!=Vector2i(d.x,0) and ray!=Vector2i(0,d.y):return false
+	if pattern=="corner_front":return delta==ray and step_clear(origin,ray,true)
+	return attack_ray_contains(origin,target,ray,reach,vacated)
 
 # Fixed-heading checks cannot rotate a committed telegraph. Diagonal fan and
 # corner use three independent rays, unlike their cardinal branching geometry.
@@ -987,6 +990,14 @@ func attack_aim_contains(origin:Vector2i,target:Vector2i,d:Vector2i,pattern:Stri
 func attack_aim(origin:Vector2i,target:Vector2i,pattern:String,reach:int,prune:bool=true,work:Dictionary={})->Vector2i:
 	var delta:=target-origin
 	var preferred:=Vector2i(signi(delta.x),0) if absi(delta.x)>absi(delta.y) else Vector2i(0,signi(delta.y))
+	# A straight or front strike has at most one legal heading. Preserve
+	# the original cardinal-only replay contract and front's fixed reach.
+	if prune and pattern in ["line","front"]:
+		if delta==Vector2i.ZERO or (delta.x!=0 and delta.y!=0 and (ai_legacy_cardinal_replay or absi(delta.x)!=absi(delta.y))):return Vector2i.ZERO
+		if maxi(absi(delta.x),absi(delta.y))>(1 if pattern=="front" else reach):return Vector2i.ZERO
+		var heading:Vector2i=Vector2i(signi(delta.x),signi(delta.y))
+		if work.has("footprints"):work["footprints"]+=1
+		return heading if attack_aim_contains(origin,target,heading,pattern,reach,true,work) else Vector2i.ZERO
 	# Symmetric patterns must retain the original preferred-heading tie break.
 	if prune and pattern in ["radius","cross","room"]:
 		var heading:Vector2i=preferred if preferred!=Vector2i.ZERO else DIR[0]

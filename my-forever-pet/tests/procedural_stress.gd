@@ -3958,6 +3958,40 @@ func run_checks()->void:
 	if diag_branch.rng.state!=db_rng or db_actor.pos!=Vector2i(4,4) or not diag_branch.enemy_actions.is_empty():failures.append("projected diagonal branch purity")
 	checks+=1
 	print("KINDRIA_PROJECTED_DIAGONAL_BRANCH cases=%d full_optimized=%d full_reference=%d targeted=%d"%[db_cases,int(db_fast.full),int(db_ref.full),int(db_fast.targeted)])
+	# Live straight attacks have exactly one possible direction, including
+	# diagonal corner obstruction, legacy replays and front's fixed reach.
+	var unique_ray_fixture=Rules.new()
+	for ur_y in range(1,8):
+		for ur_x in range(1,8):unique_ray_fixture.cells[Vector2i(ur_x,ur_y)]=true
+	var ur_origin:=Vector2i(4,4)
+	var ur_peer:Dictionary={"uid":995,"pos":Vector2i(5,5),"hp":30}
+	var ur_fast:Dictionary={"footprints":0,"targeted":0}
+	var ur_ref:Dictionary={"footprints":0}
+	var ur_cases:int=0
+	var ur_rng:int=unique_ray_fixture.rng.state
+	for ur_board in range(3):
+		if ur_board==1:
+			unique_ray_fixture.cells.erase(Vector2i(5,4))
+			unique_ray_fixture.enemies.append(ur_peer)
+		elif ur_board==2:
+			unique_ray_fixture.cells[Vector2i(5,4)]=true
+			unique_ray_fixture.cells.erase(Vector2i(4,3))
+			ur_peer.hp=0
+			ur_peer.pos=Vector2i(3,4)
+		for ur_legacy in [false,true]:
+			unique_ray_fixture.ai_legacy_cardinal_replay=ur_legacy
+			for ur_y in range(1,8):
+				for ur_x in range(1,8):
+					var ur_target:=Vector2i(ur_x,ur_y)
+					for ur_pattern in ["line","front"]:
+						for ur_reach in [0,1,2,3]:
+							if unique_ray_fixture.attack_aim(ur_origin,ur_target,ur_pattern,ur_reach,true,ur_fast)!=unique_ray_fixture.attack_aim(ur_origin,ur_target,ur_pattern,ur_reach,false,ur_ref):failures.append("unique live ray exact heading parity")
+							ur_cases+=1;checks+=1
+	if int(ur_fast.footprints)>=int(ur_ref.footprints) or int(ur_fast.targeted)!=int(ur_fast.footprints):failures.append("unique live ray work coverage")
+	checks+=1
+	if unique_ray_fixture.rng.state!=ur_rng or not unique_ray_fixture.enemy_actions.is_empty():failures.append("unique live ray purity")
+	checks+=1
+	print("KINDRIA_UNIQUE_LIVE_RAY cases=%d optimized=%d reference=%d"%[ur_cases,int(ur_fast.footprints),int(ur_ref.footprints)])
 	# Live aiming uses a different preferred-heading order from projected aiming.
 	# Compare exact directions, not merely hit/miss, across blocked and open boards.
 	var live_aim=Rules.new()
