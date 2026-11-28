@@ -6112,10 +6112,13 @@ func enemy_formation_post_bonus(e:Dictionary,post:Vector2i,target:Vector2i,conte
 		if enemy_formation_support_count(e,target)==0:score+=2
 	return score
 
-func enemy_pack_intercept_plan(e:Dictionary,target:Vector2i,reuse_formation:bool=true,work:Dictionary={})->Dictionary:
+func enemy_pack_intercept_plan(e:Dictionary,target:Vector2i,reuse_formation:bool=true,work:Dictionary={},prune_routes:bool=true)->Dictionary:
 	var origin:Vector2i=e.pos
 	if not bool(e.get("ecology_search_enabled",false)) or (bool(e.get("monster_house",false)) and not bool(e.get("house_tactical",false))) or int(e.get("kind",0))==3 or int(e.get("stuck_turns",0))>0 or bool(e.get("windup",false)):return {}
 	if enemy_survival_profile(e) not in ["aggressive","defensive"] or distance(origin,target)>mini(5,enemy_awareness(e)) or not enemy_line_of_sight(origin,target):return {}
+	# Even an unobstructed route must reach a neighboring attack post in
+	# at most three steps. This lower bound never excludes a legal post.
+	if prune_routes and enemy_step_distance(origin,target)>4:return {}
 	var engaged:Array[Vector2i]=[]
 	for other in enemies:
 		if enemy_squad_partner(e,other) and enemy_melee_adjacent(other.pos,target) and enemy_line_of_sight(other.pos,target):engaged.append(other.pos)
@@ -6139,9 +6142,11 @@ func enemy_pack_intercept_plan(e:Dictionary,target:Vector2i,reuse_formation:bool
 	var best_post:Vector2i=origin
 	var best_score:int=-2147483647
 	var cursor:int=0
+	var rejected:Dictionary={}
 	while cursor<queue.size():
 		var here:Vector2i=queue[cursor];cursor+=1
 		var steps:int=int(depth[here])
+		if work.has("route_nodes"):work["route_nodes"]+=1
 		if steps>0 and enemy_melee_adjacent(here,target) and not reserved.has(here) and enemy_line_of_sight(here,target):
 			var separation:int=8
 			for op in engaged:separation=mini(separation,distance(here,op))
@@ -6152,10 +6157,23 @@ func enemy_pack_intercept_plan(e:Dictionary,target:Vector2i,reuse_formation:bool
 			if score>best_score:best_score=score;best=first[here];best_post=here
 		if steps>=3:continue
 		for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
-			if not step_clear(here,d):continue
 			var q:Vector2i=here+d
-			if depth.has(q) or not cells.has(q) or occupied.has(q) or reserved.has(q) or q==target or q==player or q==stairs or q==relic or q in side_rewards or traps.has(q) or player_traps.has(q):continue
-			if not ai_legacy_cardinal_replay and enemy_recovery_lane_blocked(lane_peers,q,target,lane_memo):continue
+			if prune_routes:
+				if depth.has(q) or rejected.has(q):continue
+				# Remaining depth is path-dependent, never a tile rejection.
+				if steps+1+maxi(0,enemy_step_distance(q,target)-1)>3:
+					if work.has("route_pruned"):work["route_pruned"]+=1
+					continue
+			# A diagonal may fail from one origin but succeed from another.
+			# Never put edge failures in the tile rejection memo.
+			if not step_clear(here,d):continue
+			if depth.has(q):continue
+			if work.has("route_tile_checks"):work["route_tile_checks"]+=1
+			var blocked:bool=not cells.has(q) or occupied.has(q) or reserved.has(q) or q==target or q==player or q==stairs or q==relic or q in side_rewards or traps.has(q) or player_traps.has(q)
+			if not blocked and not ai_legacy_cardinal_replay:blocked=enemy_recovery_lane_blocked(lane_peers,q,target,lane_memo)
+			if blocked:
+				if prune_routes:rejected[q]=true
+				continue
 			depth[q]=steps+1;first[q]=q if steps==0 else first[here];queue.append(q)
 	return {} if best==origin else {"step":best,"post":best_post}
 

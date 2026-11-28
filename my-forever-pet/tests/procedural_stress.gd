@@ -6614,6 +6614,46 @@ func run_checks()->void:
 	checks+=1
 	for ce66_peer in ce66_peers:ce61.enemies.erase(ce66_peer)
 	print("KINDRIA_SHARED_RESERVATION cases=%d tile=%d/%d hits=%d occupancy_scans=%d/%d"%[ce66_cases,int(ce66_fast.claim_tile_checks),int(ce66_ref.claim_tile_checks),int(ce66_fast.claim_hits),int(ce66_fast.occupancy_scans),int(ce66_ref.occupancy_scans)])
+	# Compare the bounded flanking search with the same exhaustive FIFO
+	# reference, including blocked diagonal edges and congested approaches.
+	var ce67=Rules.new()
+	for ce67_y in range(1,12):
+		for ce67_x in range(1,12):ce67.cells[Vector2i(ce67_x,ce67_y)]=true
+	ce67.player=Vector2i(6,6);ce67.hp=100;ce67.max_hp=100;ce67.stairs=Vector2i(11,11);ce67.relic=Vector2i(11,10)
+	var ce67_actor:Dictionary={"uid":670,"pos":Vector2i(3,6),"hp":30,"kind":1,"species":"mossmite","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":12,"pp_secondary":0}
+	var ce67_peer:Dictionary={"uid":671,"pos":Vector2i(5,6),"hp":30,"kind":1,"species":"mossmite","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":12,"pp_secondary":0}
+	ce67.enemies.append(ce67_actor);ce67.enemies.append(ce67_peer)
+	var ce67_fast:Dictionary={"route_nodes":0,"route_tile_checks":0,"route_pruned":0}
+	var ce67_ref:Dictionary={"route_nodes":0,"route_tile_checks":0}
+	var ce67_cases:int=0
+	var ce67_rng:int=ce67.rng.state
+	var ce67_obstacles:Array[Vector2i]=[Vector2i(4,5),Vector2i(4,6),Vector2i(4,7),Vector2i(5,5)]
+	for ce67_legacy in [false,true]:
+		ce67.ai_legacy_cardinal_replay=ce67_legacy
+		for ce67_d in Rules.DIR8:
+			ce67_actor.pos=ce67.player+ce67_d*2
+			ce67_peer.pos=ce67.player+Vector2i.LEFT
+			for ce67_mask in range(16):
+				for ce67_i in range(ce67_obstacles.size()):
+					if (ce67_mask & (1<<ce67_i))!=0:
+						if ce67_i%2==0:ce67.cells.erase(ce67_obstacles[ce67_i])
+						else:ce67.traps[ce67_obstacles[ce67_i]]="snare"
+				var ce67_actual:Dictionary=ce67.enemy_pack_intercept_plan(ce67_actor,ce67.player,true,ce67_fast,true)
+				var ce67_expected:Dictionary=ce67.enemy_pack_intercept_plan(ce67_actor,ce67.player,true,ce67_ref,false)
+				if ce67_actual!=ce67_expected:failures.append("bounded flank route exact parity")
+				ce67_cases+=1;checks+=1
+				for ce67_obstacle in ce67_obstacles:ce67.cells[ce67_obstacle]=true
+				ce67.traps.clear()
+	ce67.ai_legacy_cardinal_replay=false
+	if int(ce67_fast.route_pruned)<=0 or int(ce67_fast.route_nodes)>=int(ce67_ref.route_nodes) or int(ce67_fast.route_tile_checks)>=int(ce67_ref.route_tile_checks):failures.append("bounded flank route work reduction")
+	checks+=1
+	ce67_actor.pos=Vector2i(3,6)
+	var ce67_open:Dictionary=ce67.enemy_pack_intercept_plan(ce67_actor,ce67.player)
+	if ce67_open.is_empty() or not ce67.step_clear(ce67_actor.pos,ce67_open.get("step",ce67_actor.pos)-ce67_actor.pos) or not ce67.enemy_melee_adjacent(ce67_open.get("post",ce67_actor.pos),ce67.player):failures.append("bounded flank route legal opening")
+	checks+=1
+	if ce67.rng.state!=ce67_rng or ce67_actor.pos!=Vector2i(3,6) or ce67_actor.pp_primary!=12 or not ce67.enemy_actions.is_empty():failures.append("bounded flank route purity")
+	checks+=1
+	print("KINDRIA_BOUNDED_FLANK cases=%d nodes=%d/%d tiles=%d/%d pruned=%d"%[ce67_cases,int(ce67_fast.route_nodes),int(ce67_ref.route_nodes),int(ce67_fast.route_tile_checks),int(ce67_ref.route_tile_checks),int(ce67_fast.route_pruned)])
 	# A diagonal firing post must be available even when all cardinal posts
 	# are hazardous, but a blocked corner must invalidate that specific step.
 	var diagonal_post_fixture=Rules.new()
