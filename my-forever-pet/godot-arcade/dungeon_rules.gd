@@ -3345,7 +3345,20 @@ const ENEMY_CONTROL_KITS={"sylphowl":"eos_268","nebulwing":"eos_268","rootgnawer
 # the push and activates immediately; collision never overlaps creatures.
 # Evaluate actual learned attack coverage at a hypothetical landing tile.
 # Charged attacks retain their fixed telegraph; no state or RNG is changed.
-func enemy_push_attack_coverage(e:Dictionary,tile:Vector2i)->int:
+# Attack score is evaluated against the live combat state, independently
+# of the hypothetical coverage tile. A caller may reuse it only for the
+# same actor within one synchronous, read-only coverage scan.
+func enemy_coverage_positive_score(e:Dictionary,skill:Array,secondary:bool,memo:Variant,work:Dictionary)->bool:
+	var slot:String="secondary" if secondary else "primary"
+	if memo!=null and memo.has(slot):
+		if work.has("score_hits"):work["score_hits"]+=1
+		return bool(memo[slot])
+	if work.has("score_checks"):work["score_checks"]+=1
+	var positive:bool=enemy_attack_score(e,skill,secondary)>0.0
+	if memo!=null:memo[slot]=positive
+	return positive
+
+func enemy_push_attack_coverage(e:Dictionary,tile:Vector2i,score_memo:Variant=null,work:Dictionary={})->int:
 	var origin:Vector2i=e.pos
 	# The landing tile is hypothetical; validate the actor and its remaining
 	# action independently of whether the player currently occupies that tile.
@@ -3358,11 +3371,11 @@ func enemy_push_attack_coverage(e:Dictionary,tile:Vector2i)->int:
 	var pattern:String=str(ATTACK_PATTERNS.get(species,"line"))
 	if bool(e.get("windup",false)):
 		var aim:Vector2i=e.get("aim",Vector2i.ZERO)
-		return 2 if aim!=Vector2i.ZERO and enemy_move_allowed(e,"primary") and attack_fixed_contains(origin,tile,aim,pattern,int(skill[0])) and enemy_attack_score(e,skill,false)>0.0 else 0
-	if int(e.get("cooldown",0))<=0 and not bool(skill[1]) and enemy_move_allowed(e,"primary") and attack_aim(origin,tile,pattern,int(skill[0]))!=Vector2i.ZERO and enemy_attack_score(e,skill,false)>0.0:return 2
+		return 2 if aim!=Vector2i.ZERO and enemy_move_allowed(e,"primary") and attack_fixed_contains(origin,tile,aim,pattern,int(skill[0])) and enemy_coverage_positive_score(e,skill,false,score_memo,work) else 0
+	if int(e.get("cooldown",0))<=0 and not bool(skill[1]) and enemy_move_allowed(e,"primary") and attack_aim(origin,tile,pattern,int(skill[0]))!=Vector2i.ZERO and enemy_coverage_positive_score(e,skill,false,score_memo,work):return 2
 	if int(e.get("alt_cooldown",0))<=0 and SECONDARY_SKILLS.has(species) and enemy_move_allowed(e,"secondary"):
 		var alt:Array=SECONDARY_SKILLS[species]
-		if attack_aim(origin,tile,str(alt[1]),int(alt[0]))!=Vector2i.ZERO and enemy_attack_score(e,[alt[0],false,3,alt[3],alt[4],alt[5],"alt_"+species],true)>0.0:return 2
+		if attack_aim(origin,tile,str(alt[1]),int(alt[0]))!=Vector2i.ZERO and enemy_coverage_positive_score(e,[alt[0],false,3,alt[3],alt[4],alt[5],"alt_"+species],true,score_memo,work):return 2
 	return 1 if distance(origin,tile)==1 else 0
 
 # Count only living party members visible to this observer and able to cover
@@ -3700,7 +3713,7 @@ func enemy_regroup_attack_headings(e:Dictionary,target:Vector2i,peers:Array[Dict
 		if not enemy_squad_partner(e,other) or not enemy_live_contact(other,target):continue
 		if enemy_phase_spent.has(int(other.get("uid",-1))):continue
 		if work.has("coverage_checks"):work["coverage_checks"]+=1
-		if enemy_push_attack_coverage(other,target)<=0:continue
+		if enemy_push_attack_coverage(other,target,null,work)<=0:continue
 		var offset:Vector2i=other.pos-target
 		var heading:=Vector2i(signi(offset.x),signi(offset.y))
 		if heading in DIR8:headings[heading]=true
@@ -3747,7 +3760,7 @@ func enemy_regroup_forecast_headings(e:Dictionary,target:Vector2i,forecast:Vecto
 		if work.has("eligibility_checks"):work["eligibility_checks"]+=1
 		if not enemy_squad_partner(e,other) or not enemy_live_contact(other,target) or enemy_phase_spent.has(int(other.get("uid",-1))):continue
 		if work.has("forecast_checks"):work["forecast_checks"]+=1
-		if enemy_push_attack_coverage(other,forecast)<=0:continue
+		if enemy_push_attack_coverage(other,forecast,null,work)<=0:continue
 		var offset:Vector2i=other.pos-forecast
 		var heading:=Vector2i(signi(offset.x),signi(offset.y))
 		if heading in DIR8:headings[heading]=true
@@ -3774,17 +3787,18 @@ func enemy_regroup_coverage_masks(e:Dictionary,target:Vector2i,forecast:Vector2i
 	for other in peers:
 		if work.has("eligibility_checks"):work["eligibility_checks"]+=1
 		if not enemy_squad_partner(e,other) or not enemy_live_contact(other,target) or enemy_phase_spent.has(int(other.get("uid",-1))):continue
+		var score_memo:Dictionary={}
 		var offset:Vector2i=other.pos-target
 		var heading:=Vector2i(signi(offset.x),signi(offset.y))
 		if heading in DIR8 and not current.has(heading):
 			if work.has("coverage_checks"):work["coverage_checks"]+=1
-			if enemy_push_attack_coverage(other,target)>0:current[heading]=true
+			if enemy_push_attack_coverage(other,target,score_memo,work)>0:current[heading]=true
 		if forecast_visible:
 			var future_offset:Vector2i=other.pos-forecast
 			var future_heading:=Vector2i(signi(future_offset.x),signi(future_offset.y))
 			if future_heading in DIR8 and not predicted.has(future_heading):
 				if work.has("forecast_checks"):work["forecast_checks"]+=1
-				if enemy_push_attack_coverage(other,forecast)>0:predicted[future_heading]=true
+				if enemy_push_attack_coverage(other,forecast,score_memo,work)>0:predicted[future_heading]=true
 		if current.size()==8 and (not forecast_visible or predicted.size()==8):break
 	return {"current":current,"forecast":predicted}
 

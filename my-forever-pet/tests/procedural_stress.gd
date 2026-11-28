@@ -6464,8 +6464,8 @@ func run_checks()->void:
 	for ce63_i in range(ce63_positions.size()):
 		var ce63_peer:Dictionary={"uid":630+ce63_i,"pos":ce63_positions[ce63_i],"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":12,"pp_secondary":0}
 		ce63_peers.append(ce63_peer);ce61.enemies.append(ce63_peer)
-	var ce63_fast:Dictionary={"eligibility_checks":0,"coverage_checks":0,"forecast_checks":0}
-	var ce63_ref:Dictionary={"eligibility_checks":0,"coverage_checks":0,"forecast_checks":0}
+	var ce63_fast:Dictionary={"eligibility_checks":0,"coverage_checks":0,"forecast_checks":0,"score_checks":0,"score_hits":0}
+	var ce63_ref:Dictionary={"eligibility_checks":0,"coverage_checks":0,"forecast_checks":0,"score_checks":0,"score_hits":0}
 	var ce63_cases:int=0
 	for ce63_legacy in [false,true]:
 		ce61.ai_legacy_cardinal_replay=ce63_legacy
@@ -6499,6 +6499,41 @@ func run_checks()->void:
 	checks+=1
 	for ce63_peer in ce63_peers:ce61.enemies.erase(ce63_peer)
 	print("KINDRIA_FUSED_REGROUP cases=%d eligibility=%d/%d coverage=%d/%d"%[ce63_cases,int(ce63_fast.eligibility_checks),int(ce63_ref.eligibility_checks),int(ce63_fast.coverage_checks)+int(ce63_fast.forecast_checks),int(ce63_ref.coverage_checks)+int(ce63_ref.forecast_checks)])
+	# A single visible ranged actor can cover both current and forecast tiles.
+	# Cache attack utility only after geometry succeeds and never across calls.
+	var ce64_peer:Dictionary={"uid":640,"pos":Vector2i(4,5),"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":12,"pp_secondary":0}
+	ce61.enemies.append(ce64_peer)
+	var ce64_work:Dictionary={"score_checks":0,"score_hits":0}
+	var ce64_ref:Dictionary={"score_checks":0}
+	var ce64_cases:int=0
+	for ce64_legacy in [false,true]:
+		ce61.ai_legacy_cardinal_replay=ce64_legacy
+		for ce64_state in range(8):
+			ce64_peer["windup"]=ce64_state==1 or ce64_state==2
+			ce64_peer["aim"]=Vector2i.LEFT if ce64_state==2 else Vector2i.RIGHT
+			ce64_peer["pp_primary"]=0 if ce64_state==3 else 12
+			ce64_peer["cooldown"]=2 if ce64_state==4 else 0
+			ce64_peer["whiffer_turns"]=2 if ce64_state==5 else 0
+			ce64_peer["slow_turns"]=2 if ce64_state==6 else 0
+			ce61.shield_kind="protect" if ce64_state==7 else ""
+			ce61.shield_turns=1 if ce64_state==7 else 0
+			var ce64_memo:Dictionary={}
+			for ce64_tile in [ce61.player,Vector2i(6,5),Vector2i(5,4),Vector2i(5,6)]:
+				if ce61.enemy_push_attack_coverage(ce64_peer,ce64_tile,ce64_memo,ce64_work)!=ce61.enemy_push_attack_coverage(ce64_peer,ce64_tile,null,ce64_ref):failures.append("coverage score memo exact parity")
+				ce64_cases+=1;checks+=1
+	ce61.ai_legacy_cardinal_replay=false;ce61.shield_kind="";ce61.shield_turns=0
+	if int(ce64_work.score_hits)<=0 or int(ce64_work.score_checks)>=int(ce64_ref.score_checks) or int(ce63_fast.score_checks)>int(ce63_ref.score_checks):failures.append("coverage score memo work reduction")
+	checks+=1
+	ce64_peer["windup"]=false;ce64_peer["pp_primary"]=12;ce64_peer["cooldown"]=0;ce64_peer["whiffer_turns"]=0;ce64_peer["slow_turns"]=0
+	var ce64_before:Dictionary=ce61.enemy_regroup_coverage_masks(ce61_actor,ce61.player,Vector2i(6,5),[ce64_peer])
+	ce64_peer["pp_primary"]=0
+	var ce64_after:Dictionary=ce61.enemy_regroup_coverage_masks(ce61_actor,ce61.player,Vector2i(6,5),[ce64_peer])
+	if ce64_before.forecast.is_empty() or not ce64_after.forecast.is_empty():failures.append("coverage score memo fresh after PP change")
+	checks+=1
+	if ce61.rng.state!=ce61_rng or ce61_actor.pos!=Vector2i(3,4) or not ce61.enemy_actions.is_empty():failures.append("coverage score memo purity")
+	checks+=1
+	ce61.enemies.erase(ce64_peer)
+	print("KINDRIA_COVERAGE_SCORE_REUSE cases=%d score=%d/%d hits=%d fused_score=%d/%d"%[ce64_cases,int(ce64_work.score_checks),int(ce64_ref.score_checks),int(ce64_work.score_hits),int(ce63_fast.score_checks),int(ce63_ref.score_checks)])
 	# A diagonal firing post must be available even when all cardinal posts
 	# are hazardous, but a blocked corner must invalidate that specific step.
 	var diagonal_post_fixture=Rules.new()
