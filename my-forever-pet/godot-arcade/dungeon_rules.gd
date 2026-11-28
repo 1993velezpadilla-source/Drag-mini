@@ -2786,7 +2786,7 @@ func enemy_decision_attack_value(e:Dictionary,post:Vector2i,target:Vector2i)->fl
 			if enemy_opportunity_damage_at(e,alt_skill,true,false,post)>0:best=maxf(best,enemy_attack_score(e,alt_skill,true))
 	return best
 
-func enemy_decision_position_plan(e:Dictionary,target:Vector2i)->Dictionary:
+func enemy_decision_position_plan(e:Dictionary,target:Vector2i,reuse_peers:bool=true,work:Dictionary={})->Dictionary:
 	var origin:Vector2i=e.pos
 	if target!=player or not enemy_opportunity_eligible(e) or int(e.get("kind",0))==3 or int(e.get("stuck_turns",0))>0:return {}
 	if charge_phase in ["underground","airborne","vanish"] or (shield_turns>0 and shield_kind=="protect") or bool(e.get("monster_house",false)):return {}
@@ -2798,6 +2798,9 @@ func enemy_decision_position_plan(e:Dictionary,target:Vector2i)->Dictionary:
 	var secondary_ready:bool=SECONDARY_SKILLS.has(species) and enemy_move_allowed(e,"secondary") and int(e.get("alt_cooldown",0))<=0
 	if not primary_ready and not secondary_ready:return {}
 	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
+	# Eligibility is invariant across candidate posts in this pure planner.
+	# Lazy per-index memo preserves short-circuit order and never crosses actors.
+	var peer_memo:Dictionary={}
 	var best:Dictionary={}
 	var best_score:float=0.0
 	var gap:int=distance(origin,target)
@@ -2812,8 +2815,17 @@ func enemy_decision_position_plan(e:Dictionary,target:Vector2i)->Dictionary:
 		if not enemy_ambush_safe_tile(q) or reserved.has(q) or not enemy_line_of_sight(q,target):continue
 		if distance(q,target)>enemy_awareness(e):continue
 		var blocked:bool=false
-		for other in enemies:
-			if enemy_squad_lane_peer(e,other,target) and enemy_relief_blocks_lane(other,q,target):blocked=true;break
+		for peer_index in range(enemies.size()):
+			var other:Dictionary=enemies[peer_index]
+			var eligible:bool
+			if reuse_peers and peer_memo.has(peer_index):
+				eligible=bool(peer_memo[peer_index])
+				if work.has("peer_hits"):work["peer_hits"]+=1
+			else:
+				eligible=enemy_squad_lane_peer(e,other,target)
+				if work.has("peer_checks"):work["peer_checks"]+=1
+				if reuse_peers:peer_memo[peer_index]=eligible
+			if eligible and enemy_relief_blocks_lane(other,q,target):blocked=true;break
 		if blocked:continue
 		var value:float=enemy_decision_attack_value(e,q,target)
 		if value<=0.0:continue

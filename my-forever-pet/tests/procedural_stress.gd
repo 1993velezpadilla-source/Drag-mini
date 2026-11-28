@@ -2483,6 +2483,41 @@ func run_checks()->void:
 	checks+=1
 	print("KINDRIA_ENEMY_DECISION_ENGINE checks=9")
 
+	# Dense rosters repeat peer eligibility across candidate posts. Retain exact
+	# scores and headings while rechecking eligibility after each board change.
+	var crowd_decision=Rules.new()
+	for cd_y in range(1,10):
+		for cd_x in range(1,10):crowd_decision.cells[Vector2i(cd_x,cd_y)]=true
+	crowd_decision.player=Vector2i(6,4);crowd_decision.stairs=Vector2i(9,9);crowd_decision.relic=Vector2i(9,8);crowd_decision.turns=20;crowd_decision.hp=30
+	var cd_actor:Dictionary={"uid":700,"pos":Vector2i(4,5),"hp":30,"max_hp":30,"kind":0,"species":"leafwisp","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":12,"pp_secondary":0}
+	crowd_decision.enemies.append(cd_actor)
+	var cd_shooter:Dictionary={"uid":701,"pos":Vector2i(4,3),"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"pp_primary":12,"pp_secondary":0,"windup":true,"aim":Vector2i.DOWN}
+	crowd_decision.enemies.append(cd_shooter)
+	for cd_y in range(7,10):
+		for cd_x in range(1,7):
+			crowd_decision.enemies.append({"uid":710+cd_y*10+cd_x,"pos":Vector2i(cd_x,cd_y),"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"pp_primary":12,"pp_secondary":0})
+	var cd_fast:Dictionary={"peer_checks":0,"peer_hits":0}
+	var cd_ref:Dictionary={"peer_checks":0}
+	var cd_rng:int=crowd_decision.rng.state
+	var cd_winners:int=0
+	for cd_case in range(8):
+		cd_shooter["windup"]=cd_case%2==0
+		cd_shooter["sleep_turns"]=2 if cd_case==2 else 0
+		cd_shooter["hp"]=0 if cd_case==3 else 30
+		if cd_case==4:crowd_decision.cells.erase(Vector2i(5,3))
+		if cd_case==5:crowd_decision.cells[Vector2i(5,3)]=true
+		if cd_case==6:crowd_decision.traps[Vector2i(4,4)]="snare"
+		if cd_case==7:crowd_decision.traps.clear()
+		var cd_plan:Dictionary=crowd_decision.enemy_decision_position_plan(cd_actor,crowd_decision.player,true,cd_fast)
+		var cd_reference:Dictionary=crowd_decision.enemy_decision_position_plan(cd_actor,crowd_decision.player,false,cd_ref)
+		if cd_plan!=cd_reference:failures.append("dense decision peer cache exact plan parity")
+		if not cd_plan.is_empty():cd_winners+=1
+		checks+=1
+	if int(cd_fast.peer_checks)>=int(cd_ref.peer_checks) or int(cd_fast.peer_hits)<=0 or cd_winners<=0:failures.append("dense decision peer cache work coverage")
+	checks+=1
+	if crowd_decision.rng.state!=cd_rng or cd_actor.pos!=Vector2i(4,5) or cd_actor.pp_primary!=12 or not crowd_decision.enemy_actions.is_empty():failures.append("dense decision peer cache purity")
+	checks+=1
+	print("KINDRIA_DENSE_DECISION_PEERS cases=8 actors=%d winners=%d optimized=%d reference=%d hits=%d"%[crowd_decision.enemies.size(),cd_winners,int(cd_fast.peer_checks),int(cd_ref.peer_checks),int(cd_fast.peer_hits)])
 	# Lookahead finds a firing position beyond the immediate neighborhood.
 	var foresight_fixture=Rules.new()
 	for y in range(1,11):
