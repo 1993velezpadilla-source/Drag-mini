@@ -1503,6 +1503,7 @@ func run_checks()->void:
 	if int(control_fixture.enemy_push_plan(controller,control_fixture.player).get("score",0))>=5:failures.append("control avoid friendly collision")
 	checks+=1
 	var exit_fixture=Rules.new()
+	exit_fixture.ai_legacy_cardinal_replay=true # Archived cardinal interception cases.
 	for x in range(1,7):exit_fixture.cells[Vector2i(x,3)]=true
 	exit_fixture.player=Vector2i(3,3)
 	var exit_actor:Dictionary={"uid":0,"pos":Vector2i(5,3),"hp":20,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"pp_primary":12,"pp_secondary":0}
@@ -2504,6 +2505,7 @@ func run_checks()->void:
 
 	# Counterplay supports an actually announced charge, never a guessed attack.
 	var cp_fixture=Rules.new()
+	cp_fixture.ai_legacy_cardinal_replay=true # Archived cardinal interception cases.
 	for y in range(1,11):
 		for x in range(1,11):cp_fixture.cells[Vector2i(x,y)]=true
 	cp_fixture.player=Vector2i(5,5);cp_fixture.stairs=Vector2i(10,10);cp_fixture.relic=Vector2i(10,9);cp_fixture.turns=20;cp_fixture.hp=30
@@ -2545,6 +2547,60 @@ func run_checks()->void:
 	cp_fixture.charge_phase=""
 	checks+=1
 	print("KINDRIA_ENEMY_COUNTERPLAY checks=10")
+	# All reflected diagonals must respect the committed attack and real door geometry.
+	for diag in [Vector2i(1,-1),Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1)]:
+		var td:Vector2i=diag
+		var tc8=Rules.new()
+		for yy in range(1,12):
+			for xx in range(1,12):tc8.cells[Vector2i(xx,yy)]=true
+		tc8.player=Vector2i(6,6);tc8.stairs=Vector2i(11,11);tc8.relic=Vector2i(11,10);tc8.turns=20;tc8.hp=100;tc8.max_hp=100
+		var tcorg:Vector2i=tc8.player+Vector2i(2*td.x,0)
+		var tcstep:Vector2i=Vector2i(-td.x,td.y)
+		var tcpost:Vector2i=tcorg+tcstep
+		var tccharge:Dictionary={"uid":880,"pos":tc8.player-Vector2i(0,2*td.y),"hp":30,"max_hp":30,"kind":2,"species":"thornbeetle","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":12,"pp_secondary":0,"windup":true,"aim":Vector2i(0,td.y)}
+		var tcguard:Dictionary={"uid":881,"pos":tcorg,"hp":30,"max_hp":30,"kind":0,"species":"bramble_pup","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0}
+		tc8.enemies.append(tccharge);tc8.enemies.append(tcguard)
+		for sd in Rules.DIR8:
+			if sd!=tcstep:tc8.player_traps[tcorg+sd]="snare"
+		if tc8.enemy_counterplay_escape_step(tcguard,tc8.player)!=tcorg:failures.append("octant containment no invented windup "+str(td))
+		checks+=1
+		tc8.enemy_actions.append({"uid":880,"phase":"windup"})
+		var tc_rng:int=tc8.rng.state
+		if tc8.enemy_counterplay_escape_step(tcguard,tc8.player)!=tcpost:failures.append("octant containment diagonal escape post "+str(td))
+		checks+=1
+		if tcguard.pos!=tcorg or tcguard.pp_primary!=0 or tccharge.pp_primary!=12 or tc8.rng.state!=tc_rng or tc8.enemy_actions.size()!=1:failures.append("octant containment evaluation purity "+str(td))
+		checks+=1
+		var tccorner:Vector2i=tcorg+Vector2i(tcstep.x,0)
+		tc8.cells.erase(tccorner)
+		if tc8.enemy_counterplay_escape_step(tcguard,tc8.player)!=tcorg:failures.append("octant containment strict corner "+str(td))
+		tc8.cells[tccorner]=true
+		checks+=1
+		tccharge.windup=false
+		if tc8.enemy_counterplay_escape_step(tcguard,tc8.player)!=tcorg:failures.append("octant containment cancelled attack "+str(td))
+		checks+=1
+		var ex8=Rules.new()
+		ex8.player=Vector2i(6,6);ex8.stairs=Vector2i(11,11);ex8.relic=Vector2i(11,10);ex8.hp=100;ex8.max_hp=100
+		var exgate:Vector2i=ex8.player+Vector2i(td.x,0)
+		var exorg:Vector2i=exgate+td
+		for tile in [ex8.player,exgate,exorg,exgate+Vector2i(td.x,0),exgate+Vector2i(0,td.y)]:ex8.cells[tile]=true
+		ex8.rooms.append(Rect2i(ex8.player,Vector2i.ONE))
+		var exactor:Dictionary={"uid":882,"pos":exorg,"hp":30,"max_hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"pp_primary":0,"pp_secondary":0}
+		ex8.enemies.append(exactor)
+		if ex8.enemy_exit_block_step(exactor,ex8.player)!=exgate:failures.append("octant doorway diagonal interception "+str(td))
+		checks+=1
+		ex8.player_traps[exgate]="snare"
+		if ex8.enemy_exit_block_step(exactor,ex8.player)!=exorg:failures.append("octant doorway hazard "+str(td))
+		ex8.player_traps.clear()
+		checks+=1
+		var excorner:Vector2i=exgate+Vector2i(td.x,0)
+		ex8.cells.erase(excorner)
+		if ex8.enemy_exit_block_step(exactor,ex8.player)!=exorg:failures.append("octant doorway corner "+str(td))
+		ex8.cells[excorner]=true
+		checks+=1
+		ex8.charge_phase="vanish"
+		if ex8.enemy_exit_block_step(exactor,ex8.player)!=exorg:failures.append("octant doorway hidden target "+str(td))
+		checks+=1
+	print("KINDRIA_OCTANT_TERRITORIAL checks=36")
 
 	# Relative opportunities depend on visible support and realistic accuracy.
 	var opp_fixture=Rules.new()

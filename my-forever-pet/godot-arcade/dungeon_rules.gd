@@ -3703,15 +3703,17 @@ func enemy_counterplay_escape_step(e:Dictionary,target:Vector2i)->Vector2i:
 	if target!=player or not enemy_opportunity_eligible(e) or int(e.get("stuck_turns",0))>0 or bool(e.get("monster_house",false)):return origin
 	if charge_phase in ["underground","airborne","vanish"] or (shield_turns>0 and shield_kind=="protect"):return origin
 	if enemy_survival_profile(e) not in ["aggressive","defensive"] or int(e.hp)*2<=maxi(1,int(e.get("max_hp",e.hp))):return origin
-	if distance(origin,target)<2 or distance(origin,target)>3 or enemy_decision_attack_value(e,origin,target)>0.0:return origin
+	if enemy_step_distance(origin,target)<2 or enemy_step_distance(origin,target)>3 or enemy_decision_attack_value(e,origin,target)>0.0:return origin
 	var covered:Dictionary=enemy_counterplay_charge_tiles(e,target)
 	if covered.is_empty():return origin
 	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
 	var best:Vector2i=origin
 	var best_score:int=-2147483647
 	var phase:int=posmod(int(e.get("uid",0))+turns,4)
-	for j in range(4):
-		var q:Vector2i=origin+DIR[(phase+j)%4]
+	for j in range(4 if ai_legacy_cardinal_replay else 8):
+		var direction:Vector2i=DIR[(phase+j)%4] if j<4 else COMBAT_DIR[4+(phase+j-4)%4]
+		if not step_clear(origin,direction):continue
+		var q:Vector2i=origin+direction
 		var delta:Vector2i=q-target
 		if delta not in DIR8 or not step_clear(target,delta) or covered.has(q) or reserved.has(q) or not enemy_ambush_safe_tile(q):continue
 		if not enemy_line_of_sight(origin,q) or not enemy_line_of_sight(q,target):continue
@@ -3720,9 +3722,9 @@ func enemy_counterplay_escape_step(e:Dictionary,target:Vector2i)->Vector2i:
 			if enemy_squad_lane_peer(e,other,target) and enemy_relief_blocks_lane(other,q,target):blocked=true;break
 		if blocked:continue
 		var score:int=enemy_terrain_position_bonus(e,q,target)+4*int(distance(q,target)==1)
-		for d in DIR:
+		for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 			var onward:Vector2i=q+d
-			if onward!=target and not covered.has(onward) and enemy_ambush_safe_tile(onward):score+=1
+			if step_clear(q,d) and onward!=target and not covered.has(onward) and enemy_ambush_safe_tile(onward):score+=1
 		if enemy_strategy_reversal(e,q,target):score-=3
 		if score>best_score:best_score=score;best=q
 	return best
@@ -3731,13 +3733,14 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var origin:Vector2i=e.pos
 	if not enemy_live_contact(e,target):return origin
 	if not bool(e.get("ecology_search_enabled",false)) or (bool(e.get("monster_house",false)) and not bool(e.get("house_tactical",false))) or int(e.get("kind",0))==3 or int(e.get("stuck_turns",0))>0:return origin
-	if enemy_survival_profile(e) not in ["aggressive","defensive"] or bool(e.get("windup",false)) or distance(origin,target)>3 or not enemy_line_of_sight(origin,target):return origin
+	if enemy_survival_profile(e) not in ["aggressive","defensive"] or bool(e.get("windup",false)) or enemy_step_distance(origin,target)>3 or not enemy_line_of_sight(origin,target):return origin
 	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
 	var peers:Array[Dictionary]=[]
 	for other in enemies:
 		if enemy_squad_partner(e,other):peers.append(other)
 	var memo:Dictionary={}
-	for d in DIR:
+	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
+		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
 		if distance(q,target)!=1 or not cells.has(q) or q==stairs or q==relic or q in side_rewards or traps.has(q) or player_traps.has(q) or enemy_at(q)>=0 or ally_at(q)>=0:continue
 		if reserved.has(q) or enemy_recovery_lane_blocked(peers,q,target,memo):continue
