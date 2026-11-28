@@ -2384,12 +2384,12 @@ func enemy_recovery_lane_blocked(peers:Array[Dictionary],q:Vector2i,target:Vecto
 
 # Tile safety and reservations remain invariant only within one planning call.
 # Edge legality still depends on the incoming direction and is never cached here.
-func enemy_recovery_safe_tile(q:Vector2i,reserved:Dictionary,memo:Dictionary,reuse_tiles:bool=true,work:Dictionary={})->bool:
+func enemy_recovery_safe_tile(q:Vector2i,reserved:Dictionary,memo:Dictionary,reuse_tiles:bool=true,work:Dictionary={},occupied:Variant=null)->bool:
 	if reuse_tiles and memo.has(q):
 		if work.has("tile_hits"):work["tile_hits"]+=1
 		return bool(memo[q])
 	if work.has("tile_checks"):work["tile_checks"]+=1
-	var safe:bool=not reserved.has(q) and enemy_ambush_safe_tile(q)
+	var safe:bool=not reserved.has(q) and enemy_ambush_safe_tile(q,occupied,work)
 	if reuse_tiles:memo[q]=safe
 	return safe
 
@@ -2620,7 +2620,7 @@ func enemy_firing_lane_stage_step(e:Dictionary,target:Vector2i,reuse_tiles:bool=
 			if score>best_score:best=q;best_score=score
 	return best
 
-func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true,reuse_tiles:bool=true,work:Dictionary={})->Vector2i:
+func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true,reuse_tiles:bool=true,work:Dictionary={},snapshot_occupancy:bool=true)->Vector2i:
 	var origin:Vector2i=e.pos
 	if not enemy_opportunity_eligible(e) or not enemy_live_contact(e,target) or int(e.get("stuck_turns",0))>0:return origin
 	if shield_turns>0 and shield_kind=="protect":return origin
@@ -2654,7 +2654,11 @@ func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true,reu
 		if int(e.get("stall_count",0))<2:
 			if not enemy_open_frontline_detour(e,target):return origin
 			early_detour=true
-	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
+	# All positions are invariant during this read-only planner. Build a fresh
+	# snapshot after the eligibility gates, never reuse a previous actor cache.
+	var occupied:Variant=navigation_occupancy(false) if snapshot_occupancy else null
+	if snapshot_occupancy and work.has("recovery_snapshot_builds"):work["recovery_snapshot_builds"]+=1
+	var reserved:Dictionary=enemy_pack_reserved_posts(e,target,occupied)
 	# Partner eligibility is invariant throughout this pure planning call.
 	var recovery_peers:Array[Dictionary]=[]
 	for other in enemies:
@@ -2668,7 +2672,7 @@ func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true,reu
 	for d in headings:
 		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
-		if not enemy_recovery_safe_tile(q,reserved,safe_memo,reuse_tiles,work) or not enemy_line_of_sight(q,target) or enemy_strategy_reversal(e,q,target):continue
+		if not enemy_recovery_safe_tile(q,reserved,safe_memo,reuse_tiles,work,occupied) or not enemy_line_of_sight(q,target) or enemy_strategy_reversal(e,q,target):continue
 		if enemy_recovery_lane_blocked(recovery_peers,q,target,lane_memo):continue
 		var value:int=0
 		if enemy_recovery_attack_tile(e,q,target,attack_memo):value=20
@@ -2676,7 +2680,7 @@ func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true,reu
 			for next_dir in headings:
 				if not step_clear(q,next_dir):continue
 				var post:Vector2i=q+next_dir
-				if post==origin or not enemy_recovery_safe_tile(post,reserved,safe_memo,reuse_tiles,work) or not enemy_line_of_sight(post,target):continue
+				if post==origin or not enemy_recovery_safe_tile(post,reserved,safe_memo,reuse_tiles,work,occupied) or not enemy_line_of_sight(post,target):continue
 				if not enemy_recovery_lane_blocked(recovery_peers,post,target,lane_memo) and enemy_recovery_attack_tile(e,post,target,attack_memo):value=10;break
 		if value==0:continue
 		var score:int=value+enemy_terrain_position_bonus(e,q,target)+distance(origin,target)-distance(q,target)
@@ -2698,7 +2702,7 @@ func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true,reu
 		for d in headings:
 			if not step_clear(tile,d):continue
 			var q:Vector2i=tile+d
-			if depth.has(q) or not enemy_recovery_safe_tile(q,reserved,safe_memo,reuse_tiles,work):continue
+			if depth.has(q) or not enemy_recovery_safe_tile(q,reserved,safe_memo,reuse_tiles,work,occupied):continue
 			if tile==origin and enemy_strategy_reversal(e,q,target):continue
 			if enemy_recovery_lane_blocked(recovery_peers,q,target,lane_memo):continue
 			depth[q]=int(depth[tile])+1

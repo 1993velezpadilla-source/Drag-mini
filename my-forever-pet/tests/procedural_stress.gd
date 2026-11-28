@@ -3171,6 +3171,42 @@ func run_checks()->void:
 	if opt_hits<=0 or opt_checks>=opt_ref:failures.append("octant recovery memo must eliminate redundant checks")
 	checks+=1
 	print("KINDRIA_RECOVERY_MEMO checks=37 optimized_tiles=",opt_checks," reference_tiles=",opt_ref," reused=",opt_hits)
+	# The recovery snapshot is rebuilt on every call, including moved and dead
+	# allies, occupied enemy tiles, walls and traps. Compare the same planner
+	# with its original live linear occupancy scans.
+	var ce70_fast:Dictionary={"occupancy_reads":0,"occupancy_scans":0,"recovery_snapshot_builds":0}
+	var ce70_ref:Dictionary={"occupancy_reads":0,"occupancy_scans":0,"recovery_snapshot_builds":0}
+	var ce70_cases:int=0
+	for ce70_dir in Rules.DIR8:
+		var ce70=Rules.new()
+		for ce70_y in range(1,14):
+			for ce70_x in range(1,14):ce70.cells[Vector2i(ce70_x,ce70_y)]=true
+		ce70.player=Vector2i(7,7);ce70.stairs=Vector2i(13,13);ce70.relic=Vector2i(13,12);ce70.turns=22;ce70.hp=100;ce70.max_hp=100
+		var ce70_origin:Vector2i=ce70.player+ce70_dir*2
+		var ce70_actor:Dictionary={"uid":700,"pos":ce70_origin,"hp":30,"max_hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0,"stall_count":2,"stall_turn":21,"stall_target":ce70.player}
+		var ce70_peer:Dictionary={"uid":701,"pos":ce70.player+ce70_dir,"hp":30,"kind":0,"species":"rootgnawer","pp_primary":0,"pp_secondary":0}
+		var ce70_ally:Dictionary={"uid":702,"pos":ce70.player+Vector2i(0,1),"hp":20}
+		ce70.enemies.append(ce70_actor);ce70.enemies.append(ce70_peer);ce70.allies.append(ce70_ally)
+		var ce70_rng:int=ce70.rng.state
+		for ce70_legacy in [false,true]:
+			ce70.ai_legacy_cardinal_replay=ce70_legacy
+			for ce70_mode in range(6):
+				ce70_ally.hp=0 if ce70_mode==1 else 20
+				ce70_ally.pos=ce70.player+Vector2i(1,0) if ce70_mode==2 else ce70.player+Vector2i(0,1)
+				ce70_peer.pos=ce70.player+Vector2i(-1,0) if ce70_mode==3 else ce70.player+ce70_dir
+				if ce70_mode==4:ce70.traps[ce70.player+Vector2i(1,1)]="snare"
+				if ce70_mode==5:ce70.cells.erase(ce70.player+Vector2i(1,0))
+				var ce70_actual:Vector2i=ce70.enemy_unstall_step(ce70_actor,ce70.player,false,true,ce70_fast,true)
+				var ce70_expected:Vector2i=ce70.enemy_unstall_step(ce70_actor,ce70.player,false,true,ce70_ref,false)
+				if ce70_actual!=ce70_expected:failures.append("recovery fresh occupancy exact step parity")
+				if ce70_actual!=ce70_origin and not ce70.step_clear(ce70_origin,ce70_actual-ce70_origin):failures.append("recovery fresh occupancy legal edge")
+				ce70_cases+=1;checks+=1
+				ce70.traps.clear();ce70.cells[ce70.player+Vector2i(1,0)]=true
+		if ce70_actor.pos!=ce70_origin or ce70_actor.pp_primary!=0 or ce70.rng.state!=ce70_rng or not ce70.enemy_actions.is_empty():failures.append("recovery snapshot purity")
+		checks+=1
+	if int(ce70_fast.occupancy_reads)<=0 or int(ce70_fast.occupancy_scans)!=0 or int(ce70_fast.occupancy_reads)!=int(ce70_ref.occupancy_scans) or int(ce70_fast.recovery_snapshot_builds)<=0:failures.append("recovery occupancy scan elimination")
+	checks+=1
+	print("KINDRIA_RECOVERY_OCCUPANCY cases=%d reads=%d scans=%d/%d snapshots=%d"%[ce70_cases,int(ce70_fast.occupancy_reads),int(ce70_fast.occupancy_scans),int(ce70_ref.occupancy_scans),int(ce70_fast.recovery_snapshot_builds)])
 	# Three-step detour around a friendly frontline; no learned move is available.
 	var detour_fixture=Rules.new()
 	detour_fixture.ai_legacy_cardinal_replay=true # Archived exact cardinal scenario.
