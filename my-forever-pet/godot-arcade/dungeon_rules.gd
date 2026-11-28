@@ -2088,17 +2088,21 @@ func enemy_predictive_cutoff_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var heading:Vector2i=predicted-target
 	if heading not in DIR:return origin # A strict diagonal continuation is not a two-opening bottleneck.
 	var post:Vector2i=predicted+heading
-	if not enemy_prediction_safe_tile(post,target) or not enemy_line_of_sight(origin,post) or distance(origin,post)>2:return origin
+	if not enemy_prediction_safe_tile(post,target) or not enemy_line_of_sight(origin,post) or enemy_step_distance(origin,post)>2:return origin
 	if not cells.has(post+heading):return origin
 	var openings:int=0
 	for d in DIR:
 		if cells.has(post+d):openings+=1
-	if openings!=2:return origin
-	if distance(origin,post)==1:return post
-	for d in DIR:
+	if openings!=2:
+		# A room doorway leading into a genuine straight corridor is also a
+		# bottleneck. Do not reinterpret arbitrary open-room tiles as exits.
+		if ai_legacy_cardinal_replay or enemy_terrain_kind(post)!="doorway" or enemy_terrain_kind(post+heading)!="corridor":return origin
+	if enemy_melee_adjacent(origin,post):return post
+	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
+		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
-		if distance(q,post)!=1 or q==predicted or not enemy_prediction_safe_tile(q,target):continue
-		if not enemy_line_of_sight(q,target) or distance(q,target)>distance(origin,target):continue
+		if not enemy_melee_adjacent(q,post) or q==predicted or not enemy_prediction_safe_tile(q,target):continue
+		if not enemy_line_of_sight(q,target) or enemy_step_distance(q,target)>enemy_step_distance(origin,target):continue
 		return q
 	return origin
 

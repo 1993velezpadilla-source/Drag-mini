@@ -5814,6 +5814,57 @@ func run_checks()->void:
 	if forecast_moves!=1 or forecaster.pos!=Vector2i(6,4) or int(forecaster.get("prediction_turn",-1))!=41:failures.append("forecast actual single movement")
 	checks+=1
 	print("KINDRIA_PREDICTIVE_COMBAT checks=11")
+	# A real doorway leading into a corridor can be intercepted by a legal
+	# diagonal first step. Keep the old strict corridor replay unchanged.
+	var ce78_cases:int=0
+	for ce78_axis in Rules.DIR:
+		var ce78=Rules.new()
+		var ce78_side:=Vector2i(-ce78_axis.y,ce78_axis.x)
+		var ce78_gate:=Vector2i(7,7)
+		var ce78_min:=Vector2i(99,99)
+		var ce78_max:=Vector2i(-99,-99)
+		for ce78_x in range(-3,1):
+			for ce78_y in range(-3,4):
+				var ce78_tile:Vector2i=ce78_gate+ce78_axis*ce78_x+ce78_side*ce78_y
+				ce78.cells[ce78_tile]=true
+				ce78_min=Vector2i(mini(ce78_min.x,ce78_tile.x),mini(ce78_min.y,ce78_tile.y))
+				ce78_max=Vector2i(maxi(ce78_max.x,ce78_tile.x),maxi(ce78_max.y,ce78_tile.y))
+		ce78.rooms.append(Rect2i(ce78_min,ce78_max-ce78_min+Vector2i.ONE))
+		ce78.cells[ce78_gate+ce78_axis]=true;ce78.cells[ce78_gate+ce78_axis*2]=true
+		var ce78_origin:Vector2i=ce78_gate-ce78_axis+ce78_side*2
+		var ce78_first:Vector2i=ce78_gate+ce78_side
+		ce78.player=ce78_gate-ce78_axis*2;ce78.stairs=Vector2i(13,13);ce78.relic=Vector2i(13,12);ce78.turns=30;ce78.hp=100;ce78.max_hp=100
+		var ce78_actor:Dictionary={"uid":781,"pos":ce78_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"adaptive_seen":ce78.player,"adaptive_seen_turn":30,"adaptive_heading":ce78_axis,"adaptive_streak":2,"pp_primary":0,"pp_secondary":0}
+		ce78.enemies.append(ce78_actor)
+		var ce78_corner:Vector2i=ce78_gate-ce78_axis+ce78_side
+		ce78.traps[ce78_corner]="snare"
+		var ce78_rng:int=ce78.rng.state
+		if ce78.enemy_terrain_kind(ce78_gate)!="doorway" or ce78.enemy_retreat_prediction(ce78_actor,ce78.player)!=ce78_gate-ce78_axis or ce78.enemy_predictive_cutoff_step(ce78_actor,ce78.player)!=ce78_first:failures.append("predictive diagonal doorway first step")
+		checks+=1
+		ce78.ai_legacy_cardinal_replay=true
+		if ce78.enemy_predictive_cutoff_step(ce78_actor,ce78.player)!=ce78_origin:failures.append("predictive doorway legacy replay")
+		checks+=1
+		ce78.ai_legacy_cardinal_replay=false
+		ce78.cells.erase(ce78_corner)
+		if ce78.enemy_predictive_cutoff_step(ce78_actor,ce78.player)!=ce78_origin:failures.append("predictive doorway closed corner")
+		checks+=1
+		ce78.cells[ce78_corner]=true
+		ce78.player_traps[ce78_first]="snare"
+		if ce78.enemy_predictive_cutoff_step(ce78_actor,ce78.player)!=ce78_origin:failures.append("predictive doorway trapped first step")
+		checks+=1
+		ce78.player_traps.clear()
+		ce78.cells[ce78_gate+ce78_axis+ce78_side]=true
+		if ce78.enemy_predictive_cutoff_step(ce78_actor,ce78.player)!=ce78_origin:failures.append("predictive doorway open continuation rejected")
+		checks+=1
+		ce78.cells.erase(ce78_gate+ce78_axis+ce78_side)
+		ce78_actor["adaptive_seen_turn"]=29
+		if ce78.enemy_predictive_cutoff_step(ce78_actor,ce78.player)!=ce78_origin:failures.append("predictive doorway stale observation rejected")
+		checks+=1
+		ce78_actor["adaptive_seen_turn"]=30
+		if ce78.enemy_predictive_cutoff_step(ce78_actor,ce78.player)!=ce78_first or ce78_actor.pos!=ce78_origin or ce78_actor.pp_primary!=0 or ce78.rng.state!=ce78_rng or not ce78.enemy_actions.is_empty():failures.append("predictive doorway fresh path and purity")
+		checks+=1
+		ce78_cases+=7
+	print("KINDRIA_DIAGONAL_CUTOFF checks=%d"%ce78_cases)
 	# Every diagonal must be learned from a witnessed legal voluntary step.
 	for diag in [Vector2i(1,-1),Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1)]:
 		var d8:Vector2i=diag
