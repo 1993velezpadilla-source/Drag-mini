@@ -49,3 +49,46 @@ jobs:
             /tmp/kindria-ai-integration.log
             /tmp/kindria-full-regression.log
           if-no-files-found: warn
+  android-engine-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install exact Android export editor (Godot 4.4.1)
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 -o /tmp/kindria-android-editor.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/kindria-android-editor.zip -d /tmp/kindria-android-editor
+          chmod +x /tmp/kindria-android-editor/Godot_v4.4.1-stable_linux.x86_64
+          /tmp/kindria-android-editor/Godot_v4.4.1-stable_linux.x86_64 --version
+      - name: Prepare isolated Android-engine rules project
+        run: |
+          mkdir -p /tmp/kindria-android-parity
+          cp my-forever-pet/godot-arcade/dungeon_rules.gd my-forever-pet/tests/procedural_stress.gd /tmp/kindria-android-parity/
+          printf 'config_version=5\n[application]\nconfig/name="Kindria Android Engine Parity"\n' > /tmp/kindria-android-parity/project.godot
+      - name: Run adversarial integration on export engine
+        run: |
+          set -euo pipefail
+          /tmp/kindria-android-editor/Godot_v4.4.1-stable_linux.x86_64 --headless --path /tmp/kindria-android-parity --script res://procedural_stress.gd -- --ai-integration 2>&1 | tee /tmp/kindria-android-ai.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/kindria-android-ai.log
+          grep -E 'KINDRIA_AI_INTEGRATION_RESULT checks=[1-9][0-9]* failures=0
+ /tmp/kindria-android-ai.log
+          grep -E 'KINDRIA_LIVING_GAUNTLET turns=[1-9][0-9]* checks=' /tmp/kindria-android-ai.log
+      - name: Run full procedural regressions on export engine
+        if: always()
+        run: |
+          set -euo pipefail
+          /tmp/kindria-android-editor/Godot_v4.4.1-stable_linux.x86_64 --headless --path /tmp/kindria-android-parity --script res://procedural_stress.gd 2>&1 | tee /tmp/kindria-android-procedural.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/kindria-android-procedural.log
+          grep -E 'KINDRIA_PROCEDURAL_RESULT floors=1024 unique=1024 .* failures=0
+ /tmp/kindria-android-procedural.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kindria-android-engine-parity-log
+          path: |
+            /tmp/kindria-android-ai.log
+            /tmp/kindria-android-procedural.log
+          if-no-files-found: warn
