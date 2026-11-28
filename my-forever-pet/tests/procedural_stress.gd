@@ -2582,7 +2582,7 @@ func run_checks()->void:
 		ex8.player=Vector2i(6,6);ex8.stairs=Vector2i(11,11);ex8.relic=Vector2i(11,10);ex8.hp=100;ex8.max_hp=100
 		var exgate:Vector2i=ex8.player+Vector2i(td.x,0)
 		var exorg:Vector2i=exgate+td
-		for tile in [ex8.player,exgate,exorg,exgate+Vector2i(td.x,0),exgate+Vector2i(0,td.y)]:ex8.cells[tile]=true
+		for ex_cell in [ex8.player,exgate,exorg,exgate+Vector2i(td.x,0),exgate+Vector2i(0,td.y)]:ex8.cells[ex_cell]=true
 		ex8.rooms.append(Rect2i(ex8.player,Vector2i.ONE))
 		var exactor:Dictionary={"uid":882,"pos":exorg,"hp":30,"max_hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"pp_primary":0,"pp_secondary":0}
 		ex8.enemies.append(exactor)
