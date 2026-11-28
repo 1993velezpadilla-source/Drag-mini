@@ -3763,7 +3763,8 @@ func enemy_crowd_yield_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var origin:Vector2i=e.pos
 	if not bool(e.get("ecology_search_enabled",false)) or int(e.get("kind",0))==3 or int(e.get("stuck_turns",0))>0 or bool(e.get("windup",false)):return origin
 	if not enemy_live_contact(e,target):return origin
-	if origin.x!=target.x and origin.y!=target.y:return origin
+	var delta:Vector2i=target-origin
+	if delta.x!=0 and delta.y!=0 and (ai_legacy_cardinal_replay or absi(delta.x)!=absi(delta.y)):return origin
 	var heading:Vector2i=Vector2i(signi(target.x-origin.x),signi(target.y-origin.y))
 	var partner:Vector2i=origin-heading
 	var index:int=enemy_at(partner)
@@ -3773,13 +3774,13 @@ func enemy_crowd_yield_step(e:Dictionary,target:Vector2i)->Vector2i:
 	# Only yield for an executable shot in the remaining enemy phase.
 	if enemy_phase_spent.has(int(rear.get("uid",-1))) or int(rear.get("whiffer_turns",0))>0:return origin
 	if int(rear.get("slow_turns",0))>0 and int(rear.slow_turns)%2==0:return origin
-	var gap:int=distance(partner,target)
+	var gap:int=enemy_step_distance(partner,target)
 	var species:String=str(rear.get("species",""))
 	var primary:Array=signature_skill(rear)
-	var can_fire:bool=not bool(rear.get("windup",false)) and int(rear.get("cooldown",0))<=0 and enemy_move_allowed(rear,"primary") and str(ATTACK_PATTERNS.get(species,"line"))=="line" and int(primary[0])>=gap
+	var can_fire:bool=not bool(rear.get("windup",false)) and int(rear.get("cooldown",0))<=0 and enemy_move_allowed(rear,"primary") and str(ATTACK_PATTERNS.get(species,"line"))=="line" and int(primary[0])>=gap and attack_ray_contains(partner,target,heading,int(primary[0]),origin)
 	if not can_fire and not bool(rear.get("windup",false)) and int(rear.get("alt_cooldown",0))<=0 and enemy_move_allowed(rear,"secondary") and SECONDARY_SKILLS.has(species):
 		var alt:Array=SECONDARY_SKILLS[species]
-		can_fire=str(alt[1])=="line" and int(alt[0])>=gap
+		can_fire=str(alt[1])=="line" and int(alt[0])>=gap and attack_ray_contains(partner,target,heading,int(alt[0]),origin)
 	if not can_fire:return origin
 	# Verify the yielding actor is the only creature obstructing the ray.
 	for step in range(2,gap):
@@ -3788,15 +3789,25 @@ func enemy_crowd_yield_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var lateral:Vector2i=Vector2i(-heading.y,heading.x)
 	var best:Vector2i=origin
 	var best_score:int=-1
-	for d in [lateral,-lateral]:
+	var headings:Array=[lateral,-lateral] if ai_legacy_cardinal_replay else COMBAT_DIR
+	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
+	for d in headings:
+		if not step_clear(origin,d) or d==heading or d==-heading:continue
 		var q:Vector2i=origin+d
+		if reserved.has(q):continue
+		var lane_blocked:bool=false
+		for peer in enemies:
+			if peer.pos!=rear.pos and enemy_squad_lane_peer(e,peer,target) and enemy_relief_blocks_lane(peer,q,target):lane_blocked=true;break
+		if lane_blocked:continue
 		if not cells.has(q) or q==stairs or q==relic or q in side_rewards or traps.has(q) or player_traps.has(q) or enemy_at(q)>=0 or ally_at(q)>=0:continue
 		if e.get("crowd_previous",origin)==q and turns-int(e.get("crowd_turn",-9999))<=2:continue
 		var exits:int=0
-		for onward in DIR:
+		for onward in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 			var next:Vector2i=q+onward
-			if next!=origin and next!=target and cells.has(next) and enemy_at(next)<0 and ally_at(next)<0 and not traps.has(next) and not player_traps.has(next):exits+=1
-		if exits>best_score:best=q;best_score=exits
+			if step_clear(q,onward) and next!=origin and next!=target and cells.has(next) and enemy_at(next)<0 and ally_at(next)<0 and not traps.has(next) and not player_traps.has(next):exits+=1
+		if not ai_legacy_cardinal_replay and exits==0:continue
+		var score:int=exits if ai_legacy_cardinal_replay else exits*2+2*int(d==lateral or d==-lateral)
+		if score>best_score:best=q;best_score=score
 	return best
 
 func enemy_crowd_hold(e:Dictionary,next:Vector2i,target:Vector2i)->bool:

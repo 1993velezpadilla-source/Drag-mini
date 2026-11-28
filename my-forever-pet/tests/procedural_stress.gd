@@ -2074,6 +2074,7 @@ func run_checks()->void:
 	checks+=ai_path_regressions(failures)
 	# Local lane yielding must open a real learned attack rather than wander.
 	var crowd=Rules.new()
+	crowd.ai_legacy_cardinal_replay=true # Archived cardinal lane yielding.
 	for y in range(1,8):
 		for x in range(1,8):crowd.cells[Vector2i(x,y)]=true
 	crowd.player=Vector2i(5,3);crowd.stairs=Vector2i(7,7);crowd.relic=Vector2i(7,6)
@@ -2145,6 +2146,56 @@ func run_checks()->void:
 	if crowd.enemy_crowd_hold(crowd_front,Vector2i(3,3),crowd.player):failures.append("crowd hold expiry")
 	checks+=1
 	print("KINDRIA_CROWD_NAVIGATION checks=15")
+	# Diagonal line handoffs must open the actual ray, not just its Manhattan projection.
+	for cy_diag in [Vector2i(1,-1),Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1)]:
+		var cy_dir:Vector2i=cy_diag
+		var cy8=Rules.new()
+		for cy_y in range(1,12):
+			for cy_x in range(1,12):cy8.cells[Vector2i(cy_x,cy_y)]=true
+		cy8.player=Vector2i(6,6);cy8.stairs=Vector2i(11,11);cy8.relic=Vector2i(11,10);cy8.hp=100;cy8.max_hp=100;cy8.turns=20
+		var cy_origin:Vector2i=cy8.player+cy_dir*2
+		var cy_lateral:=Vector2i(-cy_dir.y,cy_dir.x)
+		var cy_post:Vector2i=cy_origin+cy_lateral
+		var cy_front:Dictionary={"uid":890,"pos":cy_origin,"hp":30,"max_hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"ecology_role":"hunter","pp_primary":0,"pp_secondary":0}
+		var cy_rear:Dictionary={"uid":891,"pos":cy_origin+cy_dir,"hp":30,"max_hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"ecology_role":"hunter","pp_primary":12,"pp_secondary":0}
+		cy8.enemies.append(cy_front);cy8.enemies.append(cy_rear)
+		for cy_d in Rules.DIR8:
+			if cy_d!=cy_lateral:cy8.player_traps[cy_origin+cy_d]="snare"
+		var cy_rng:int=cy8.rng.state
+		if cy8.enemy_crowd_yield_step(cy_front,cy8.player)!=cy_post:failures.append("octant crowd opens diagonal ray "+str(cy_dir))
+		checks+=1
+		if cy_front.pos!=cy_origin or cy_rear.pp_primary!=12 or cy8.rng.state!=cy_rng or not cy8.enemy_actions.is_empty():failures.append("octant crowd purity "+str(cy_dir))
+		checks+=1
+		cy8.enemy_phase_spent[891]=true
+		if cy8.enemy_crowd_yield_step(cy_front,cy8.player)!=cy_origin:failures.append("octant crowd spent rear "+str(cy_dir))
+		cy8.enemy_phase_spent.clear()
+		checks+=1
+		cy_rear.pp_primary=0
+		if cy8.enemy_crowd_yield_step(cy_front,cy8.player)!=cy_origin:failures.append("octant crowd depleted kit "+str(cy_dir))
+		cy_rear.pp_primary=12
+		checks+=1
+		var cy_corner:Vector2i=cy_origin+Vector2i(cy_lateral.x,0)
+		cy8.cells.erase(cy_corner)
+		if cy8.enemy_crowd_yield_step(cy_front,cy8.player)!=cy_origin:failures.append("octant crowd strict corner "+str(cy_dir))
+		cy8.cells[cy_corner]=true
+		checks+=1
+		cy8.enemies.append({"uid":892,"pos":cy8.player+cy_dir,"hp":30,"kind":0})
+		if cy8.enemy_crowd_yield_step(cy_front,cy8.player)!=cy_origin:failures.append("octant crowd second blockage "+str(cy_dir))
+		cy8.enemies.pop_back()
+		checks+=1
+		cy8.player_traps[cy_post]="snare"
+		if cy8.enemy_crowd_yield_step(cy_front,cy8.player)!=cy_origin:failures.append("octant crowd trapped pocket "+str(cy_dir))
+		cy8.player_traps.erase(cy_post)
+		checks+=1
+		cy_front.pos=cy_post
+		cy_front["crowd_previous"]=cy_origin;cy_front["crowd_turn"]=20;cy_front["crowd_target"]=cy8.player;cy_front["crowd_partner"]=cy_rear.pos
+		cy8.turns=21
+		if not cy8.attack_ray_contains(cy_rear.pos,cy8.player,-cy_dir,3) or not cy8.enemy_crowd_hold(cy_front,cy_origin,cy8.player):failures.append("octant crowd actual ray and hold "+str(cy_dir))
+		checks+=1
+		cy8.turns=22
+		if cy8.enemy_crowd_hold(cy_front,cy_origin,cy8.player):failures.append("octant crowd hold expiry "+str(cy_dir))
+		checks+=1
+	print("KINDRIA_OCTANT_CROWD checks=36")
 
 	# Idle watch posts are selected from nearby geometry, never a hidden target.
 	var ambush=Rules.new()
