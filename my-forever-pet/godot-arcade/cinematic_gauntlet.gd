@@ -643,43 +643,44 @@ func run_checks()->void:
 	touch_probe.free()
 	checks+=2
 	# V30.1: the production gesture state machine, with a cast spy.
+	var gesture_view:=Dungeon.new()
 	var move_probe:=Button.new()
 	var move_other:=Button.new()
-	var casts:Array[Vector2i]=[]
-	view.bind_attack_gesture(move_probe,{"name":"Probe","pattern":"front","reach":1},func():casts.append(view.facing))
-	view.bind_attack_gesture(move_other,{"name":"Other","pattern":"line","reach":2},func():casts.append(view.facing))
-	view.begin_move_gesture(move_probe,Vector2.ZERO)
-	view.finish_move_gesture(true,true)
-	if casts.size()!=0 or view.selected_move_button!=move_probe:failures.append("V30.1 first tap selects without cast")
+	var gesture_cast_spy:Array[Vector2i]=[]
+	gesture_view.bind_attack_gesture(move_probe,{"name":"Probe","pattern":"front","reach":1},func():gesture_cast_spy.append(gesture_view.facing))
+	gesture_view.bind_attack_gesture(move_other,{"name":"Other","pattern":"line","reach":2},func():gesture_cast_spy.append(gesture_view.facing))
+	gesture_view.begin_move_gesture(move_probe,Vector2.ZERO)
+	gesture_view.finish_move_gesture(true,true)
+	if gesture_cast_spy.size()!=0 or gesture_view.selected_move_button!=move_probe:failures.append("V30.1 first tap selects without cast")
 	checks+=1
 	for control_dir in control_dirs:
-		view.begin_move_gesture(move_probe,Vector2.ZERO)
-		view.drag_move_gesture(Vector2(control_dir).normalized()*40.0)
-		view.finish_move_gesture(true,false)
-		if casts.size()!=0 or view.facing!=control_dir or view.selected_move_button!=move_probe:failures.append("V30.1 aim release cast or lost heading "+str(control_dir))
+		gesture_view.begin_move_gesture(move_probe,Vector2.ZERO)
+		gesture_view.drag_move_gesture(Vector2(control_dir).normalized()*40.0)
+		gesture_view.finish_move_gesture(true,false)
+		if gesture_cast_spy.size()!=0 or gesture_view.facing!=control_dir or gesture_view.selected_move_button!=move_probe:failures.append("V30.1 aim release cast or lost heading "+str(control_dir))
 		checks+=1
-	view.begin_move_gesture(move_probe,Vector2.ZERO)
-	view.hold_age=.4
-	view.finish_move_gesture(true,true)
-	if casts.size()!=0 or view.selected_move_button!=move_probe:failures.append("V30.1 stationary long hold cast")
+	gesture_view.begin_move_gesture(move_probe,Vector2.ZERO)
+	gesture_view.hold_age=.4
+	gesture_view.finish_move_gesture(true,true)
+	if gesture_cast_spy.size()!=0 or gesture_view.selected_move_button!=move_probe:failures.append("V30.1 stationary long hold cast")
 	checks+=1
-	view.begin_move_gesture(move_probe,Vector2.ZERO)
-	view.finish_move_gesture(true,true)
-	if casts.size()!=1 or casts[0]!=control_dirs.back() or is_instance_valid(view.selected_move_button):failures.append("V30.1 second tap casts once with aimed direction")
+	gesture_view.begin_move_gesture(move_probe,Vector2.ZERO)
+	gesture_view.finish_move_gesture(true,true)
+	if gesture_cast_spy.size()!=1 or gesture_cast_spy[0]!=control_dirs.back() or is_instance_valid(gesture_view.selected_move_button):failures.append("V30.1 second tap gesture_cast_spy once with aimed direction")
 	checks+=1
-	view.activate_move_card(move_probe)
-	view.activate_move_card(move_other)
-	if casts.size()!=1 or view.selected_move_button!=move_other:failures.append("V30.1 different card selects only")
+	gesture_view.activate_move_card(move_probe)
+	gesture_view.activate_move_card(move_other)
+	if gesture_cast_spy.size()!=1 or gesture_view.selected_move_button!=move_other:failures.append("V30.1 different card selects only")
 	checks+=1
-	view.begin_move_gesture(move_other,Vector2.ZERO)
-	view.drag_move_gesture(Vector2(40,0))
-	view.finish_move_gesture(false,false)
-	if casts.size()!=1 or view.selected_move_button!=move_other or view.facing!=control_dirs.back():failures.append("V30.1 canceled gesture")
+	gesture_view.begin_move_gesture(move_other,Vector2.ZERO)
+	gesture_view.drag_move_gesture(Vector2(40,0))
+	gesture_view.finish_move_gesture(false,false)
+	if gesture_cast_spy.size()!=1 or gesture_view.selected_move_button!=move_other or gesture_view.facing!=control_dirs.back():failures.append("V30.1 canceled gesture")
 	checks+=1
-	view.cancel_native_combat()
-	if is_instance_valid(view.selected_move_button) or view.hold_active:failures.append("V30.1 canceled selection leaked")
+	gesture_view.cancel_native_combat()
+	if is_instance_valid(gesture_view.selected_move_button) or gesture_view.hold_active:failures.append("V30.1 canceled selection leaked")
 	checks+=1
-	move_probe.free();move_other.free()
+	move_probe.free();move_other.free();gesture_view.free()
 	print("KINDRIA_MOVE_GESTURES directions=8 checks=14")
 	# V25.9: exact bounded warm plans, with no unapproved species.
 	var companion_warm_plan:Array[Vector3i]=Art.companion_attack_warm_plan()
