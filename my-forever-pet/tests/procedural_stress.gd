@@ -5270,6 +5270,7 @@ func run_checks()->void:
 	print("KINDRIA_ENEMY_PACK_HUNTING checks=14")
 	# Dynamic relief is selected from visible healthy teammates, never new abilities.
 	var relief_fixture=Rules.new()
+	relief_fixture.ai_legacy_cardinal_replay=true # Archived cardinal relief fixtures.
 	for y in range(1,9):
 		for x in range(1,9):relief_fixture.cells[Vector2i(x,y)]=true
 	relief_fixture.player=Vector2i(4,4);relief_fixture.stairs=Vector2i(8,8);relief_fixture.relic=Vector2i(8,7)
@@ -5392,6 +5393,57 @@ func run_checks()->void:
 	if relief_moves!=1 or relief_guard.pos!=Vector2i(4,5) or relief_guard.pp_primary!=0:failures.append("relief real turn dispatch")
 	checks+=1
 	print("KINDRIA_DYNAMIC_COMBAT_ROLES checks=16")
+	# Reflected diagonal frontline relief honors actual adjacency, safety and turn budget.
+	for rf_diag in [Vector2i(1,-1),Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1)]:
+		var rf_dir:Vector2i=rf_diag
+		var rf8=Rules.new()
+		for rf_y in range(1,12):
+			for rf_x in range(1,12):rf8.cells[Vector2i(rf_x,rf_y)]=true
+		rf8.player=Vector2i(6,6);rf8.stairs=Vector2i(11,11);rf8.relic=Vector2i(11,10);rf8.turns=20;rf8.hp=100;rf8.max_hp=100
+		var rf_origin:Vector2i=rf8.player+rf_dir*2
+		var rf_post:Vector2i=rf8.player+rf_dir
+		var rf_guard:Dictionary={"uid":895,"pos":rf_origin,"hp":30,"max_hp":30,"kind":0,"species":"shellguard","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0,"pp_support":0,"pp_control":0}
+		var rf_wounded:Dictionary={"uid":896,"pos":rf8.player+Vector2i(rf_dir.x,-rf_dir.y),"hp":5,"max_hp":30,"kind":0,"species":"bramble_pup","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0}
+		rf8.enemies.append(rf_guard);rf8.enemies.append(rf_wounded)
+		for rf_d in Rules.DIR8:
+			if rf_d!=-rf_dir:rf8.player_traps[rf_origin+rf_d]="snare"
+		var rf_rng:int=rf8.rng.state
+		if not rf8.enemy_relief_candidate(rf_guard,rf8.player) or rf8.enemy_relief_step(rf_guard,rf8.player)!=rf_post:failures.append("octant relief diagonal wounded frontline "+str(rf_dir))
+		checks+=1
+		if rf_guard.pos!=rf_origin or rf_guard.pp_primary!=0 or rf8.rng.state!=rf_rng or not rf8.enemy_actions.is_empty():failures.append("octant relief planning purity "+str(rf_dir))
+		checks+=1
+		rf_wounded.hp=30
+		if rf8.enemy_relief_step(rf_guard,rf8.player)!=rf_origin:failures.append("octant relief respects healthy diagonal frontline "+str(rf_dir))
+		rf_wounded.hp=5
+		checks+=1
+		rf8.player_traps[rf_post]="snare"
+		if rf8.enemy_relief_step(rf_guard,rf8.player)!=rf_origin:failures.append("octant relief trapped post "+str(rf_dir))
+		rf8.player_traps.erase(rf_post)
+		checks+=1
+		var rf_corner:Vector2i=rf_origin-Vector2i(rf_dir.x,0)
+		rf8.cells.erase(rf_corner)
+		if rf8.enemy_relief_step(rf_guard,rf8.player)!=rf_origin:failures.append("octant relief strict corner "+str(rf_dir))
+		rf8.cells[rf_corner]=true
+		checks+=1
+		rf8.enemy_phase_spent[895]=true
+		if rf8.enemy_relief_step(rf_guard,rf8.player)!=rf_origin:failures.append("octant relief spent guard "+str(rf_dir))
+		rf8.enemy_phase_spent.clear()
+		checks+=1
+		rf8.charge_phase="vanish"
+		if rf8.enemy_relief_step(rf_guard,rf8.player)!=rf_origin:failures.append("octant relief hidden player "+str(rf_dir))
+		rf8.charge_phase=""
+		checks+=1
+		rf_guard["slow_turns"]=2
+		if rf8.enemy_relief_step(rf_guard,rf8.player)!=rf_origin:failures.append("octant relief skipped slow phase "+str(rf_dir))
+		rf_guard.erase("slow_turns")
+		checks+=1
+		rf8.enemy_turn_actions()
+		var rf_moves:int=0
+		for rf_action in rf8.enemy_actions:
+			if int(rf_action.get("uid",-1))==895 and str(rf_action.phase)=="move":rf_moves+=1
+		if rf_guard.pos!=rf_post or rf_moves!=1 or rf_guard.pp_primary!=0:failures.append("octant relief real movement budget "+str(rf_dir))
+		checks+=1
+	print("KINDRIA_OCTANT_RELIEF checks=36")
 	# Finishers use real non-critical HP estimates, not tactical utility scores.
 	var opportunity=Rules.new()
 	for y in range(1,7):

@@ -4129,7 +4129,7 @@ func enemy_relief_candidate(e:Dictionary,target:Vector2i)->bool:
 	if bool(e.get("monster_house",false)) and not bool(e.get("house_tactical",false)):return false
 	var life:int=int(e.hp)
 	if life*2<=maxi(1,int(e.get("max_hp",life))):return false
-	var gap:int=distance(e.pos,target)
+	var gap:int=enemy_step_distance(e.pos,target)
 	if gap<2 or gap>4 or not enemy_line_of_sight(e.pos,target):return false
 	var role:String=str(e.get("house_role",""))
 	if role=="guard" or enemy_survival_profile(e)=="defensive":return true
@@ -4142,7 +4142,7 @@ func enemy_relief_ranged_ready(e:Dictionary,target:Vector2i)->bool:
 	# A ranged kit is not evidence of actual backup. The attack must reach
 	# the observed target through the current geometry and be executable.
 	if not enemy_alert_eligible(e) or not enemy_live_contact(e,target):return false
-	if distance(e.pos,target)<2 or int(e.get("whiffer_turns",0))>0:return false
+	if enemy_melee_adjacent(e.pos,target) or int(e.get("whiffer_turns",0))>0:return false
 	# Match the real dispatcher: only even remaining slow turns skip.
 	if enemy_phase_spent.has(int(e.get("uid",-1))) or (int(e.get("slow_turns",0))>0 and int(e.slow_turns)%2==0):return false
 	var species:String=str(e.get("species",""))
@@ -4213,16 +4213,16 @@ func enemy_relief_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var backup:Array[Dictionary]=[]
 	var committed_lanes:Array[Dictionary]=[]
 	var wounded:bool=false
-	var gap:int=distance(origin,target)
+	var gap:int=enemy_step_distance(origin,target)
 	for other in enemies:
 		if not enemy_squad_lane_peer(e,other,target):continue
 		if bool(other.get("windup",false)):committed_lanes.append(other)
 		if not enemy_line_of_sight(other.pos,target):continue
 		if bool(e.get("monster_house",false)) and int(e.get("monster_house_spawn_serial",-1))!=int(other.get("monster_house_spawn_serial",-2)):continue
-		var other_gap:int=distance(other.pos,target)
+		var other_gap:int=enemy_step_distance(other.pos,target)
 		var life:int=int(other.hp)
 		var cap:int=maxi(1,int(other.get("max_hp",life)))
-		if other_gap==1:
+		if enemy_melee_adjacent(other.pos,target):
 			if life*2>cap:return origin
 			wounded=true
 		elif enemy_relief_ranged_ready(other,target):backup.append(other)
@@ -4232,9 +4232,10 @@ func enemy_relief_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
 	var best:Vector2i=origin
 	var best_score:int=-2147483647
-	for d in DIR:
+	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
+		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
-		if distance(q,target)>=gap or not enemy_ambush_safe_tile(q) or reserved.has(q) or not enemy_line_of_sight(q,target):continue
+		if enemy_step_distance(q,target)>=gap or not enemy_ambush_safe_tile(q) or reserved.has(q) or not enemy_line_of_sight(q,target):continue
 		var blocked:bool=false
 		for friend in backup:
 			if enemy_relief_blocks_lane(friend,q,target):blocked=true;break
@@ -4242,8 +4243,8 @@ func enemy_relief_step(e:Dictionary,target:Vector2i)->Vector2i:
 			for friend in committed_lanes:
 				if enemy_relief_blocks_lane(friend,q,target):blocked=true;break
 		if blocked:continue
-		var score:int=-distance(q,target)*4
-		for friend in backup:score+=mini(3,distance(q,friend.pos))
+		var score:int=-enemy_step_distance(q,target)*4
+		for friend in backup:score+=mini(3,enemy_step_distance(q,friend.pos))
 		if score>best_score:best_score=score;best=q
 	return best
 
