@@ -4169,7 +4169,11 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
-		if distance(q,target)!=1 or not enemy_ambush_safe_tile(q,occupied):continue
+		var diagonal_gate:bool=distance(q,target)==2 and enemy_step_distance(q,target)==1
+		if coordinate:
+			if not enemy_melee_adjacent(target,q):continue
+		elif distance(q,target)!=1:continue
+		if not enemy_ambush_safe_tile(q,occupied):continue
 		if reserved.has(q) or enemy_recovery_lane_blocked(peers,q,target,memo):continue
 		var openings:int=0
 		for side in DIR:
@@ -4179,7 +4183,11 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 		if openings==3:
 			for room in rooms:
 				if room.has_point(target) and not room.has_point(q):doorway=true;break
-		if openings!=2 and not doorway:continue
+		# A legal diagonal already has both corner supports. Admit a narrow
+		# diagonal mouth, but do not treat the middle of an open room as a gate.
+		if diagonal_gate:
+			if not coordinate or openings<2 or openings>3:continue
+		elif openings!=2 and not doorway:continue
 		var continuation:Vector2i=q+(q-target)
 		if not coordinate:
 			if not cells.has(continuation) or (continuation!=origin and occupied.has(continuation)) or ally_at(continuation)>=0:continue

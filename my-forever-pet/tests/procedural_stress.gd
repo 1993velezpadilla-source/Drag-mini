@@ -1880,6 +1880,53 @@ func run_checks()->void:
 		checks+=1
 		ce84_cases+=6
 	print("KINDRIA_ESCAPE_PREDICTION checks=%d"%ce84_cases)
+	# A diagonal mouth is accessible to both actors without cutting corners.
+	# Rotate and reflect the narrow approach, including every diagonal gate.
+	var ce85_cases:int=0
+	for ce85_axis in Rules.DIR:
+		for ce85_sign in [-1,1]:
+			var ce85=Rules.new()
+			var ce85_target:=Vector2i(7,7)
+			var ce85_side:=Vector2i(-ce85_axis.y,ce85_axis.x)*int(ce85_sign)
+			var ce85_gate:Vector2i=ce85_target+ce85_axis+ce85_side
+			var ce85_origin:Vector2i=ce85_gate+ce85_axis
+			var ce85_corner:Vector2i=ce85_target+ce85_axis
+			var ce85_other:Vector2i=ce85_target+ce85_side
+			for ce85_tile in [ce85_target,ce85_gate,ce85_origin,ce85_corner,ce85_other]:ce85.cells[ce85_tile]=true
+			ce85.player=ce85_target;ce85.hp=100;ce85.max_hp=100;ce85.turns=20;ce85.stairs=Vector2i(13,13);ce85.relic=Vector2i(13,12)
+			var ce85_actor:Dictionary={"uid":851,"pos":ce85_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0}
+			ce85.enemies.append(ce85_actor)
+			var ce85_rng:int=ce85.rng.state
+			if ce85.enemy_exit_block_step(ce85_actor,ce85_target)!=ce85_gate:failures.append("diagonal exit narrow mouth")
+			checks+=1
+			ce85.ai_legacy_cardinal_replay=true
+			if ce85.enemy_exit_block_step(ce85_actor,ce85_target)!=ce85_origin:failures.append("diagonal exit legacy cardinal")
+			checks+=1
+			ce85.ai_legacy_cardinal_replay=false;ce85_actor.personality_enabled=false
+			if ce85.enemy_exit_block_step(ce85_actor,ce85_target)!=ce85_origin:failures.append("diagonal exit personality gate")
+			checks+=1
+			ce85_actor.personality_enabled=true
+			ce85.traps[ce85_gate]="snare"
+			if ce85.enemy_exit_block_step(ce85_actor,ce85_target)!=ce85_origin:failures.append("diagonal exit hazard")
+			checks+=1
+			ce85.traps.clear()
+			ce85.allies.append({"uid":852,"pos":ce85_gate,"hp":20})
+			if ce85.enemy_exit_block_step(ce85_actor,ce85_target)!=ce85_origin:failures.append("diagonal exit occupancy")
+			checks+=1
+			ce85.allies.clear()
+			ce85.cells.erase(ce85_other)
+			if ce85.enemy_exit_block_step(ce85_actor,ce85_target)!=ce85_origin:failures.append("diagonal exit corner veto")
+			checks+=1
+			ce85.cells[ce85_other]=true
+			var ce85_open:Vector2i=ce85_gate+ce85_side
+			ce85.cells[ce85_open]=true
+			if ce85.enemy_exit_block_step(ce85_actor,ce85_target)!=ce85_origin:failures.append("diagonal exit not open room")
+			checks+=1
+			ce85.cells.erase(ce85_open)
+			if ce85.enemy_exit_block_step(ce85_actor,ce85_target)!=ce85_gate or ce85_actor.pos!=ce85_origin or ce85_actor.pp_primary!=0 or ce85.rng.state!=ce85_rng or not ce85.enemy_actions.is_empty():failures.append("diagonal exit fresh pure decision")
+			checks+=1
+			ce85_cases+=8
+	print("KINDRIA_DIAGONAL_EXIT_INTERCEPTION checks=%d"%ce85_cases)
 	# Control and exit specialists must not block a ready teammate's attack.
 	var control_shooter:Dictionary={"uid":94,"pos":Vector2i(1,3),"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"pp_primary":12,"pp_secondary":0}
 	control_fixture.enemies.append(control_shooter)
