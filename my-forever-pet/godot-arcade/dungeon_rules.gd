@@ -2804,7 +2804,8 @@ func enemy_strategy_alternative(e:Dictionary,proposed:Vector2i,target:Vector2i)-
 	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
 	var best:Vector2i=proposed
 	var best_score:int=-2147483647
-	for d in DIR:
+	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
+		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
 		if q==proposed or not enemy_ambush_safe_tile(q) or reserved.has(q) or not enemy_line_of_sight(q,target):continue
 		if distance(q,target)>=distance(origin,target):continue
@@ -2817,7 +2818,7 @@ func enemy_strategy_alternative(e:Dictionary,proposed:Vector2i,target:Vector2i)-
 	# If no better route exists, allow the reversal rather than freeze.
 	return best
 
-# Compare next-turn attack options across the four legal neighboring tiles.
+# Compare next-turn attack options across legal neighboring tiles.
 # Project the actor vacating its original tile without mutating live occupancy.
 func enemy_decision_attack_value(e:Dictionary,post:Vector2i,target:Vector2i)->float:
 	if target!=player:return 0.0

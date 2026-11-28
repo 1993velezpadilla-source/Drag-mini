@@ -7232,8 +7232,51 @@ func run_checks()->void:
 	if environmental_moves!=1 or terrain_guard.pos!=Vector2i(4,3) or int(terrain_guard.get("environment_guard_turn",-1))!=21 or terrain_guard.pp_primary!=0:failures.append("environment actual doorway movement")
 	checks+=1
 	print("KINDRIA_ENVIRONMENTAL_INTELLIGENCE checks=10")
+	# A witnessed reversal must consider a clear diagonal when every other
+	# forward tile is unsafe. Preserve the original cardinal replay contract.
+	var ce75_cases:int=0
+	for ce75_dir in [Vector2i(1,1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(-1,-1)]:
+		var ce75=Rules.new()
+		for ce75_y in range(1,14):
+			for ce75_x in range(1,14):ce75.cells[Vector2i(ce75_x,ce75_y)]=true
+		var ce75_origin:=Vector2i(7,7)
+		var ce75_return:Vector2i=ce75_origin-Vector2i(ce75_dir.x,0)
+		var ce75_post:Vector2i=ce75_origin+ce75_dir
+		ce75.player=ce75_origin+Vector2i(ce75_dir.x*3,ce75_dir.y*2)
+		ce75.stairs=Vector2i(13,13);ce75.relic=Vector2i(13,12);ce75.turns=20;ce75.hp=100;ce75.max_hp=100
+		var ce75_actor:Dictionary={"uid":751,"pos":ce75_return,"hp":30,"max_hp":30,"kind":0,"species":"rootgnawer","ecology_role":"hunter","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":0,"pp_secondary":0}
+		ce75.enemies.append(ce75_actor)
+		ce75.enemy_strategy_record_step(ce75_actor,ce75_return,ce75_origin,ce75.player)
+		ce75_actor.pos=ce75_origin;ce75.turns=21
+		for ce75_d in Rules.DIR8:
+			if ce75_d!=ce75_dir and ce75_origin+ce75_d!=ce75_return:ce75.traps[ce75_origin+ce75_d]="snare"
+		var ce75_rng:int=ce75.rng.state
+		if not ce75.enemy_strategy_reversal(ce75_actor,ce75_return,ce75.player) or ce75.enemy_strategy_alternative(ce75_actor,ce75_return,ce75.player)!=ce75_post:failures.append("strategy octant only safe forward tile")
+		checks+=1
+		ce75.ai_legacy_cardinal_replay=true
+		if ce75.enemy_strategy_alternative(ce75_actor,ce75_return,ce75.player)!=ce75_return:failures.append("strategy octant legacy replay")
+		checks+=1
+		ce75.ai_legacy_cardinal_replay=false
+		var ce75_corner:Vector2i=ce75_origin+Vector2i(0,ce75_dir.y)
+		ce75.cells.erase(ce75_corner)
+		if not ce75.enemy_live_contact(ce75_actor,ce75.player) or ce75.step_clear(ce75_origin,ce75_dir) or ce75.enemy_strategy_alternative(ce75_actor,ce75_return,ce75.player)!=ce75_return:failures.append("strategy octant rejects blocked corner with visible target")
+		checks+=1
+		ce75.cells[ce75_corner]=true
+		ce75.traps[ce75_post]="snare"
+		if ce75.enemy_strategy_alternative(ce75_actor,ce75_return,ce75.player)!=ce75_return:failures.append("strategy octant rejects trapped diagonal")
+		checks+=1
+		ce75.traps.erase(ce75_post)
+		ce75.enemies.append({"uid":752,"pos":ce75_post,"hp":30,"kind":0})
+		if ce75.enemy_strategy_alternative(ce75_actor,ce75_return,ce75.player)!=ce75_return:failures.append("strategy octant rejects occupied diagonal")
+		checks+=1
+		ce75.enemies.pop_back()
+		if ce75.enemy_strategy_alternative(ce75_actor,ce75_return,ce75.player)!=ce75_post or ce75_actor.pos!=ce75_origin or ce75_actor.pp_primary!=0 or ce75.rng.state!=ce75_rng or not ce75.enemy_actions.is_empty():failures.append("strategy octant fresh opening and purity")
+		checks+=1
+		ce75_cases+=6
+	print("KINDRIA_STRATEGY_OCTANT checks=%d"%ce75_cases)
 	# An alternate route is only chosen for a consecutive witnessed reversal.
 	var strategy_fixture=Rules.new()
+	strategy_fixture.ai_legacy_cardinal_replay=true # Archived exact cardinal scenario.
 	for y in range(1,9):
 		for x in range(1,9):strategy_fixture.cells[Vector2i(x,y)]=true
 	strategy_fixture.player=Vector2i(5,4);strategy_fixture.stairs=Vector2i(8,8);strategy_fixture.relic=Vector2i(8,7);strategy_fixture.turns=20
