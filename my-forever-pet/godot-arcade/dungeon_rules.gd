@@ -4230,17 +4230,26 @@ func enemy_ambush_safe_tile(q:Vector2i,occupied:Variant=null,work:Dictionary={})
 	return enemy_at(q)<0 and ally_at(q)<0
 
 # Ambushes coordinate only with visible, awake peers and their local plans.
-func enemy_ambush_claim_score(e:Dictionary,post:Vector2i,entry:Vector2i,gate:Vector2i)->int:
-	var score:int=0
+# Snapshot only eligible claims witnessed by this actor in this pure plan.
+func enemy_ambush_visible_claims(e:Dictionary,work:Dictionary={})->Array[Dictionary]:
+	var claims:Array[Dictionary]=[]
 	for other in enemies:
+		if work.has("ambush_peer_checks"):work["ambush_peer_checks"]+=1
 		if not enemy_squad_partner(e,other) or not enemy_alert_eligible(other) or not other.has("ambush_post"):continue
 		var age:int=turns-int(other.get("ambush_plan_turn",-9999))
 		if age<0 or age>5:continue
 		var other_post:Vector2i=other.ambush_post
 		if not enemy_line_of_sight(e.pos,other_post):continue
+		claims.append({"post":other_post,"gate":other.get("ambush_gate",Vector2i.ZERO)})
+	return claims
+
+func enemy_ambush_claim_score(e:Dictionary,post:Vector2i,entry:Vector2i,gate:Vector2i,claims:Variant=null,work:Dictionary={})->int:
+	var score:int=0
+	var visible:Array[Dictionary]=enemy_ambush_visible_claims(e,work) if claims==null else claims
+	for claim in visible:
+		var other_post:Vector2i=claim.post
 		if other_post==post:return -1000
-		if other.get("ambush_gate",Vector2i.ZERO)!=gate:continue
-		# Opposite sides of an entry are complementary; do not stack one lane.
+		if claim.gate!=gate:continue
 		var peer_offset:Vector2i=other_post-entry
 		var post_offset:Vector2i=post-entry
 		if peer_offset.x*post_offset.x+peer_offset.y*post_offset.y<0:score+=8
@@ -4258,10 +4267,12 @@ func enemy_ambush_attack_ready(e:Dictionary,post:Vector2i,entry:Vector2i)->bool:
 		if attack_aim(post,entry,str(alt[1]),int(alt[0]))!=Vector2i.ZERO:return true
 	return false
 
-func enemy_ambush_plan(e:Dictionary)->Dictionary:
+func enemy_ambush_plan(e:Dictionary,reuse_context:bool=true,work:Dictionary={})->Dictionary:
 	var origin:Vector2i=e.pos
 	if not bool(e.get("ambush_enabled",false)) or int(e.get("kind",0))==3 or bool(e.get("monster_house",false)) or bool(e.get("windup",false)) or int(e.get("stuck_turns",0))>0:return {}
 	var home:Vector2i=e.get("ecology_home",origin)
+	var occupied:Variant=navigation_occupancy(false) if reuse_context else null
+	var claims:Variant=null
 	var queue:Array[Vector2i]=[origin]
 	var depths:Dictionary={origin:0}
 	var first:Dictionary={origin:origin}
@@ -4273,7 +4284,7 @@ func enemy_ambush_plan(e:Dictionary)->Dictionary:
 		for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 			if not step_clear(here,d):continue
 			var q:Vector2i=here+d
-			if depths.has(q) or distance(home,q)>3 or not enemy_ambush_safe_tile(q):continue
+			if depths.has(q) or distance(home,q)>3 or not enemy_ambush_safe_tile(q,occupied,work):continue
 			depths[q]=depth+1;first[q]=q if depth==0 else first[here];queue.append(q)
 	var skill:Array=signature_skill(e)
 	var species:String=str(e.get("species",""))
@@ -4306,7 +4317,8 @@ func enemy_ambush_plan(e:Dictionary)->Dictionary:
 					elif side_cover:score+=5
 					if not enemy_line_of_sight(q,gate+d):score+=4
 					if coordinated:
-						var claim_score:int=enemy_ambush_claim_score(e,q,entry,gate)
+						if reuse_context and claims==null:claims=enemy_ambush_visible_claims(e,work)
+						var claim_score:int=enemy_ambush_claim_score(e,q,entry,gate,claims,work)
 						if claim_score<=-1000:continue
 						score+=claim_score
 						if not enemy_line_of_sight(q,gate):score+=5

@@ -2561,6 +2561,50 @@ func run_checks()->void:
 	if ambush_coord.enemy_pursuit_target(ac_actor,ac_entry)!=ac_entry or ac_actor.has("ambush_plan_turn"):failures.append("ambush direct sight clears coordinated plan")
 	checks+=1
 	print("KINDRIA_COORDINATED_AMBUSH checks=8")
+	# Compare complete plans, including exact first steps and hidden-target
+	# independence, with fresh and expired peer claims in both movement modes.
+	var ce79_fast:Dictionary={"ambush_peer_checks":0,"occupancy_reads":0,"occupancy_scans":0}
+	var ce79_ref:Dictionary={"ambush_peer_checks":0,"occupancy_reads":0,"occupancy_scans":0}
+	var ce79_cases:int=0
+	for ce79_axis in Rules.DIR:
+		var ce79=Rules.new()
+		var ce79_side:=Vector2i(-ce79_axis.y,ce79_axis.x)
+		var ce79_entry:=Vector2i(7,7)
+		var ce79_gate:Vector2i=ce79_entry-ce79_axis
+		var ce79_min:=Vector2i(99,99)
+		var ce79_max:=Vector2i(-99,-99)
+		for ce79_x in range(5):
+			for ce79_y in range(-2,3):
+				var ce79_tile:Vector2i=ce79_entry+ce79_axis*ce79_x+ce79_side*ce79_y
+				ce79.cells[ce79_tile]=true
+				ce79_min=Vector2i(mini(ce79_min.x,ce79_tile.x),mini(ce79_min.y,ce79_tile.y))
+				ce79_max=Vector2i(maxi(ce79_max.x,ce79_tile.x),maxi(ce79_max.y,ce79_tile.y))
+		ce79.rooms.append(Rect2i(ce79_min,ce79_max-ce79_min+Vector2i.ONE))
+		ce79.cells[ce79_gate]=true;ce79.cells[ce79_gate-ce79_axis]=true
+		ce79.player=Vector2i(15,15);ce79.cells[ce79.player]=true;ce79.stairs=Vector2i(16,16);ce79.relic=Vector2i(16,15);ce79.turns=20
+		var ce79_origin:Vector2i=ce79_entry+ce79_axis
+		var ce79_actor:Dictionary={"uid":791,"pos":ce79_origin,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"ecology_role":"sentry","ambush_enabled":true,"personality_enabled":true,"ecology_home":ce79_origin,"pp_primary":0,"pp_secondary":0}
+		var ce79_peer:Dictionary={"uid":792,"pos":ce79_origin+ce79_side,"hp":30,"kind":0,"species":"rootgnawer","ecology_search_enabled":true,"ambush_enabled":true,"ambush_post":ce79_entry+ce79_side,"ambush_entry":ce79_entry,"ambush_gate":ce79_gate,"ambush_plan_turn":19}
+		ce79.enemies.append(ce79_actor);ce79.enemies.append(ce79_peer)
+		var ce79_rng:int=ce79.rng.state
+		for ce79_legacy in [false,true]:
+			ce79.ai_legacy_cardinal_replay=ce79_legacy
+			for ce79_mask in range(16):
+				ce79_peer["ambush_plan_turn"]=12 if (ce79_mask & 1)!=0 else 19
+				ce79_peer["sleep_turns"]=2 if (ce79_mask & 2)!=0 else 0
+				ce79_peer.hp=0 if (ce79_mask & 4)!=0 else 30
+				if (ce79_mask & 8)!=0:ce79.traps[ce79_entry-ce79_side]="snare"
+				var ce79_actual:Dictionary=ce79.enemy_ambush_plan(ce79_actor,true,ce79_fast)
+				var ce79_expected:Dictionary=ce79.enemy_ambush_plan(ce79_actor,false,ce79_ref)
+				if ce79_actual!=ce79_expected or ce79_actual.is_empty():failures.append("ambush local context exact plan parity")
+				if not ce79_actual.is_empty() and ce79_actual.step!=ce79_origin and not ce79.step_clear(ce79_origin,ce79_actual.step-ce79_origin):failures.append("ambush context legal first step")
+				ce79_cases+=1;checks+=1
+				ce79.traps.clear()
+		if ce79_actor.pos!=ce79_origin or ce79_actor.has("ambush_post") or ce79_actor.pp_primary!=0 or ce79.rng.state!=ce79_rng or not ce79.enemy_actions.is_empty():failures.append("ambush local context purity")
+		checks+=1
+	if int(ce79_fast.ambush_peer_checks)>=int(ce79_ref.ambush_peer_checks) or int(ce79_fast.occupancy_reads)<=0 or int(ce79_fast.occupancy_scans)!=0 or int(ce79_fast.occupancy_reads)!=int(ce79_ref.occupancy_scans):failures.append("ambush local context work reduction")
+	checks+=1
+	print("KINDRIA_AMBUSH_CONTEXT cases=%d peers=%d/%d scans=%d/%d"%[ce79_cases,int(ce79_fast.ambush_peer_checks),int(ce79_ref.ambush_peer_checks),int(ce79_fast.occupancy_scans),int(ce79_ref.occupancy_scans)])
 	# Reflected diagonal ambush and party pursuit fixtures.
 	for diag in [Vector2i(1,-1),Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1)]:
 		var ad:Vector2i=diag
