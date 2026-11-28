@@ -2244,6 +2244,39 @@ func run_checks()->void:
 	var crowd_rear:Dictionary={"uid":1,"pos":Vector2i(2,3),"hp":20,"max_hp":20,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"ecology_role":"hunter","pp_primary":12,"pp_secondary":0}
 	crowd.enemies.append(crowd_front);crowd.enemies.append(crowd_rear)
 	crowd.traps[Vector2i(3,4)]="snare"
+	# Congested lane yielding must preserve the original first step as
+	# creatures move, die, sleep, or reserve a firing lane.
+	var cy_fast:Dictionary={"peer_checks":0,"occupancy_reads":0,"occupancy_scans":0}
+	var cy_ref:Dictionary={"peer_checks":0,"occupancy_reads":0,"occupancy_scans":0}
+	var cy_peer:Dictionary={"uid":90,"pos":Vector2i(1,2),"hp":20,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"pp_primary":12,"pp_secondary":0,"aim":Vector2i.RIGHT}
+	var cy_ally:Dictionary={"uid":1090,"pos":Vector2i(4,2),"hp":20}
+	crowd.enemies.append(cy_peer);crowd.allies.append(cy_ally)
+	var cy_cases:int=0
+	var cy_winners:int=0
+	var cy_rng:int=crowd.rng.state
+	for cy_mode in [true,false]:
+		crowd.ai_legacy_cardinal_replay=cy_mode
+		for cy_pos in [Vector2i(1,2),Vector2i(4,2),Vector2i(2,4)]:
+			cy_peer.pos=cy_pos
+			for cy_state in range(4):
+				cy_peer["windup"]=cy_state==0
+				cy_peer["sleep_turns"]=2 if cy_state==1 else 0
+				cy_peer.hp=0 if cy_state==2 else 20
+				cy_ally.hp=0 if cy_state>=2 else 20
+				for cy_trap in [Vector2i.ZERO,Vector2i(3,2),Vector2i(4,2)]:
+					if cy_trap!=Vector2i.ZERO:crowd.player_traps[cy_trap]="snare"
+					var cy_result:Vector2i=crowd.enemy_crowd_yield_step(crowd_front,crowd.player,true,cy_fast)
+					var cy_expected:Vector2i=crowd.enemy_crowd_yield_step(crowd_front,crowd.player,false,cy_ref)
+					if cy_result!=cy_expected:failures.append("crowd roster exact first step parity")
+					if cy_result!=crowd_front.pos:cy_winners+=1
+					crowd.player_traps.erase(cy_trap)
+					cy_cases+=1;checks+=1
+	if int(cy_fast.peer_checks)>=int(cy_ref.peer_checks) or int(cy_fast.occupancy_scans)!=0 or int(cy_fast.occupancy_reads)!=int(cy_ref.occupancy_scans) or cy_winners<=0:failures.append("crowd roster work coverage")
+	checks+=1
+	if crowd.rng.state!=cy_rng or crowd_front.pos!=Vector2i(3,3) or crowd_rear.pp_primary!=12 or not crowd.enemy_actions.is_empty():failures.append("crowd roster purity")
+	checks+=1
+	crowd.enemies.pop_back();crowd.allies.pop_back();crowd.ai_legacy_cardinal_replay=true
+	print("KINDRIA_CROWD_ROSTER cases=%d winners=%d peer_fast=%d peer_ref=%d scans_fast=%d scans_ref=%d"%[cy_cases,cy_winners,int(cy_fast.peer_checks),int(cy_ref.peer_checks),int(cy_fast.occupancy_scans),int(cy_ref.occupancy_scans)])
 	var crowd_step:Vector2i=crowd.enemy_crowd_yield_step(crowd_front,crowd.player)
 	if crowd_step!=Vector2i(3,2) or crowd_front.pos!=Vector2i(3,3) or crowd_rear.pp_primary!=12:failures.append("crowd safe lane yield purity")
 	checks+=1

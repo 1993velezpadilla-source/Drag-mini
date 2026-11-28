@@ -3822,7 +3822,7 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 
 # Congestion recovery is deliberately a fallback, not a new movement budget.
 # A blocked actor can yield a firing lane to a visible ranged partner.
-func enemy_crowd_yield_step(e:Dictionary,target:Vector2i)->Vector2i:
+func enemy_crowd_yield_step(e:Dictionary,target:Vector2i,reuse_roster:bool=true,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	if not bool(e.get("ecology_search_enabled",false)) or int(e.get("kind",0))==3 or int(e.get("stuck_turns",0))>0 or bool(e.get("windup",false)):return origin
 	if not enemy_live_contact(e,target):return origin
@@ -3854,20 +3854,39 @@ func enemy_crowd_yield_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var best_score:int=-1
 	var headings:Array=[lateral,-lateral] if ai_legacy_cardinal_replay else COMBAT_DIR
 	var reserved:Dictionary=enemy_pack_reserved_posts(e,target)
+	# The remainder of this planner is read-only. Refresh occupancy and peer
+	# eligibility once per call, never across a move or another actor's turn.
+	var occupied:Variant=navigation_occupancy(false) if reuse_roster else null
+	var peer_memo:Dictionary={}
 	for d in headings:
 		if not step_clear(origin,d) or d==heading or d==-heading:continue
 		var q:Vector2i=origin+d
 		if reserved.has(q):continue
 		var lane_blocked:bool=false
-		for peer in enemies:
-			if peer.pos!=rear.pos and enemy_squad_lane_peer(e,peer,target) and enemy_relief_blocks_lane(peer,q,target):lane_blocked=true;break
+		for peer_index in range(enemies.size()):
+			var peer:Dictionary=enemies[peer_index]
+			if peer.pos==rear.pos:continue
+			var eligible:bool
+			if reuse_roster and peer_memo.has(peer_index):
+				eligible=bool(peer_memo[peer_index])
+			else:
+				eligible=enemy_squad_lane_peer(e,peer,target)
+				if work.has("peer_checks"):work["peer_checks"]+=1
+				if reuse_roster:peer_memo[peer_index]=eligible
+			if eligible and enemy_relief_blocks_lane(peer,q,target):lane_blocked=true;break
 		if lane_blocked:continue
-		if not cells.has(q) or q==stairs or q==relic or q in side_rewards or traps.has(q) or player_traps.has(q) or enemy_at(q)>=0 or ally_at(q)>=0:continue
+		if not cells.has(q) or q==stairs or q==relic or q in side_rewards or traps.has(q) or player_traps.has(q):continue
+		if work.has("occupancy_reads"):work["occupancy_reads"]+=1
+		if not reuse_roster and work.has("occupancy_scans"):work["occupancy_scans"]+=1
+		if (occupied.has(q) if reuse_roster else (enemy_at(q)>=0 or ally_at(q)>=0)):continue
 		if e.get("crowd_previous",origin)==q and turns-int(e.get("crowd_turn",-9999))<=2:continue
 		var exits:int=0
 		for onward in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 			var next:Vector2i=q+onward
-			if step_clear(q,onward) and next!=origin and next!=target and cells.has(next) and enemy_at(next)<0 and ally_at(next)<0 and not traps.has(next) and not player_traps.has(next):exits+=1
+			if not step_clear(q,onward) or next==origin or next==target or not cells.has(next) or traps.has(next) or player_traps.has(next):continue
+			if work.has("occupancy_reads"):work["occupancy_reads"]+=1
+			if not reuse_roster and work.has("occupancy_scans"):work["occupancy_scans"]+=1
+			if not (occupied.has(next) if reuse_roster else (enemy_at(next)>=0 or ally_at(next)>=0)):exits+=1
 		if not ai_legacy_cardinal_replay and exits==0:continue
 		var score:int=exits if ai_legacy_cardinal_replay else exits*2+2*int(d==lateral or d==-lateral)
 		if score>best_score:best=q;best_score=score
