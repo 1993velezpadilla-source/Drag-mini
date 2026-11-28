@@ -3256,7 +3256,18 @@ func enemy_risk_step(e:Dictionary,target:Vector2i)->Vector2i:
 		if score>best_score:best_score=score;best=q
 	return best
 
-func enemy_retreat_step(e:Dictionary,target:Vector2i)->Vector2i:
+# Tile validity is invariant for this read-only retreat. Keep incoming edge
+# legality separate so a blocked diagonal cannot poison a legal approach.
+func enemy_retreat_safe_tile(q:Vector2i,occupied:Variant,memo:Dictionary,reuse_tiles:bool,work:Dictionary)->bool:
+	if reuse_tiles and memo.has(q):
+		if work.has("hits"):work["hits"]+=1
+		return bool(memo[q])
+	if work.has("checks"):work["checks"]+=1
+	var safe:bool=enemy_ambush_safe_tile(q,occupied,work)
+	if reuse_tiles:memo[q]=safe
+	return safe
+
+func enemy_retreat_step(e:Dictionary,target:Vector2i,reuse_tiles:bool=true,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	if not enemy_live_contact(e,target):return origin
 	if not bool(e.get("ecology_search_enabled",false)) or bool(e.get("monster_house",false)) or int(e.get("kind",0))==3:return origin
@@ -3269,18 +3280,21 @@ func enemy_retreat_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var best:Vector2i=origin
 	var best_score:int=-2147483647
 	var phase:int=posmod(int(e.get("uid",0))+turns,4)
+	var occupied:Variant=navigation_occupancy(false) if reuse_tiles else null
+	var safe_memo:Dictionary={}
+	var initial_gap:int=enemy_step_distance(origin,target)
 	for j in range(4 if ai_legacy_cardinal_replay else 8):
 		var direction:Vector2i=DIR[(phase+j)%4] if j<4 else COMBAT_DIR[4+(phase+j-4)%4]
 		if not step_clear(origin,direction):continue
 		var q:Vector2i=origin+direction
-		if not cells.has(q) or q==player or q==target or q==stairs or q==relic or q in side_rewards or traps.has(q) or player_traps.has(q) or enemy_at(q)>=0 or ally_at(q)>=0:continue
-		if enemy_step_distance(q,target)<=enemy_step_distance(origin,target):continue
+		if q==target or not enemy_retreat_safe_tile(q,occupied,safe_memo,reuse_tiles,work):continue
+		if enemy_step_distance(q,target)<=initial_gap:continue
 		# Prefer a tile with a safe onward exit, rather than backing into a dead end.
 		var exits:int=0
 		for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
 			if not step_clear(q,d):continue
 			var next:Vector2i=q+d
-			if next==origin or next==player or next==target or next==stairs or next==relic or next in side_rewards or not cells.has(next) or traps.has(next) or player_traps.has(next) or enemy_at(next)>=0 or ally_at(next)>=0:continue
+			if next==origin or next==target or not enemy_retreat_safe_tile(next,occupied,safe_memo,reuse_tiles,work):continue
 			exits+=1
 		if exits==0:continue
 		var score:int=exits*3+(0 if enemy_line_of_sight(q,target) else 2)

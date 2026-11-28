@@ -1429,6 +1429,36 @@ func run_checks()->void:
 	var survival_origin:=Vector2i(3,4)
 	var survivor:Dictionary={"uid":0,"pos":survival_origin,"hp":6,"max_hp":30,"kind":1,"species":"leafwisp","ecology_role":"scout","ecology_search_enabled":true,"pp_primary":12,"pp_secondary":10,"cooldown":2}
 	survival_fixture.enemies.append(survivor)
+	# Compare retreat geometry and fresh occupancy with the uncached path.
+	var rt52_fast:Dictionary={"checks":0,"hits":0,"occupancy_scans":0}
+	var rt52_ref:Dictionary={"checks":0,"hits":0,"occupancy_scans":0}
+	var rt52_peer:Dictionary={"uid":952,"pos":Vector2i(2,3),"hp":20}
+	var rt52_ally:Dictionary={"uid":1952,"pos":Vector2i(2,5),"hp":20}
+	survival_fixture.enemies.append(rt52_peer);survival_fixture.allies.append(rt52_ally)
+	var rt52_rng:int=survival_fixture.rng.state
+	var rt52_cases:int=0
+	var rt52_winners:int=0
+	for rt52_mode in [true,false]:
+		survival_fixture.ai_legacy_cardinal_replay=rt52_mode
+		for rt52_pos in [Vector2i(2,3),Vector2i(3,3),Vector2i(2,4)]:
+			rt52_peer.pos=rt52_pos
+			for rt52_state in range(4):
+				rt52_peer.hp=0 if rt52_state>=2 else 20
+				rt52_ally.hp=0 if rt52_state%2==1 else 20
+				for rt52_trap in [Vector2i.ZERO,Vector2i(2,4),Vector2i(3,5)]:
+					if rt52_trap!=Vector2i.ZERO:survival_fixture.player_traps[rt52_trap]="snare"
+					var rt52_actual:Vector2i=survival_fixture.enemy_retreat_step(survivor,survival_fixture.player,true,rt52_fast)
+					var rt52_expected:Vector2i=survival_fixture.enemy_retreat_step(survivor,survival_fixture.player,false,rt52_ref)
+					if rt52_actual!=rt52_expected:failures.append("retreat local safety exact step parity")
+					if rt52_actual!=survival_origin:rt52_winners+=1
+					survival_fixture.player_traps.erase(rt52_trap)
+					rt52_cases+=1;checks+=1
+	if int(rt52_fast.checks)>=int(rt52_ref.checks) or int(rt52_fast.hits)<=0 or int(rt52_fast.occupancy_scans)!=0 or rt52_winners<=0:failures.append("retreat local safety work coverage")
+	checks+=1
+	if survival_fixture.rng.state!=rt52_rng or survivor.pos!=survival_origin or survivor.hp!=6 or not survival_fixture.enemy_actions.is_empty():failures.append("retreat local safety purity")
+	checks+=1
+	survival_fixture.enemies.pop_back();survival_fixture.allies.pop_back();survival_fixture.ai_legacy_cardinal_replay=true
+	print("KINDRIA_RETREAT_SAFETY cases=%d winners=%d checks_fast=%d checks_ref=%d hits=%d scans_ref=%d"%[rt52_cases,rt52_winners,int(rt52_fast.checks),int(rt52_ref.checks),int(rt52_fast.hits),int(rt52_ref.occupancy_scans)])
 	var retreat_step:Vector2i=survival_fixture.enemy_retreat_step(survivor,survival_fixture.player)
 	if survival_fixture.distance(retreat_step,survival_fixture.player)!=2 or survivor.pos!=survival_origin or survivor.hp!=6 or survivor.pp_primary!=12:failures.append("survival cautious retreat purity")
 	checks+=1
