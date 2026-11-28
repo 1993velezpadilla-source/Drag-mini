@@ -6457,6 +6457,48 @@ func run_checks()->void:
 	checks+=1
 	ce61.enemies.erase(ce62_peer)
 	print("KINDRIA_PREDICTIVE_SQUAD checks=76")
+	# Compare the fused masks to independent exhaustive scans under changing
+	# occupancy, incapacitation, fixed windups, and direction modes.
+	var ce63_peers:Array[Dictionary]=[]
+	var ce63_positions:Array[Vector2i]=[Vector2i(4,5),Vector2i(3,5),Vector2i(4,4),Vector2i(5,4),Vector2i(5,3),Vector2i(4,6),Vector2i(5,6),Vector2i(3,6),Vector2i(6,4),Vector2i(2,4),Vector2i(2,5),Vector2i(3,3)]
+	for ce63_i in range(ce63_positions.size()):
+		var ce63_peer:Dictionary={"uid":630+ce63_i,"pos":ce63_positions[ce63_i],"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"personality_enabled":true,"pp_primary":12,"pp_secondary":0}
+		ce63_peers.append(ce63_peer);ce61.enemies.append(ce63_peer)
+	var ce63_fast:Dictionary={"eligibility_checks":0,"coverage_checks":0,"forecast_checks":0}
+	var ce63_ref:Dictionary={"eligibility_checks":0,"coverage_checks":0,"forecast_checks":0}
+	var ce63_cases:int=0
+	for ce63_legacy in [false,true]:
+		ce61.ai_legacy_cardinal_replay=ce63_legacy
+		for ce63_mask in range(8):
+			for ce63_i in range(ce63_peers.size()):
+				var ce63_peer:Dictionary=ce63_peers[ce63_i]
+				ce63_peer["sleep_turns"]=2 if (ce63_i+ce63_mask)%7==0 else 0
+				ce63_peer["whiffer_turns"]=2 if (ce63_i+ce63_mask)%5==0 else 0
+				ce63_peer["windup"]=(ce63_i+ce63_mask)%4==0
+				ce63_peer["aim"]=Rules.DIR8[(ce63_i+ce63_mask)%8]
+				if (ce63_i+ce63_mask)%6==0:ce61.enemy_phase_spent[int(ce63_peer.uid)]=true
+			for ce63_d in Rules.DIR8:
+				var ce63_future:Vector2i=ce61.player+ce63_d
+				var ce63_a:Dictionary=ce61.enemy_regroup_coverage_masks(ce61_actor,ce61.player,ce63_future,ce63_peers,true,ce63_fast)
+				var ce63_b:Dictionary=ce61.enemy_regroup_coverage_masks(ce61_actor,ce61.player,ce63_future,ce63_peers,false,ce63_ref)
+				if ce63_a!=ce63_b:failures.append("regroup fused coverage exact parity")
+				ce63_cases+=1;checks+=1
+			ce61.enemy_phase_spent.clear()
+	ce61.ai_legacy_cardinal_replay=false
+	if int(ce63_fast.eligibility_checks)>=int(ce63_ref.eligibility_checks) or int(ce63_fast.coverage_checks)+int(ce63_fast.forecast_checks)>int(ce63_ref.coverage_checks)+int(ce63_ref.forecast_checks):failures.append("regroup fused work reduction")
+	checks+=1
+	var ce63_no_future:Dictionary=ce61.enemy_regroup_coverage_masks(ce61_actor,ce61.player,ce61.player,ce63_peers)
+	if not ce63_no_future.forecast.is_empty() or ce63_no_future.current!=ce61.enemy_regroup_attack_headings(ce61_actor,ce61.player,ce63_peers):failures.append("regroup fused no forecast parity")
+	checks+=1
+	ce61.charge_phase="vanish"
+	var ce63_hidden:Dictionary=ce61.enemy_regroup_coverage_masks(ce61_actor,ce61.player,ce62_forecast,ce63_peers)
+	if not ce63_hidden.current.is_empty() or not ce63_hidden.forecast.is_empty():failures.append("regroup fused hidden target")
+	checks+=1
+	ce61.charge_phase=""
+	if ce61.rng.state!=ce61_rng or ce61_actor.pos!=Vector2i(3,4) or ce61_actor.pp_primary!=12 or not ce61.enemy_actions.is_empty():failures.append("regroup fused planning purity")
+	checks+=1
+	for ce63_peer in ce63_peers:ce61.enemies.erase(ce63_peer)
+	print("KINDRIA_FUSED_REGROUP cases=%d eligibility=%d/%d coverage=%d/%d"%[ce63_cases,int(ce63_fast.eligibility_checks),int(ce63_ref.eligibility_checks),int(ce63_fast.coverage_checks)+int(ce63_fast.forecast_checks),int(ce63_ref.coverage_checks)+int(ce63_ref.forecast_checks)])
 	# A diagonal firing post must be available even when all cardinal posts
 	# are hazardous, but a blocked corner must invalidate that specific step.
 	var diagonal_post_fixture=Rules.new()

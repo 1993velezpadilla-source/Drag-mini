@@ -3696,6 +3696,7 @@ func enemy_regroup_attack_headings(e:Dictionary,target:Vector2i,peers:Array[Dict
 	var headings:Dictionary={}
 	if not enemy_live_contact(e,target):return headings
 	for other in peers:
+		if work.has("eligibility_checks"):work["eligibility_checks"]+=1
 		if not enemy_squad_partner(e,other) or not enemy_live_contact(other,target):continue
 		if enemy_phase_spent.has(int(other.get("uid",-1))):continue
 		if work.has("coverage_checks"):work["coverage_checks"]+=1
@@ -3743,6 +3744,7 @@ func enemy_regroup_forecast_headings(e:Dictionary,target:Vector2i,forecast:Vecto
 	var headings:Dictionary={}
 	if forecast==target or not enemy_live_contact(e,target) or not enemy_line_of_sight(e.pos,forecast):return headings
 	for other in peers:
+		if work.has("eligibility_checks"):work["eligibility_checks"]+=1
 		if not enemy_squad_partner(e,other) or not enemy_live_contact(other,target) or enemy_phase_spent.has(int(other.get("uid",-1))):continue
 		if work.has("forecast_checks"):work["forecast_checks"]+=1
 		if enemy_push_attack_coverage(other,forecast)<=0:continue
@@ -3760,7 +3762,33 @@ func enemy_regroup_forecast_diversity(post:Vector2i,forecast:Vector2i,headings:D
 	var heading:=Vector2i(signi(offset.x),signi(offset.y))
 	return 0 if headings.has(heading) else 1
 
-func enemy_post_evasion_recovery(e:Dictionary,target:Vector2i)->Vector2i:
+# Both masks use the same read-only observer/peer eligibility. A bearing
+# already established by a legal attack cannot be improved by another
+# peer on that bearing. Never cache across actors or movement phases.
+func enemy_regroup_coverage_masks(e:Dictionary,target:Vector2i,forecast:Vector2i,peers:Array[Dictionary],reuse:bool=true,work:Dictionary={})->Dictionary:
+	if not reuse:return {"current":enemy_regroup_attack_headings(e,target,peers,work),"forecast":enemy_regroup_forecast_headings(e,target,forecast,peers,work)}
+	var current:Dictionary={}
+	var predicted:Dictionary={}
+	if not enemy_live_contact(e,target):return {"current":current,"forecast":predicted}
+	var forecast_visible:bool=forecast!=target and enemy_line_of_sight(e.pos,forecast)
+	for other in peers:
+		if work.has("eligibility_checks"):work["eligibility_checks"]+=1
+		if not enemy_squad_partner(e,other) or not enemy_live_contact(other,target) or enemy_phase_spent.has(int(other.get("uid",-1))):continue
+		var offset:Vector2i=other.pos-target
+		var heading:=Vector2i(signi(offset.x),signi(offset.y))
+		if heading in DIR8 and not current.has(heading):
+			if work.has("coverage_checks"):work["coverage_checks"]+=1
+			if enemy_push_attack_coverage(other,target)>0:current[heading]=true
+		if forecast_visible:
+			var future_offset:Vector2i=other.pos-forecast
+			var future_heading:=Vector2i(signi(future_offset.x),signi(future_offset.y))
+			if future_heading in DIR8 and not predicted.has(future_heading):
+				if work.has("forecast_checks"):work["forecast_checks"]+=1
+				if enemy_push_attack_coverage(other,forecast)>0:predicted[future_heading]=true
+		if current.size()==8 and (not forecast_visible or predicted.size()==8):break
+	return {"current":current,"forecast":predicted}
+
+func enemy_post_evasion_recovery(e:Dictionary,target:Vector2i,reuse_headings:bool=true,work:Dictionary={})->Vector2i:
 	var origin:Vector2i=e.pos
 	if turns-int(e.get("charge_evade_turn",-9999))!=1 or e.get("charge_evade_post",Vector2i(-9999,-9999))!=origin:return origin
 	if not enemy_regroup_target_matches(e,target):return origin
@@ -3775,10 +3803,11 @@ func enemy_post_evasion_recovery(e:Dictionary,target:Vector2i)->Vector2i:
 	for other in enemies:
 		if enemy_squad_partner(e,other):peers.append(other)
 	var lane_memo:Dictionary={}
-	var headings:Dictionary=enemy_regroup_attack_headings(e,target,peers)
 	var forecast:Vector2i=enemy_retreat_prediction(e,target)
 	var forecast_memo:Dictionary={}
-	var forecast_headings:Dictionary=enemy_regroup_forecast_headings(e,target,forecast,peers)
+	var masks:Dictionary=enemy_regroup_coverage_masks(e,target,forecast,peers,reuse_headings,work)
+	var headings:Dictionary=masks.current
+	var forecast_headings:Dictionary=masks.forecast
 	var best:Vector2i=origin
 	var best_score:int=-2147483647
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
