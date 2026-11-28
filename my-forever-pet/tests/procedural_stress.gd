@@ -3177,6 +3177,8 @@ func run_checks()->void:
 	var ce70_fast:Dictionary={"occupancy_reads":0,"occupancy_scans":0,"recovery_snapshot_builds":0}
 	var ce70_ref:Dictionary={"occupancy_reads":0,"occupancy_scans":0,"recovery_snapshot_builds":0}
 	var ce70_cases:int=0
+	var ce71_fast:Dictionary={"recovery_los_checks":0,"recovery_los_hits":0}
+	var ce71_ref:Dictionary={"recovery_los_checks":0,"recovery_los_hits":0}
 	for ce70_dir in Rules.DIR8:
 		var ce70=Rules.new()
 		for ce70_y in range(1,14):
@@ -3197,6 +3199,10 @@ func run_checks()->void:
 				if ce70_mode==4:ce70.traps[ce70.player+Vector2i(1,1)]="snare"
 				if ce70_mode==5:ce70.cells.erase(ce70.player+Vector2i(1,0))
 				var ce70_actual:Vector2i=ce70.enemy_unstall_step(ce70_actor,ce70.player,false,true,ce70_fast,true)
+				var ce71_actual:Vector2i=ce70.enemy_unstall_step(ce70_actor,ce70.player,false,true,ce71_fast,true,true)
+				var ce71_expected:Vector2i=ce70.enemy_unstall_step(ce70_actor,ce70.player,false,true,ce71_ref,true,false)
+				if ce71_actual!=ce71_expected or ce71_actual!=ce70_actual:failures.append("recovery fixed target visibility exact parity")
+				checks+=1
 				var ce70_expected:Vector2i=ce70.enemy_unstall_step(ce70_actor,ce70.player,false,true,ce70_ref,false)
 				if ce70_actual!=ce70_expected:failures.append("recovery fresh occupancy exact step parity")
 				if ce70_actual!=ce70_origin and not ce70.step_clear(ce70_origin,ce70_actual-ce70_origin):failures.append("recovery fresh occupancy legal edge")
@@ -3207,6 +3213,23 @@ func run_checks()->void:
 	if int(ce70_fast.occupancy_reads)<=0 or int(ce70_fast.occupancy_scans)!=0 or int(ce70_fast.occupancy_reads)!=int(ce70_ref.occupancy_scans) or int(ce70_fast.recovery_snapshot_builds)<=0:failures.append("recovery occupancy scan elimination")
 	checks+=1
 	print("KINDRIA_RECOVERY_OCCUPANCY cases=%d reads=%d scans=%d/%d snapshots=%d"%[ce70_cases,int(ce70_fast.occupancy_reads),int(ce70_fast.occupancy_scans),int(ce70_ref.occupancy_scans),int(ce70_fast.recovery_snapshot_builds)])
+	if int(ce71_fast.recovery_los_hits)<=0 or int(ce71_fast.recovery_los_checks)>=int(ce71_ref.recovery_los_checks) or int(ce71_fast.recovery_los_checks)+int(ce71_fast.recovery_los_hits)!=int(ce71_ref.recovery_los_checks):failures.append("recovery visibility work parity")
+	checks+=1
+	# Both positive and negative visibility must be local to a single search.
+	var ce71_wall=Rules.new()
+	for ce71_x in range(1,5):ce71_wall.cells[Vector2i(ce71_x,1)]=true
+	var ce71_visible:Dictionary={}
+	var ce71_a:=Vector2i(1,1)
+	var ce71_b:=Vector2i(4,1)
+	if not ce71_wall.enemy_recovery_visible(ce71_a,ce71_b,ce71_visible):failures.append("recovery visibility open corridor")
+	checks+=1
+	ce71_wall.cells.erase(Vector2i(2,1))
+	if ce71_wall.enemy_recovery_visible(ce71_a,ce71_b,{}):failures.append("recovery visibility wall refresh")
+	checks+=1
+	ce71_wall.cells[Vector2i(2,1)]=true
+	if not ce71_wall.enemy_recovery_visible(ce71_a,ce71_b,{}):failures.append("recovery visibility reopened corridor")
+	checks+=1
+	print("KINDRIA_RECOVERY_VISIBILITY cases=%d checks=%d/%d hits=%d"%[ce70_cases,int(ce71_fast.recovery_los_checks),int(ce71_ref.recovery_los_checks),int(ce71_fast.recovery_los_hits)])
 	# Three-step detour around a friendly frontline; no learned move is available.
 	var detour_fixture=Rules.new()
 	detour_fixture.ai_legacy_cardinal_replay=true # Archived exact cardinal scenario.

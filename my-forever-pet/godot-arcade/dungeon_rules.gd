@@ -2393,11 +2393,22 @@ func enemy_recovery_safe_tile(q:Vector2i,reserved:Dictionary,memo:Dictionary,reu
 	if reuse_tiles:memo[q]=safe
 	return safe
 
-func enemy_recovery_attack_tile(e:Dictionary,q:Vector2i,target:Vector2i,memo:Dictionary)->bool:
+# A visibility memo is valid only for one fixed target in a pure planner.
+# Unknown or hidden positions are never inferred from a previous turn.
+func enemy_recovery_visible(q:Vector2i,target:Vector2i,memo:Variant=null,work:Dictionary={})->bool:
+	if memo!=null and memo.has(q):
+		if work.has("recovery_los_hits"):work["recovery_los_hits"]+=1
+		return bool(memo[q])
+	if work.has("recovery_los_checks"):work["recovery_los_checks"]+=1
+	var visible:bool=enemy_line_of_sight(q,target)
+	if memo!=null:memo[q]=visible
+	return visible
+
+func enemy_recovery_attack_tile(e:Dictionary,q:Vector2i,target:Vector2i,memo:Dictionary,visibility_memo:Variant=null,work:Dictionary={})->bool:
 	if memo.has(q):return bool(memo[q])
 	# A footprint may bend around a corner, but a recovery destination must
 	# also satisfy the live dispatcher\'s perception from that projected tile.
-	var legal:bool=distance(q,target)<=enemy_awareness(e) and enemy_line_of_sight(q,target) and enemy_strategy_attack_tile(e,q,target)
+	var legal:bool=distance(q,target)<=enemy_awareness(e) and enemy_recovery_visible(q,target,visibility_memo,work) and enemy_strategy_attack_tile(e,q,target)
 	memo[q]=legal
 	return legal
 
@@ -2620,7 +2631,7 @@ func enemy_firing_lane_stage_step(e:Dictionary,target:Vector2i,reuse_tiles:bool=
 			if score>best_score:best=q;best_score=score
 	return best
 
-func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true,reuse_tiles:bool=true,work:Dictionary={},snapshot_occupancy:bool=true)->Vector2i:
+func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true,reuse_tiles:bool=true,work:Dictionary={},snapshot_occupancy:bool=true,reuse_visibility:bool=true)->Vector2i:
 	var origin:Vector2i=e.pos
 	if not enemy_opportunity_eligible(e) or not enemy_live_contact(e,target) or int(e.get("stuck_turns",0))>0:return origin
 	if shield_turns>0 and shield_kind=="protect":return origin
@@ -2665,6 +2676,7 @@ func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true,reu
 		if enemy_squad_partner(e,other):recovery_peers.append(other)
 	var lane_memo:Dictionary={}
 	var attack_memo:Dictionary={}
+	var visibility_memo:Variant={} if reuse_visibility else null
 	var safe_memo:Dictionary={}
 	var best:Vector2i=origin
 	var best_score:int=-2147483647
@@ -2672,16 +2684,16 @@ func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true,reu
 	for d in headings:
 		if not step_clear(origin,d):continue
 		var q:Vector2i=origin+d
-		if not enemy_recovery_safe_tile(q,reserved,safe_memo,reuse_tiles,work,occupied) or not enemy_line_of_sight(q,target) or enemy_strategy_reversal(e,q,target):continue
+		if not enemy_recovery_safe_tile(q,reserved,safe_memo,reuse_tiles,work,occupied) or not enemy_recovery_visible(q,target,visibility_memo,work) or enemy_strategy_reversal(e,q,target):continue
 		if enemy_recovery_lane_blocked(recovery_peers,q,target,lane_memo):continue
 		var value:int=0
-		if enemy_recovery_attack_tile(e,q,target,attack_memo):value=20
+		if enemy_recovery_attack_tile(e,q,target,attack_memo,visibility_memo,work):value=20
 		else:
 			for next_dir in headings:
 				if not step_clear(q,next_dir):continue
 				var post:Vector2i=q+next_dir
-				if post==origin or not enemy_recovery_safe_tile(post,reserved,safe_memo,reuse_tiles,work,occupied) or not enemy_line_of_sight(post,target):continue
-				if not enemy_recovery_lane_blocked(recovery_peers,post,target,lane_memo) and enemy_recovery_attack_tile(e,post,target,attack_memo):value=10;break
+				if post==origin or not enemy_recovery_safe_tile(post,reserved,safe_memo,reuse_tiles,work,occupied) or not enemy_recovery_visible(post,target,visibility_memo,work):continue
+				if not enemy_recovery_lane_blocked(recovery_peers,post,target,lane_memo) and enemy_recovery_attack_tile(e,post,target,attack_memo,visibility_memo,work):value=10;break
 		if value==0:continue
 		var score:int=value+enemy_terrain_position_bonus(e,q,target)+distance(origin,target)-distance(q,target)
 		if score>best_score:best_score=score;best=q
@@ -2695,7 +2707,7 @@ func enemy_unstall_step(e:Dictionary,target:Vector2i,allow_staging:bool=true,reu
 	var cursor:int=0
 	while cursor<queue.size() and cursor<96:
 		var tile:Vector2i=queue[cursor];cursor+=1
-		if tile!=origin and enemy_recovery_attack_tile(e,tile,target,attack_memo):return first[tile]
+		if tile!=origin and enemy_recovery_attack_tile(e,tile,target,attack_memo,visibility_memo,work):return first[tile]
 		# A witnessed opening can be four steps away around two occupied posts.
 		# Retain the node cap, safe tiles and normal one-step action budget.
 		if int(depth[tile])>=(4 if early_detour else 6):continue
