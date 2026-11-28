@@ -2158,6 +2158,53 @@ func run_checks()->void:
 		checks+=1
 		ce95_cases+=9
 	print("KINDRIA_DIAGONAL_PREDICTION checks=%d"%ce95_cases)
+	# A third escape step can turn after a mixed cardinal/diagonal route.
+	# Rotation/reflection fixtures explicitly distinguish alternative gates
+	# from alternative paths through the same gate.
+	var ce96_cases:int=0
+	for ce96_axis in Rules.DIR:
+		for ce96_sign in [-1,1]:
+			var ce96=Rules.new()
+			var ce96_target:=Vector2i(10,10)
+			var ce96_side:=Vector2i(-ce96_axis.y,ce96_axis.x)*int(ce96_sign)
+			var ce96_gate:Vector2i=ce96_target+ce96_axis
+			var ce96_support_a:Vector2i=ce96_gate+ce96_axis
+			var ce96_support_b:Vector2i=ce96_gate+ce96_side
+			var ce96_middle:Vector2i=ce96_support_a+ce96_side
+			var ce96_end:Vector2i=ce96_middle+ce96_axis
+			var ce96_origin:Vector2i=ce96_end+ce96_axis
+			for ce96_tile in [ce96_target,ce96_gate,ce96_support_a,ce96_support_b,ce96_middle,ce96_end,ce96_origin]:ce96.cells[ce96_tile]=true
+			var ce96_rng:int=ce96.rng.state
+			var ce96_short:Dictionary=ce96.enemy_exit_route_index(ce96_target,ce96_origin,{})
+			var ce96_long:Dictionary=ce96.enemy_exit_extended_index(ce96_target,ce96_origin,{},ce96_short)
+			if not ce96_long.routes.get(ce96_gate,{}).has(ce96_end) or int(ce96_long.frequency.get(ce96_end,0))!=1 or ce96.enemy_exit_exclusive_count(ce96_gate,ce96_long)!=1:failures.append("mixed escape extension unique gate")
+			checks+=1
+			ce96.cells[ce96_target+ce96_side]=true
+			ce96_short=ce96.enemy_exit_route_index(ce96_target,ce96_origin,{})
+			ce96_long=ce96.enemy_exit_extended_index(ce96_target,ce96_origin,{},ce96_short)
+			if int(ce96_long.frequency.get(ce96_end,0))!=2 or ce96.enemy_exit_exclusive_count(ce96_gate,ce96_long)!=0:failures.append("mixed escape extension alternate gate")
+			checks+=1
+			ce96.cells.erase(ce96_target+ce96_side)
+			ce96.traps[ce96_middle]="snare"
+			ce96_short=ce96.enemy_exit_route_index(ce96_target,ce96_origin,{})
+			ce96_long=ce96.enemy_exit_extended_index(ce96_target,ce96_origin,{},ce96_short)
+			if ce96_long.frequency.has(ce96_end):failures.append("mixed escape extension middle hazard")
+			checks+=1
+			ce96.traps.clear()
+			ce96_short=ce96.enemy_exit_route_index(ce96_target,ce96_origin,{ce96_end:true})
+			ce96_long=ce96.enemy_exit_extended_index(ce96_target,ce96_origin,{ce96_end:true},ce96_short)
+			if ce96_long.frequency.has(ce96_end):failures.append("mixed escape extension occupied destination")
+			checks+=1
+			ce96_short=ce96.enemy_exit_route_index(ce96_target,ce96_end,{ce96_end:true})
+			ce96_long=ce96.enemy_exit_extended_index(ce96_target,ce96_end,{ce96_end:true},ce96_short)
+			if int(ce96_long.frequency.get(ce96_end,0))!=1:failures.append("mixed escape extension vacated origin")
+			checks+=1
+			ce96.player_traps[ce96_end]="snare"
+			ce96_long=ce96.enemy_exit_extended_index(ce96_target,ce96_end,{ce96_end:true},ce96_short)
+			if ce96_long.frequency.has(ce96_end) or ce96.rng.state!=ce96_rng or not ce96.enemy_actions.is_empty():failures.append("mixed escape extension hazard and purity")
+			checks+=1
+			ce96_cases+=6
+	print("KINDRIA_MIXED_ESCAPE_EXTENSION checks=%d"%ce96_cases)
 	print("KINDRIA_TACTICAL_COMMANDER checks=24")
 	print("KINDRIA_PREDICTIVE_ROLE_ALLOCATION checks=24")
 	print("KINDRIA_COORDINATED_PREDICTIVE_COVERAGE checks=%d"%ce88_cases)

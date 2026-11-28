@@ -4176,6 +4176,25 @@ func enemy_exit_route_index(target:Vector2i,origin:Vector2i,occupied:Dictionary)
 		for endpoint in endpoints:frequency[endpoint]=int(frequency.get(endpoint,0))+1
 	return {"routes":routes,"frequency":frequency}
 
+# Extend the existing two-step routes only for tied tactical scores.
+# A third step may turn in any legal direction. Deduplicate destinations
+# per first gate so multiple paths through one gate are not double counted.
+func enemy_exit_extended_index(target:Vector2i,origin:Vector2i,occupied:Dictionary,short_index:Dictionary)->Dictionary:
+	var routes:Dictionary={}
+	var frequency:Dictionary={}
+	for gate in short_index.routes:
+		var endpoints:Dictionary={}
+		for middle in short_index.routes[gate]:
+			for d in DIR8:
+				var q:Vector2i=middle+d
+				if enemy_step_distance(q,target)!=3 or not step_clear(middle,d):continue
+				if traps.has(q) or player_traps.has(q) or (q!=origin and occupied.has(q)):continue
+				endpoints[q]=true
+		if endpoints.is_empty():continue
+		routes[gate]=endpoints
+		for endpoint in endpoints:frequency[endpoint]=int(frequency.get(endpoint,0))+1
+	return {"routes":routes,"frequency":frequency}
+
 func enemy_exit_exclusive_count(gate:Vector2i,index:Dictionary)->int:
 	var count:int=0
 	var frequency:Dictionary=index.frequency
@@ -4252,6 +4271,7 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 	var forecast:Vector2i=enemy_exit_uncovered_forecast(e,target,peers) if coordinate else target
 	var memo:Dictionary={}
 	var route_index:Dictionary={}
+	var extended_index:Dictionary={}
 	var best:Vector2i=origin
 	var best_score:int=-2147483647
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
@@ -4295,6 +4315,9 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 			if op-target==target-q:opposite=true
 		var score:int=exclusive*1024+onward*64+separation*4+(5 if opposite else 0)+(16 if q==forecast else 0)
 		if score>best_score:best_score=score;best=q
+		elif score==best_score:
+			if extended_index.is_empty():extended_index=enemy_exit_extended_index(target,origin,occupied,route_index)
+			if enemy_exit_exclusive_count(q,extended_index)>enemy_exit_exclusive_count(best,extended_index):best=q
 	return best
 
 # Congestion recovery is deliberately a fallback, not a new movement budget.
