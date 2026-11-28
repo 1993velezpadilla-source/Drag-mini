@@ -1839,6 +1839,47 @@ func run_checks()->void:
 			checks+=1
 			ce83_cases+=6
 	print("KINDRIA_ESCAPE_ROUTE_COVERAGE checks=%d"%ce83_cases)
+	# Open terrain supplies redundant diagonal bypasses. Occupying or trapping
+	# those alternate gates changes exclusive coverage on the next pure call.
+	var ce84_cases:int=0
+	for ce84_axis in Rules.DIR:
+		var ce84=Rules.new()
+		var ce84_target:=Vector2i(7,7)
+		var ce84_side:=Vector2i(-ce84_axis.y,ce84_axis.x)
+		var ce84_gate:Vector2i=ce84_target+ce84_axis
+		var ce84_origin:=Vector2i(3,3)
+		for ce84_x in range(-2,3):
+			for ce84_y in range(-2,3):ce84.cells[ce84_target+Vector2i(ce84_x,ce84_y)]=true
+		var ce84_occupied:Dictionary={}
+		var ce84_index:Dictionary=ce84.enemy_exit_route_index(ce84_target,ce84_origin,ce84_occupied)
+		if ce84_index.routes.size()!=8 or ce84_index.routes.get(ce84_gate,[]).size()!=3 or ce84.enemy_exit_exclusive_count(ce84_gate,ce84_index)!=0:failures.append("escape prediction open diagonal bypass")
+		checks+=1
+		var ce84_middle:Vector2i=ce84_target+ce84_axis*2
+		if int(ce84_index.frequency.get(ce84_middle,0))!=3:failures.append("escape prediction convergent destination count")
+		checks+=1
+		var ce84_a:Vector2i=ce84_gate+ce84_side
+		var ce84_b:Vector2i=ce84_gate-ce84_side
+		ce84_occupied[ce84_a]=true;ce84_occupied[ce84_b]=true
+		ce84_index=ce84.enemy_exit_route_index(ce84_target,ce84_origin,ce84_occupied)
+		if ce84.enemy_exit_exclusive_count(ce84_gate,ce84_index)!=3 or int(ce84_index.frequency.get(ce84_middle,0))!=1:failures.append("escape prediction occupied alternate gates")
+		checks+=1
+		ce84_occupied.clear()
+		ce84.traps[ce84_a]="snare";ce84.player_traps[ce84_b]="snare"
+		ce84_index=ce84.enemy_exit_route_index(ce84_target,ce84_origin,ce84_occupied)
+		if ce84.enemy_exit_exclusive_count(ce84_gate,ce84_index)!=3:failures.append("escape prediction hazardous alternate gates")
+		checks+=1
+		ce84.traps.clear();ce84.player_traps.clear()
+		ce84.cells.erase(ce84_a);ce84.cells.erase(ce84_b)
+		ce84_index=ce84.enemy_exit_route_index(ce84_target,ce84_origin,ce84_occupied)
+		if ce84.enemy_exit_exclusive_count(ce84_gate,ce84_index)!=1:failures.append("escape prediction solid corners remove diagonal endpoints")
+		checks+=1
+		ce84.cells[ce84_a]=true;ce84.cells[ce84_b]=true
+		var ce84_rng:int=ce84.rng.state
+		ce84_index=ce84.enemy_exit_route_index(ce84_target,ce84_origin,ce84_occupied)
+		if ce84.enemy_exit_exclusive_count(ce84_gate,ce84_index)!=0 or ce84.rng.state!=ce84_rng or not ce84.enemy_actions.is_empty():failures.append("escape prediction fresh pure route index")
+		checks+=1
+		ce84_cases+=6
+	print("KINDRIA_ESCAPE_PREDICTION checks=%d"%ce84_cases)
 	# Control and exit specialists must not block a ready teammate's attack.
 	var control_shooter:Dictionary={"uid":94,"pos":Vector2i(1,3),"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":true,"pp_primary":12,"pp_secondary":0}
 	control_fixture.enemies.append(control_shooter)

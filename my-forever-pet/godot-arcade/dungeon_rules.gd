@@ -4114,15 +4114,38 @@ func enemy_counterplay_escape_step(e:Dictionary,target:Vector2i)->Vector2i:
 # A gate matters only if the target could continue beyond its melee ring.
 # Count legal two-step escape branches before the guard occupies the gate.
 # The guard's original tile is vacated by this hypothetical move.
-func enemy_exit_onward_count(target:Vector2i,gate:Vector2i,origin:Vector2i,occupied:Dictionary)->int:
-	if not step_clear(target,gate-target) or traps.has(gate) or player_traps.has(gate):return 0
-	if gate!=origin and occupied.has(gate):return 0
-	var count:int=0
+func enemy_exit_onward_tiles(target:Vector2i,gate:Vector2i,origin:Vector2i,occupied:Dictionary)->Array[Vector2i]:
+	var endpoints:Array[Vector2i]=[]
+	if not step_clear(target,gate-target) or traps.has(gate) or player_traps.has(gate):return endpoints
+	if gate!=origin and occupied.has(gate):return endpoints
 	for d in DIR8:
 		var next:Vector2i=gate+d
 		if maxi(absi(next.x-target.x),absi(next.y-target.y))<=1 or not step_clear(gate,d):continue
 		if traps.has(next) or player_traps.has(next) or (next!=origin and occupied.has(next)):continue
-		count+=1
+		endpoints.append(next)
+	return endpoints
+
+func enemy_exit_onward_count(target:Vector2i,gate:Vector2i,origin:Vector2i,occupied:Dictionary)->int:
+	return enemy_exit_onward_tiles(target,gate,origin,occupied).size()
+
+# A two-step destination is exclusively denied only when no other legal
+# first step reaches it. Include diagonal bypasses even for cardinal gates.
+func enemy_exit_route_index(target:Vector2i,origin:Vector2i,occupied:Dictionary)->Dictionary:
+	var routes:Dictionary={}
+	var frequency:Dictionary={}
+	for d in DIR8:
+		var gate:Vector2i=target+d
+		var endpoints:Array[Vector2i]=enemy_exit_onward_tiles(target,gate,origin,occupied)
+		if endpoints.is_empty():continue
+		routes[gate]=endpoints
+		for endpoint in endpoints:frequency[endpoint]=int(frequency.get(endpoint,0))+1
+	return {"routes":routes,"frequency":frequency}
+
+func enemy_exit_exclusive_count(gate:Vector2i,index:Dictionary)->int:
+	var count:int=0
+	var frequency:Dictionary=index.frequency
+	for endpoint in index.routes.get(gate,[]):
+		if int(frequency.get(endpoint,0))==1:count+=1
 	return count
 
 func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
@@ -4140,6 +4163,7 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 			peers.append(other)
 			if coordinate and enemy_melee_adjacent(other.pos,target) and enemy_line_of_sight(other.pos,target):engaged.append(other.pos)
 	var memo:Dictionary={}
+	var route_index:Dictionary={}
 	var best:Vector2i=origin
 	var best_score:int=-2147483647
 	for d in (DIR if ai_legacy_cardinal_replay else COMBAT_DIR):
@@ -4160,16 +4184,20 @@ func enemy_exit_block_step(e:Dictionary,target:Vector2i)->Vector2i:
 		if not coordinate:
 			if not cells.has(continuation) or (continuation!=origin and occupied.has(continuation)) or ally_at(continuation)>=0:continue
 			return q
-		var onward:int=enemy_exit_onward_count(target,q,origin,occupied)
+		if engaged.is_empty():
+			if enemy_exit_onward_count(target,q,origin,occupied)>0:return q
+			continue
+		if route_index.is_empty():route_index=enemy_exit_route_index(target,origin,occupied)
+		var onward:int=route_index.routes.get(q,[]).size()
 		if onward==0:continue
-		if engaged.is_empty():return q
-		# Prefer real escape branches, then complementary visible coverage.
+		var exclusive:int=enemy_exit_exclusive_count(q,route_index)
+		# Prefer uniquely denied destinations, then branch count and separation.
 		var separation:int=8
 		var opposite:bool=false
 		for op in engaged:
 			separation=mini(separation,enemy_step_distance(q,op))
 			if op-target==target-q:opposite=true
-		var score:int=onward*64+separation*4+(5 if opposite else 0)
+		var score:int=exclusive*1024+onward*64+separation*4+(5 if opposite else 0)
 		if score>best_score:best_score=score;best=q
 	return best
 
