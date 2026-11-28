@@ -2874,7 +2874,7 @@ func enemy_foresight_post_value(e:Dictionary,kits:Array[Dictionary],post:Vector2
 		value=maxf(value,float(kit.value))
 	return value
 
-func enemy_foresight_plan(e:Dictionary,target:Vector2i,prune_deeper:bool=true,memoize_lanes:bool=true)->Dictionary:
+func enemy_foresight_plan(e:Dictionary,target:Vector2i,prune_deeper:bool=true,memoize_lanes:bool=true,snapshot_occupancy:bool=true,work:Dictionary={})->Dictionary:
 	var origin:Vector2i=e.pos
 	if target!=player or not enemy_opportunity_eligible(e) or int(e.get("kind",0))==3 or int(e.get("stuck_turns",0))>0:return {}
 	if bool(e.get("monster_house",false)) or charge_phase in ["underground","airborne","vanish"] or (shield_turns>0 and shield_kind=="protect"):return {}
@@ -2887,6 +2887,10 @@ func enemy_foresight_plan(e:Dictionary,target:Vector2i,prune_deeper:bool=true,me
 		if enemy_squad_lane_peer(e,other,target):peers.append(other)
 	# Rejected tiles stay rejected for this read-only search. No cache escapes it.
 	var rejected:Dictionary={}
+	# Synchronous read-only search: take a fresh roster snapshot rather than
+	# depending on a previous actor's cached positions.
+	var occupied:Variant=navigation_occupancy(false) if snapshot_occupancy else null
+	if snapshot_occupancy and work.has("snapshot_builds"):work["snapshot_builds"]+=1
 	var queue:Array[Vector2i]=[origin]
 	var depths:Dictionary={origin:0}
 	var first:Dictionary={origin:origin}
@@ -2918,7 +2922,7 @@ func enemy_foresight_plan(e:Dictionary,target:Vector2i,prune_deeper:bool=true,me
 			if queue.size()>=ENEMY_FORESIGHT_NODE_CAP:break
 			var q:Vector2i=here+DIR[(phase+j)%4]
 			if depths.has(q) or (memoize_lanes and rejected.has(q)):continue
-			var blocked:bool=reserved.has(q) or not enemy_ambush_safe_tile(q) or not enemy_line_of_sight(q,target) or distance(q,target)>enemy_awareness(e)
+			var blocked:bool=reserved.has(q) or not enemy_ambush_safe_tile(q,occupied,work) or not enemy_line_of_sight(q,target) or distance(q,target)>enemy_awareness(e)
 			if not blocked:
 				for friend in peers:
 					if enemy_relief_blocks_lane(friend,q,target):blocked=true;break
@@ -3863,8 +3867,13 @@ func enemy_crowd_hold(e:Dictionary,next:Vector2i,target:Vector2i)->bool:
 
 # Idle sentries choose a nearby watch post from room geometry alone.
 # No attack, RNG, hidden player tracking or extra action is granted.
-func enemy_ambush_safe_tile(q:Vector2i)->bool:
-	return cells.has(q) and q!=player and q!=stairs and q!=relic and not q in side_rewards and not traps.has(q) and not player_traps.has(q) and enemy_at(q)<0 and ally_at(q)<0
+func enemy_ambush_safe_tile(q:Vector2i,occupied:Variant=null,work:Dictionary={})->bool:
+	if not cells.has(q) or q==player or q==stairs or q==relic or q in side_rewards or traps.has(q) or player_traps.has(q):return false
+	if occupied!=null:
+		if work.has("occupancy_reads"):work["occupancy_reads"]+=1
+		return not occupied.has(q)
+	if work.has("occupancy_scans"):work["occupancy_scans"]+=1
+	return enemy_at(q)<0 and ally_at(q)<0
 
 # Ambushes coordinate only with visible, awake peers and their local plans.
 func enemy_ambush_claim_score(e:Dictionary,post:Vector2i,entry:Vector2i,gate:Vector2i)->int:
@@ -4308,7 +4317,7 @@ func enemy_reserve_candidate(e:Dictionary,target:Vector2i)->bool:
 	# A creature with an immediate ranged attack should keep its firing role.
 	return enemy_push_attack_coverage(e,target)==0
 
-func enemy_reserve_route(e:Dictionary,target:Vector2i,memoize_lanes:bool=true,max_cost:int=3,work:Dictionary={})->Dictionary:
+func enemy_reserve_route(e:Dictionary,target:Vector2i,memoize_lanes:bool=true,max_cost:int=3,work:Dictionary={},snapshot_occupancy:bool=true)->Dictionary:
 	var origin:Vector2i=e.pos
 	var cost_limit:int=clampi(max_cost,0,3)
 	if cost_limit==0 or (memoize_lanes and enemy_step_distance(origin,target)-1>cost_limit):return {}
@@ -4332,6 +4341,10 @@ func enemy_reserve_route(e:Dictionary,target:Vector2i,memoize_lanes:bool=true,ma
 		if not lane_peers.has(friend):lane_peers.append(friend)
 	# Rejected tiles stay rejected for this read-only search. No cache escapes it.
 	var rejected:Dictionary={}
+	# Synchronous read-only search: take a fresh roster snapshot rather than
+	# depending on a previous actor's cached positions.
+	var occupied:Variant=navigation_occupancy(false) if snapshot_occupancy else null
+	if snapshot_occupancy and work.has("snapshot_builds"):work["snapshot_builds"]+=1
 	var queue:Array[Vector2i]=[origin]
 	var depths:Dictionary={origin:0}
 	var first:Dictionary={origin:origin}
@@ -4349,7 +4362,7 @@ func enemy_reserve_route(e:Dictionary,target:Vector2i,memoize_lanes:bool=true,ma
 			# This bound depends on path depth: do not put it in rejected.
 			if memoize_lanes and depth+1+maxi(0,enemy_step_distance(q,target)-1)>cost_limit:continue
 			if work.has("tile_checks"):work["tile_checks"]+=1
-			var blocked:bool=reserved.has(q) or not enemy_ambush_safe_tile(q) or not enemy_line_of_sight(q,target)
+			var blocked:bool=reserved.has(q) or not enemy_ambush_safe_tile(q,occupied,work) or not enemy_line_of_sight(q,target)
 			if not blocked:
 				for friend in lane_peers:
 					if enemy_relief_blocks_lane(friend,q,target):blocked=true;break
@@ -4662,14 +4675,14 @@ func enemy_at(p:Vector2i)->int:
 		if enemies[i].pos==p:return i
 	return -1
 # Snapshot occupancy once per search, preserving enemy_at/ally_at semantics.
-func navigation_occupancy()->Dictionary:
-	if ai_actor_cache_active and ai_occupancy_ready:
+func navigation_occupancy(reuse_actor:bool=true)->Dictionary:
+	if reuse_actor and ai_actor_cache_active and ai_occupancy_ready:
 		ai_cache_hits+=1;return ai_occupancy_cache
 	var blocked:Dictionary={}
 	for e in enemies:blocked[e.pos]=true
 	for a in allies:
 		if int(a.hp)>0:blocked[a.pos]=true
-	if ai_actor_cache_active:
+	if reuse_actor and ai_actor_cache_active:
 		ai_occupancy_cache=blocked;ai_occupancy_ready=true;ai_cache_misses+=1
 	return blocked
 

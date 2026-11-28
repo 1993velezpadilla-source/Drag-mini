@@ -2541,6 +2541,33 @@ func run_checks()->void:
 	if foresight_fixture.enemy_foresight_plan(foresight_actor,foresight_fixture.player)!=foresight_fixture.enemy_foresight_plan(foresight_actor,foresight_fixture.player,true,false):failures.append("foresight cancelled lane memo refresh")
 	checks+=1
 	foresight_fixture.enemies.erase(fs_memo_peer)
+	# Fresh occupancy must match live linear scans, including defeated enemies
+	# (still present until cleanup) and living versus defeated party members.
+	var occ_fs_fast:Dictionary={"occupancy_reads":0,"occupancy_scans":0,"snapshot_builds":0}
+	var occ_fs_ref:Dictionary={"occupancy_reads":0,"occupancy_scans":0}
+	var occ_fs_peer:Dictionary={"uid":242,"pos":Vector2i(3,5),"hp":30,"kind":1,"species":"leafwisp","ecology_search_enabled":false}
+	var occ_fs_ally:Dictionary={"uid":1242,"pos":Vector2i(4,6),"hp":20}
+	foresight_fixture.enemies.append(occ_fs_peer)
+	foresight_fixture.allies.append(occ_fs_ally)
+	var occ_fs_rng:int=foresight_fixture.rng.state
+	for occ_fs_case in range(8):
+		occ_fs_peer.pos=Vector2i(3,5) if occ_fs_case%2==0 else Vector2i(2,6)
+		occ_fs_peer.hp=0 if occ_fs_case in [2,3,6,7] else 30
+		occ_fs_ally.hp=0 if occ_fs_case>=4 else 20
+		if occ_fs_case==6:foresight_fixture.traps[Vector2i(4,5)]="snare"
+		if occ_fs_case==7:foresight_fixture.traps.clear()
+		if foresight_fixture.enemy_foresight_plan(foresight_actor,foresight_fixture.player,true,true,true,occ_fs_fast)!=foresight_fixture.enemy_foresight_plan(foresight_actor,foresight_fixture.player,true,true,false,occ_fs_ref):failures.append("foresight fresh occupancy exact plan parity")
+		checks+=1
+		var occ_fs_map:Dictionary=foresight_fixture.navigation_occupancy(false)
+		for occ_fs_tile in [Vector2i(3,5),Vector2i(2,6),Vector2i(4,6),Vector2i(4,5)]:
+			if foresight_fixture.enemy_ambush_safe_tile(occ_fs_tile,occ_fs_map)!=foresight_fixture.enemy_ambush_safe_tile(occ_fs_tile):failures.append("occupancy snapshot tile parity")
+			checks+=1
+	if int(occ_fs_fast.occupancy_scans)!=0 or int(occ_fs_fast.occupancy_reads)!=int(occ_fs_ref.occupancy_scans) or int(occ_fs_ref.occupancy_scans)<=int(occ_fs_fast.snapshot_builds):failures.append("foresight occupancy work coverage")
+	checks+=1
+	if foresight_fixture.rng.state!=occ_fs_rng or foresight_actor.pos!=Vector2i(3,6) or not foresight_fixture.enemy_actions.is_empty():failures.append("foresight occupancy purity")
+	checks+=1
+	foresight_fixture.enemies.erase(occ_fs_peer);foresight_fixture.allies.erase(occ_fs_ally)
+	print("KINDRIA_FORESIGHT_OCCUPANCY scans_reference=%d scans_optimized=%d reads=%d builds=%d"%[int(occ_fs_ref.occupancy_scans),int(occ_fs_fast.occupancy_scans),int(occ_fs_fast.occupancy_reads),int(occ_fs_fast.snapshot_builds)])
 	var fs_fast_nodes:int=int(fs_plan.get("nodes",0))
 	var fs_full_nodes:int=int(fs_exhaustive.get("nodes",0))
 	var fs_fast_choice:Dictionary=fs_plan.duplicate()
@@ -4989,6 +5016,18 @@ func run_checks()->void:
 	if int(reserve_optimized_work.tile_checks)>=int(reserve_reference_work.tile_checks):failures.append("reserve optimized search reduces tile checks")
 	checks+=1
 	print("KINDRIA_RESERVE_SEARCH_WORK optimized=%d reference=%d"%[int(reserve_optimized_work.tile_checks),int(reserve_reference_work.tile_checks)])
+	var occ_rr_fast:Dictionary={"occupancy_reads":0,"occupancy_scans":0,"snapshot_builds":0}
+	var occ_rr_ref:Dictionary={"occupancy_reads":0,"occupancy_scans":0}
+	for occ_rr_pos in [Vector2i(4,6),Vector2i(5,6),Vector2i(6,6)]:
+		reserve_actor.pos=occ_rr_pos
+		for occ_rr_trap in [Vector2i.ZERO,Vector2i(4,5),Vector2i(5,5)]:
+			if occ_rr_trap!=Vector2i.ZERO:reserve_fixture.traps[occ_rr_trap]="snare"
+			if reserve_fixture.enemy_reserve_route(reserve_actor,reserve_fixture.player,true,3,occ_rr_fast,true)!=reserve_fixture.enemy_reserve_route(reserve_actor,reserve_fixture.player,true,3,occ_rr_ref,false):failures.append("reserve fresh occupancy exact route parity")
+			checks+=1
+			reserve_fixture.traps.erase(occ_rr_trap)
+	if int(occ_rr_fast.occupancy_scans)!=0 or int(occ_rr_fast.occupancy_reads)!=int(occ_rr_ref.occupancy_scans) or int(occ_rr_ref.occupancy_scans)<=0:failures.append("reserve occupancy work coverage")
+	checks+=1
+	print("KINDRIA_RESERVE_OCCUPANCY scans_reference=%d scans_optimized=%d reads=%d builds=%d"%[int(occ_rr_ref.occupancy_scans),int(occ_rr_fast.occupancy_scans),int(occ_rr_fast.occupancy_reads),int(occ_rr_fast.snapshot_builds)])
 	reserve_actor.pos=Vector2i(4,6)
 	# An already processed peer cannot win a new frontline election.
 	reserve_fixture.enemy_phase_spent[10]=true
