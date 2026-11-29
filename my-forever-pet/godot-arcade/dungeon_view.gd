@@ -18375,6 +18375,7 @@ func living_status_fx()->void:
 		else:living_sleep_glyphs(pet,false,1.08)
 	for key in actor_nodes:
 		if not str(key).begins_with("enemy:"):continue
+		if not is_instance_valid(actor_nodes[key]):continue
 		var actor:=actor_nodes[key] as Node3D
 		if not is_instance_valid(actor) or actor.is_queued_for_deletion():continue
 		var statuses:Array=actor.get_meta("living_statuses",[])

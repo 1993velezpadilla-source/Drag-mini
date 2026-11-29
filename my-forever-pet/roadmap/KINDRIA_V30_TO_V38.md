@@ -7,7 +7,11 @@ Plan vigente: conserva la numeración original con V38.0 como candidato final, i
 
 La remasterización de efectos de combate precede la siguiente optimización genérica V30.x. Los Moxies conservan su arte pixel 2.5D; los movimientos migrados usan geometría 3D generada y animada en tiempo real, sin texturas de ataque.
 
-### Piloto representativo V30.8
+### Revisión visual V30.9 — sustituye el piloto rechazado
+
+El usuario rechazó la apariencia genérica del piloto V30.8. La revisión reescribe la geometría y añade materiales específicos para fuego, agua, descargas y refracción psíquica. El estado visual sigue pendiente de aceptación; las pruebas automatizadas no certifican calidad AAA. [Alcance completo y criterios](combat-vfx/README.md). [Cola de los 589 movimientos](combat-vfx/catalog.json).
+
+### Historial del piloto V30.8
 - Flamethrower (`eos_053`): chorros tubulares en capas, lenguas de fuego y brasas.
 - Water Gun (`eos_308`): tubo fluido, espuma, ondas de impacto y gotas facetadas.
 - Thunderbolt (`eos_129`): rayos ramificados con chispas y destinos confirmados.
@@ -21,7 +25,7 @@ Reglas invariantes: catálogo de 589 movimientos, PP, poder, precisión, alcance
 
 Criterio Android: parser y auditoría en el motor de exportación Godot 4.4.1, APK ARM64 producido desde el mismo commit y verificado. Esa compilación no sustituye pruebas físicas de FPS, batería, temperatura o legibilidad en el teléfono.
 
-Estado del piloto: implementación y auditoría automatizada local aprobadas en Godot 4.7.2 con los seis registros reales del catálogo. Parser Godot 4.4.1, CI y APK Android ARM64 pendientes.
+Estado del piloto técnico V30.8: parser, auditoría, regresión y APK ARM64 aprobados en Godot 4.4.1 ([run 46309750553](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46309750553)); apariencia rechazada. V30.9: seis efectos reescritos, captura en la mazmorra real y regresión de ciclos completos; 583 movimientos aún pendientes de migración. Sin validación física Android ni aprobación artística.
 
 ## Checkpoints
 
@@ -32,7 +36,8 @@ Estado del piloto: implementación y auditoría automatizada local aprobadas en 
 | V30.0 | Optimización y rendimiento inicial | APK aprobado |
 | V30.1 | Hotfix de controles | APK aprobado y usuario confirmó funcionamiento |
 | V30.2–30.7 | Optimización y rendimiento | Publicadas; siguiente optimización genérica pausada por remaster de combate |
-| V30.8 | Remaster de efectos de combate | Piloto de seis movimientos; CI y APK pendientes |
+| V30.8 | Piloto técnico VFX 3D | CI/APK aprobados; arte rechazado por el usuario |
+| V30.9 | Rediseño visual del remaster | Seis efectos reescritos; alcance de 589 registrado; arte y prueba física pendientes |
 | V31.x | Balance de combate y dificultad | Pendiente |
 | V32.x | Ponoko, progresión, entrenamiento, seis minijuegos y contenido | Pendiente |
 | V33.x | Gráficos y animaciones | Pendiente |

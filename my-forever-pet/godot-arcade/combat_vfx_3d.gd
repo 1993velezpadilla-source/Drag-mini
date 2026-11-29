@@ -1,33 +1,42 @@
 extends Node3D
-# Original real-time mesh choreography for the first Android VFX remaster batch.
-# Cast geometry consumes the existing normalized cast clock and never writes to combat state.
+# Authored combat geometry. Only reads the existing cast clock and confirmed results.
+# Meshes are batched by material family; no effect nodes are spawned during a cast.
+const SURFACE_SHADER = preload("res://combat_vfx_surface.gdshader")
+const FIRE_SHADER = preload("res://combat_vfx_fire.gdshader")
+const ELECTRIC_SHADER = preload("res://combat_vfx_electric.gdshader")
+const PSYCHIC_SHADER = preload("res://combat_vfx_psychic.gdshader")
 const MOVE_STYLE: Dictionary = {
-	"eos_053": {"family":"fire", "outer":"#ed552d", "mid":"#ff9a39", "core":"#fff2a8"},
-	"eos_308": {"family":"water", "outer":"#208fc4", "mid":"#64d8ee", "core":"#e4ffff"},
-	"eos_129": {"family":"electric", "outer":"#7c4dff", "mid":"#68d7ff", "core":"#f5ffff"},
-	"eos_182": {"family":"grass", "outer":"#386c42", "mid":"#7ec650", "core":"#d5f7a0"},
-	"eos_028": {"family":"rock", "outer":"#655447", "mid":"#ac8f6e", "core":"#ead4aa"},
-	"eos_234": {"family":"psychic", "outer":"#9f4aa8", "mid":"#dd76dc", "core":"#d4f8ff"}
+	"eos_053": {"family":"fire", "design":"furnace_breath"},
+	"eos_308": {"family":"water", "design":"pressure_crown"},
+	"eos_129": {"family":"electric", "design":"sky_splinter"},
+	"eos_182": {"family":"grass", "design":"briar_lash"},
+	"eos_028": {"family":"rock", "design":"quarry_comet"},
+	"eos_234": {"family":"psychic", "design":"thought_prism"}
 }
 const FAMILY_ORDER: Array[String] = ["fire", "water", "electric", "grass", "rock", "psychic"]
 const MAX_CASTS_PER_FAMILY: int = 10
-const MAX_VERTICES_PER_FAMILY: int = 3000
-const MAX_VERTICES_PER_FRAME: int = 15000
-
+const MAX_VERTICES_PER_FAMILY: int = 7200
+const MAX_VERTICES_PER_FRAME: int = 24000
 var render_meshes: Dictionary = {}
 var render_nodes: Dictionary = {}
 var render_materials: Dictionary = {}
-var active_mesh: ImmediateMesh
-var active_vertex_count: int = 0
 var frame_vertex_count: int = 0
+var active_vertex_count: int = 0
 var active_quality_scale: float = 1.0
+var vertices := PackedVector3Array()
+var normals := PackedVector3Array()
+var colors := PackedColorArray()
+var uvs := PackedVector2Array()
+var phases := PackedVector2Array()
+var cast_phase: float = 0.0
+var cast_limit: int = 0
+var cast_layer: float = 1.0
 
 static func is_remastered(id: String) -> bool:
 	return MOVE_STYLE.has(id)
 
 static func family_for_move(id: String) -> String:
-	var style: Dictionary = MOVE_STYLE.get(id, {})
-	return str(style.get("family", ""))
+	return str(MOVE_STYLE.get(id, {}).get("family", ""))
 
 func _ready() -> void:
 	_ensure_renderers()
@@ -36,28 +45,20 @@ func _ensure_renderers() -> void:
 	for family in FAMILY_ORDER:
 		if render_meshes.has(family):
 			continue
-		var mesh := ImmediateMesh.new()
+		var mesh := ArrayMesh.new()
+		var material := ShaderMaterial.new()
+		material.shader = PSYCHIC_SHADER if family == "psychic" else ELECTRIC_SHADER if family == "electric" else FIRE_SHADER if family == "fire" else SURFACE_SHADER
+		material.set_shader_parameter("family", FAMILY_ORDER.find(family))
 		var node := MeshInstance3D.new()
 		node.name = "KindriaVFX3D_" + family
 		node.mesh = mesh
-		node.material_override = _make_material(family)
+		node.material_override = material
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.hide()
 		add_child(node)
 		render_meshes[family] = mesh
 		render_nodes[family] = node
-		render_materials[family] = node.material_override
-
-func _make_material(family: String) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.72
-	if family in ["fire", "electric", "psychic"]:
-		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	return material
+		render_materials[family] = material
 
 func render_casts(casts: Array) -> Dictionary:
 	_ensure_renderers()
@@ -65,456 +66,467 @@ func render_casts(casts: Array) -> Dictionary:
 	var grouped: Dictionary = {}
 	for family in FAMILY_ORDER:
 		grouped[family] = []
-	var dropped_casts: int = 0
+	var dropped: int = 0
 	for value in casts:
 		if not value is Dictionary:
 			continue
-		var burst: Dictionary = value
-		if float(burst.get("age", 0.0)) <= 0.0:
+		var age: float = float(value.get("age", 0.0))
+		var duration: float = float(value.get("duration", 0.0))
+		var points: Array = value.get("points", [])
+		if age <= 0.0 or duration <= 0.0 or age >= duration or points.size() < 2:
 			continue
-		var id: String = str(burst.get("id", ""))
-		var family: String = family_for_move(id)
+		var family: String = family_for_move(str(value.get("id", "")))
 		if family.is_empty():
 			continue
-		var entries: Array = grouped[family]
-		if entries.size() >= MAX_CASTS_PER_FAMILY:
-			dropped_casts += 1
+		if grouped[family].size() >= MAX_CASTS_PER_FAMILY:
+			dropped += 1
 			continue
-		entries.append(burst)
-		grouped[family] = entries
-	var rendered_casts: int = 0
-	var confirmed_impacts: int = 0
-	var rendered_families: int = 0
-	var rendered_surfaces: int = 0
-	var maximum_family_vertices: int = 0
+		grouped[family].append(value)
+	var count: int = 0
+	var impacts: int = 0
+	var surfaces: int = 0
+	var max_family: int = 0
 	for family in FAMILY_ORDER:
-		var mesh: ImmediateMesh = render_meshes[family]
+		var mesh: ArrayMesh = render_meshes[family]
 		var node: MeshInstance3D = render_nodes[family]
 		mesh.clear_surfaces()
+		node.hide()
+		vertices.clear(); normals.clear(); colors.clear(); uvs.clear(); phases.clear()
+		active_vertex_count = 0
 		var entries: Array = grouped[family]
 		if entries.is_empty():
-			node.hide()
 			continue
-		active_mesh = mesh
-		active_vertex_count = 0
-		active_quality_scale = clampf(1.0 / sqrt(float(entries.size())), 0.32, 1.0)
-		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, render_materials[family])
+		active_quality_scale = clampf(1.0 / sqrt(float(entries.size())), 0.25, 1.0)
+		var per_cast: int = mini(MAX_VERTICES_PER_FAMILY, MAX_VERTICES_PER_FRAME - frame_vertex_count) / entries.size()
 		for burst in entries:
-			var duration: float = maxf(0.001, float(burst.get("duration", 0.3)))
-			var age: float = maxf(0.0, float(burst.get("age", 0.0)))
-			var t: float = clampf(age / duration, 0.0, 1.0)
-			var profile: Dictionary = burst.get("profile", {})
-			var impact: float = clampf(float(profile.get("impact", 0.5)), 0.01, 0.98)
+			cast_limit = active_vertex_count + per_cast
+			cast_phase = float(burst.age) / float(burst.duration)
+			cast_layer = 1.0
+			var impact: float = clampf(float(burst.get("profile", {}).get("impact", 0.55)), 0.01, 0.98)
 			var targets: Array = burst.get("confirmed_targets", [])
-			if t >= impact and not targets.is_empty():
-				confirmed_impacts += 1
-			_render_move(str(burst.get("id", "")), burst, t, impact, targets)
-			rendered_casts += 1
-		mesh.surface_end()
-		node.visible = active_vertex_count > 0
-		if active_vertex_count > 0:
-			rendered_families += 1
-			rendered_surfaces += 1
-		maximum_family_vertices = maxi(maximum_family_vertices, active_vertex_count)
-		frame_vertex_count += active_vertex_count
-	active_mesh = null
-	return {
-		"cast_count": rendered_casts,
-		"family_count": rendered_families,
-		"surface_count": rendered_surfaces,
-		"vertex_count": frame_vertex_count,
-		"maximum_family_vertices": maximum_family_vertices,
-		"confirmed_impacts": confirmed_impacts,
-		"dropped_casts": dropped_casts
-	}
+			if cast_phase >= impact and not targets.is_empty():
+				impacts += 1
+			match str(burst.id):
+				"eos_053": _fire(burst.points, cast_phase, impact, targets)
+				"eos_308": _water(burst.points, cast_phase, impact, targets)
+				"eos_129": _electric(burst.points, cast_phase, impact, targets)
+				"eos_182": _vine(burst.points, cast_phase, impact, targets)
+				"eos_028": _rock(burst.points, cast_phase, impact, targets)
+				"eos_234": _psychic(burst.points, cast_phase, impact, targets)
+			count += 1
+		# Buffer first: malformed paths and expired casts never open empty surfaces.
+		if vertices.is_empty():
+			continue
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_TEX_UV2] = phases
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.surface_set_material(0, render_materials[family])
+		node.show()
+		frame_vertex_count += vertices.size()
+		max_family = maxi(max_family, vertices.size())
+		surfaces += 1
+	return {"cast_count":count, "family_count":surfaces, "surface_count":surfaces,
+		"vertex_count":frame_vertex_count, "maximum_family_vertices":max_family,
+		"confirmed_impacts":impacts, "dropped_casts":dropped}
 
-func _render_move(id: String, burst: Dictionary, t: float, impact: float, targets: Array) -> void:
-	var points: Array = burst.get("points", [])
-	if points.size() < 2:
+func _tri(a: Vector3, b: Vector3, c: Vector3, color: Color, uv_a: Vector2 = Vector2.ZERO, uv_b: Vector2 = Vector2.RIGHT, uv_c: Vector2 = Vector2.ONE) -> void:
+	if color.a <= 0.002 or active_vertex_count + 3 > cast_limit:
 		return
-	match id:
-		"eos_053":
-			_draw_fire(points, t, impact, targets)
-		"eos_308":
-			_draw_water(points, t, impact, targets)
-		"eos_129":
-			_draw_electric(points, t, impact, targets, id.hash())
-		"eos_182":
-			_draw_grass(points, t, impact, targets)
-		"eos_028":
-			_draw_rock(points, t, impact, targets)
-		"eos_234":
-			_draw_psychic(points, t, impact, targets)
-
-func _travel(t: float, impact: float) -> float:
-	return clampf(t / maxf(0.01, impact), 0.0, 1.0)
-
-func _impact_age(t: float, impact: float) -> float:
-	return clampf((t - impact) / maxf(0.02, 1.0 - impact), 0.0, 1.0)
-
-func _travel_alpha(t: float, impact: float) -> float:
-	if t <= impact:
-		return 1.0
-	return clampf(1.0 - _impact_age(t, impact) * 4.0, 0.0, 1.0)
-
-func _alpha_color(value: Color, alpha: float) -> Color:
-	return Color(value.r, value.g, value.b, value.a * clampf(alpha, 0.0, 1.0))
-
-func _color(id: String, key: String, alpha: float = 1.0) -> Color:
-	var config: Dictionary = MOVE_STYLE.get(id, {})
-	return _alpha_color(Color(str(config.get(key, "#ffffff"))), alpha)
-
-func _path_at(points: Array, progress: float) -> Vector3:
-	if points.is_empty():
-		return Vector3.ZERO
-	if points.size() == 1:
-		return points[0]
-	var p: float = clampf(progress, 0.0, 1.0)
-	var segment_count: int = points.size() - 1
-	var scaled: float = p * float(segment_count)
-	var index: int = mini(segment_count - 1, floori(scaled))
-	var local_t: float = scaled - float(index)
-	var a: Vector3 = points[index]
-	var b: Vector3 = points[index + 1]
-	return a.lerp(b, local_t)
-
-func _tri(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
-	if active_mesh == null or active_vertex_count + 3 > MAX_VERTICES_PER_FAMILY or frame_vertex_count + active_vertex_count + 3 > MAX_VERTICES_PER_FRAME:
+	var normal: Vector3 = (b-a).cross(c-a).normalized()
+	if normal.length_squared() < 0.001:
 		return
-	for vertex in [a, b, c]:
-		active_mesh.surface_set_color(color)
-		active_mesh.surface_add_vertex(vertex)
+	vertices.append_array(PackedVector3Array([a,b,c]))
+	normals.append_array(PackedVector3Array([normal,normal,normal]))
+	colors.append_array(PackedColorArray([color,color,color]))
+	uvs.append_array(PackedVector2Array([uv_a,uv_b,uv_c]))
+	var phase := Vector2(cast_phase, cast_layer)
+	phases.append_array(PackedVector2Array([phase,phase,phase]))
 	active_vertex_count += 3
 
-func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
-	_tri(a, b, c, color)
-	_tri(a, c, d, color)
+func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color, u0: float = 0.0, u1: float = 1.0) -> void:
+	_tri(a,b,c,color,Vector2(u0,0),Vector2(u0,1),Vector2(u1,1))
+	_tri(a,c,d,color,Vector2(u0,0),Vector2(u1,1),Vector2(u1,0))
 
-func _ribbon_segment(a: Vector3, b: Vector3, width: float, outer: Color, core: Color = Color.TRANSPARENT) -> void:
-	var direction: Vector3 = b - a
-	if direction.length_squared() < 0.000001:
-		return
-	direction = direction.normalized()
-	var side: Vector3 = direction.cross(Vector3.UP)
-	if side.length_squared() < 0.0001:
-		side = direction.cross(Vector3.RIGHT)
-	if side.length_squared() < 0.0001:
-		side = Vector3.FORWARD
-	side = side.normalized() * width * 0.5
-	var up: Vector3 = direction.cross(side.normalized()).normalized() * width * 0.5
-	_quad(a - side - up, a + side - up, b + side - up, b - side - up, outer)
-	_quad(a - side + up, a + side + up, b + side + up, b - side + up, outer)
-	if core.a > 0.0:
-		var thin: Vector3 = side.normalized() * width * 0.16
-		_quad(a - thin, a + thin, b + thin, b - thin, core)
+func _smooth_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, na: Vector3, nb: Vector3, nc: Vector3, nd: Vector3, color: Color, u0: float = 0.0, u1: float = 1.0) -> void:
+	var before: int=normals.size()
+	_tri(a,b,c,color,Vector2(u0,0),Vector2(u0,1),Vector2(u1,1))
+	if normals.size()==before+3:
+		normals[before]=na;normals[before+1]=nb;normals[before+2]=nc
+	before=normals.size()
+	_tri(a,c,d,color,Vector2(u0,0),Vector2(u1,1),Vector2(u1,0))
+	if normals.size()==before+3:
+		normals[before]=na;normals[before+1]=nc;normals[before+2]=nd
 
-func _draw_tube(points: Array, progress: float, radius: float, color: Color, clock: float, phase: float, wobble: float, steps: int = 14, sides: int = 5) -> void:
-	if progress <= 0.001 or radius <= 0.001:
-		return
-	var quality_steps: int = maxi(3, roundi(float(steps) * active_quality_scale))
-	var quality_sides: int = maxi(3, roundi(float(sides) * active_quality_scale))
-	var sample_count: int = clampi(ceili(float(quality_steps) * progress), 2, quality_steps)
-	var previous: Array[Vector3] = []
-	for i in range(sample_count + 1):
-		var along: float = progress * float(i) / float(sample_count)
-		var before: float = maxf(0.0, along - 0.01)
-		var after: float = minf(1.0, along + 0.01)
-		var tangent: Vector3 = (_path_at(points, after) - _path_at(points, before)).normalized()
-		if tangent.length_squared() < 0.0001:
-			tangent = Vector3.FORWARD
-		var axis_x: Vector3 = tangent.cross(Vector3.UP)
-		if axis_x.length_squared() < 0.0001:
-			axis_x = tangent.cross(Vector3.RIGHT)
-		axis_x = axis_x.normalized().rotated(tangent, clock * 0.7 + along * TAU * 1.2 + phase)
-		var axis_z: Vector3 = tangent.cross(axis_x).normalized()
-		var wave: float = clock * 13.0 + along * TAU * 3.0 + phase
-		var center: Vector3 = _path_at(points, along)
-		center += Vector3(cos(wave) * wobble, sin(wave * 0.72) * wobble * 0.48, sin(wave) * wobble)
-		var local_radius: float = radius * (0.62 + 0.38 * sin(PI * float(i) / float(sample_count)))
-		var ring: Array[Vector3] = []
-		for side_index in range(quality_sides):
-			var angle: float = TAU * float(side_index) / float(quality_sides)
-			ring.append(center + (axis_x * cos(angle) + axis_z * sin(angle)) * local_radius)
-		if not previous.is_empty():
-			for side_index in range(quality_sides):
-				var next: int = (side_index + 1) % quality_sides
-				_quad(previous[side_index], previous[next], ring[next], ring[side_index], color)
-		previous = ring
+func _fade(color: Color, alpha: float) -> Color:
+	color.a *= clampf(alpha,0.0,1.0)
+	return color
 
-func _ring(center: Vector3, radius: float, thickness: float, normal: Vector3, color: Color, segments: int = 20, aspect: float = 1.0, spin: float = 0.0) -> void:
-	var axis_x: Vector3 = normal.normalized().cross(Vector3.UP)
-	if axis_x.length_squared() < 0.0001:
-		axis_x = Vector3.RIGHT
-	axis_x = axis_x.normalized()
-	var axis_y: Vector3 = normal.normalized().cross(axis_x).normalized()
-	var previous_outer := Vector3.ZERO
-	var previous_inner := Vector3.ZERO
-	var quality_segments: int = maxi(8, roundi(float(segments) * active_quality_scale))
-	for i in range(quality_segments + 1):
-		var angle: float = TAU * float(i) / float(quality_segments) + spin
-		var radial: Vector3 = axis_x * cos(angle) + axis_y * sin(angle) * aspect
-		var outer: Vector3 = center + radial * radius
-		var inner: Vector3 = center + radial * maxf(0.0, radius - thickness)
-		if i > 0:
-			var next_angle: float = TAU * float(i) / float(quality_segments) + spin
-			var next_radial: Vector3 = axis_x * cos(next_angle) + axis_y * sin(next_angle) * aspect
-			var next_outer: Vector3 = center + next_radial * radius
-			var next_inner: Vector3 = center + next_radial * maxf(0.0, radius - thickness)
-			_quad(previous_inner, previous_outer, next_outer, next_inner, color)
-		previous_outer = outer
-		previous_inner = inner
+func _noise(seed_value: float) -> float:
+	return fposmod(sin(seed_value * 127.1 + 311.7) * 43758.5453, 1.0)
 
-func _octahedron(center: Vector3, radius: float, color: Color, spin: float = 0.0) -> void:
-	var top: Vector3 = center + Vector3.UP * radius
-	var bottom: Vector3 = center - Vector3.UP * radius
-	var ring: Array[Vector3] = [
-		center + Vector3(radius, 0.0, 0.0).rotated(Vector3.UP, spin),
-		center + Vector3(0.0, 0.0, radius).rotated(Vector3.UP, spin),
-		center + Vector3(-radius, 0.0, 0.0).rotated(Vector3.UP, spin),
-		center + Vector3(0.0, 0.0, -radius).rotated(Vector3.UP, spin)
-	]
-	for i in range(4):
-		var next: int = (i + 1) % 4
-		_tri(top, ring[i], ring[next], color)
-		_tri(bottom, ring[next], ring[i], color.darkened(0.34))
+func _point(points: Array, f: float) -> Vector3:
+	var scaled: float = clampf(f,0.0,1.0) * float(points.size()-1)
+	var index: int = mini(floori(scaled),points.size()-2)
+	return Vector3(points[index]).lerp(points[index+1],scaled-float(index))
 
-func _leaf(center: Vector3, direction: Vector3, length: float, width: float, light: Color, dark: Color) -> void:
-	var axis: Vector3 = direction.normalized()
-	if axis.length_squared() < 0.0001:
-		axis = Vector3.UP
-	var side: Vector3 = axis.cross(Vector3.FORWARD)
-	if side.length_squared() < 0.0001:
-		side = axis.cross(Vector3.RIGHT)
-	side = side.normalized() * width * 0.5
-	var back: Vector3 = center - axis * length * 0.5
-	var tip: Vector3 = center + axis * length * 0.5
-	_tri(back, center + side, tip, dark)
-	_tri(tip, center - side, back, light)
-	_ribbon_segment(back, tip, 0.012, _color("eos_182", "outer", light.a), light)
+func _axis(points: Array) -> Vector3:
+	var axis: Vector3 = Vector3(points[-1])-Vector3(points[0])
+	return axis.normalized() if axis.length_squared()>0.0001 else Vector3.FORWARD
 
-func _draw_fire(points: Array, t: float, impact: float, targets: Array) -> void:
-	var progress: float = _travel(t, impact)
-	var alpha: float = _travel_alpha(t, impact)
-	var clock: float = t * 2.8
-	_draw_tube(points, progress, 0.20, _color("eos_053", "outer", alpha), clock, 0.2, 0.055, 16, 6)
-	_draw_tube(points, progress, 0.125, _color("eos_053", "mid", alpha), clock, 1.0, 0.035, 16, 6)
-	_draw_tube(points, progress, 0.055, _color("eos_053", "core", alpha), clock, 2.1, 0.018, 16, 5)
-	for i in range(7):
-		var f: float = float(i + 1) / 8.0
-		if f > progress:
-			continue
-		var p: Vector3 = _path_at(points, f)
-		var lift: float = 0.08 + f * 0.18 + maxf(0.0, t - impact) * 0.52
-		p += Vector3(cos(clock + f * 17.0) * 0.13, lift, sin(clock + f * 17.0) * 0.13)
-		_octahedron(p, 0.045 + 0.018 * sin(clock * 4.0 + f * 11.0), _color("eos_053", "mid", alpha), clock + f)
-	if not targets.is_empty() and t >= impact:
-		var age: float = _impact_age(t, impact)
-		for target_value in targets.slice(0, 3):
-			var target: Vector3 = target_value
-			for i in range(5):
-				var side: float = float(i - 2) * 0.12
-				var flame_path: Array = [
-					target + Vector3(side, 0.06, 0.0),
-					target + Vector3(side * 0.6, 0.20 + age * 0.18, side * 0.3),
-					target + Vector3(side * 0.25, 0.42 + age * 0.28, side * 0.5)
-				]
-				var tongue_color: Color = _color("eos_053", "mid", 1.0 - age)
-				_draw_tube(flame_path, 1.0, 0.055 - age * 0.018, tongue_color, clock + float(i), float(i) * 0.2, 0.025, 5, 4)
-
-func _draw_water(points: Array, t: float, impact: float, targets: Array) -> void:
-	var progress: float = _travel(t, impact)
-	var alpha: float = _travel_alpha(t, impact)
-	var clock: float = t * 3.1
-	_draw_tube(points, progress, 0.125, _color("eos_308", "outer", alpha), clock, 0.0, 0.045, 16, 6)
-	_draw_tube(points, progress, 0.064, _color("eos_308", "mid", alpha), clock, 1.2, 0.025, 16, 6)
-	_draw_tube(points, progress, 0.027, _color("eos_308", "core", alpha), clock, 2.3, 0.012, 16, 5)
-	for i in range(6):
-		var f: float = float(i + 1) / 7.0
-		if f > progress:
-			continue
-		var p: Vector3 = _path_at(points, f)
-		p += Vector3(cos(clock * 1.8 + f * 13.0) * 0.12, 0.10 + sin(clock + f * 8.0) * 0.10, sin(clock * 1.8 + f * 13.0) * 0.12)
-		_octahedron(p, 0.035, _color("eos_308", "core", alpha), clock + f)
-	if not targets.is_empty() and t >= impact:
-		var age: float = _impact_age(t, impact)
-		for target_value in targets.slice(0, 3):
-			var target: Vector3 = target_value
-			var fade: float = 1.0 - age
-			for ring_index in range(3):
-				var radius: float = 0.18 + age * (0.75 + float(ring_index) * 0.28)
-				_ring(Vector3(target.x, 0.08 + float(ring_index) * 0.035, target.z), radius, 0.055, Vector3.UP, _color("eos_308", "mid", fade * 0.82), 20, 0.72, clock + float(ring_index))
-			for i in range(8):
-				var angle: float = TAU * float(i) / 8.0 + clock
-				var flight: float = sin(age * PI) * 0.55 + age * 0.18
-				var drop: Vector3 = target + Vector3(cos(angle) * age * 0.72, flight, sin(angle) * age * 0.72)
-				_octahedron(drop, 0.052 * fade + 0.012, _color("eos_308", "core", fade), angle)
-
-func _electric_noise(seed_value: int, index: int, phase: int) -> float:
-	var value: float = sin(float(seed_value) * 12.9898 + float(index) * 78.233 + float(phase) * 37.719) * 43758.5453
-	return (value - floorf(value)) * 2.0 - 1.0
-
-func _bolt(start: Vector3, finish: Vector3, seed_value: int, clock: float, color: Color, width: float, branches: int) -> void:
-	var direction: Vector3 = finish - start
-	if direction.length_squared() < 0.0001:
-		return
-	var axis: Vector3 = direction.normalized()
+func _side(axis: Vector3) -> Vector3:
 	var side: Vector3 = axis.cross(Vector3.UP)
-	if side.length_squared() < 0.0001:
-		side = Vector3.RIGHT
-	side = side.normalized()
-	var phase: int = floori(clock * 24.0)
-	var bolt_points: Array[Vector3] = []
-	var segments: int = maxi(3, roundi(8.0 * active_quality_scale))
-	for i in range(segments + 1):
-		var f: float = float(i) / float(segments)
-		var p: Vector3 = start.lerp(finish, f)
-		if i > 0 and i < segments:
-			p += side * _electric_noise(seed_value, i, phase) * 0.22
-			p += Vector3.UP * _electric_noise(seed_value + 17, i, phase) * 0.18
-		bolt_points.append(p)
-	for i in range(segments):
-		_ribbon_segment(bolt_points[i], bolt_points[i + 1], width, color, _color("eos_129", "core", color.a))
-	for branch in range(branches):
-		var branch_slots: int = maxi(1, segments - 1)
-		var index: int = 1 + posmod(branch * 3 + seed_value, branch_slots)
-		var origin: Vector3 = bolt_points[index]
-		var branch_end: Vector3 = origin + side * _electric_noise(seed_value + branch * 7, index, phase) * 0.42 + Vector3.UP * (0.12 + absf(_electric_noise(seed_value + 41, index, phase)) * 0.40)
-		_ribbon_segment(origin, branch_end, width * 0.62, color, _color("eos_129", "core", color.a))
+	return side.normalized() if side.length_squared()>0.0001 else Vector3.RIGHT
 
-func _draw_electric(points: Array, t: float, impact: float, targets: Array, seed_value: int) -> void:
-	var progress: float = _travel(t, impact)
-	var alpha: float = _travel_alpha(t, impact)
-	var source: Vector3 = points[0]
-	var main_target: Vector3 = _path_at(points, progress)
-	var destinations: Array = targets.slice(0, 6) if not targets.is_empty() and t >= impact else [main_target]
-	var clock: float = t * 4.0
-	for i in range(destinations.size()):
-		var destination: Vector3 = destinations[i]
-		_bolt(source, destination + Vector3.UP * 0.24, seed_value + i * 31, clock, _color("eos_129", "mid", alpha), 0.075, 3)
-	if t >= impact:
-		var age: float = _impact_age(t, impact)
-		for target_value in targets.slice(0, 6):
-			var target: Vector3 = target_value
+func _travel(t: float, impact: float) -> float:
+	return clampf(t / impact,0.0,1.0)
+
+func _after(t: float, impact: float) -> float:
+	return clampf((t-impact)/(1.0-impact),0.0,1.0)
+
+func _tail(t: float, impact: float) -> float:
+	return 1.0-smoothstep(impact, minf(1.0,impact+0.24),t)
+
+# Curved, tapered flame meshes rather than a continuous beam with nested colours.
+func _flame(base: Vector3, axis: Vector3, height: float, radius: float, seed_value: float, alpha: float) -> void:
+	var sides: int = 8 if active_quality_scale>0.6 else 5
+	var rings: int = 7 if active_quality_scale>0.6 else 4
+	var side: Vector3 = _side(axis)
+	var up: Vector3 = axis.cross(side).normalized()
+	var previous: Array[Vector3] = []
+	var previous_center:=base
+	for ring in range(rings+1):
+		var f: float = float(ring)/float(rings)
+		var twist: float = seed_value+cast_phase*15.0+f*5.0
+		var center: Vector3 = base+axis*height*f+Vector3.UP*height*f*f*0.22
+		center += side*sin(twist)*radius*f*0.7 + up*cos(twist*1.7)*radius*f*0.35
+		var r: float = radius * pow(maxf(0.0,1.0-f),0.65) * (0.75+0.25*sin(f*PI))
+		var current: Array[Vector3] = []
+		for j in range(sides):
+			var a: float = TAU*float(j)/float(sides)+seed_value+f*1.7
+			current.append(center+(side*cos(a)+up*sin(a))*r)
+		if not previous.is_empty():
+			var color: Color = Color("#ff6a18").lerp(Color("#fbc34c"),clampf(f*1.8,0.0,1.0))
+			color = color.lerp(Color("#ff350b"),smoothstep(0.55,1.0,f)*0.8)
+			for j in range(sides):
+				_smooth_quad(previous[j],previous[(j+1)%sides],current[(j+1)%sides],current[j],(previous[j]-previous_center).normalized(),(previous[(j+1)%sides]-previous_center).normalized(),(current[(j+1)%sides]-center).normalized() if r>0.001 else axis,(current[j]-center).normalized() if r>0.001 else axis,_fade(color,alpha*0.92),f-1.0/float(rings),f)
+		previous=current
+		previous_center=center
+
+# Smooth ellipsoids for droplets, smoke and lenses; rocks have a separate fractured mesh.
+func _globe(center: Vector3, size: Vector3, color: Color, seed_value: float = 0.0, detail: int = 8) -> void:
+	var sides: int = maxi(5,roundi(float(detail)*active_quality_scale))
+	var rings: int = 6 if detail>=10 else 4
+	for y in range(rings):
+		var p0: float = PI*float(y)/float(rings)
+		var p1: float = PI*float(y+1)/float(rings)
+		for j in range(sides):
+			var a: float = TAU*float(j)/float(sides)+seed_value
+			var b: float = TAU*float(j+1)/float(sides)+seed_value
+			var v0 := Vector3(sin(p0)*cos(a),cos(p0),sin(p0)*sin(a))*size+center
+			var v1 := Vector3(sin(p0)*cos(b),cos(p0),sin(p0)*sin(b))*size+center
+			var v2 := Vector3(sin(p1)*cos(b),cos(p1),sin(p1)*sin(b))*size+center
+			var v3 := Vector3(sin(p1)*cos(a),cos(p1),sin(p1)*sin(a))*size+center
+			_smooth_quad(v0,v1,v2,v3,(v0-center).normalized(),(v1-center).normalized(),(v2-center).normalized(),(v3-center).normalized(),color,float(y)/float(rings),float(y+1)/float(rings))
+
+func _tube(path: Array[Vector3], radius: float, color: Color, taper: bool = false, sides: int = 6) -> void:
+	if path.size()<2:
+		return
+	var previous: Array[Vector3] = []
+	for i in range(path.size()):
+		var axis: Vector3 = (path[mini(i+1,path.size()-1)]-path[maxi(0,i-1)]).normalized()
+		if axis.length_squared()<0.001:
+			axis=Vector3.UP
+		var side: Vector3 = _side(axis)
+		var up: Vector3 = axis.cross(side).normalized()
+		var f: float = float(i)/float(path.size()-1)
+		var r: float = radius*(1.0-f*0.94 if taper else 0.9+0.1*sin(f*TAU*3.0-cast_phase*30.0))
+		var current: Array[Vector3] = []
+		for j in range(sides):
+			var angle: float = TAU*float(j)/float(sides)
+			current.append(path[i]+(side*cos(angle)+up*sin(angle))*r)
+		if not previous.is_empty():
+			for j in range(sides):
+				_smooth_quad(previous[j],previous[(j+1)%sides],current[(j+1)%sides],current[j],(previous[j]-path[i-1]).normalized(),(previous[(j+1)%sides]-path[i-1]).normalized(),(current[(j+1)%sides]-path[i]).normalized(),(current[j]-path[i]).normalized(),color,f-1.0/float(path.size()-1),f)
+		previous=current
+
+func _arc(center: Vector3, radius: float, width: float, normal: Vector3, start: float, sweep: float, color: Color, segments: int = 24) -> void:
+	var side: Vector3 = _side(normal)
+	var up: Vector3 = normal.cross(side).normalized()
+	var steps: int = maxi(5,roundi(float(segments)*active_quality_scale))
+	for i in range(steps):
+		var a: float = start+sweep*float(i)/float(steps)
+		var b: float = start+sweep*float(i+1)/float(steps)
+		var ra: Vector3 = side*cos(a)+up*sin(a)
+		var rb: Vector3 = side*cos(b)+up*sin(b)
+		var fade: float = sin(PI*(float(i)+0.5)/float(steps))
+		_quad(center+ra*radius,center+ra*(radius-width*fade),center+rb*(radius-width*fade),center+rb*radius,color)
+
+func _fire(points: Array, t: float, impact: float, targets: Array) -> void:
+	var head: float = _travel(t,impact)
+	var fade: float = _tail(t,impact)
+	var axis: Vector3 = _axis(points)
+	var side: Vector3 = _side(axis)
+	var tongues: int = maxi(3,roundi(7.0*active_quality_scale))
+	# Rolling 3D billows are separate from the thinner curling flame tips.
+	cast_layer=0.5
+	for i in range(tongues):
+		var f: float=head*(float(i)+0.5)/float(tongues)
+		var radius: float=0.16+f*0.21
+		var center: Vector3=_point(points,f)+Vector3.UP*(0.03+sin(t*18.0+float(i))*0.06)
+		_globe(center,Vector3.ONE*radius,_fade(Color("#ff9a28"),fade*0.72),float(i)+t*3.0,8)
+	cast_layer=1.0
+	for i in range(tongues):
+		var f: float = head*(float(i)+0.5)/float(tongues)
+		var pulse: float = _noise(float(i)*7.0+floorf(t*22.0))
+		var center: Vector3 = _point(points,f)+side*sin(float(i)*2.4+t*12.0)*0.10
+		var radius: float = 0.15+f*0.16+pulse*0.06
+		_flame(center-axis*0.12,(axis+Vector3.UP*(0.12+pulse*0.4)).normalized(),0.55+pulse*0.42,radius,float(i)*1.7,fade)
+	# A small refractive envelope follows the hot head, using existing scene colour.
+	cast_layer=0.0
+	_globe(_point(points,head)+Vector3.UP*0.16,Vector3(0.35,0.50,0.35),_fade(Color.WHITE,fade*0.24),0.0,8)
+	# Ember streaks lift independently of the continuous hot gas.
+	cast_layer=2.0
+	for i in range(10):
+		var f: float = fposmod(float(i)*0.173+t*1.7,1.0)*head
+		var p: Vector3 = _point(points,f)+side*sin(float(i)*6.7)*0.3+Vector3.UP*(0.1+_noise(float(i))*0.5)*f
+		_tube([p-axis*0.10-Vector3.UP*0.04,p],0.012,_fade(Color("#ffc85b"),fade),true,3)
+	if t>=impact:
+		var age: float = _after(t,impact)
+		cast_layer=1.0
+		for value in targets.slice(0,3):
+			var target: Vector3=value
 			for i in range(4):
-				var angle: float = TAU * float(i) / 4.0 + clock
-				var end: Vector3 = target + Vector3(cos(angle) * (0.22 + age * 0.18), 0.62 + sin(angle * 2.0) * 0.12, sin(angle) * (0.22 + age * 0.18))
-				_ribbon_segment(target + Vector3.UP * 0.08, end, 0.052 * (1.0 - age), _color("eos_129", "mid", 1.0 - age), _color("eos_129", "core", 1.0 - age))
-
-func _draw_grass(points: Array, t: float, impact: float, targets: Array) -> void:
-	var progress: float = _travel(t, impact)
-	var alpha: float = _travel_alpha(t, impact)
-	var clock: float = t * 3.4
-	_draw_tube(points, progress, 0.055, _color("eos_182", "outer", alpha), clock, 0.3, 0.11, 17, 5)
-	_draw_tube(points, progress, 0.032, _color("eos_182", "mid", alpha), clock, 1.8, 0.085, 17, 5)
-	for i in range(8):
-		var f: float = float(i + 1) / 9.0
-		if f > progress:
-			continue
-		var center: Vector3 = _path_at(points, f)
-		var side: float = -1.0 if i % 2 == 0 else 1.0
-		center += Vector3(side * 0.10, 0.08 + 0.10 * sin(f * PI), -side * 0.04)
-		var leaf_color: Color = _color("eos_182", "core" if i % 3 == 0 else "mid", alpha)
-		_leaf(center, Vector3(side * 0.55, 0.28, 0.42), 0.24, 0.11, leaf_color, _color("eos_182", "outer", alpha))
-	if not targets.is_empty() and t >= impact:
-		var age: float = _impact_age(t, impact)
-		for target_value in targets.slice(0, 3):
-			var target: Vector3 = target_value
-			for i in range(6):
-				var angle: float = TAU * float(i) / 6.0
-				var root_path: Array = [
-					target + Vector3(cos(angle) * 0.08, 0.05, sin(angle) * 0.08),
-					target + Vector3(cos(angle) * (0.16 + age * 0.2), 0.11, sin(angle) * (0.16 + age * 0.2)),
-					target + Vector3(cos(angle) * (0.24 + age * 0.32), 0.08, sin(angle) * (0.24 + age * 0.32))
-				]
-				_draw_tube(root_path, 1.0, 0.024, _color("eos_182", "mid", 1.0 - age), clock + angle, angle, 0.0, 4, 4)
-				_leaf(root_path[-1], Vector3(cos(angle), 0.42, sin(angle)), 0.21, 0.09, _color("eos_182", "core", 1.0 - age), _color("eos_182", "outer", 1.0 - age))
-
-func _rock_mesh(center: Vector3, scale_value: float, spin: float, alpha: float) -> void:
-	var local: Array[Vector3] = [
-		Vector3(0.05, 1.0, 0.02), Vector3(-0.08, -0.82, 0.04),
-		Vector3(1.0, 0.0, 0.12), Vector3(0.08, 0.02, 0.86),
-		Vector3(-0.92, -0.04, -0.08), Vector3(-0.06, 0.08, -1.0)
-	]
-	var world: Array[Vector3] = []
-	for vertex in local:
-		var shaped: Vector3 = Vector3(vertex.x * 0.18, vertex.y * 0.16, vertex.z * 0.17) * scale_value
-		world.append(center + shaped.rotated(Vector3.UP, spin).rotated(Vector3.FORWARD, spin * 0.34))
-	var faces: Array[Vector3i] = [
-		Vector3i(0, 2, 3), Vector3i(0, 3, 4), Vector3i(0, 4, 5), Vector3i(0, 5, 2),
-		Vector3i(1, 3, 2), Vector3i(1, 4, 3), Vector3i(1, 5, 4), Vector3i(1, 2, 5)
-	]
-	var shades: Array[Color] = [
-		_alpha_color(Color("#d0ad7d"), alpha), _alpha_color(Color("#b99468"), alpha), _alpha_color(Color("#8c7257"), alpha), _alpha_color(Color("#c9a779"), alpha),
-		_alpha_color(Color("#7e6754"), alpha), _alpha_color(Color("#a58662"), alpha), _alpha_color(Color("#75614f"), alpha), _alpha_color(Color("#b08d66"), alpha)
-	]
-	for i in range(faces.size()):
-		var face: Vector3i = faces[i]
-		_tri(world[face.x], world[face.y], world[face.z], shades[i])
-
-func _draw_rock(points: Array, t: float, impact: float, targets: Array) -> void:
-	var progress: float = _travel(t, impact)
-	var alpha: float = _travel_alpha(t, impact)
-	var center: Vector3 = _path_at(points, progress)
-	center.y += sin(progress * PI) * 0.74 + 0.14
-	_rock_mesh(center, 1.0, t * 14.0, alpha)
-	for i in range(5):
-		var f: float = float(i + 1) / 7.0
-		if f > progress:
-			continue
-		var chip: Vector3 = _path_at(points, f)
-		chip += Vector3(cos(t * 9.0 + f * 20.0) * 0.11, sin(t * 12.0 + f * 16.0) * 0.12, sin(t * 9.0 + f * 20.0) * 0.11)
-		_rock_mesh(chip, 0.34, -t * 19.0 + f, alpha * 0.82)
-	if not targets.is_empty() and t >= impact:
-		var age: float = _impact_age(t, impact)
-		for target_value in targets.slice(0, 3):
-			var target: Vector3 = target_value
-			var ground := Vector3(target.x, 0.07, target.z)
-			for i in range(7):
-				var angle: float = TAU * float(i) / 7.0
-				var end: Vector3 = ground + Vector3(cos(angle) * (0.30 + age * 0.52), 0.03, sin(angle) * (0.30 + age * 0.52))
-				_ribbon_segment(ground, end, 0.035 * (1.0 - age), _color("eos_028", "outer", 1.0 - age), _color("eos_028", "core", (1.0 - age) * 0.72))
-				var chip: Vector3 = end + Vector3.UP * (0.12 + sin(age * PI) * 0.25)
-				_rock_mesh(chip, 0.25 * (1.0 - age * 0.45), angle + age * 7.0, 1.0 - age)
-
-func _diamond(center: Vector3, radius: float, spin: float, outer: Color, core: Color) -> void:
-	var top: Vector3 = center + Vector3.UP * radius
-	var bottom: Vector3 = center - Vector3.UP * radius * 0.72
-	var side_a: Vector3 = center + Vector3(radius * cos(spin), 0.0, radius * sin(spin))
-	var side_b: Vector3 = center - Vector3(radius * cos(spin), 0.0, radius * sin(spin))
-	var forward_a: Vector3 = center + Vector3(-radius * sin(spin), 0.0, radius * cos(spin))
-	var forward_b: Vector3 = center - Vector3(-radius * sin(spin), 0.0, radius * cos(spin))
-	_tri(top, side_a, forward_a, core)
-	_tri(top, forward_a, side_b, outer)
-	_tri(top, side_b, forward_b, core)
-	_tri(top, forward_b, side_a, outer)
-	_tri(bottom, forward_a, side_a, outer.darkened(0.25))
-	_tri(bottom, side_b, forward_a, core.darkened(0.15))
-	_tri(bottom, forward_b, side_b, outer.darkened(0.25))
-	_tri(bottom, side_a, forward_b, core.darkened(0.15))
-
-func _draw_psychic(points: Array, t: float, impact: float, targets: Array) -> void:
-	var progress: float = _travel(t, impact)
-	var alpha: float = _travel_alpha(t, impact)
-	var center: Vector3 = _path_at(points, progress)
-	center += Vector3(0.0, 0.30 + sin(t * TAU * 2.0) * 0.10, 0.0)
-	var axis: Vector3 = (points[-1] - points[0]).normalized()
-	if axis.length_squared() < 0.0001:
-		axis = Vector3.FORWARD
-	_diamond(center, 0.22, t * 8.0, _color("eos_234", "outer", alpha), _color("eos_234", "core", alpha))
-	_ring(center, 0.34, 0.026, axis, _color("eos_234", "mid", alpha), 22, 0.63, t * 5.0)
-	_ring(center, 0.23, 0.018, Vector3.UP, _color("eos_234", "core", alpha * 0.82), 20, 0.78, -t * 6.0)
-	for i in range(3):
-		var angle: float = TAU * float(i) / 3.0 + t * 9.0
-		var orbit: Vector3 = center + Vector3(cos(angle) * 0.40, sin(angle * 1.7) * 0.17, sin(angle) * 0.40)
-		_diamond(orbit, 0.075, -t * 12.0 + angle, _color("eos_234", "mid", alpha), _color("eos_234", "core", alpha))
-	if not targets.is_empty() and t >= impact:
-		var age: float = _impact_age(t, impact)
-		for target_value in targets.slice(0, 3):
-			var target: Vector3 = target_value + Vector3.UP * 0.34
+				var angle: float=TAU*float(i)/4.0
+				var offset:=Vector3(cos(angle),0,sin(angle))*0.26
+				_flame(target+offset,Vector3.UP+offset*0.5,0.70+sin(age*PI)*0.45,0.20,float(i)+age*4.0,1.0-age)
+			cast_layer=2.0
 			for i in range(3):
-				var axis_ring: Vector3 = Vector3(cos(float(i) * PI / 3.0 + t), 0.45, sin(float(i) * PI / 3.0 + t)).normalized()
-				_ring(target, 0.22 + age * (0.52 + float(i) * 0.14), 0.032, axis_ring, _color("eos_234", "mid" if i % 2 == 0 else "core", 1.0 - age), 24, 0.62, t * (3.0 + float(i)))
+				_globe(target+Vector3(sin(float(i)*2.3)*0.25,0.65+age*0.75,cos(float(i))*0.2),Vector3.ONE*(0.18+age*0.25),_fade(Color("#4c3d41"),(1.0-age)*0.28),float(i),6)
+
+func _water(points: Array, t: float, impact: float, targets: Array) -> void:
+	var head: float=_travel(t,impact)
+	var fade: float=_tail(t,impact)
+	var axis: Vector3=_axis(points)
+	var side: Vector3=_side(axis)
+	var up: Vector3=axis.cross(side).normalized()
+	var path: Array[Vector3]=[]
+	var steps: int=maxi(5,roundi(20.0*active_quality_scale))
+	for i in range(steps+1):
+		var f: float=head*float(i)/float(steps)
+		path.append(_point(points,f)+up*sin(f*13.0-t*21.0)*0.035+side*cos(f*12.0-t*23.0)*0.035)
+	_tube(path,0.16,_fade(Color("#148fc2"),fade),false,10)
+	# Narrow rotating surface crests; the shaded body stays visibly liquid and dark.
+	for strand in range(3):
+		var crest: Array[Vector3]=[]
+		for i in range(steps+1):
+			var f: float=float(i)/float(steps)
+			var a: float=f*TAU*1.4-t*26.0+float(strand)*TAU/3.0
+			crest.append(path[i]+(side*cos(a)+up*sin(a))*0.162)
+		_tube(crest,0.013,_fade(Color("#c4ffff"),fade*0.85),false,3)
+	if t>=impact:
+		var age: float=_after(t,impact)
+		for value in targets.slice(0,3):
+			var target: Vector3=value
+			var center:=Vector3(target.x,0.13,target.z)
+			var radius: float=0.25+age*0.95
+			var height: float=sin((0.12+age*0.88)*PI)*0.85
+			for i in range(16):
+				var a: float=TAU*float(i)/16.0
+				var b: float=TAU*float(i+1)/16.0
+				var ra:=Vector3(cos(a),0,sin(a))
+				var rb:=Vector3(cos(b),0,sin(b))
+				var rim_a:=center+ra*radius+Vector3.UP*height*(0.55+0.45*absf(sin(a*5.0)))
+				var rim_b:=center+rb*radius+Vector3.UP*height*(0.55+0.45*absf(sin(b*5.0)))
+				_quad(center+ra*radius*0.55,center+rb*radius*0.55,rim_b,rim_a,_fade(Color("#39bfdf"),(1.0-age)*0.82))
+				_tube([rim_a,rim_b],0.018,_fade(Color("#e2ffff"),1.0-age),false,3)
+			for i in range(9):
+				var angle: float=TAU*float(i)/9.0
+				var drop: Vector3=target+Vector3(cos(angle),0,sin(angle))*(0.18+age*1.1)
+				drop.y+=sin(age*PI)*(0.4+_noise(float(i))*0.65)-age*0.25
+				_globe(drop,Vector3(0.035,0.09,0.035)*(1.0-age*0.6),_fade(Color("#a0f7ff"),1.0-age),angle,6)
+			_arc(center,0.25+age*1.2,0.035,Vector3.UP,0,TAU,_fade(Color("#b4faff"),(1.0-age)*0.6))
+
+func _bolt(start: Vector3, finish: Vector3, seed_value: float, width: float, alpha: float, branches: int) -> void:
+	var axis: Vector3=(finish-start).normalized()
+	var side: Vector3=_side(axis)
+	var up: Vector3=axis.cross(side).normalized()
+	var path: Array[Vector3]=[]
+	var steps: int=9
+	var phase: float=floorf(cast_phase*28.0)
+	for i in range(steps+1):
+		var f: float=float(i)/float(steps)
+		var p: Vector3=start.lerp(finish,f)
+		if i>0 and i<steps:
+			p+=side*(_noise(seed_value+float(i)*9.1+phase)-0.5)*0.62
+			p+=up*(_noise(seed_value+float(i)*17.4-phase)-0.5)*0.40
+		path.append(p)
+	# Wide low-opacity corona surrounds a solid bright filament.
+	_tube(path,width*5.0,_fade(Color("#624dff"),alpha*0.16),false,3)
+	_tube(path,width,_fade(Color("#fff8c7"),alpha),false,4)
+	for i in range(branches):
+		var origin: Vector3=path[2+i*2]
+		var end: Vector3=origin+side*(_noise(seed_value+float(i)*4.1+phase)-0.5)*1.3+Vector3.DOWN*0.3
+		_tube([origin,origin.lerp(end,0.6)+up*0.14,end],width*0.42,_fade(Color("#9beaff"),alpha*0.9),true,3)
+
+func _electric(points: Array, t: float, impact: float, targets: Array) -> void:
+	var source: Vector3=points[0]
+	var charge: float=sin(minf(1.0,t/impact)*PI*0.8)
+	# Ionised charge wraps the caster. Thunderbolt's confirmed strike descends vertically.
+	for i in range(3):
+		var angle: float=t*12.0+TAU*float(i)/3.0
+		var a: Vector3=source+Vector3(cos(angle),0.3,sin(angle))*0.35
+		var b: Vector3=source+Vector3(cos(angle+1.8),0.7,sin(angle+1.8))*0.4
+		_bolt(a,b,float(i)*13.0,0.013,charge*_tail(t,impact),0)
+	if t>=impact:
+		var age: float=_after(t,impact)
+		var flash: float=(1.0-age)*(0.65+0.35*absf(sin(age*PI*5.0)))
+		for value in targets.slice(0,6):
+			var target: Vector3=value
+			_bolt(target+Vector3(0.12,2.65,0.0),target,17.0,0.055,flash,3)
 			for i in range(4):
-				var angle: float = TAU * float(i) / 4.0 + t * 6.0
-				var shard: Vector3 = target + Vector3(cos(angle) * (0.20 + age * 0.25), sin(age * PI) * 0.38, sin(angle) * (0.20 + age * 0.25))
-				_diamond(shard, 0.09 * (1.0 - age * 0.5), angle, _color("eos_234", "outer", 1.0 - age), _color("eos_234", "core", 1.0 - age))
+				var angle: float=TAU*float(i)/4.0+0.32
+				var ground:=Vector3(target.x,0.12,target.z)
+				_bolt(target,ground+Vector3(cos(angle),0,sin(angle))*(0.45+age*0.55),float(i)*21.0,0.014,flash,0)
+			cast_layer=2.0
+			_globe(target,Vector3.ONE*(0.16+age*0.15),_fade(Color("#d8fbff"),flash*0.65),0.0,6)
+			cast_layer=1.0
+
+func _leaf(center: Vector3, axis: Vector3, length_value: float, width: float, spin: float, alpha: float) -> void:
+	var side: Vector3=_side(axis).rotated(axis,spin)
+	var up: Vector3=axis.cross(side).normalized()
+	var back: Vector3=center-axis*length_value*0.4
+	var tip: Vector3=center+axis*length_value*0.6+up*length_value*0.14
+	var ridge: Vector3=center+up*width*0.28
+	var left: Vector3=center+side*width*0.5
+	var right: Vector3=center-side*width*0.5
+	_tri(back,left,ridge,_fade(Color("#39724c"),alpha))
+	_tri(left,tip,ridge,_fade(Color("#83c657"),alpha))
+	_tri(back,ridge,right,_fade(Color("#72bd55"),alpha))
+	_tri(right,ridge,tip,_fade(Color("#c1e68b"),alpha))
+	_tube([back,ridge,tip],0.007,_fade(Color("#c3e695"),alpha),false,3)
+
+func _vine(points: Array, t: float, impact: float, targets: Array) -> void:
+	var axis: Vector3=_axis(points)
+	var side: Vector3=_side(axis)
+	var head: float=_travel(t,impact)
+	var retract: float=1.0-_after(t,impact)*0.72
+	var fade: float=1.0-smoothstep(0.80,1.0,t)
+	var steps: int=maxi(6,roundi(22.0*active_quality_scale))
+	for strand in range(2):
+		var path: Array[Vector3]=[]
+		var handed: float=1.0 if strand==0 else -1.0
+		for i in range(steps+1):
+			var f: float=float(i)/float(steps)
+			var along: float=f*head*retract
+			var p: Vector3=_point(points,along)
+			p+=side*sin(f*TAU*1.1-t*9.0+float(strand)*PI)*0.65*sin(f*PI)
+			p+=Vector3.UP*(sin(f*PI)*0.55+sin(f*7.0-t*10.0)*0.12)*handed
+			path.append(p)
+		_tube(path,0.07,_fade(Color("#65b95d"),fade),true,6)
+		cast_layer=2.0
+		var ridge: Array[Vector3]=[]
+		for p in path:ridge.append(p+Vector3.UP*0.045)
+		_tube(ridge,0.012,_fade(Color("#c7ecad"),fade*0.9),true,3)
+		cast_layer=1.0
+		for i in range(2,steps,3):
+			var a: Vector3=(path[mini(i+1,steps)]-path[i-1]).normalized()
+			_leaf(path[i],(a+side*handed*1.5+Vector3.UP*0.4).normalized(),0.36,0.18,float(i)*0.8,fade)
+	if t>=impact:
+		var age: float=_after(t,impact)
+		for value in targets.slice(0,3):
+			var target: Vector3=value
+			cast_layer=2.0
+			_arc(target,0.40+age*0.3,0.11,axis.rotated(side,0.5),-0.9+age*3.0,PI*1.25,_fade(Color("#bcf187"),1.0-age),18)
+			cast_layer=1.0
+			for i in range(7):
+				var angle: float=float(i)*TAU/7.0+age*3.0
+				var offset: Vector3=side*cos(angle)*(0.25+age*0.65)+Vector3.UP*sin(angle)*(0.25+age*0.45)
+				_leaf(target+offset,Vector3(cos(angle),sin(angle),0.35).normalized(),0.25,0.13,angle+age*7.0,1.0-age)
+
+func _boulder(center: Vector3, radius: float, spin: float, alpha: float) -> void:
+	var sides: int=7
+	var rows: Array[Array]=[]
+	for y in range(3):
+		var ring: Array[Vector3]=[]
+		for i in range(sides):
+			var a: float=TAU*(float(i)+float(y)*0.32)/float(sides)
+			var r: float=radius*(0.60 if y!=1 else 1.0)*(0.8+_noise(float(i)*3.7+float(y))*0.35)
+			var local:=Vector3(cos(a)*r,(float(y)-1.0)*radius*0.65,sin(a)*r)
+			ring.append(center+local.rotated(Vector3(0.4,0.8,0.3).normalized(),spin))
+		rows.append(ring)
+	for y in range(2):
+		for i in range(sides):
+			var shade: Color=Color("#574c4d").lerp(Color("#b6a187"),_noise(float(i)*7.3+float(y)*13.0))
+			_quad(rows[y][i],rows[y][(i+1)%sides],rows[y+1][(i+1)%sides],rows[y+1][i],_fade(shade,alpha))
+	for i in range(sides):
+		_tri(center+Vector3.UP.rotated(Vector3(0.4,0.8,0.3).normalized(),spin)*radius*0.8,rows[2][i],rows[2][(i+1)%sides],_fade(Color("#b6aa92"),alpha))
+		_tri(center-Vector3.UP.rotated(Vector3(0.4,0.8,0.3).normalized(),spin)*radius*0.8,rows[0][(i+1)%sides],rows[0][i],_fade(Color("#5f5756"),alpha))
+
+func _rock(points: Array, t: float, impact: float, targets: Array) -> void:
+	var head: float=_travel(t,impact)
+	var fade: float=_tail(t,impact)
+	var center: Vector3=_point(points,head)+Vector3.UP*sin(head*PI)*0.9
+	_boulder(center,0.36,t*10.0,fade)
+	cast_layer=2.0
+	for i in range(4):
+		var f: float=maxf(0.0,head-float(i+1)*0.10)
+		var p: Vector3=_point(points,f)+Vector3.UP*sin(f*PI)*0.9
+		_globe(p,Vector3.ONE*(0.09+float(i)*0.025),_fade(Color("#a2937c"),fade*(0.25-float(i)*0.04)),float(i),6)
+	cast_layer=1.0
+	if t>=impact:
+		var age: float=_after(t,impact)
+		for value in targets.slice(0,3):
+			var target: Vector3=value
+			var ground:=Vector3(target.x,0.07,target.z)
+			for i in range(7):
+				var angle: float=TAU*float(i)/7.0
+				var radial:=Vector3(cos(angle),0,sin(angle))
+				var end: Vector3=ground+radial*(0.35+age*0.75)
+				var split: Vector3=ground+radial*(0.22+age*0.25)+Vector3(-sin(angle),0,cos(angle))*0.1
+				_tube([ground,split,end],0.018*(1.0-age),_fade(Color("#322a32"),1.0-age),true,3)
+				_boulder(end+Vector3.UP*sin(age*PI)*(0.20+_noise(float(i))*0.6),0.07+_noise(float(i))*0.08,age*9.0+angle,1.0-age)
+			cast_layer=2.0
+			for i in range(5):
+				var angle: float=TAU*float(i)/5.0
+				_globe(ground+Vector3(cos(angle),0.1+age*0.15,sin(angle))*(0.2+age*0.7),Vector3(0.3,0.16,0.3)*(0.5+age),_fade(Color("#a9967e"),(1.0-age)*0.24),angle,6)
+			cast_layer=1.0
+
+func _psychic(points: Array, t: float, impact: float, targets: Array) -> void:
+	var source: Vector3=points[0]
+	var head: float=_travel(t,impact)
+	var fade: float=_tail(t,impact)
+	for i in range(2):
+		_arc(source+Vector3.UP*0.15,0.26+head*0.12,0.025,Vector3(0.2,0.8,0.4).normalized(),t*7.0+float(i)*PI,PI*1.5,_fade(Color("#e2b5ff"),fade*0.7),16)
+	# Cast wisps cross the distance; the lens only encloses genuinely affected targets.
+	var path: Array[Vector3]=[]
+	var axis: Vector3=_axis(points)
+	var side: Vector3=_side(axis)
+	for i in range(13):
+		var f: float=head*float(i)/12.0
+		path.append(_point(points,f)+Vector3.UP*sin(f*PI)*0.16+side*sin(f*9.0-t*12.0)*0.09)
+	_tube(path,0.018,_fade(Color("#9d7aff"),fade*0.6),true,3)
+	if t>=impact:
+		var age: float=_after(t,impact)
+		for value in targets.slice(0,3):
+			var target: Vector3=value+Vector3.UP*0.12
+			var radius: float=0.44+sin(age*PI)*0.16
+			cast_layer=0.0
+			_globe(target,Vector3.ONE*radius,_fade(Color("#9d65f3"),(1.0-age)*0.78),t,12)
+			cast_layer=1.0
+			for strand in range(2):
+				var ribbon: Array[Vector3]=[]
+				for i in range(22):
+					var f: float=float(i)/21.0
+					var a: float=f*TAU*1.35+t*9.0+float(strand)*PI
+					ribbon.append(target+Vector3(cos(a)*radius,(f-0.5)*1.25,sin(a)*radius))
+				_tube(ribbon,0.035,_fade(Color("#edd7ff") if strand==0 else Color("#97e8f0"),1.0-age),true,5)
+			for i in range(6):
+				var angle: float=TAU*float(i)/6.0-t*3.0
+				var p: Vector3=target+Vector3(cos(angle),0.25*sin(angle*2.0),sin(angle))*(radius+0.22)
+				var tangent:=Vector3(-sin(angle),0,cos(angle))*0.07
+				_tube([p-tangent,p+Vector3.UP*0.08,p+tangent],0.012,_fade(Color("#c4a6ff"),1.0-age),false,3)

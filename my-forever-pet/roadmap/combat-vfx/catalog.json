@@ -1,0 +1,5920 @@
+{
+  "phase": "Kindria Combat VFX Remaster",
+  "total_moves": 589,
+  "art_approved_moves": 0,
+  "implemented_revision_pending_art_review": 6,
+  "queued_moves": 583,
+  "family_counts": {
+    "bug": 24,
+    "dark": 32,
+    "dragon": 15,
+    "electric": 20,
+    "fairy": 9,
+    "fighting": 35,
+    "fire": 23,
+    "flying": 27,
+    "ghost": 18,
+    "grass": 42,
+    "ground": 20,
+    "ice": 20,
+    "normal": 160,
+    "poison": 24,
+    "psychic": 45,
+    "rock": 22,
+    "steel": 17,
+    "water": 36
+  },
+  "meaning": "A queue entry is not an implemented VFX. Every remaining move needs its own authored choreography and visual review.",
+  "moves": [
+    {
+      "id": "eos_460",
+      "name": "Attack Order",
+      "family": "bug",
+      "category": "physical",
+      "pattern": "room",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_529",
+      "name": "Bug Bite",
+      "family": "bug",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_530",
+      "name": "Bug Buzz",
+      "family": "bug",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "silk",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_bug_2",
+      "name": "Carapace Charge",
+      "family": "bug",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "leap",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "double_pincer",
+      "name": "Claw Snap",
+      "family": "bug",
+      "category": "physical",
+      "pattern": "fan",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_346",
+      "name": "Double Rake",
+      "family": "bug",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_288",
+      "name": "Glow Focus",
+      "family": "bug",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_449",
+      "name": "Hive Renewal",
+      "family": "bug",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_080",
+      "name": "Leech Life",
+      "family": "bug",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_thornbeetle",
+      "name": "Mandible Cut",
+      "family": "bug",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_323",
+      "name": "Megahorn",
+      "family": "bug",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_306",
+      "name": "Pin Volley",
+      "family": "bug",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_114",
+      "name": "Signal Beam",
+      "family": "bug",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_voidspider",
+      "name": "Silk Dart",
+      "family": "bug",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_023",
+      "name": "Silk Drag",
+      "family": "bug",
+      "category": "status",
+      "pattern": "line",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_bug_1",
+      "name": "Silk Snare",
+      "family": "bug",
+      "category": "special",
+      "pattern": "corner",
+      "source_mode": "silk",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_086",
+      "name": "Silken Anchor",
+      "family": "bug",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "web",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_082",
+      "name": "Silver Wind",
+      "family": "bug",
+      "category": "special",
+      "pattern": "room",
+      "source_mode": "silk",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_520",
+      "name": "Swarm Ward",
+      "family": "bug",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "horn_ram",
+      "name": "Thorn Ram",
+      "family": "bug",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_164",
+      "name": "Twin Needles",
+      "family": "bug",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_502",
+      "name": "U Turn",
+      "family": "bug",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_bug_3",
+      "name": "Wing Scales",
+      "family": "bug",
+      "category": "special",
+      "pattern": "fan",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_470",
+      "name": "X Scissor",
+      "family": "bug",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "abyss_grasp",
+      "name": "Abyss Crush",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "radius",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_488",
+      "name": "Assurance",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_063",
+      "name": "Bite",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_062",
+      "name": "Crunch",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_436",
+      "name": "Dark Pulse",
+      "family": "dark",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_172",
+      "name": "Defiant Call",
+      "family": "dark",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_249",
+      "name": "Disarming Swipe",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_167",
+      "name": "Faint Attack",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_045",
+      "name": "False Praise",
+      "family": "dark",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "gravity_web",
+      "name": "Gravity Web",
+      "family": "dark",
+      "category": "special",
+      "pattern": "corner",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_abyss_colossus",
+      "name": "Ink Veil",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "radius",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_043",
+      "name": "Last Eclipse",
+      "family": "dark",
+      "category": "status",
+      "pattern": "room",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "moon_claw",
+      "name": "Moon Claw",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_dark_2",
+      "name": "Night Rift",
+      "family": "dark",
+      "category": "special",
+      "pattern": "corner",
+      "source_mode": "web",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_491",
+      "name": "Night Slash",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_483",
+      "name": "Night Veil",
+      "family": "dark",
+      "category": "status",
+      "pattern": "room",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_445",
+      "name": "Punishment",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_038",
+      "name": "Pursuer Stance",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_269",
+      "name": "Rally Warp",
+      "family": "dark",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_472",
+      "name": "Reprisal",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_542",
+      "name": "Schemer's Focus",
+      "family": "dark",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_482",
+      "name": "Shadow Exchange",
+      "family": "dark",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_dark_1",
+      "name": "Shadow Fang",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_lunar_prowler",
+      "name": "Shadow Pounce",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_503",
+      "name": "Shadow Toss",
+      "family": "dark",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "leap",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_022",
+      "name": "Silencing Seal",
+      "family": "dark",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_033",
+      "name": "Sorrow Veil",
+      "family": "dark",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_334",
+      "name": "Stolen Blessing",
+      "family": "dark",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_515",
+      "name": "Sucker Punch",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_466",
+      "name": "Supply Seal",
+      "family": "dark",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_214",
+      "name": "Thief",
+      "family": "dark",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_dark_3",
+      "name": "Void Pulse",
+      "family": "dark",
+      "category": "special",
+      "pattern": "cross",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_538",
+      "name": "Draco Meteor",
+      "family": "dragon",
+      "category": "special",
+      "pattern": "room",
+      "source_mode": "fire_stream",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_091",
+      "name": "Draconic Frenzy",
+      "family": "dragon",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_208",
+      "name": "Dragon Claw",
+      "family": "dragon",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_539",
+      "name": "Dragon Pulse",
+      "family": "dragon",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_498",
+      "name": "Dragon Rush",
+      "family": "dragon",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_342",
+      "name": "Dragonbreath",
+      "family": "dragon",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "fire_stream",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_dragon_2",
+      "name": "Drake Breath",
+      "family": "dragon",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "fire_stream",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_dragon_1",
+      "name": "Drake Claw",
+      "family": "dragon",
+      "category": "physical",
+      "pattern": "fan",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_343",
+      "name": "Drake Rhythm",
+      "family": "dragon",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "spiral",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_341",
+      "name": "Drake Wrath",
+      "family": "dragon",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "flame",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_dragon_3",
+      "name": "Orbit Fang",
+      "family": "dragon",
+      "category": "physical",
+      "pattern": "corner",
+      "source_mode": "spiral",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_orbitserpent",
+      "name": "Ring Fang",
+      "family": "dragon",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_494",
+      "name": "Roar Of Time",
+      "family": "dragon",
+      "category": "special",
+      "pattern": "room",
+      "source_mode": "fire_stream",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_435",
+      "name": "Spacial Rend",
+      "family": "dragon",
+      "category": "special",
+      "pattern": "room",
+      "source_mode": "fire_stream",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_162",
+      "name": "Twister",
+      "family": "dragon",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "fire_stream",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_electric_2",
+      "name": "Arc Current",
+      "family": "electric",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "lightning",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_489",
+      "name": "Charge Beam",
+      "family": "electric",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "lightning",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_521",
+      "name": "Discharge",
+      "family": "electric",
+      "category": "special",
+      "pattern": "room",
+      "source_mode": "lightning",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_493",
+      "name": "Magnetic Lift",
+      "family": "electric",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_189",
+      "name": "Shock Wave",
+      "family": "electric",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "lightning",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_144",
+      "name": "Spark",
+      "family": "electric",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "lightning",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_eelstrix",
+      "name": "Static Fang",
+      "family": "electric",
+      "category": "special",
+      "pattern": "fan",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_electric_1",
+      "name": "Static Fang",
+      "family": "electric",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "lightning",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "electric_lash",
+      "name": "Static Lash",
+      "family": "electric",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_192",
+      "name": "Static Lock",
+      "family": "electric",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "lightning",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_128",
+      "name": "Static Reservoir",
+      "family": "electric",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "jelly_pulse",
+      "name": "Sting Pulse",
+      "family": "electric",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_electric_3",
+      "name": "Storm Cross",
+      "family": "electric",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "lightning",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_064",
+      "name": "Thunder",
+      "family": "electric",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "lightning",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_452",
+      "name": "Thunder Fang",
+      "family": "electric",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "lightning",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_129",
+      "name": "Thunderbolt",
+      "family": "electric",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "lightning",
+      "design": "sky_splinter",
+      "status": "revision_2_implemented_review_pending"
+    },
+    {
+      "id": "eos_065",
+      "name": "Thunderpunch",
+      "family": "electric",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "lightning",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_188",
+      "name": "Thundershock",
+      "family": "electric",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "lightning",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_354",
+      "name": "Volt Tackle",
+      "family": "electric",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "lightning",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_193",
+      "name": "Zap Cannon",
+      "family": "electric",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "lightning",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "celestial_verdict",
+      "name": "Celestial Verdict",
+      "family": "fairy",
+      "category": "special",
+      "pattern": "cross",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "comet_drop",
+      "name": "Comet Drop",
+      "family": "fairy",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_starlit_pup",
+      "name": "Comet Spark",
+      "family": "fairy",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_fairy_1",
+      "name": "Glimmer Shot",
+      "family": "fairy",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_celestial_guardian",
+      "name": "Halo Blade",
+      "family": "fairy",
+      "category": "special",
+      "pattern": "fan",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lunar_dust",
+      "name": "Lunar Dust",
+      "family": "fairy",
+      "category": "special",
+      "pattern": "fan",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_fairy_3",
+      "name": "Moon Prism",
+      "family": "fairy",
+      "category": "special",
+      "pattern": "cross",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_fairy_2",
+      "name": "Pixie Halo",
+      "family": "fairy",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "radiant",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "star_kick",
+      "name": "Star Kick",
+      "family": "fairy",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_508",
+      "name": "Aura Sphere",
+      "family": "fighting",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "leap",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_072",
+      "name": "Brick Break",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_440",
+      "name": "Close Combat",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_fighting_2",
+      "name": "Crescent Kick",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "fan",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_090",
+      "name": "Cross Chop",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_305",
+      "name": "Deflect",
+      "family": "fighting",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_500",
+      "name": "Drain Punch",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_246",
+      "name": "Dynamicpunch",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_454",
+      "name": "Focus Blast",
+      "family": "fighting",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "leap",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_075",
+      "name": "Focused Fist",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_507",
+      "name": "Force Palm",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_430",
+      "name": "Hammer Arm",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_206",
+      "name": "Hi Jump Kick",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_204",
+      "name": "Jump Kick",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_068",
+      "name": "Karate Chop",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_092",
+      "name": "Low Kick",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_300",
+      "name": "Mach Punch",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_265",
+      "name": "Mighty Stance",
+      "family": "fighting",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_fighting_1",
+      "name": "Palm Burst",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_175",
+      "name": "Rapid Palms",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_007",
+      "name": "Redirecting Grip",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_051",
+      "name": "Retaliation",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_077",
+      "name": "Reversal",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_303",
+      "name": "Rolling Kick",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_170",
+      "name": "Seismic Grip",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "leap",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_136",
+      "name": "Sky Uppercut",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_fighting_3",
+      "name": "Spirit Fist",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "leap",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_029",
+      "name": "Stonebreaker",
+      "family": "fighting",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_116",
+      "name": "Submission",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_243",
+      "name": "Superpower",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_210",
+      "name": "Triple Talon",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_222",
+      "name": "Twin Kick",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_479",
+      "name": "Vacuum Wave",
+      "family": "fighting",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "leap",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_340",
+      "name": "Vengeance",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_531",
+      "name": "Wake Up Slap",
+      "family": "fighting",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_272",
+      "name": "Blast Burn",
+      "family": "fire",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "flame",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_276",
+      "name": "Blaze Kick",
+      "family": "fire",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_fire_2",
+      "name": "Blazing Torrent",
+      "family": "fire",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "fire_stream",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_047",
+      "name": "Cinder Curse",
+      "family": "fire",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "flame",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_nova_wisp",
+      "name": "Cinder Halo",
+      "family": "fire",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_fire_3",
+      "name": "Cinder Vortex",
+      "family": "fire",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "fire_ring",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_262",
+      "name": "Ember",
+      "family": "fire",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "flame",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_fire_1",
+      "name": "Ember Dart",
+      "family": "fire",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_278",
+      "name": "Eruption",
+      "family": "fire",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "flame",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_157",
+      "name": "Fire Blast",
+      "family": "fire",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "fire_stream",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_522",
+      "name": "Fire Fang",
+      "family": "fire",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_292",
+      "name": "Fire Punch",
+      "family": "fire",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_291",
+      "name": "Fire Spin",
+      "family": "fire",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "flame",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_052",
+      "name": "Flame Wheel",
+      "family": "fire",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "leap",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_053",
+      "name": "Flamethrower",
+      "family": "fire",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "fire_stream",
+      "design": "furnace_breath",
+      "status": "revision_2_implemented_review_pending"
+    },
+    {
+      "id": "eos_517",
+      "name": "Flare Blitz",
+      "family": "fire",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "leap",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_230",
+      "name": "Heat Wave",
+      "family": "fire",
+      "category": "special",
+      "pattern": "room",
+      "source_mode": "flame",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_519",
+      "name": "Lava Plume",
+      "family": "fire",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "flame",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_524",
+      "name": "Magma Storm",
+      "family": "fire",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "flame",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "nova_bolt",
+      "name": "Nova Bolt",
+      "family": "fire",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_041",
+      "name": "Overheat",
+      "family": "fire",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "flame",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_149",
+      "name": "Sacred Fire",
+      "family": "fire",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "leap",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_223",
+      "name": "Sun Ritual",
+      "family": "fire",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_179",
+      "name": "Aerial Ace",
+      "family": "flying",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_153",
+      "name": "Aerial Dive",
+      "family": "flying",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_353",
+      "name": "Aeroblast",
+      "family": "flying",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "fan",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_036",
+      "name": "Air Cutter",
+      "family": "flying",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_442",
+      "name": "Air Slash",
+      "family": "flying",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_518",
+      "name": "Brave Bird",
+      "family": "flying",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_446",
+      "name": "Chatter",
+      "family": "flying",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "fan",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_456",
+      "name": "Clear Gust",
+      "family": "flying",
+      "category": "status",
+      "pattern": "room",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_flying_3",
+      "name": "Cyclone Ring",
+      "family": "flying",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "spiral",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_211",
+      "name": "Drill Peck",
+      "family": "flying",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_nebulwing",
+      "name": "Echo Burst",
+      "family": "flying",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "feather_fan",
+      "name": "Feather Needle",
+      "family": "flying",
+      "category": "special",
+      "pattern": "fan",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_flying_1",
+      "name": "Feather Needle",
+      "family": "flying",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_509",
+      "name": "Feather Rest",
+      "family": "flying",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_267",
+      "name": "Feather Veil",
+      "family": "flying",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "fin_slice",
+      "name": "Fin Slice",
+      "family": "flying",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_flying_2",
+      "name": "Gale Scythe",
+      "family": "flying",
+      "category": "special",
+      "pattern": "fan",
+      "source_mode": "fan",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_057",
+      "name": "Gust",
+      "family": "flying",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "fan",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_040",
+      "name": "Mirror Veil",
+      "family": "flying",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_lunamoth",
+      "name": "Moon Wing",
+      "family": "flying",
+      "category": "special",
+      "pattern": "fan",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_174",
+      "name": "Peck",
+      "family": "flying",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_490",
+      "name": "Pluck",
+      "family": "flying",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_100",
+      "name": "Skyfall Charge",
+      "family": "flying",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_sylphowl",
+      "name": "Talon Rake",
+      "family": "flying",
+      "category": "special",
+      "pattern": "fan",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_205",
+      "name": "Vault Crash",
+      "family": "flying",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_444",
+      "name": "Wind Escort",
+      "family": "flying",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "spiral",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_178",
+      "name": "Wing Attack",
+      "family": "flying",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_046",
+      "name": "Astonish",
+      "family": "ghost",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_005",
+      "name": "Dread Dream",
+      "family": "ghost",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_035",
+      "name": "Essence Drain",
+      "family": "ghost",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_313",
+      "name": "Fate Link",
+      "family": "ghost",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_049",
+      "name": "Final Grudge",
+      "family": "ghost",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_120",
+      "name": "Lick",
+      "family": "ghost",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_013",
+      "name": "Mirage Ray",
+      "family": "ghost",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_216",
+      "name": "Night Echo",
+      "family": "ghost",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_437",
+      "name": "Ominous Wind",
+      "family": "ghost",
+      "category": "special",
+      "pattern": "room",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_ghost_2",
+      "name": "Phantom Thread",
+      "family": "ghost",
+      "category": "special",
+      "pattern": "corner",
+      "source_mode": "whip",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_ghost_1",
+      "name": "Shade Claw",
+      "family": "ghost",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_477",
+      "name": "Shade Rift",
+      "family": "ghost",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_127",
+      "name": "Shadow Ball",
+      "family": "ghost",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_476",
+      "name": "Shadow Claw",
+      "family": "ghost",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_126",
+      "name": "Shadow Punch",
+      "family": "ghost",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_451",
+      "name": "Shadow Sneak",
+      "family": "ghost",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_ghost_3",
+      "name": "Spectral Bloom",
+      "family": "ghost",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "sonic_cone",
+      "name": "Void Screech",
+      "family": "ghost",
+      "category": "special",
+      "pattern": "fan",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_135",
+      "name": "Absorb",
+      "family": "grass",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "antler_arc",
+      "name": "Antler Sweep",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "fan",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_504",
+      "name": "Awake Seed",
+      "family": "grass",
+      "category": "status",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_hollow_stag",
+      "name": "Bark Spear",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "briar_arc",
+      "name": "Briar Pounce",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_grass_1",
+      "name": "Briar Whip",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "vine",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_sporeling",
+      "name": "Cap Bonk",
+      "family": "grass",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_351",
+      "name": "Cotton Snare",
+      "family": "grass",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_231",
+      "name": "Drowse Pollen",
+      "family": "grass",
+      "category": "status",
+      "pattern": "radius",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_443",
+      "name": "Energy Ball",
+      "family": "grass",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_238",
+      "name": "Frenzy Plant",
+      "family": "grass",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_076",
+      "name": "Giga Drain",
+      "family": "grass",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_458",
+      "name": "Grass Knot",
+      "family": "grass",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_015",
+      "name": "Herbal Purge",
+      "family": "grass",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_336",
+      "name": "Leaf Blade",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "vine",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "leaf_dart",
+      "name": "Leaf Dart",
+      "family": "grass",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_537",
+      "name": "Leaf Storm",
+      "family": "grass",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_297",
+      "name": "Magical Leaf",
+      "family": "grass",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_320",
+      "name": "Mega Drain",
+      "family": "grass",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_221",
+      "name": "Needle Arm",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "vine",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_124",
+      "name": "Numbing Pollen",
+      "family": "grass",
+      "category": "status",
+      "pattern": "radius",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_vinesnap",
+      "name": "Petal Chomp",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_253",
+      "name": "Petal Frenzy",
+      "family": "grass",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "spiral",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_511",
+      "name": "Power Whip",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "vine",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_251",
+      "name": "Razor Leaf",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "vine",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_leafwisp",
+      "name": "Razor Leaves",
+      "family": "grass",
+      "category": "special",
+      "pattern": "fan",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_grass_2",
+      "name": "Razor Sprout",
+      "family": "grass",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_084",
+      "name": "Reed Lullaby",
+      "family": "grass",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_grovetitan",
+      "name": "Root Hook",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "corner",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_rootgnawer",
+      "name": "Root Needle",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_grass_3",
+      "name": "Root Quake",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "radius",
+      "source_mode": "quake",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_233",
+      "name": "Rooted Renewal",
+      "family": "grass",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_486",
+      "name": "Seed Bomb",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "vine",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_468",
+      "name": "Seed Flare",
+      "family": "grass",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_163",
+      "name": "Seed Volley",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_329",
+      "name": "Siphon Seed",
+      "family": "grass",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_079",
+      "name": "Slumber Spores",
+      "family": "grass",
+      "category": "status",
+      "pattern": "room",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "vine_snap",
+      "name": "Snap Vine",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "corner",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_151",
+      "name": "Sunlance",
+      "family": "grass",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_094",
+      "name": "Verdant Renewal",
+      "family": "grass",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_182",
+      "name": "Vine Whip",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "vine",
+      "design": "briar_lash",
+      "status": "revision_2_implemented_review_pending"
+    },
+    {
+      "id": "eos_441",
+      "name": "Wood Hammer",
+      "family": "grass",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "vine",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_289",
+      "name": "Bone Club",
+      "family": "ground",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "quake",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_285",
+      "name": "Bone Flurry",
+      "family": "ground",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_008",
+      "name": "Burrow Strike",
+      "family": "ground",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "quake",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_142",
+      "name": "Dust Flick",
+      "family": "ground",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_484",
+      "name": "Earth Power",
+      "family": "ground",
+      "category": "special",
+      "pattern": "room",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_131",
+      "name": "Fault Rift",
+      "family": "ground",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "quake",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_ground_1",
+      "name": "Fissure Slam",
+      "family": "ground",
+      "category": "physical",
+      "pattern": "room",
+      "source_mode": "quake",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_212",
+      "name": "Grounding Mist",
+      "family": "ground",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_501",
+      "name": "Mud Bomb",
+      "family": "ground",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_ground_3",
+      "name": "Mud Lance",
+      "family": "ground",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_299",
+      "name": "Mud Shot",
+      "family": "ground",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_213",
+      "name": "Mud Slap",
+      "family": "ground",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_290",
+      "name": "Returning Bone",
+      "family": "ground",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "tusk_sweep",
+      "name": "Root Tusk",
+      "family": "ground",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_ground_2",
+      "name": "Sand Drill",
+      "family": "ground",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "roll",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_143",
+      "name": "Sand Tomb",
+      "family": "ground",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "quake",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_296",
+      "name": "Seismic Surge",
+      "family": "ground",
+      "category": "physical",
+      "pattern": "room",
+      "source_mode": "quake",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_118",
+      "name": "Tectonic Pulse",
+      "family": "ground",
+      "category": "physical",
+      "pattern": "room",
+      "source_mode": "quake",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_295",
+      "name": "Thorn Tile",
+      "family": "ground",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "quake",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "timber_shock",
+      "name": "Timber Slam",
+      "family": "ground",
+      "category": "physical",
+      "pattern": "radius",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_150",
+      "name": "Absolute Frost",
+      "family": "ice",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "shards",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_042",
+      "name": "Aurora Beam",
+      "family": "ice",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_270",
+      "name": "Blizzard",
+      "family": "ice",
+      "category": "special",
+      "pattern": "room",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_130",
+      "name": "Clear Veil",
+      "family": "ice",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_crystarok",
+      "name": "Crystal Needle",
+      "family": "ice",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_ice_1",
+      "name": "Frost Needle",
+      "family": "ice",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "shards",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_002",
+      "name": "Frost Tumble",
+      "family": "ice",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "roll",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_014",
+      "name": "Frostfall",
+      "family": "ice",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_535",
+      "name": "Frozen Retort",
+      "family": "ice",
+      "category": "physical",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_ice_2",
+      "name": "Glacier Ray",
+      "family": "ice",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_345",
+      "name": "Ice Beam",
+      "family": "ice",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_461",
+      "name": "Ice Fang",
+      "family": "ice",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_344",
+      "name": "Ice Punch",
+      "family": "ice",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_462",
+      "name": "Ice Shard",
+      "family": "ice",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "shards",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_180",
+      "name": "Icicle Volley",
+      "family": "ice",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "shards",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_097",
+      "name": "Icy Wind",
+      "family": "ice",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_088",
+      "name": "Null Mist",
+      "family": "ice",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_101",
+      "name": "Powder Snow",
+      "family": "ice",
+      "category": "special",
+      "pattern": "room",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "prism_shatter",
+      "name": "Prism Smash",
+      "family": "ice",
+      "category": "physical",
+      "pattern": "radius",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_ice_3",
+      "name": "Snow Spiral",
+      "family": "ice",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_184",
+      "name": "Adaptive Shell",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_301",
+      "name": "Aegis",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_348",
+      "name": "Armored Charge",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "basic_strike",
+      "name": "Basic Strike",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_074",
+      "name": "Battle Focus",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "spiral",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_191",
+      "name": "Bewilder Charm",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_125",
+      "name": "Bind",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_294",
+      "name": "Binding Coil",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "spiral",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_181",
+      "name": "Blade Ritual",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_148",
+      "name": "Bloom Focus",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_235",
+      "name": "Body Slam",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_229",
+      "name": "Borrowed Echo",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_254",
+      "name": "Bouncing Step",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_123",
+      "name": "Burst Core",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "self",
+      "source_mode": "flame",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_330",
+      "name": "Chance Invocation",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_534",
+      "name": "Charming Gaze",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_339",
+      "name": "Cleanse",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_347",
+      "name": "Comet Flurry",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_071",
+      "name": "Constrict",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_236",
+      "name": "Consume Vitality",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_287",
+      "name": "Covet",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_020",
+      "name": "Crescent Fang",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_360",
+      "name": "Crescent Sweep",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_275",
+      "name": "Crush Claw",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_505",
+      "name": "Crush Grip",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_302",
+      "name": "Curl Guard",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_018",
+      "name": "Cut",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "radius",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_006",
+      "name": "Dawn Renewal",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_273",
+      "name": "Dazzle",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_171",
+      "name": "Discord Pulse",
+      "family": "normal",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_085",
+      "name": "Distracting Touch",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_264",
+      "name": "Dizzy Punch",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_274",
+      "name": "Dizzy Waltz",
+      "family": "normal",
+      "category": "status",
+      "pattern": "room",
+      "source_mode": "spiral",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_140",
+      "name": "Double Edge",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_106",
+      "name": "Dread Glance",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_217",
+      "name": "Dread Growl",
+      "family": "normal",
+      "category": "status",
+      "pattern": "room",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_004",
+      "name": "Dream Charm",
+      "family": "normal",
+      "category": "status",
+      "pattern": "radius",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_025",
+      "name": "Dream Echo",
+      "family": "normal",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_227",
+      "name": "Dream Invocation",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_003",
+      "name": "Drowsy Hex",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_525",
+      "name": "Echo Casting",
+      "family": "normal",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_056",
+      "name": "Echo Image",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_017",
+      "name": "Echo Lock",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_115",
+      "name": "Echo Mind",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_normal_2",
+      "name": "Echo Slam",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "radius",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_327",
+      "name": "Echo Strike",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_166",
+      "name": "Egg Bomb",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_183",
+      "name": "Element Shift",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_066",
+      "name": "Equalizer",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_132",
+      "name": "Extremespeed",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_067",
+      "name": "Facade",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_226",
+      "name": "Fake Out",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_314",
+      "name": "False Swipe",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_304",
+      "name": "False Target",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_516",
+      "name": "Feint",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_257",
+      "name": "Feral Crescendo",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_293",
+      "name": "Final Refrain",
+      "family": "normal",
+      "category": "status",
+      "pattern": "floor",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_247",
+      "name": "Final Shear",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_058",
+      "name": "Firm Shell",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_465",
+      "name": "First Echo",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_121",
+      "name": "Flail",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_447",
+      "name": "Fortune Chant",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_311",
+      "name": "Frenzy Thrust",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_019",
+      "name": "Fury Stance",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_268",
+      "name": "Gale Thrust",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_102",
+      "name": "Gathering Cry",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_011",
+      "name": "Gentle Hex",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_455",
+      "name": "Giga Impact",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_139",
+      "name": "Headbutt",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_326",
+      "name": "Heart Glance",
+      "family": "normal",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_237",
+      "name": "Hex Pact",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_324",
+      "name": "Hidden Spark",
+      "family": "normal",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_055",
+      "name": "Hone Edge",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_176",
+      "name": "Horn Attack",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_242",
+      "name": "Hyper Beam",
+      "family": "normal",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_261",
+      "name": "Hyper Fang",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_241",
+      "name": "Hyper Voice",
+      "family": "normal",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_224",
+      "name": "Intense Gaze",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_457",
+      "name": "Last Reserve",
+      "family": "normal",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_497",
+      "name": "Last Resort",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_104",
+      "name": "Last Stand",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_138",
+      "name": "Living Inscription",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_034",
+      "name": "Lullaby Note",
+      "family": "normal",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_comet_hare",
+      "name": "Lunar Kick",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "fan",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_173",
+      "name": "Lunar Renewal",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_321",
+      "name": "Mega Kick",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_322",
+      "name": "Mega Punch",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_277",
+      "name": "Mystery Parcel",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_471",
+      "name": "Natural Gift",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_059",
+      "name": "Nerve Seal",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_318",
+      "name": "Nourishing Wave",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_155",
+      "name": "Nova Rupture",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "self",
+      "source_mode": "flame",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_039",
+      "name": "Palm Flurry",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_228",
+      "name": "Pay Day",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_168",
+      "name": "Pebble Barrage",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_281",
+      "name": "Petrifying Gaze",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_177",
+      "name": "Piercing Horn",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_250",
+      "name": "Pound",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_492",
+      "name": "Pressure Point",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_024",
+      "name": "Provocation",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_026",
+      "name": "Pure Chime",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_134",
+      "name": "Purity Ward",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_190",
+      "name": "Quick Attack",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_218",
+      "name": "Quiet Recovery",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_312",
+      "name": "Raking Flurry",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_195",
+      "name": "Rally Howl",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_096",
+      "name": "Rapid Spin",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_060",
+      "name": "Razor Gale",
+      "family": "normal",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_328",
+      "name": "Rebel Strike",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_252",
+      "name": "Relay Step",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_117",
+      "name": "Renewal",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_225",
+      "name": "Renewing Wish",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_541",
+      "name": "Rock Climb",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_054",
+      "name": "Scent Reveal",
+      "family": "normal",
+      "category": "status",
+      "pattern": "room",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_010",
+      "name": "Scent Trace",
+      "family": "normal",
+      "category": "status",
+      "pattern": "room",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_260",
+      "name": "Scratch",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_337",
+      "name": "Script Renewal",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_263",
+      "name": "Secret Power",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_089",
+      "name": "Shadow Anchor",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_021",
+      "name": "Shared Vitality",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_027",
+      "name": "Shatter Cry",
+      "family": "normal",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_161",
+      "name": "Slam",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_081",
+      "name": "Slash",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_078",
+      "name": "Smellingsalt",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_037",
+      "name": "Smoke Shroud",
+      "family": "normal",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_152",
+      "name": "Sonic Pulse",
+      "family": "normal",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_normal_3",
+      "name": "Sonic Ray",
+      "family": "normal",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_201",
+      "name": "Spike Volley",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_315",
+      "name": "Spirit Reveal",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_245",
+      "name": "Spit Up",
+      "family": "normal",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_271",
+      "name": "Stomp",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_194",
+      "name": "Stone Anchor",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_160",
+      "name": "Store Vitality",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_061",
+      "name": "Stored Retort",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_352",
+      "name": "Struggle",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_145",
+      "name": "Swift",
+      "family": "normal",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_154",
+      "name": "Tackle",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_normal_1",
+      "name": "Tackle Rush",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "leap",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_122",
+      "name": "Tail Feint",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_203",
+      "name": "Take Down",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_349",
+      "name": "Target Lock",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_119",
+      "name": "Terrain Invocation",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_286",
+      "name": "Terrain Mantle",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_bramble_pup",
+      "name": "Thorn Scratch",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "fan",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_284",
+      "name": "Thunderous Roar",
+      "family": "normal",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_169",
+      "name": "Tiny Form",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_050",
+      "name": "Titan Toss",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "leap",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_207",
+      "name": "Tri Attack",
+      "family": "normal",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_098",
+      "name": "True Sight",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_048",
+      "name": "Trust Strike",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "leap",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_487",
+      "name": "Twin Strike",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_185",
+      "name": "United Spirit",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_394",
+      "name": "Vacuum Arc",
+      "family": "normal",
+      "category": "special",
+      "pattern": "room",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_248",
+      "name": "Vicegrip",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_165",
+      "name": "Vital Share",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_112",
+      "name": "Wake Chorus",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_031",
+      "name": "Weather Ball",
+      "family": "normal",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_009",
+      "name": "Wild Flurry",
+      "family": "normal",
+      "category": "physical",
+      "pattern": "radius",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_282",
+      "name": "Wild Guise",
+      "family": "normal",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_474",
+      "name": "Wring Out",
+      "family": "normal",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_332",
+      "name": "Acid",
+      "family": "poison",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_poison_2",
+      "name": "Acid Arc",
+      "family": "poison",
+      "category": "special",
+      "pattern": "corner",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_202",
+      "name": "Acid Shell",
+      "family": "poison",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_459",
+      "name": "Cross Poison",
+      "family": "poison",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_485",
+      "name": "Gunk Shot",
+      "family": "poison",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_anemoneye",
+      "name": "Nettle Bloom",
+      "family": "poison",
+      "category": "physical",
+      "pattern": "radius",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_438",
+      "name": "Nullifying Venom",
+      "family": "poison",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_198",
+      "name": "Poison Fang",
+      "family": "poison",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_495",
+      "name": "Poison Jab",
+      "family": "poison",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_200",
+      "name": "Poison Sting",
+      "family": "poison",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_283",
+      "name": "Poison Tail",
+      "family": "poison",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_fungal_monarch",
+      "name": "Royal Spore Jet",
+      "family": "poison",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_279",
+      "name": "Sludge",
+      "family": "poison",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_280",
+      "name": "Sludge Bomb",
+      "family": "poison",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_147",
+      "name": "Smog",
+      "family": "poison",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "royal_spores",
+      "name": "Spore Crown",
+      "family": "poison",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "spore_cloud",
+      "name": "Spore Puff",
+      "family": "poison",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "tentacle_snare",
+      "name": "Tentacle Snare",
+      "family": "poison",
+      "category": "physical",
+      "pattern": "corner",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_poison_3",
+      "name": "Toxic Bloom",
+      "family": "poison",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_poison_1",
+      "name": "Venom Flick",
+      "family": "poison",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_196",
+      "name": "Venom Mist",
+      "family": "poison",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_199",
+      "name": "Venom Pollen",
+      "family": "poison",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_496",
+      "name": "Venom Tile",
+      "family": "poison",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_197",
+      "name": "Virulent Hex",
+      "family": "poison",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_298",
+      "name": "Arcane Reflection",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_316",
+      "name": "Arcane Reversal",
+      "family": "psychic",
+      "category": "special",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_259",
+      "name": "Arcane Ward",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_psychic_3",
+      "name": "Astral Crush",
+      "family": "psychic",
+      "category": "special",
+      "pattern": "cross",
+      "source_mode": "radiant",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_099",
+      "name": "Astral Ward",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_506",
+      "name": "Balance Exchange",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_215",
+      "name": "Blank Mind",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_464",
+      "name": "Burden Transfer",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_234",
+      "name": "Confusion",
+      "family": "psychic",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "beam",
+      "design": "thought_prism",
+      "status": "revision_2_implemented_review_pending"
+    },
+    {
+      "id": "eos_232",
+      "name": "Deep Rest",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_331",
+      "name": "Dream Eater",
+      "family": "psychic",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_111",
+      "name": "Dream Gaze",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_133",
+      "name": "Extrasensory",
+      "family": "psychic",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_095",
+      "name": "Fleet Mind",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "spiral",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_513",
+      "name": "Force Exchange",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_317",
+      "name": "Foresight Pulse",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_478",
+      "name": "Gravity Field",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_333",
+      "name": "Inner Focus",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_514",
+      "name": "Inverted Stance",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_439",
+      "name": "Life Offering",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_335",
+      "name": "Luster Purge",
+      "family": "psychic",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_258",
+      "name": "Mind Barrier",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_146",
+      "name": "Mind Distortion",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_528",
+      "name": "Mind Reveal",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_108",
+      "name": "Mind Ripple",
+      "family": "psychic",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_psychic_1",
+      "name": "Mind Spear",
+      "family": "psychic",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_psychic_2",
+      "name": "Mirage Pulse",
+      "family": "psychic",
+      "category": "special",
+      "pattern": "corner",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_309",
+      "name": "Mist Ball",
+      "family": "psychic",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_526",
+      "name": "Moon Renewal",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "orbit_lash",
+      "name": "Orbit Lash",
+      "family": "psychic",
+      "category": "physical",
+      "pattern": "corner",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_187",
+      "name": "Phase Step",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "spiral",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_338",
+      "name": "Physical Ward",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_107",
+      "name": "Psybeam",
+      "family": "psychic",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_109",
+      "name": "Psychic",
+      "family": "psychic",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_110",
+      "name": "Psycho Boost",
+      "family": "psychic",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_463",
+      "name": "Psycho Cut",
+      "family": "psychic",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_450",
+      "name": "Recovery Seal",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "room",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_209",
+      "name": "Relic Exchange",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_266",
+      "name": "Stasis Seal",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_137",
+      "name": "Talent Exchange",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_220",
+      "name": "Talent Mimic",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_499",
+      "name": "Tempo Rift",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_319",
+      "name": "Tranquil Focus",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_448",
+      "name": "Ward Exchange",
+      "family": "psychic",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_473",
+      "name": "Zen Headbutt",
+      "family": "psychic",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_093",
+      "name": "Ancientpower",
+      "family": "rock",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "shards",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_rock_2",
+      "name": "Boulder Rush",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "roll",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_105",
+      "name": "Boulder Tumble",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "roll",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_rock_3",
+      "name": "Crystal Avalanche",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "fan",
+      "source_mode": "shards",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_141",
+      "name": "Dune Storm",
+      "family": "rock",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_astro_golem",
+      "name": "Gravel Nova",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "radius",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_533",
+      "name": "Head Smash",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "roll",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_480",
+      "name": "Hidden Crags",
+      "family": "rock",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "shards",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "meteor_fist",
+      "name": "Meteor Fist",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "corner",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "rolling_moss",
+      "name": "Moss Crash",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_mossmite",
+      "name": "Pebble Scatter",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "radius",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_rock_1",
+      "name": "Pebble Shot",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_540",
+      "name": "Polished Stone",
+      "family": "rock",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "spiral",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_512",
+      "name": "Power Gem",
+      "family": "rock",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "shards",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_030",
+      "name": "Rock Slide",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "roll",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_028",
+      "name": "Rock Throw",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "roll",
+      "design": "quarry_comet",
+      "status": "revision_2_implemented_review_pending"
+    },
+    {
+      "id": "eos_073",
+      "name": "Rock Tomb",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "roll",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_453",
+      "name": "Rock Wrecker",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "roll",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "shell_impact",
+      "name": "Shell Bash",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_shellguard",
+      "name": "Shell Disc",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_481",
+      "name": "Stone Edge",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "roll",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_350",
+      "name": "Stone Volley",
+      "family": "rock",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "shards",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_steel_2",
+      "name": "Alloy Spear",
+      "family": "steel",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "dart",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_510",
+      "name": "Bullet Punch",
+      "family": "steel",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_256",
+      "name": "Fate Seal",
+      "family": "steel",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_536",
+      "name": "Flash Cannon",
+      "family": "steel",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_475",
+      "name": "Gyro Ball",
+      "family": "steel",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_steel_1",
+      "name": "Iron Edge",
+      "family": "steel",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_431",
+      "name": "Iron Head",
+      "family": "steel",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_186",
+      "name": "Iron Shell",
+      "family": "steel",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_001",
+      "name": "Iron Tail",
+      "family": "steel",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_523",
+      "name": "Magnet Bomb",
+      "family": "steel",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_325",
+      "name": "Metal Claw",
+      "family": "steel",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_532",
+      "name": "Metal Rebound",
+      "family": "steel",
+      "category": "physical",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_steel_3",
+      "name": "Metal Storm",
+      "family": "steel",
+      "category": "physical",
+      "pattern": "fan",
+      "source_mode": "shards",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_103",
+      "name": "Meteor Mash",
+      "family": "steel",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_527",
+      "name": "Mirror Shot",
+      "family": "steel",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "shards",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_083",
+      "name": "Resonant Metal",
+      "family": "steel",
+      "category": "status",
+      "pattern": "corner_front",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_244",
+      "name": "Steel Wing",
+      "family": "steel",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_432",
+      "name": "Aqua Jet",
+      "family": "water",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_433",
+      "name": "Aqua Tail",
+      "family": "water",
+      "category": "physical",
+      "pattern": "corner_front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_leviathorn",
+      "name": "Brackish Lance",
+      "family": "water",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_469",
+      "name": "Brine",
+      "family": "water",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "bubble",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_coralcrab",
+      "name": "Brine Jet",
+      "family": "water",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_016",
+      "name": "Bubble",
+      "family": "water",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "bubble",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "bubble_burst",
+      "name": "Bubble Shot",
+      "family": "water",
+      "category": "special",
+      "pattern": "corner",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_255",
+      "name": "Bubblebeam",
+      "family": "water",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "bubble_beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_069",
+      "name": "Clamp",
+      "family": "water",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_087",
+      "name": "Crabhammer",
+      "family": "water",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_307",
+      "name": "Dampening Mist",
+      "family": "water",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_156",
+      "name": "Dive",
+      "family": "water",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_bubblewisp",
+      "name": "Foam Ring",
+      "family": "water",
+      "category": "special",
+      "pattern": "radius",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_water_1",
+      "name": "Foam Shot",
+      "family": "water",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "bubble",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_239",
+      "name": "Hydro Cannon",
+      "family": "water",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_240",
+      "name": "Hydro Pump",
+      "family": "water",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "bubble",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_159",
+      "name": "Muddy Water",
+      "family": "water",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "bubble",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_044",
+      "name": "Octazooka",
+      "family": "water",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "bubble",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_water_2",
+      "name": "Pearl Torrent",
+      "family": "water",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "bubble_beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_012",
+      "name": "Rain Ritual",
+      "family": "water",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "cloud",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "reef_bite",
+      "name": "Reef Bite",
+      "family": "water",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_tidal_sovereign",
+      "name": "Riptide Rush",
+      "family": "water",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_070",
+      "name": "Shell Retreat",
+      "family": "water",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "spiral_current",
+      "name": "Spiral Thrust",
+      "family": "water",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_219",
+      "name": "Surf",
+      "family": "water",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "bubble",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "lib_water_3",
+      "name": "Surge Wall",
+      "family": "water",
+      "category": "special",
+      "pattern": "fan",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_marrowray",
+      "name": "Tail Barb",
+      "family": "water",
+      "category": "special",
+      "pattern": "fan",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "alt_jellymancer",
+      "name": "Tentacle Flick",
+      "family": "water",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "tidal_jaws",
+      "name": "Tidal Bite",
+      "family": "water",
+      "category": "physical",
+      "pattern": "fan",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_434",
+      "name": "Tidal Halo",
+      "family": "water",
+      "category": "status",
+      "pattern": "self",
+      "source_mode": "wave",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_308",
+      "name": "Water Gun",
+      "family": "water",
+      "category": "special",
+      "pattern": "corner_front",
+      "source_mode": "bubble",
+      "design": "pressure_crown",
+      "status": "revision_2_implemented_review_pending"
+    },
+    {
+      "id": "alt_reef_pup",
+      "name": "Water Needle",
+      "family": "water",
+      "category": "physical",
+      "pattern": "line",
+      "source_mode": null,
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_310",
+      "name": "Water Pulse",
+      "family": "water",
+      "category": "special",
+      "pattern": "line",
+      "source_mode": "beam",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_113",
+      "name": "Water Spout",
+      "family": "water",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "bubble",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_158",
+      "name": "Waterfall",
+      "family": "water",
+      "category": "physical",
+      "pattern": "front",
+      "source_mode": "slash",
+      "design": null,
+      "status": "queued"
+    },
+    {
+      "id": "eos_032",
+      "name": "Whirlpool",
+      "family": "water",
+      "category": "special",
+      "pattern": "front",
+      "source_mode": "bubble",
+      "design": null,
+      "status": "queued"
+    }
+  ]
+}
