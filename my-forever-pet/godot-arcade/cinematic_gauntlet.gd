@@ -2,6 +2,7 @@ extends SceneTree
 # Run after import: godot --headless --path . --script res://cinematic_gauntlet.gd
 const Art=preload("res://pixel_pet_art.gd")
 const Dungeon=preload("res://dungeon_view.gd")
+const CombatVFX3D=preload("res://combat_vfx_3d.gd")
 const Home=preload("res://live_pet_stage.gd")
 
 func _initialize()->void:
@@ -2708,10 +2709,12 @@ func run_checks()->void:
 		var duration:float=float(view.combat_bursts[-1].duration)
 		var last:float=0.0
 		var max_visible:int=0
+		var max_mesh_vertices:int=0
 		var peak_time:float=float(profile.impact)
 		for phase in [peak_time*.45,peak_time,peak_time+(1.0-peak_time)*.45,.98,1.02]:
 			view.combat_fx_update((float(phase)-last)*duration)
 			last=float(phase)
+			if CombatVFX3D.is_remastered(id) and is_instance_valid(view.combat_vfx_3d):max_mesh_vertices=maxi(max_mesh_vertices,int(view.combat_vfx_3d.frame_vertex_count))
 			var visible:int=0
 			for particle in view.combat_particles:
 				if not particle.visible:continue
@@ -2720,8 +2723,10 @@ func run_checks()->void:
 			max_visible=maxi(max_visible,visible)
 			if visible>Dungeon.FX_PARTICLE_CAP or view.fx_trail_vertices>Dungeon.FX_TRAIL_VERTEX_CAP or view.fx_halos_used>Dungeon.FX_HALO_CAP or view.fx_lights_used>Dungeon.FX_LIGHT_CAP:failures.append("world pool overflow "+str(id))
 			runtime_samples+=1;checks+=1
-		if not view.combat_bursts.is_empty() or max_visible==0:failures.append("world cast lifetime "+str(id))
-		quality_rows.append({"id":id,"element":profile.element,"role":profile.role,"category":category,"distinct_frames":frame_hashes.size(),"blank_frames":blank_frames,"adjacent_repeats":repeat_count,"peak_visible_pixels":peak_visible,"impact_frame":impact_frame,"impact_visible_pixels":impact_visible,"max_border_ratio":max_border_ratio,"visible_pixels":visible_pixels,"border_pixels":border_pixels,"review_reasons":reasons,"sequence_sha256":signature,"audio_form":audio_form,"audio_peaks":audio_peaks,"audio_metrics":audio_metrics,"max_visible_particles":max_visible})
+		var cast_visual_seen:bool=max_visible>0
+		if CombatVFX3D.is_remastered(id):cast_visual_seen=max_mesh_vertices>0
+		if not view.combat_bursts.is_empty() or not cast_visual_seen:failures.append("world cast lifetime "+str(id))
+		quality_rows.append({"id":id,"element":profile.element,"role":profile.role,"category":category,"distinct_frames":frame_hashes.size(),"blank_frames":blank_frames,"adjacent_repeats":repeat_count,"peak_visible_pixels":peak_visible,"impact_frame":impact_frame,"impact_visible_pixels":impact_visible,"max_border_ratio":max_border_ratio,"visible_pixels":visible_pixels,"border_pixels":border_pixels,"review_reasons":reasons,"sequence_sha256":signature,"audio_form":audio_form,"audio_peaks":audio_peaks,"audio_metrics":audio_metrics,"max_visible_particles":max_visible,"max_mesh_vertices":max_mesh_vertices})
 	# Coarse similarity groups are advisory; only exact PCM duplicates fail.
 	var audio_similarity_review:Dictionary={}
 	for group in audio_similarity_groups:

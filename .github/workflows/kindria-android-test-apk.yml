@@ -2,7 +2,7 @@ name: Kindria Android test APK
 on:
   push:
     branches: [feature/kindria-v27-1-validation]
-    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/combat_vfx_3d.gd', 'my-forever-pet/godot-arcade/test_combat_vfx_3d.gd']
+    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/combat_vfx_3d.gd', 'my-forever-pet/godot-arcade/test_combat_vfx_3d.gd', 'my-forever-pet/godot-arcade/cinematic_gauntlet.gd']
   workflow_dispatch:
 concurrency:
   group: kindria-android-test-${{ github.ref }}
@@ -260,7 +260,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Kindria-V30.1-Android-ARM64-${{ github.run_id }}
+          name: Kindria-Combat-VFX-V30.8-Android-ARM64-${{ github.run_id }}
           path: |
             /tmp/My-Forever-Pet-Godot-arm64.apk
             /tmp/kindria-apk-provenance.json
