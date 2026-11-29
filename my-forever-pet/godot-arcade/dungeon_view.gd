@@ -47,6 +47,11 @@ var dev_target_uid:int=10000
 
 var viewport:SubViewport
 var camera:Camera3D
+var camera_pose_valid:bool=false
+var camera_pose_position:Vector3
+var camera_pose_target:Vector3
+var camera_pose_writes:int=0
+var camera_pose_skips:int=0
 var world:Node3D
 var geometry:Node3D
 var actors:Node3D
@@ -3210,7 +3215,7 @@ func build_floor():
 	banner_time=1.65;floor_banner.text="B%d  ·  %s"%[run.floor_number,floor_name()];floor_banner.show()
 	floor_banner.size=Vector2(area.size.x,45);floor_banner.position=Vector2(0,area.size.y*.12)
 	var focus=pet.position+Vector3(0,.18,-.48)
-	camera.position=focus+DUNGEON_CAMERA_OFFSET+Vector3(sin(elapsed*61.0)*fx_ground_shake,0,cos(elapsed*73.0)*fx_ground_shake*.45);camera.look_at(focus)
+	update_dungeon_camera(focus,fx_ground_shake,Vector3.ZERO,true)
 	PixelArt.animate_world_sprite(pet_pose,Vector2(facing),false,0.0,"idle",region==1)
 	refresh_actors()
 	combat_warm_floor()
@@ -20653,9 +20658,25 @@ func fx_diag_sample(now:int,submit_usec:int,active:bool,world_usec:int=0,actor_u
 	fx_diag_peak_particles=maxi(fx_diag_peak_particles,visible_count)
 	if fx_diag_intervals.size()<FX_DIAG_WINDOW:return
 	# One bounded summary every 300 combat intervals. No per-frame disk writes.
-	print("KINDRIA_DEVICE_PERF ",JSON.stringify({"os":OS.get_name(),"engine_fps":Engine.get_frames_per_second(),"frame_interval":fx_diag_stats(fx_diag_intervals),"fx_cpu_update":fx_diag_stats(fx_diag_cpu),"world_cpu_update":fx_diag_stats(fx_diag_world),"trail_transform_writes":world_trail_transform_writes,"trail_transform_skips":world_trail_transform_skips,"actor_ui_cpu_update":fx_diag_stats(fx_diag_actor),"process_cpu_total":fx_diag_stats(fx_diag_full),"excluded_long_gaps":fx_diag_gaps,"peak_casts":fx_diag_peak_casts,"peak_particles":fx_diag_peak_particles,"peak_quality_tier":fx_diag_peak_tier,"static_bytes":OS.get_static_memory_usage(),"video_bytes":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED),"draw_calls_snapshot":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),"atlas_entries":fx_atlas_cache.size(),"secondary_entries":combat_textures.size()}))
+	print("KINDRIA_DEVICE_PERF ",JSON.stringify({"os":OS.get_name(),"engine_fps":Engine.get_frames_per_second(),"frame_interval":fx_diag_stats(fx_diag_intervals),"fx_cpu_update":fx_diag_stats(fx_diag_cpu),"world_cpu_update":fx_diag_stats(fx_diag_world),"camera_pose_writes":camera_pose_writes,"camera_pose_skips":camera_pose_skips,"trail_transform_writes":world_trail_transform_writes,"trail_transform_skips":world_trail_transform_skips,"actor_ui_cpu_update":fx_diag_stats(fx_diag_actor),"process_cpu_total":fx_diag_stats(fx_diag_full),"excluded_long_gaps":fx_diag_gaps,"peak_casts":fx_diag_peak_casts,"peak_particles":fx_diag_peak_particles,"peak_quality_tier":fx_diag_peak_tier,"static_bytes":OS.get_static_memory_usage(),"video_bytes":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED),"draw_calls_snapshot":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),"atlas_entries":fx_atlas_cache.size(),"secondary_entries":combat_textures.size()}))
 	fx_diag_intervals.clear();fx_diag_cpu.clear();fx_diag_world.clear();fx_diag_actor.clear();fx_diag_full.clear()
 	fx_diag_gaps=0;fx_diag_peak_casts=0;fx_diag_peak_particles=0;fx_diag_peak_tier=0
+
+# V30.2: identical camera math; no transform submission on an unchanged pose.
+# A forced floor initialization invalidates the cache even at the same spawn.
+func update_dungeon_camera(focus:Vector3,shake:float,contact_shift:Vector3,force:bool=false)->bool:
+	var next_position:Vector3=focus+DUNGEON_CAMERA_OFFSET+Vector3(sin(elapsed*61.0)*shake,0,cos(elapsed*73.0)*shake*.45)+contact_shift
+	var next_target:Vector3=focus+contact_shift
+	if not force and camera_pose_valid and next_position==camera_pose_position and next_target==camera_pose_target:
+		camera_pose_skips+=1
+		return false
+	camera.position=next_position
+	camera.look_at(next_target)
+	camera_pose_position=next_position;camera_pose_target=next_target;camera_pose_valid=true
+	camera_pose_writes+=1
+	# Persistent selected-move projection follows camera motion and screen shake.
+	if is_instance_valid(aim_preview) and is_instance_valid(selected_move_button):aim_preview.queue_redraw()
+	return true
 
 func _process(dt:float):
 	if notified or not is_instance_valid(pet):return
@@ -20868,8 +20889,7 @@ func _process(dt:float):
 	# The prior floor-build-only shake never reached the actual render loop.
 	var shake:float=minf(fx_ground_shake,.10)
 	var contact_shift:Vector3=fx_contact_camera*contact_camera_sample(fx_contact_camera_age/.18)
-	camera.position=focus+DUNGEON_CAMERA_OFFSET+Vector3(sin(elapsed*61.0)*shake,0,cos(elapsed*73.0)*shake*.45)+contact_shift
-	camera.look_at(focus+contact_shift)
+	update_dungeon_camera(focus,shake,contact_shift)
 	if fx_diag_enabled:
 		var frame_end:int=Time.get_ticks_usec()
 		fx_diag_sample(start_usec,submit_usec,frame_active,actor_start-world_start,frame_end-actor_start,frame_end-process_start)
