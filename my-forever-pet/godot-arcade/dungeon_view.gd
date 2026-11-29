@@ -133,6 +133,7 @@ var strike_touch_button:Button
 var regular_strike_pose:bool=false
 var empty_strike_pose:bool=false
 var actor_nodes:Dictionary={}
+var actor_frame_stale_keys:Array=[]
 var enemy_shadow_material:StandardMaterial3D
 var enemy_shadow_mesh:QuadMesh
 const COMBAT_FX_STYLES={"basic_strike":["slash","#fff3c9","#e8a25c",0.26],"briar_arc":["leap","#b4e579","#4c8d48",0.42],"spore_cloud":["cloud","#f4d68a","#879b49",0.72],"horn_ram":["leap","#f0d2a0","#a77c44",0.35],"leaf_dart":["dart","#b7ed7b","#438b45",0.42],"tusk_sweep":["slash","#f9e0ba","#aa744e",0.35],"vine_snap":["whip","#bfe874","#3f8e4b",0.54],"rolling_moss":["roll","#bdcb82","#536b45",0.5],"feather_fan":["fan","#fff1c3","#b5a773",0.48],"antler_arc":["slash","#e4c89e","#a58454",0.4],"timber_shock":["wave","#ecba69","#8d6842",0.62],"royal_spores":["cloud","#ffdca5","#ca79a3",0.78],"reef_bite":["slash","#d2f5ef","#5ba8b2",0.3],"jelly_pulse":["wave","#b8f8ff","#9c7ce0",0.48],"shell_impact":["wave","#d1e8a4","#739a77",0.44],"bubble_burst":["bubble","#c7fbff","#50b7dc",0.64],"electric_lash":["lightning","#e8fbff","#4b9af8",0.42],"double_pincer":["slash","#ffe2a5","#ef826f",0.36],"tentacle_snare":["whip","#ffd3ea","#bd648c",0.6],"fin_slice":["dart","#dbf4f5","#6ca9db",0.43],"spiral_current":["spiral","#d8fff0","#56b6b8",0.52],"abyss_grasp":["whip","#f9b9ee","#8458b3",0.62],"tidal_jaws":["wave","#e9f7ff","#4287bb",0.55],"star_kick":["slash","#f5e8ff","#a29cf0",0.3],"lunar_dust":["cloud","#eee8ff","#b7a2ed",0.64],"prism_shatter":["shards","#effaff","#7cb9ff",0.55],"nova_bolt":["flame","#fff2a0","#ff784a",0.62],"orbit_lash":["spiral","#dfd0ff","#9663ee",0.52],"comet_drop":["leap","#fff1bb","#e1a3ff",0.48],"gravity_web":["web","#e4d7ff","#9f71e8",0.64],"sonic_cone":["fan","#f9d7ff","#a66be6",0.48],"moon_claw":["slash","#eee5ff","#a58bdc",0.38],"meteor_fist":["meteor","#fff0ba","#ff8d55",0.62],"celestial_verdict":["beam","#fff6d0","#d99bff",0.66]}
@@ -20678,6 +20679,33 @@ func update_dungeon_camera(focus:Vector3,shake:float,contact_shift:Vector3,force
 	if is_instance_valid(aim_preview) and is_instance_valid(selected_move_button):aim_preview.queue_redraw()
 	return true
 
+# V30.3: iterate the live dictionary; defer stale removals until the pass ends.
+# All animation, interpolation and item bobbing remain on their original clocks.
+func update_actor_frame(dt:float)->void:
+	var enemy_smoothing:float=1.0-exp(-dt*15.0)
+	actor_frame_stale_keys.clear()
+	for key in actor_nodes:
+		var n=actor_nodes[key]
+		if not is_instance_valid(n) or n.is_queued_for_deletion():
+			actor_frame_stale_keys.append(key);continue
+		if n.has_meta("target"):
+			var target_position:Vector3=n.get_meta("target")
+			var delta_position:Vector3=target_position-n.position
+			var next_position:Vector3=n.position.lerp(target_position,enemy_smoothing)
+			if n.has_meta("house_drop_remaining"):
+				var left:float=maxf(0.0,float(n.get_meta("house_drop_remaining"))-dt)
+				next_position.y=target_position.y+house_landing_sample(.36-left).x
+				delta_position.y=0.0
+				if left<=0.0:n.remove_meta("house_drop_remaining")
+				else:n.set_meta("house_drop_remaining",left)
+			if n.position!=next_position:n.position=next_position
+			update_enemy_pixel(n,dt,delta_position)
+		elif n.has_meta("float_item"):
+			n.position.y=.12+.07*sin(elapsed*4.0+n.position.x);n.rotation.y=elapsed*1.8
+	# Erase only after traversal; ordinary frames never allocate a full key snapshot.
+	for key in actor_frame_stale_keys:actor_nodes.erase(key)
+	actor_frame_stale_keys.clear()
+
 func _process(dt:float):
 	if notified or not is_instance_valid(pet):return
 	var process_start:int=Time.get_ticks_usec() if fx_diag_enabled else 0
@@ -20748,25 +20776,7 @@ func _process(dt:float):
 	feedback.visible=feedback_time>0.0
 	if feedback.visible:
 		feedback.size=Vector2(area.size.x,42);feedback.position=Vector2(0,area.size.y*.29-(1.0-feedback_time)*24.0);feedback.modulate.a=minf(1.0,feedback_time*4.0)
-	var enemy_smoothing:float=1.0-exp(-dt*15.0)
-	for key in actor_nodes.keys():
-		var n=actor_nodes[key]
-		if not is_instance_valid(n) or n.is_queued_for_deletion():
-			actor_nodes.erase(key);continue
-		if n.has_meta("target"):
-			var target_position:Vector3=n.get_meta("target")
-			var delta_position:Vector3=target_position-n.position
-			var next_position:Vector3=n.position.lerp(target_position,enemy_smoothing)
-			if n.has_meta("house_drop_remaining"):
-				var left:float=maxf(0.0,float(n.get_meta("house_drop_remaining"))-dt)
-				next_position.y=target_position.y+house_landing_sample(.36-left).x
-				delta_position.y=0.0
-				if left<=0.0:n.remove_meta("house_drop_remaining")
-				else:n.set_meta("house_drop_remaining",left)
-			if n.position!=next_position:n.position=next_position
-			update_enemy_pixel(n,dt,delta_position)
-		elif n.has_meta("float_item"):
-			n.position.y=.12+.07*sin(elapsed*4.0+n.position.x);n.rotation.y=elapsed*1.8
+	update_actor_frame(dt)
 	if controls_modal():
 		if native_move_pointer!=-2 or native_aim_pointer!=-2 or is_instance_valid(selected_move_button):cancel_native_combat()
 		if joy_pointer!=-2:reset_joystick()

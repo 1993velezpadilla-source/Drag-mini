@@ -1,10 +1,11 @@
-name: Kindria camera performance regression
+name: Kindria camera and actor performance regression
 on:
   push:
     branches: [feature/kindria-v27-1-validation]
     paths:
       - 'my-forever-pet/godot-arcade/dungeon_view.gd'
       - 'my-forever-pet/godot-arcade/test_camera_pose.gd'
+      - 'my-forever-pet/godot-arcade/test_actor_frame.gd'
       - '.github/workflows/kindria-camera-regression.yml'
   workflow_dispatch:
 permissions:
@@ -34,9 +35,18 @@ jobs:
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_camera_pose.gd 2>&1 | tee /tmp/camera-regression.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/camera-regression.log; then exit 1; fi
           grep -E 'KINDRIA_CAMERA_REGRESSION frames=960 writes=[1-9][0-9]* skips=[1-9][0-9]* checks=1923 failures=0$' /tmp/camera-regression.log
+      - name: Compare actor traversal against legacy reference
+        run: |
+          set -euo pipefail
+          G="/tmp/godot/Godot_v${{ matrix.godot }}-stable_linux.x86_64"
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://test_actor_frame.gd 2>&1 | tee /tmp/actor-regression.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/actor-regression.log; then exit 1; fi
+          grep -E 'KINDRIA_ACTOR_FRAME_REGRESSION frames=360 actors=64 stale=12 checks=[1-9][0-9]* failures=0$' /tmp/actor-regression.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: camera-regression-${{ matrix.godot }}
-          path: /tmp/camera-regression.log
+          path: |
+            /tmp/camera-regression.log
+            /tmp/actor-regression.log
           if-no-files-found: warn
