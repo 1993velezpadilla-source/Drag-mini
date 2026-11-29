@@ -8,9 +8,10 @@ func _initialize()->void:
 func reference_frame(nodes:Dictionary,elapsed:float,dt:float,view:Dungeon)->void:
 	var smoothing:float=1.0-exp(-dt*15.0)
 	for key in nodes.keys():
-		var n:Node3D=nodes[key]
-		if not is_instance_valid(n) or n.is_queued_for_deletion():
+		var candidate=nodes[key]
+		if not is_instance_valid(candidate) or candidate.is_queued_for_deletion():
 			nodes.erase(key);continue
+		var n:Node3D=candidate
 		if n.has_meta("target"):
 			var target:Vector3=n.get_meta("target")
 			var next:Vector3=n.position.lerp(target,smoothing)
@@ -59,8 +60,9 @@ func verify_actor_frame()->void:
 				stale_count+=1
 		if frame%40==0:
 			for key in view.actor_nodes:
-				var n:Node3D=view.actor_nodes[key]
-				if not is_instance_valid(n) or n.is_queued_for_deletion():continue
+				var candidate=view.actor_nodes[key]
+				if not is_instance_valid(candidate) or candidate.is_queued_for_deletion():continue
+				var n:Node3D=candidate
 				if n.has_meta("target"):
 					var target:Vector3=n.get_meta("target")+Vector3(.3,0,-.2)
 					n.set_meta("target",target);reference[key].set_meta("target",target)
@@ -69,9 +71,12 @@ func verify_actor_frame()->void:
 		if view.actor_nodes.keys()!=reference.keys() or not view.actor_frame_stale_keys.is_empty():failures.append("registry mismatch "+str(frame))
 		checks+=1
 		for key in reference:
-			var a:Node3D=view.actor_nodes.get(key)
-			var b:Node3D=reference[key]
-			if not is_instance_valid(a) or not a.transform.is_equal_approx(b.transform) or a.has_meta("house_drop_remaining")!=b.has_meta("house_drop_remaining") or a.get_meta("house_drop_remaining",-1.0)!=b.get_meta("house_drop_remaining",-1.0):failures.append("actor transform mismatch "+key+" frame "+str(frame))
+			var a=view.actor_nodes.get(key)
+			var b=reference[key]
+			if not is_instance_valid(a) or not is_instance_valid(b):
+				failures.append("invalid actor "+key+" frame "+str(frame))
+			elif not a.transform.is_equal_approx(b.transform) or a.has_meta("house_drop_remaining")!=b.has_meta("house_drop_remaining") or a.get_meta("house_drop_remaining",-1.0)!=b.get_meta("house_drop_remaining",-1.0):
+				failures.append("actor transform mismatch "+key+" frame "+str(frame))
 			checks+=1
 	if stale_count!=12 or view.actor_nodes.size()!=52:failures.append("stale cleanup count")
 	checks+=1

@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           G="/tmp/godot/Godot_v${{ matrix.godot }}-stable_linux.x86_64"
-          "$G" --headless --path my-forever-pet/godot-arcade --script res://test_actor_frame.gd 2>&1 | tee /tmp/actor-regression.log
+          timeout 90s "$G" --headless --path my-forever-pet/godot-arcade --script res://test_actor_frame.gd 2>&1 | tee /tmp/actor-regression.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/actor-regression.log; then exit 1; fi
           grep -E 'KINDRIA_ACTOR_FRAME_REGRESSION frames=360 actors=64 stale=12 checks=[1-9][0-9]* failures=0$' /tmp/actor-regression.log
       - uses: actions/upload-artifact@v4
