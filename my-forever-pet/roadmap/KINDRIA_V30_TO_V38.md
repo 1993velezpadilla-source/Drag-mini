@@ -3,6 +3,26 @@
 Actualizado: 2026-11-29. Rama de trabajo: feature/kindria-v27-1-validation.
 Plan vigente: conserva la numeración original con V38.0 como candidato final, incorporando las nuevas prioridades. [README.md](README.md) conserva la investigación y el historial técnico.
 
+## Prioridad activa — Kindria Combat VFX Remaster
+
+La remasterización de efectos de combate precede la siguiente optimización genérica V30.x. Los Moxies conservan su arte pixel 2.5D; los movimientos migrados usan geometría 3D generada y animada en tiempo real, sin texturas de ataque.
+
+### Piloto representativo V30.8
+- Flamethrower (`eos_053`): chorros tubulares en capas, lenguas de fuego y brasas.
+- Water Gun (`eos_308`): tubo fluido, espuma, ondas de impacto y gotas facetadas.
+- Thunderbolt (`eos_129`): rayos ramificados con chispas y destinos confirmados.
+- Vine Whip (`eos_182`): látigos de malla con hojas y raíces de impacto.
+- Rock Throw (`eos_028`): roca low-poly en arco, esquirlas y grietas de suelo.
+- Confusion (`eos_234`): diamante psíquico, anillos orbitales y pulsos distorsionados.
+
+El renderer comparte buffers de malla por familia, limita los vértices y toma la trayectoria, duración, fracción de impacto y resultados confirmados del evento de combate existente. Para estos seis ID se omiten las texturas animadas y partículas Sprite3D de ataque. Los demás movimientos permanecen en la ruta anterior hasta migrarse por familias visuales.
+
+Reglas invariantes: catálogo de 589 movimientos, PP, poder, precisión, alcance, categorías, turnos, IA, ocho direcciones, ventanas de impacto, controles V30.1 y diseño portrait Android. El remaster solo consume resultados ya confirmados; una falla no crea un impacto confirmado.
+
+Criterio Android: parser y auditoría en el motor de exportación Godot 4.4.1, APK ARM64 producido desde el mismo commit y verificado. Esa compilación no sustituye pruebas físicas de FPS, batería, temperatura o legibilidad en el teléfono.
+
+Estado del piloto: implementación y auditoría automatizada local aprobadas en Godot 4.7.2 con los seis registros reales del catálogo. Parser Godot 4.4.1, CI y APK Android ARM64 pendientes.
+
 ## Checkpoints
 
 | Versión | Objetivo | Estado |
@@ -11,7 +31,8 @@ Plan vigente: conserva la numeración original con V38.0 como candidato final, i
 | V29.x | Simulaciones adversariales integrales | Base aprobada; ampliar si hay riesgo concreto |
 | V30.0 | Optimización y rendimiento inicial | APK aprobado |
 | V30.1 | Hotfix de controles | APK aprobado y usuario confirmó funcionamiento |
-| V30.2–30.x | Optimización final y rendimiento | Siguiente |
+| V30.2–30.7 | Optimización y rendimiento | Publicadas; siguiente optimización genérica pausada por remaster de combate |
+| V30.8 | Remaster de efectos de combate | Piloto de seis movimientos; CI y APK pendientes |
 | V31.x | Balance de combate y dificultad | Pendiente |
 | V32.x | Ponoko, progresión, entrenamiento, seis minijuegos y contenido | Pendiente |
 | V33.x | Gráficos y animaciones | Pendiente |

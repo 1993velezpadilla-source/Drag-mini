@@ -2,6 +2,7 @@ extends Control
 const PixelArt=preload("res://pixel_pet_art.gd")
 const Rules=preload("res://dungeon_rules.gd")
 const Data=preload("res://research_data.gd")
+const CombatVFX3D=preload("res://combat_vfx_3d.gd")
 signal ended(success:bool,completed:int,elapsed:float)
 signal canceled
 var run=Rules.new()
@@ -299,6 +300,7 @@ var fx_geometry_count:int=0
 const FX_FRAME_COUNT=12
 const FX_FRAME_SIZE=48
 var combat_fx_root:Node3D
+var combat_vfx_3d
 const FX_LIGHT_CAP:int=2
 const FX_HALO_CAP:int=8
 var fx_lights:Array[OmniLight3D]=[]
@@ -3711,6 +3713,7 @@ func combat_fx_setup(parent:Node3D)->void:
 	fx_cast_particles_used=0;fx_living_particles_used=0
 	combat_particles.clear();combat_warning_positions.clear();combat_bursts.clear();retired_impacts.clear();delayed_combat_fx.clear();fx_reactions.clear();fx_ground_shake=0.0;fx_contact_camera=Vector3.ZERO;fx_contact_camera_age=1.0
 	combat_fx_root=Node3D.new();parent.add_child(combat_fx_root)
+	combat_vfx_3d=CombatVFX3D.new();combat_fx_root.add_child(combat_vfx_3d)
 	warm_particle_layouts()
 	warm_fx_quad_indices()
 	if fx_particle_batch_enabled:
@@ -14994,6 +14997,7 @@ func combat_warm_floor()->void:
 	combat_frame_pack_init()
 	if fx_frame_pack!=null:
 		for id in ids:
+			if CombatVFX3D.is_remastered(id):continue
 			if combat_packed_frame(id,0)!=null:fx_floor_warm_count+=1
 	fx_floor_warm_usec=Time.get_ticks_usec()-started
 	print("KINDRIA_FLOOR_ATLAS warmed=",fx_floor_warm_count," usec=",fx_floor_warm_usec)
@@ -16677,6 +16681,15 @@ func snapshot_counter_geometry(event:Dictionary,source_actor:Node3D,target_actor
 	result["target_height"]=combat_actor_socket(target_actor,"center")
 	return result
 
+func combat_vfx_confirmed_targets(results:Dictionary)->Array[Vector3]:
+	var targets:Array[Vector3]=[]
+	for tile in results:
+		var row:Dictionary=results[tile]
+		if int(row.get("damage",0))+int(row.get("effects",0))+int(row.get("heal",0))>0:
+			var cell:Vector2i=tile
+			targets.append(pos(cell)+Vector3.UP*.58)
+	return targets
+
 func combat_fx_spawn(event:Dictionary,launch_age:float=0.0)->void:
 	if not is_instance_valid(combat_fx_root):return
 	var id:String=str(event.get("fx","basic_strike"))
@@ -16700,8 +16713,9 @@ func combat_fx_spawn(event:Dictionary,launch_age:float=0.0)->void:
 	if tiles.is_empty():tiles.append(pos(target)+Vector3(0,.12,0))
 	if combat_bursts.size()>=COMBAT_BURST_CAP:
 		retire_combat_burst(combat_bursts.pop_front())
-	var cast_frames:Array=combat_cast_frames(id)
-	combat_bursts.append({"frames":cast_frames,"id":id,"mode":style[0],"profile":profile,"target_player":event.get("target_player",false),"damage":event.get("damage",0),"impacted":false,"age":0.0,"duration":float(style[3]),"points":waypoints,"path_metrics":combat_path_metrics(waypoints),"tiles":tiles,"texture":combat_cast_frame(id,cast_frames,0),"cached_frame":0,"airborne_start":not event.has("uid") and release_charge_phase=="airborne","results":event.get("results",{}).duplicate(true)})
+	var cast_frames:Array=[]
+	if not CombatVFX3D.is_remastered(id):cast_frames=combat_cast_frames(id)
+	combat_bursts.append({"frames":cast_frames,"id":id,"mode":style[0],"profile":profile,"target_player":event.get("target_player",false),"damage":event.get("damage",0),"impacted":false,"age":0.0,"duration":float(style[3]),"points":waypoints,"path_metrics":combat_path_metrics(waypoints),"tiles":tiles,"texture":null if CombatVFX3D.is_remastered(id) else combat_cast_frame(id,cast_frames,0),"cached_frame":0,"airborne_start":not event.has("uid") and release_charge_phase=="airborne","results":event.get("results",{}).duplicate(true),"confirmed_targets":combat_vfx_confirmed_targets(event.get("results",{}))})
 	var burst:Dictionary=combat_bursts[-1]
 	burst["lab_preview"]=event.get("lab_preview",false)
 	burst["impact_waves"]=cast_impact_waves(burst.results)
@@ -17097,7 +17111,7 @@ func dispatch_cast_waves(burst:Dictionary)->void:
 		var wave:Dictionary=waves[cursor]
 		var wave_age:float=maxf(0.0,age_now-float(times[cursor]))
 		show_cast_results(wave,wave_age)
-		ultra_impact_residue(burst,wave,cursor==0,wave_age)
+		if not CombatVFX3D.is_remastered(move_id):ultra_impact_residue(burst,wave,cursor==0,wave_age)
 		var audible:bool=wave.is_empty() and cursor==0
 		var target:Vector3=combat_wave_audio_target(wave,burst.points[-1])
 		var strongest:int=0
@@ -17537,6 +17551,7 @@ func combat_fx_can_idle()->bool:
 
 func combat_fx_update(dt:float)->void:
 	if combat_fx_can_idle():
+		if is_instance_valid(combat_vfx_3d):combat_vfx_3d.render_casts(combat_bursts)
 		update_cast_text(dt)
 		fx_ground_shake=maxf(0.0,fx_ground_shake-dt*3.0)
 		fx_contact_camera_age=minf(1.0,fx_contact_camera_age+dt)
@@ -17589,6 +17604,9 @@ func combat_fx_update(dt:float)->void:
 			# Keep any future cue independently of the expired visual lifetime.
 			retire_combat_burst(burst)
 			combat_bursts.remove_at(k);continue
+		if CombatVFX3D.is_remastered(str(burst.id)):
+			remaining_casts=maxi(0,remaining_casts-1)
+			continue
 		var share:int=cast_particle_quota(used,cast_capacity,remaining_casts)
 		remaining_casts=maxi(0,remaining_casts-1)
 		fx_cast_particle_limit=used+share
@@ -18066,6 +18084,7 @@ func combat_fx_update(dt:float)->void:
 			used=travel_environment_fx(burst,t,used)
 			used=authored_stage_fx(burst,t,used)
 			used=element_finish_fx(burst,t,used)
+	if is_instance_valid(combat_vfx_3d):combat_vfx_3d.render_casts(combat_bursts)
 	flush_combat_audio_frame()
 	fx_cast_particle_limit=FX_PARTICLE_CAP
 	if charging:used=charge_environment_fx(used)

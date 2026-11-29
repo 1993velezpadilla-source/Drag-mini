@@ -2,7 +2,7 @@ name: Kindria Android test APK
 on:
   push:
     branches: [feature/kindria-v27-1-validation]
-    paths: ['.github/workflows/kindria-android-test-apk.yml']
+    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/combat_vfx_3d.gd', 'my-forever-pet/godot-arcade/test_combat_vfx_3d.gd']
   workflow_dispatch:
 concurrency:
   group: kindria-android-test-${{ github.ref }}
@@ -44,7 +44,7 @@ jobs:
           G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
           "$G" --headless --path my-forever-pet/godot-arcade --check-only --script res://runner.gd 2>&1 | tee /tmp/dash-parse.log
           ! grep -E "SCRIPT ERROR|Parse Error" /tmp/dash-parse.log
-          for script in pet_store.gd hub.gd pet_arcade.gd live_pet_stage.gd research_map.gd research_trial.gd sanctuary_field.gd field_hunt_rules.gd wild_field.gd dungeon_rules.gd dungeon_view.gd cinematic_gauntlet.gd; do
+          for script in pet_store.gd hub.gd pet_arcade.gd live_pet_stage.gd research_map.gd research_trial.gd sanctuary_field.gd field_hunt_rules.gd wild_field.gd dungeon_rules.gd dungeon_view.gd combat_vfx_3d.gd test_combat_vfx_3d.gd cinematic_gauntlet.gd; do
             "$G" --headless --path my-forever-pet/godot-arcade --check-only --script "res://$script" 2>&1 | tee "/tmp/$script.log"
             ! grep -E "SCRIPT ERROR|Parse Error" "/tmp/$script.log"
           done
@@ -110,6 +110,8 @@ jobs:
           grep -E 'KINDRIA_MOVE_GESTURES directions=8 checks=14$' /tmp/kindria-apk-gauntlet.log
           grep -E 'KINDRIA_FULL_QUALITY moves=589 frames=7068 audio=1178 runtime_samples=2945' /tmp/kindria-apk-gauntlet.log
           grep -E 'KINDRIA_AUDIO_QUALITY samples=1178 exact_unique=1178' /tmp/kindria-apk-gauntlet.log
+          timeout 60 "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_3d.gd 2>&1 | tee /tmp/kindria-vfx-3d-audit.log
+          grep -F 'KINDRIA_COMBAT_VFX_3D_PASS moves=6 families=6 directions=8 image_paths=0 gameplay_changes=0' /tmp/kindria-vfx-3d-audit.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script' /tmp/kindria-apk-gauntlet.log
       - name: Verify reusable mood, part and imported effect frames
         run: |
