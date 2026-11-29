@@ -1,4 +1,7 @@
 # Kindria 2027 | Mystery Dungeon master roadmap
+
+**Plan de ejecución vigente desde V30.2:** [Kindria V30.2–V38.0](KINDRIA_V30_TO_V38.md). Este README conserva el historial de investigación e implementación; para prioridades actuales y checkpoints de APK, consultar el plan vigente.
+
 Scope: Explorers of Sky/Darkness gameplay, Rescue Team DX visual reference, original Godot/Blender implementation. Portrait only. No copied ROM assets, names in reference inventory are research labels, not production branding.
 Status legend: [x] source reviewed or existing implementation explicitly identified (not a passed test); [ ] implementation or verification pending. Work one map at a time. First: Whisperwood / Enchanted Woods.
 
