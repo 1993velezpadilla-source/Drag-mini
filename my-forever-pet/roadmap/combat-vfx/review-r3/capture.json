@@ -1,0 +1,78 @@
+{
+  "authored_biome_meshes": true,
+  "detail_camera": true,
+  "engine": "4.4.1-stable (official)",
+  "moves": [
+    {
+      "design": "furnace_breath",
+      "duration": 0.6,
+      "first_frame": 0,
+      "frames": 58,
+      "id": "eos_053",
+      "impact_fraction": 0.64,
+      "name": "Flamethrower"
+    },
+    {
+      "design": "pressure_crown",
+      "duration": 0.42,
+      "first_frame": 58,
+      "frames": 41,
+      "id": "eos_308",
+      "impact_fraction": 0.64,
+      "name": "Water Gun"
+    },
+    {
+      "design": "sky_splinter",
+      "duration": 0.42,
+      "first_frame": 99,
+      "frames": 41,
+      "id": "eos_129",
+      "impact_fraction": 0.4,
+      "name": "Thunderbolt"
+    },
+    {
+      "design": "briar_lash",
+      "duration": 0.42,
+      "first_frame": 140,
+      "frames": 41,
+      "id": "eos_182",
+      "impact_fraction": 0.48,
+      "name": "Vine Whip"
+    },
+    {
+      "design": "quarry_comet",
+      "duration": 0.42,
+      "first_frame": 181,
+      "frames": 41,
+      "id": "eos_028",
+      "impact_fraction": 0.64,
+      "name": "Rock Throw"
+    },
+    {
+      "design": "thought_prism",
+      "duration": 0.42,
+      "first_frame": 222,
+      "frames": 41,
+      "id": "eos_234",
+      "impact_fraction": 0.48,
+      "name": "Confusion"
+    }
+  ],
+  "physical_android": false,
+  "playback": "0.25x",
+  "renderer": "gl_compatibility",
+  "staged_confirmed_hits": true,
+  "visual_revision": 3,
+  "source_base_commit": "59c9b301dc847c2d888ff66988e3b31512036195",
+  "source_sha256": {
+    "combat_vfx_3d.gd": "164205a19ab0c7ed2460ce5e4d134b7b4d97a33685a7f4832d752b3b1081abbf",
+    "combat_vfx_fire.gdshader": "171f5017a9caf7f3af44dbc0696401a2299326db2a26543a56914824b7a19b09",
+    "combat_vfx_water.gdshader": "562101ef5249cc3a6c43381cbd4a6cd4b6d632df69c1f7f9d5614e4215227346",
+    "combat_vfx_surface.gdshader": "211dbec87918fe2bb5a542ba42aa716a00ff4687bcebd94e2346c369c2c5f68e",
+    "combat_vfx_electric.gdshader": "1ea991f78d28aec4c17662213d46ac24181e887e180dd83b44217e82d08645fb",
+    "combat_vfx_psychic.gdshader": "aa3072a2b5d3bcd61372186777a2db92d4abf2929ebc4a44e7e2642ed3d55547",
+    "dungeon_view.gd": "1c9aab21194a12d89fd76baedff7c95b4fcc18ff7a4f7468db14210fb4389264",
+    "capture_combat_vfx.gd": "330b58955d522b426be2155d2fe25a484ab1b1e8744fba272c8d1fc46c52915a"
+  },
+  "capture_method": "Frame-by-frame software OpenGL render; manually stepped original cast clocks. Not a real-time FPS measurement."
+}

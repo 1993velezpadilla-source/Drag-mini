@@ -260,7 +260,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Kindria-Combat-VFX-V30.9-Android-ARM64-${{ github.run_id }}
+          name: Kindria-Combat-VFX-V30.10-Android-ARM64-${{ github.run_id }}
           path: |
             /tmp/My-Forever-Pet-Godot-arm64.apk
             /tmp/kindria-apk-provenance.json

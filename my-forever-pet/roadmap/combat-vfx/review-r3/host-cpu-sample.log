@@ -1,0 +1,8 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+VFX_HOST_CPU_SAMPLE id=eos_053 samples=60 peak_vertices=5514 p50_usec=3910 p95_usec=5874 renderer=headless_dummy physical_android=false
+VFX_HOST_CPU_SAMPLE id=eos_308 samples=60 peak_vertices=4110 p50_usec=2354 p95_usec=4352 renderer=headless_dummy physical_android=false
+VFX_HOST_CPU_SAMPLE id=eos_129 samples=60 peak_vertices=3894 p50_usec=1452 p95_usec=4277 renderer=headless_dummy physical_android=false
+VFX_HOST_CPU_SAMPLE id=eos_182 samples=60 peak_vertices=4164 p50_usec=3519 p95_usec=4429 renderer=headless_dummy physical_android=false
+VFX_HOST_CPU_SAMPLE id=eos_028 samples=60 peak_vertices=2304 p50_usec=775 p95_usec=2812 renderer=headless_dummy physical_android=false
+VFX_HOST_CPU_SAMPLE id=eos_234 samples=60 peak_vertices=2436 p50_usec=693 p95_usec=2358 renderer=headless_dummy physical_android=false

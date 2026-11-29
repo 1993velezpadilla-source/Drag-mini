@@ -48,6 +48,7 @@ jobs:
           import json, pathlib
           root=pathlib.Path('/tmp/kindria-vfx-review')
           data=json.loads((root/'capture.json').read_text())
+          assert data['visual_revision']==3
           assert len(data['moves'])==6 and not data['physical_android'] and data['staged_confirmed_hits']
           assert len(list(root.glob('frame_*.png')))==sum(m['frames'] for m in data['moves'])
           assert all((root/(m['id']+'.png')).stat().st_size>1000 for m in data['moves'])

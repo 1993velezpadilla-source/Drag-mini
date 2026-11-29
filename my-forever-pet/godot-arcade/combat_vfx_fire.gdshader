@@ -25,6 +25,7 @@ void fragment() {
 		colour=mix(vec3(0.88,0.16,0.018),vec3(1.0,0.82,0.24),heat);
 		colour=mix(colour,vec3(1.0,0.96,0.63),pow(heat,4.0)*0.5);
 		alpha*=smoothstep(0.12,0.55,density)*pow(facing,0.75);
+		if (UV2.y>1.15) colour=mix(vec3(1.0,0.68,0.18),vec3(1.0,0.98,0.76),heat);
 		if (UV2.y > 0.75) {
 			alpha*=smoothstep(0.0,0.12,UV.x)*(1.0-smoothstep(0.70,1.0,UV.x));
 		} else {

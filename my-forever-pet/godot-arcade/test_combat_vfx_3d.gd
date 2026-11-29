@@ -176,6 +176,35 @@ func run_audit() -> void:
 	var malformed: Dictionary=_fixture("eos_053",Vector2i.RIGHT,0.1,true)
 	malformed.points=[]
 	if int(renderer.render_casts([malformed]).surface_count)!=0:failures.append("malformed path created a surface")
+	# Confirmed result knowledge must not leak a hit before the existing impact clock.
+	for id in IDS:
+		for peak in [0.20,0.55,0.85]:
+			var hit: Dictionary=_fixture(id,Vector2i(1,-1),(peak-0.001)*0.30,true)
+			var miss: Dictionary=_fixture(id,Vector2i(1,-1),(peak-0.001)*0.30,false)
+			hit.profile.impact=peak;miss.profile.impact=peak
+			renderer.render_casts([hit])
+			var before_hit: String=_signature(renderer.render_meshes[VFX.family_for_move(id)])
+			renderer.render_casts([miss])
+			if before_hit!=_signature(renderer.render_meshes[VFX.family_for_move(id)]):failures.append("early hit geometry: "+id)
+			hit.age=(peak+0.03)*0.30;miss.age=(peak+0.03)*0.30
+			renderer.render_casts([hit])
+			var after_hit: String=_signature(renderer.render_meshes[VFX.family_for_move(id)])
+			renderer.render_casts([miss])
+			if after_hit==_signature(renderer.render_meshes[VFX.family_for_move(id)]):failures.append("confirmed hit/miss silhouettes are identical: "+id)
+	# The rotated anisotropic water droplets need the ellipsoid gradient normal,
+	# otherwise their sheen/Fresnel is wrong even though positions look valid.
+	renderer.render_casts([])
+	renderer.cast_limit=VFX.MAX_VERTICES_PER_FAMILY
+	renderer.active_quality_scale=1.0
+	var shape_size:=Vector3(0.09,0.31,0.055)
+	var shape_center:=Vector3(0.3,0.8,-0.2)
+	var shape_basis:=Basis.from_euler(Vector3(0.4,-0.3,0.8))
+	renderer._globe(shape_center,shape_size,Color.WHITE,0.3,10,shape_basis)
+	for i in range(renderer.vertices.size()):
+		var local: Vector3=shape_basis.inverse()*(renderer.vertices[i]-shape_center)
+		var expected_normal: Vector3=(shape_basis*(local/(shape_size*shape_size))).normalized()
+		if expected_normal.dot(renderer.normals[i])<0.999:failures.append("ellipsoid inverse-transpose normal")
+	renderer.render_casts([])
 	# Replacing a preview target can leave an old freed entry until actor refresh.
 	# The captured dungeon previously cast this freed Variant before checking it.
 	var view= Dungeon.new()

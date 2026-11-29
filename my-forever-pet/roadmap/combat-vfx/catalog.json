@@ -2,6 +2,9 @@
   "phase": "Kindria Combat VFX Remaster",
   "total_moves": 589,
   "art_approved_moves": 0,
+  "current_visual_revision": 3,
+  "approved_reference_revision": 2,
+  "approved_reference_moves": 6,
   "implemented_revision_pending_art_review": 6,
   "queued_moves": 583,
   "family_counts": {
@@ -894,7 +897,7 @@
       "pattern": "radius",
       "source_mode": "lightning",
       "design": "sky_splinter",
-      "status": "revision_2_implemented_review_pending"
+      "status": "revision_3_implemented_review_pending"
     },
     {
       "id": "eos_065",
@@ -1524,7 +1527,7 @@
       "pattern": "line",
       "source_mode": "fire_stream",
       "design": "furnace_breath",
-      "status": "revision_2_implemented_review_pending"
+      "status": "revision_3_implemented_review_pending"
     },
     {
       "id": "eos_517",
@@ -2464,7 +2467,7 @@
       "pattern": "front",
       "source_mode": "vine",
       "design": "briar_lash",
-      "status": "revision_2_implemented_review_pending"
+      "status": "revision_3_implemented_review_pending"
     },
     {
       "id": "eos_441",
@@ -4804,7 +4807,7 @@
       "pattern": "front",
       "source_mode": "beam",
       "design": "thought_prism",
-      "status": "revision_2_implemented_review_pending"
+      "status": "revision_3_implemented_review_pending"
     },
     {
       "id": "eos_232",
@@ -5324,7 +5327,7 @@
       "pattern": "front",
       "source_mode": "roll",
       "design": "quarry_comet",
-      "status": "revision_2_implemented_review_pending"
+      "status": "revision_3_implemented_review_pending"
     },
     {
       "id": "eos_073",
@@ -5864,7 +5867,7 @@
       "pattern": "corner_front",
       "source_mode": "bubble",
       "design": "pressure_crown",
-      "status": "revision_2_implemented_review_pending"
+      "status": "revision_3_implemented_review_pending"
     },
     {
       "id": "alt_reef_pup",

@@ -4,7 +4,7 @@
 
 ## Current implementation
 
-Revision 2 replaces the pilot, retaining the six move IDs and their exact cast/impact clocks. These are implemented revisions awaiting visual acceptance, not six finished AAA effects.
+The user approved the appearance of revision 2 on 2026-11-29 and requested one additional improvement pass on those same six before continuing the remaining catalog. Revision 3 retains the six approved silhouettes and exact cast/impact clocks. Its additional polish is implemented and awaits visual review; it does not claim independent artistic acceptance for the remaining 583 moves.
 
 | Move | Authored identity | Implemented geometry/material |
 |---|---|---|
@@ -19,15 +19,34 @@ Geometry batches are capped at 7,200 vertices per family and 24,000 total per fr
 
 The old 3,000/15,000 caps were increased explicitly to support shaped volumes and normals. These caps are engineering bounds, not proof of Android frame rate. Measure active multi-cast scenes on the actual target phone before raising them again.
 
+## Revision 3 — one additional polish round
+
+- Flamethrower: continuous rolling flame variation, a short white-hot ignition core, and post-contact ember lift.
+- Water Gun: a dedicated refractive liquid material, separate opaque foam, smooth splash normals, and ballistic droplets tilted along their velocity.
+- Thunderbolt: secondary branch forks, a decorative post-contact return stroke and scattering sparks; the actual hit is still confirmed once by the existing ledger.
+- Vine Whip: folded leaf shoulders and undersides, bent midribs, flutter, small thorns and a minimum height for the low vine.
+- Rock Throw: soft mesh contact shadow while airborne, shatter at confirmed impact, branched cracks and rolling dust. A miss retains the projectile rather than showing a fracture hit.
+- Confusion: an anisotropic pressure lens, an interior counter-orbit, pressure contours and prismatic thought glints.
+
+The 7,200-family / 24,000-frame vertex limits are unchanged. Correct inverse-transpose ellipsoid normals support both tilted droplets and the stretched psychic lens. New regressions compare pre-contact hit/miss geometry at three impact fractions, verify post-contact differentiation, and check analytic normals for a rotated nonuniform ellipsoid.
+
+Water now joins fire and psychic in sampling the opaque scene colour locally. Its cost on physical Android remains unmeasured. No GPU, battery or thermal claim is inferred from captures or host CPU measurements.
+
 ## Local engineering evidence
 
 Godot 4.4.1 completed the full 589-move gauntlet with 338,022 checks and zero failures, including V30.1 gesture checks. The revised six-effect lifecycle audit also passed. Visible GL Compatibility capture used the generated original biome meshes and pixel actors; no shader compilation or runtime errors were observed in the final capture. These outcomes do not establish artistic approval.
 
 `measure_vfx_review.gd` samples CPU geometry generation only on the development host with the headless dummy renderer. In a 60-sample pass per move, peak vertices were 5,094 / 3,786 / 3,246 / 3,492 / 2,244 / 2,244 for the six moves above; observed P95 CPU times were 5.419 / 3.506 / 2.891 / 5.224 / 2.114 / 2.031 ms. These are development-host samples under concurrent capture load, not an Android benchmark, a GPU measurement or a performance guarantee.
 
+Revision 3 also passed the same 338,022-check gauntlet and the expanded lifecycle/normal audit in Godot 4.4.1. Both the detail-camera capture (263 frames) and normal-game-camera capture (24 frames) completed without shader/runtime errors. [Revision 3 evidence](review-r3/capture.json), [video](review-r3/kindria-vfx-r3-proof.mp4), and [photo](review-r3/kindria-vfx-r3-photo.png) are captured renders, not concept imagery.
+
+A separate 60-sample CPU pass after the other headless regression completed observed P95 5.874 / 4.352 / 4.277 / 4.429 / 2.812 / 2.358 ms and peak vertices 5,514 / 4,110 / 3,894 / 4,164 / 2,304 / 2,436 for fire, water, electric, grass, rock and psychic respectively. These remain development-host headless CPU measurements, with no physical Android or GPU implication. Raw samples are in [host-cpu-sample.log](review-r3/host-cpu-sample.log).
+
+The approved revision 2 APK build also completed successfully: [run 46313076667](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46313076667). The revision 3 APK must be identified by its own new source commit; the earlier APK is not evidence of running revision 3 on a phone.
+
 ## Complete migration scope
 
-[catalog.json](catalog.json) records every one of the 589 real move IDs across 18 families, with status. Regenerate it with `python3 my-forever-pet/roadmap/combat-vfx/build_queue.py`. The six revised moves are routed to the new renderer. The remaining 583 are queued and still use the previous renderer. No automatic recolouring is counted as a migrated move.
+[catalog.json](catalog.json) records every one of the 589 real move IDs across 18 families, with status. Regenerate it with `python3 my-forever-pet/roadmap/combat-vfx/build_queue.py`. The six revised moves are routed to the new renderer. The approved-reference count is tracked separately from approval of the latest revision. The remaining 583 are queued and still use the previous renderer. No automatic recolouring is counted as a migrated move.
 
 1. Close the visual gap in the six representatives using actual dungeon renders at portrait game scale and detail scale.
 2. Extend to the twelve missing families: ice crystals/frost; poison viscous droplets/vapour; ground fractures/dust; flying pressure ribbons/vortices; fighting anatomical mesh strikes; bug silk/swarm; normal distinct physical/sound forms; ghost spectral wisps; dragon layered draconic energy; dark occlusion/rending; steel blades/metal sparks; fairy petals/prismatic glints.
@@ -42,4 +61,4 @@ Godot 4.4.1 completed the full 589-move gauntlet with 338,022 checks and zero fa
 - Headless geometry tests cannot validate shader compilation or visual quality. A visible GL Compatibility run is mandatory for shader changes.
 - No PP, power, accuracy, range, category, AI, procedural rules or controls changes are part of this work. First tap info, second tap use, hold/drag aim, release without cast and no cast by tapping Moxie remain the V30.1 contract.
 
-Parser/regression outcomes, visible render evidence and physical device results must be reported separately. User acceptance is pending. No physical Android FPS, thermals or battery claim has been made.
+Parser/regression outcomes, visible render evidence and physical device results must be reported separately. Revision 2 has user visual acceptance; revision 3 review is pending. No physical Android FPS, thermals or battery claim has been made.

@@ -7,9 +7,13 @@ Plan vigente: conserva la numeración original con V38.0 como candidato final, i
 
 La remasterización de efectos de combate precede la siguiente optimización genérica V30.x. Los Moxies conservan su arte pixel 2.5D; los movimientos migrados usan geometría 3D generada y animada en tiempo real, sin texturas de ataque.
 
+### Pasada adicional V30.10 — pulir los seis aprobados antes de continuar
+
+El usuario aprobó visualmente la revisión V30.9 y pidió una ronda adicional sobre los mismos seis. V30.10 añade refracción y espuma separadas al agua, núcleo de combustión, ramificaciones eléctricas secundarias, hojas esculpidas, ruptura de roca al contacto y profundidad psíquica. Conserva límites de geometría y tiempos de combate. El objetivo global sigue siendo 589 movimientos; 583 todavía pendientes de migración.
+
 ### Revisión visual V30.9 — sustituye el piloto rechazado
 
-El usuario rechazó la apariencia genérica del piloto V30.8. La revisión reescribe la geometría y añade materiales específicos para fuego, agua, descargas y refracción psíquica. El estado visual sigue pendiente de aceptación; las pruebas automatizadas no certifican calidad AAA. [Alcance completo y criterios](combat-vfx/README.md). [Cola de los 589 movimientos](combat-vfx/catalog.json).
+El usuario rechazó la apariencia genérica del piloto V30.8. La revisión reescribe la geometría y añade materiales específicos para fuego, agua, descargas y refracción psíquica. El usuario aceptó visualmente V30.9; las pruebas automatizadas no certifican calidad AAA. La pasada V30.10 se revisa por separado. [Alcance completo y criterios](combat-vfx/README.md). [Cola de los 589 movimientos](combat-vfx/catalog.json).
 
 ### Historial del piloto V30.8
 - Flamethrower (`eos_053`): chorros tubulares en capas, lenguas de fuego y brasas.
@@ -37,7 +41,8 @@ Estado del piloto técnico V30.8: parser, auditoría, regresión y APK ARM64 apr
 | V30.1 | Hotfix de controles | APK aprobado y usuario confirmó funcionamiento |
 | V30.2–30.7 | Optimización y rendimiento | Publicadas; siguiente optimización genérica pausada por remaster de combate |
 | V30.8 | Piloto técnico VFX 3D | CI/APK aprobados; arte rechazado por el usuario |
-| V30.9 | Rediseño visual del remaster | Seis efectos reescritos; alcance de 589 registrado; arte y prueba física pendientes |
+| V30.9 | Rediseño visual del remaster | Seis efectos aprobados visualmente; CI y APK aprobados; sin prueba física |
+| V30.10 | Pasada adicional de los seis VFX | Pulido implementado; regresión local 338,022/0; captura de ambas cámaras aprobada; CI/APK pendientes |
 | V31.x | Balance de combate y dificultad | Pendiente |
 | V32.x | Ponoko, progresión, entrenamiento, seis minijuegos y contenido | Pendiente |
 | V33.x | Gráficos y animaciones | Pendiente |

@@ -63,7 +63,7 @@ func capture() -> void:
 	var label:=Label.new()
 	label.add_theme_font_size_override("font_size",18)
 	panel.add_child(label)
-	var metadata: Dictionary={"engine":Engine.get_version_info().string,"renderer":"gl_compatibility","staged_confirmed_hits":true,"physical_android":false,"detail_camera":detail,"authored_biome_meshes":ResourceLoader.exists("res://assets/dungeon_forest_understory.glb"),"playback":"0.25x","moves":[]}
+	var metadata: Dictionary={"engine":Engine.get_version_info().string,"renderer":"gl_compatibility","visual_revision":VFX.VISUAL_REVISION,"staged_confirmed_hits":true,"physical_android":false,"detail_camera":detail,"authored_biome_meshes":ResourceLoader.exists("res://assets/dungeon_forest_understory.glb"),"playback":"0.25x","moves":[]}
 	var index: int=0
 	for id in IDS:
 		view.combat_bursts.clear()
