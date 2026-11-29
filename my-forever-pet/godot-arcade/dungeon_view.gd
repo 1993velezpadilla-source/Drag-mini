@@ -17435,6 +17435,11 @@ func finish_particle_range(base:int,used:int,previous:int,capacity:int)->int:
 func active_particle_pool_index(index:int)->int:
 	return index if index<fx_cast_particles_used else FX_PARTICLE_CAP+index-fx_cast_particles_used
 
+# V30.7: a group cannot reach the minimum when the whole pool has fewer
+# active slots. Skip camera projection and scratch arrays, not the particles.
+func particle_batch_has_capacity(active_count:int)->bool:
+	return active_count>=FX_PARTICLE_BATCH_MIN
+
 func update_particle_batches()->void:
 	fx_particle_batch_used=0
 	fx_particle_batched_count=0
@@ -17442,6 +17447,11 @@ func update_particle_batches()->void:
 	if can_batch and fx_particle_cooldown>0:
 		fx_particle_cooldown-=1
 		fx_particle_cooldown_skips+=1
+		can_batch=false
+	if can_batch and not particle_batch_has_capacity(fx_cast_particles_used+fx_living_particles_used):
+		# Preserve the legacy no-gain observation and cooldown progression.
+		fx_particle_preflight_skips+=1
+		particle_batch_adapt(0)
 		can_batch=false
 	if can_batch:
 		var start:int=Time.get_ticks_usec()
