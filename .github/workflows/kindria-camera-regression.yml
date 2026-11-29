@@ -8,6 +8,7 @@ on:
       - 'my-forever-pet/godot-arcade/test_actor_frame.gd'
       - 'my-forever-pet/godot-arcade/test_living_envelope.gd'
       - 'my-forever-pet/godot-arcade/test_scenery_fallback.gd'
+      - 'my-forever-pet/godot-arcade/test_ambient_range.gd'
       - '.github/workflows/kindria-camera-regression.yml'
   workflow_dispatch:
 permissions:
@@ -58,6 +59,13 @@ jobs:
           timeout 90s "$G" --headless --path my-forever-pet/godot-arcade --script res://test_scenery_fallback.gd 2>&1 | tee /tmp/scenery-regression.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/scenery-regression.log; then exit 1; fi
           grep -E 'KINDRIA_SCENERY_FALLBACK layouts=384 candidates=[1-9][0-9]* clusters=[1-9][0-9]* checks=1153 failures=0$' /tmp/scenery-regression.log
+      - name: Verify ambient respawn and RNG parity across all biomes
+        run: |
+          set -euo pipefail
+          G="/tmp/godot/Godot_v${{ matrix.godot }}-stable_linux.x86_64"
+          timeout 90s "$G" --headless --path my-forever-pet/godot-arcade --script res://test_ambient_range.gd 2>&1 | tee /tmp/ambient-regression.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/ambient-regression.log; then exit 1; fi
+          grep -E 'KINDRIA_AMBIENT_RANGE frames=1800 reference=[1-9][0-9]* optimized=[1-9][0-9]* skipped=[1-9][0-9]* checks=66602 failures=0$' /tmp/ambient-regression.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -67,4 +75,5 @@ jobs:
             /tmp/actor-regression.log
             /tmp/living-regression.log
             /tmp/scenery-regression.log
+            /tmp/ambient-regression.log
           if-no-files-found: warn

@@ -440,6 +440,10 @@ var ambient_origins:Array[Vector3]=[]
 var ambient_ages:PackedFloat32Array=[]
 var ambient_rng=RandomNumberGenerator.new()
 var ambient_clock=0.0
+var ambient_range_center:Vector3=Vector3.ZERO
+var ambient_range_valid:bool=false
+var ambient_range_checks:int=0
+var ambient_range_skips:int=0
 var trail_batch:MultiMeshInstance3D
 var trail_origins:Array[Vector3]=[]
 var trail_ages:PackedFloat32Array=[]
@@ -2911,6 +2915,7 @@ func ambient_spawn_at(i:int,center:Vector3,initial:bool=false)->void:
 	ambient_ages[i]=ambient_rng.randf_range(0.0,4.5) if initial else 0.0
 func build_living_ambient():
 	ambient_batches.clear();ambient_origins.clear();ambient_ages.clear();ambient_clock=0.0
+	ambient_range_valid=false
 	ambient_rng.seed=landscape_seed()+1709
 	ambient_origins.resize(AMBIENT_COUNT+MOTE_COUNT);ambient_ages.resize(AMBIENT_COUNT+MOTE_COUNT)
 	for i in range(ambient_origins.size()):ambient_spawn(i,true)
@@ -3059,22 +3064,40 @@ func emit_trail(tile:Vector2i,dir:Vector2i):
 func trail_needs_transform(biome:int,dirty:bool,expired:bool)->bool:
 	return biome==1 or dirty or expired
 
+# V30.6: each spawn lies within sqrt(5.5^2+6^2) < 9 units of its center.
+# Once all origins are checked, the distance predicate cannot change until the
+# player changes tiles; new spawns use the same center and stay in range.
+func ambient_range_recheck(center:Vector3)->bool:
+	var changed:bool=not ambient_range_valid or center!=ambient_range_center
+	ambient_range_center=center;ambient_range_valid=true
+	return changed
+
+func ambient_advance_age(i:int,delta:float,center:Vector3,duration:float,recheck:bool)->void:
+	ambient_ages[i]+=delta
+	if ambient_ages[i]>=duration:
+		ambient_spawn_at(i,center)
+		return
+	if recheck:
+		ambient_range_checks+=1
+		if ambient_origins[i].distance_squared_to(center)>81.0:ambient_spawn_at(i,center)
+	else:ambient_range_skips+=1
+
 func update_living_ambient(dt:float):
 	if ambient_batches.size()!=2 or not is_instance_valid(trail_batch):return
 	var delta=clampf(dt,0.0,.25)
 	ambient_clock+=delta
 	for material in biome_light_materials:set_fx_uniform(material,&"scene_time",ambient_clock)
 	var player_center:=pos(run.player)
+	var recheck_range:bool=ambient_range_recheck(player_center)
 	var primary_mesh:MultiMesh=ambient_batches[0].multimesh
 	var mote_mesh:MultiMesh=ambient_batches[1].multimesh
 	var trail_mesh:MultiMesh=trail_batch.multimesh
 	var reef_basis:=Basis(Vector3.RIGHT,PI*.30)
 	var mote_clock:float=ambient_clock*1.4
 	for i in range(ambient_origins.size()):
-		ambient_ages[i]+=delta
 		var mote=i>=AMBIENT_COUNT
 		var duration=5.5+float(i%5)*.37
-		if ambient_ages[i]>=duration or ambient_origins[i].distance_squared_to(player_center)>81.0:ambient_spawn_at(i,player_center)
+		ambient_advance_age(i,delta,player_center,duration,recheck_range)
 		var age=ambient_ages[i];var phase=age/duration;var seed=float(i)*2.399
 		var fade=minf(1.0,minf(phase*7.0,(1.0-phase)*6.0))
 		var offset=Vector3(sin(age*.71+seed)*.46,0,cos(age*.57+seed)*.36)
@@ -20673,7 +20696,7 @@ func fx_diag_sample(now:int,submit_usec:int,active:bool,world_usec:int=0,actor_u
 	fx_diag_peak_particles=maxi(fx_diag_peak_particles,visible_count)
 	if fx_diag_intervals.size()<FX_DIAG_WINDOW:return
 	# One bounded summary every 300 combat intervals. No per-frame disk writes.
-	print("KINDRIA_DEVICE_PERF ",JSON.stringify({"os":OS.get_name(),"engine_fps":Engine.get_frames_per_second(),"frame_interval":fx_diag_stats(fx_diag_intervals),"fx_cpu_update":fx_diag_stats(fx_diag_cpu),"world_cpu_update":fx_diag_stats(fx_diag_world),"camera_pose_writes":camera_pose_writes,"camera_pose_skips":camera_pose_skips,"living_neutral_fast_samples":living_neutral_fast_samples,"trail_transform_writes":world_trail_transform_writes,"trail_transform_skips":world_trail_transform_skips,"actor_ui_cpu_update":fx_diag_stats(fx_diag_actor),"process_cpu_total":fx_diag_stats(fx_diag_full),"excluded_long_gaps":fx_diag_gaps,"peak_casts":fx_diag_peak_casts,"peak_particles":fx_diag_peak_particles,"peak_quality_tier":fx_diag_peak_tier,"static_bytes":OS.get_static_memory_usage(),"video_bytes":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED),"draw_calls_snapshot":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),"atlas_entries":fx_atlas_cache.size(),"secondary_entries":combat_textures.size()}))
+	print("KINDRIA_DEVICE_PERF ",JSON.stringify({"os":OS.get_name(),"engine_fps":Engine.get_frames_per_second(),"frame_interval":fx_diag_stats(fx_diag_intervals),"fx_cpu_update":fx_diag_stats(fx_diag_cpu),"world_cpu_update":fx_diag_stats(fx_diag_world),"camera_pose_writes":camera_pose_writes,"camera_pose_skips":camera_pose_skips,"living_neutral_fast_samples":living_neutral_fast_samples,"ambient_range_checks":ambient_range_checks,"ambient_range_skips":ambient_range_skips,"trail_transform_writes":world_trail_transform_writes,"trail_transform_skips":world_trail_transform_skips,"actor_ui_cpu_update":fx_diag_stats(fx_diag_actor),"process_cpu_total":fx_diag_stats(fx_diag_full),"excluded_long_gaps":fx_diag_gaps,"peak_casts":fx_diag_peak_casts,"peak_particles":fx_diag_peak_particles,"peak_quality_tier":fx_diag_peak_tier,"static_bytes":OS.get_static_memory_usage(),"video_bytes":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED),"draw_calls_snapshot":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),"atlas_entries":fx_atlas_cache.size(),"secondary_entries":combat_textures.size()}))
 	fx_diag_intervals.clear();fx_diag_cpu.clear();fx_diag_world.clear();fx_diag_actor.clear();fx_diag_full.clear()
 	fx_diag_gaps=0;fx_diag_peak_casts=0;fx_diag_peak_particles=0;fx_diag_peak_tier=0
 
