@@ -3119,6 +3119,19 @@ func update_living_ambient(dt:float):
 			world_trail_transform_writes+=1
 		else:world_trail_transform_skips+=1
 		trail_mesh.set_instance_color(i,Color(1,1,1,fade*.58))
+# V30.5: authored understory replaces the entire legacy cluster pass.
+func fallback_scenery_points(cells:Dictionary,boundary:Dictionary,authored_understory:bool,seed_value:int)->Array[Vector3]:
+	var points:Array[Vector3]=[]
+	if authored_understory:return points
+	var visited:Dictionary={}
+	for cell in boundary:
+		for direction in Rules.DIR:
+			var q:Vector2i=cell+direction
+			if cells.has(q) or boundary.has(q) or visited.has(q):continue
+			visited[q]=true
+			if posmod(q.x*17+q.y*31+seed_value,4)==0:points.append(pos(q)+Vector3(0,-.45,0))
+	return points
+
 func build_floor():
 	var start_usec=Time.get_ticks_usec()
 	fx_performance_grace=1.5;fx_pressure_age=0.0;fx_recovery_age=0.0
@@ -3147,20 +3160,12 @@ func build_floor():
 	for p in walls:foundation.append(p-Vector3(0,.59,0))
 	batch(geometry,foundation,"box",Vector3(1.18,.24,1.18),palette[2].darkened(.12),false)
 	wall_decorations=0
-	var scenery_points:Array[Vector3]=[]
-	var scenery_seen:Dictionary={}
-	for cell in seen:
-		for direction in Rules.DIR:
-			var q:Vector2i=cell+direction
-			if run.cells.has(q) or seen.has(q) or scenery_seen.has(q):continue
-			scenery_seen[q]=true
-			# Legacy isolated clusters are only a fallback. The full habitat
-			# already supplies distinct low cover and would otherwise overlap.
-			if not ResourceLoader.exists("res://assets/dungeon_"+["forest","reef","star"][region]+"_understory.glb") and posmod(q.x*17+q.y*31+landscape_seed(),4)==0:
-				scenery_points.append(pos(q)+Vector3(0,-.45,0))
-	var cluster_file="res://assets/dungeon_"+["forest","reef","star"][region]+"_cluster.glb"
-	for part in rock_parts(cluster_file):
-		if scenery_points.is_empty():break
+	var scenery_prefix:String="res://assets/dungeon_"+["forest","reef","star"][region]
+	var authored_understory:bool=ResourceLoader.exists(scenery_prefix+"_understory.glb")
+	var scenery_points:Array[Vector3]=fallback_scenery_points(run.cells,seen,authored_understory,landscape_seed())
+	# Avoid even loading the fallback mesh when no cluster will be instanced.
+	var cluster_parts:Array=[] if scenery_points.is_empty() else rock_parts(scenery_prefix+"_cluster.glb")
+	for part in cluster_parts:
 		var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=part.mesh;mm.instance_count=scenery_points.size()
 		for i in range(scenery_points.size()):
 			var scale_value=.85+float(posmod(i*7,5))*.13
