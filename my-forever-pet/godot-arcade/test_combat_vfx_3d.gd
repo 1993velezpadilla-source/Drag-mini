@@ -58,6 +58,12 @@ func run_audit() -> void:
 	var renderer = VFX.new()
 	get_root().add_child(renderer)
 	await process_frame
+	var zero_age_stats: Dictionary = renderer.render_casts([_fixture("eos_053", Vector2i(1,0), 0.0, false)])
+	if int(zero_age_stats.get("cast_count",0)) != 0 or int(zero_age_stats.get("surface_count",0)) != 0 or int(zero_age_stats.get("vertex_count",0)) != 0:
+		failures.append("zero-age cast opened an empty mesh surface")
+	for family in renderer.render_nodes:
+		if renderer.render_nodes[family].visible or renderer.render_meshes[family].get_surface_count() != 0:
+			failures.append("zero-age cast left an empty surface visible: " + str(family))
 	var source_text := FileAccess.get_file_as_string("res://combat_vfx_3d.gd")
 	for forbidden in ["Sprite3D", "AnimatedSprite", "ImageTexture", "Image.create", "Texture2D"]:
 		if source_text.contains(forbidden):

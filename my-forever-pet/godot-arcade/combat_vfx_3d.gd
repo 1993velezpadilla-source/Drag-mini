@@ -70,6 +70,8 @@ func render_casts(casts: Array) -> Dictionary:
 		if not value is Dictionary:
 			continue
 		var burst: Dictionary = value
+		if float(burst.get("age", 0.0)) <= 0.0:
+			continue
 		var id: String = str(burst.get("id", ""))
 		var family: String = family_for_move(id)
 		if family.is_empty():
