@@ -7,9 +7,15 @@ Plan vigente: conserva la numeración original con V38.0 como candidato final, i
 
 La remasterización de efectos de combate precede la siguiente optimización genérica V30.x. Los Moxies conservan su arte pixel 2.5D; los movimientos migrados usan geometría 3D generada y animada en tiempo real, sin texturas de ataque.
 
+### V30.11 — catálogo completo en VFX 3D (revisión visual 5)
+
+589/589 IDs y 18 familias implementados: seis referencias conservadas, doce coreografías hero adicionales y 571 recetas semánticas con 37 formas y materiales por familia. Impactos por intento confirmado, golpes múltiples, fallos/bloqueos, retirada de casts y feedback de daño/derrota integrados con geometría. El catálogo y las reglas de combate no cambian.
+
+Validación local: auditoría 3D completa 47,120/0; regresión de combate 338,022/0; cuatro escenarios de reloj/reacción sin fallos; 1,178 capturas reales para los 589 movimientos. [Galería](combat-vfx/review-catalog-r5/index.html). La migración del render está implementada; la aceptación artística completa y el rendimiento físico Android siguen pendientes. CI y APK de esta revisión deben identificarse por su commit propio.
+
 ### Pasada adicional V30.10 — pulir los seis aprobados antes de continuar
 
-El usuario aprobó visualmente la revisión V30.9 y pidió una ronda adicional sobre los mismos seis. V30.10 añade refracción y espuma separadas al agua, núcleo de combustión, ramificaciones eléctricas secundarias, hojas esculpidas, ruptura de roca al contacto y profundidad psíquica. Conserva límites de geometría y tiempos de combate. El objetivo global sigue siendo 589 movimientos; 583 todavía pendientes de migración.
+El usuario aprobó visualmente la revisión V30.9 y pidió una ronda adicional sobre los mismos seis. V30.10 añade refracción y espuma separadas al agua, núcleo de combustión, ramificaciones eléctricas secundarias, hojas esculpidas, ruptura de roca al contacto y profundidad psíquica. Conserva límites de geometría y tiempos de combate. En esa revisión solo estaban migrados seis; la expansión completa posterior se registra en V30.11.
 
 ### Revisión visual V30.9 — sustituye el piloto rechazado
 
@@ -42,7 +48,8 @@ Estado del piloto técnico V30.8: parser, auditoría, regresión y APK ARM64 apr
 | V30.2–30.7 | Optimización y rendimiento | Publicadas; siguiente optimización genérica pausada por remaster de combate |
 | V30.8 | Piloto técnico VFX 3D | CI/APK aprobados; arte rechazado por el usuario |
 | V30.9 | Rediseño visual del remaster | Seis efectos aprobados visualmente; CI y APK aprobados; sin prueba física |
-| V30.10 | Pasada adicional de los seis VFX | Pulido implementado; regresión local 338,022/0; captura de ambas cámaras aprobada; CI/APK pendientes |
+| V30.10 | Pasada adicional de los seis VFX | Publicada cfcb2b0; CI y APK aprobados; sin prueba física |
+| V30.11 | Migración 3D de 589 movimientos / 18 familias | Implementada; auditoría 47,120/0; regresión 338,022/0; 1,178 capturas; revisión artística y prueba física pendientes |
 | V31.x | Balance de combate y dificultad | Pendiente |
 | V32.x | Ponoko, progresión, entrenamiento, seis minijuegos y contenido | Pendiente |
 | V33.x | Gráficos y animaciones | Pendiente |

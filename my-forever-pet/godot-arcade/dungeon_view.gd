@@ -4081,6 +4081,7 @@ func queue_ultra_reaction(at:Vector3,direction:Vector3,terminal:bool,age:float=0
 	if fx_reaction_sparks.size()>=FX_REACTION_SPARK_CAP:fx_reaction_sparks.pop_front()
 	var forward:=Vector3(direction.x,0,direction.z).normalized()
 	if forward.length_squared()<.0001:forward=Vector3.FORWARD
+	if is_instance_valid(combat_vfx_3d) and CombatVFX3D.is_remastered("basic_strike"):combat_vfx_3d.queue_reaction(at,forward,terminal,age)
 	fx_reaction_sparks.append({"at":at,"dir":forward,"age":maxf(0.0,age),"life":life,"terminal":terminal,"fresh":true})
 
 func ultra_reaction_particles(dt:float,used:int)->int:
@@ -4091,6 +4092,7 @@ func ultra_reaction_particles(dt:float,used:int)->int:
 		var t:float=float(row.age)/float(row.life)
 		if t>=1.0:
 			fx_reaction_sparks.remove_at(i);continue
+		if is_instance_valid(combat_vfx_3d) and CombatVFX3D.is_remastered("basic_strike"):continue
 		var at:Vector3=row.at
 		var forward:Vector3=row.dir
 		var side:=Vector3(-forward.z,0,forward.x)
@@ -16722,6 +16724,12 @@ func combat_fx_spawn(event:Dictionary,launch_age:float=0.0)->void:
 	burst["impact_times"]=reaction_times(float(burst.duration),float(profile.impact),burst.impact_waves.size())
 	burst["impact_cursor"]=0
 	prepare_impact_snapshots(burst)
+	if CombatVFX3D.uses_catalog(id):
+		burst["mesh_launch_only"]=true
+		var wave_targets: Array=[]
+		for wave in burst.impact_waves:wave_targets.append(combat_vfx_confirmed_targets(wave))
+		burst["mesh_wave_targets"]=wave_targets
+		burst["mesh_visual_phase"]=0.0
 	burst["environment_audio"]=combat_cached_environment_audio_plan(id)
 	burst["environment_audio_cursor"]=0
 	if launch_age<.14:play_combat_sound(id,"launch",waypoints[0],false,launch_age)
@@ -17112,6 +17120,11 @@ func dispatch_cast_waves(burst:Dictionary)->void:
 		var wave_age:float=maxf(0.0,age_now-float(times[cursor]))
 		show_cast_results(wave,wave_age)
 		if not CombatVFX3D.is_remastered(move_id):ultra_impact_residue(burst,wave,cursor==0,wave_age)
+		elif CombatVFX3D.uses_catalog(move_id) and is_instance_valid(combat_vfx_3d):
+			var critical_mesh: bool=false
+			for tile in wave:
+				if int(wave[tile].get("damage",0))>0 and int(wave[tile].get("crit",0))>0:critical_mesh=true;break
+			combat_vfx_3d.queue_confirmed_impact(burst,combat_vfx_confirmed_targets(wave),wave_age,cursor,critical_mesh)
 		var audible:bool=wave.is_empty() and cursor==0
 		var target:Vector3=combat_wave_audio_target(wave,burst.points[-1])
 		var strongest:int=0
@@ -17547,9 +17560,10 @@ func combat_particle_family(role:String)->String:
 # The first quiet frame after combat still takes the full cleanup path.
 # Status particles, text and camera clocks remain independent of active casts.
 func combat_fx_can_idle()->bool:
-	return combat_bursts.is_empty() and delayed_combat_fx.is_empty() and retired_impacts.is_empty() and fx_reactions.is_empty() and fx_reaction_sparks.is_empty() and fx_residues.is_empty() and (run==null or run.charge_phase.is_empty()) and fx_cast_particles_used==0 and fx_lights_used==0 and fx_halos_used==0 and not fx_trail_had_geometry and not fx_arc_had_geometry and not fx_trail_started and fx_arc_segments==0 and not fx_collect_audio and not fx_flushing_audio and fx_frame_audio.is_empty()
+	return (not is_instance_valid(combat_vfx_3d) or not combat_vfx_3d.has_pending_impacts()) and combat_bursts.is_empty() and delayed_combat_fx.is_empty() and retired_impacts.is_empty() and fx_reactions.is_empty() and fx_reaction_sparks.is_empty() and fx_residues.is_empty() and (run==null or run.charge_phase.is_empty()) and fx_cast_particles_used==0 and fx_lights_used==0 and fx_halos_used==0 and not fx_trail_had_geometry and not fx_arc_had_geometry and not fx_trail_started and fx_arc_segments==0 and not fx_collect_audio and not fx_flushing_audio and fx_frame_audio.is_empty()
 
 func combat_fx_update(dt:float)->void:
+	if is_instance_valid(combat_vfx_3d):combat_vfx_3d.advance_impacts(dt)
 	if combat_fx_can_idle():
 		if is_instance_valid(combat_vfx_3d):combat_vfx_3d.render_casts(combat_bursts)
 		update_cast_text(dt)
@@ -17605,6 +17619,7 @@ func combat_fx_update(dt:float)->void:
 			retire_combat_burst(burst)
 			combat_bursts.remove_at(k);continue
 		if CombatVFX3D.is_remastered(str(burst.id)):
+			if CombatVFX3D.uses_catalog(str(burst.id)):burst["mesh_visual_phase"]=caster_wave_progress(float(burst.age),float(burst.duration),float(profile.impact),burst.impact_times)
 			remaining_casts=maxi(0,remaining_casts-1)
 			continue
 		var share:int=cast_particle_quota(used,cast_capacity,remaining_casts)

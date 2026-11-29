@@ -1,64 +1,67 @@
-# Kindria Combat VFX Remaster — visual reset
+# Kindria Combat VFX Remaster
 
-2026-11-29. The first six-move pilot was rejected by the user as generic and visually weak. Passing a parser or counting vertices does not approve its art. The target is a fresh, original, polished presentation for the January 2027 demo, with pixel Moxies and real-time 3D attacks.
+2026-11-29 — V30.11, visual revision 5. All **589 real move IDs across 18 families** now route to real-time 3D geometry. Moxies retain their pixel/2.5D presentation. Generic roadmap optimization remains paused.
 
-## Current implementation
+The user approved the six reference effects in revision 2, then requested an extra polish round before continuing. That round was published as `cfcb2b0fac35400b1b2850a5ded762a21ad3dea1` and passed CI and Android export ([APK run](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46314754134)). This is the subsequent full-catalog migration. **589 implemented routes do not mean 589 user-approved effects, 589 individually sculpted scenes, AAA artistic acceptance, or physical Android certification.**
 
-The user approved the appearance of revision 2 on 2026-11-29 and requested one additional improvement pass on those same six before continuing the remaining catalog. Revision 3 retains the six approved silhouettes and exact cast/impact clocks. Its additional polish is implemented and awaits visual review; it does not claim independent artistic acceptance for the remaining 583 moves.
+## Open the recovered work
 
-| Move | Authored identity | Implemented geometry/material |
-|---|---|---|
-| Flamethrower | Furnace breath | Rolling hot-gas volumes, curling flame tips, drifting embers, heat refraction, separate burning impact and smoke |
-| Water Gun | Pressure crown | Shaded liquid jet, rotating narrow crests, scalloped splash sheet, rim foam, elongated ballistic droplets |
-| Thunderbolt | Sky splinter | Caster ionisation, vertical forked discharge, additive corona/filament and secondary ground arcs |
-| Vine Whip | Briar lash | Two curling and retracting stalks, folded leaves with veins and a leaf-cut crescent |
-| Rock Throw | Quarry comet | Tumbling irregular boulder, dusty ballistic wake, fractured contact, flying rubble and separate dust volumes |
-| Confusion | Thought prism | Refractive target lens, opposing helical bands, orbiting glyph fragments and a thin casting wisp |
+- [Browse the 25 indexed review sheets](review-catalog-r5/index.html).
+- [Download all 1,178 original cast/contact captures](review-catalog-r5/kindria-vfx-589-original-captures.zip).
+- [Watch the labeled 18-family showcase](review-catalog-r5/kindria-18-families-proof.mp4); it shows representative moves, not all 589 animations.
+- [Browse all 589 generated visual recipes](planned-recipes.json) and the [resolved runtime profiles](resolved-runtime-profiles.json).
+- [Recovery handoff and commit references](RECOVERY_HANDOFF.md).
 
-Geometry batches are capped at 7,200 vertices per family and 24,000 total per frame. Concurrent casts share family budgets. Fire and psychic use a screen-colour read only while their geometry is visible; device GPU cost needs measurement. Batched ArrayMesh uploads replace per-vertex ImmediateMesh calls. No full-screen glow dependency or attack flipbook is required.
+## Implemented presentation
 
-The old 3,000/15,000 caps were increased explicitly to support shaped volumes and normals. These caps are engineering bounds, not proof of Android frame rate. Measure active multi-cast scenes on the actual target phone before raising them again.
+| Coverage | Construction |
+|---|---|
+| Six reference choreographies | Flamethrower, Water Gun, Thunderbolt, Vine Whip, Rock Throw, Confusion; their revision 3 polish is retained |
+| Twelve additional hero choreographies | Ice Beam glacier lattice; Earth Power tectonic bloom; Sludge Bomb viscous impact; Air Slash pressure crescent; Mega Kick sculpted foot; Cross Chop paired hands; X Scissor chitin cuts; Shadow Ball spectral core; Draco Meteor horned meteors; Crunch jaw/teeth; Iron Tail articulated metal; Lunar Dust crescent/petals |
+| Remaining 571 moves | Per-ID semantic recipes combine 37 forms with family materials, role-specific geometry, seeded shape/phase, scale and counts; hands, feet, jaws, blades, seeds, jets, waves, clouds, roots, sound, shields, healing, weather and other forms |
 
-## Revision 3 — one additional polish round
+`combat_vfx_recipes.gd` is generated from the resolved engine catalog. `combat_vfx_catalog.gd` renders the additional effects; `combat_vfx_3d.gd` batches all geometry. Family materials provide combustion/refraction, shaded liquid/foam/ink, procedural lightning, foliage, rubble, ice facets, poison, spectral distortion, chitin, metal and pearl responses. Shared family impacts and modules are intentional; launch form and choreography carry move identity. A geometric fingerprint test rejects exact shape duplicates, but subtle seeded differences do not by themselves establish perceptual distinctness.
 
-- Flamethrower: continuous rolling flame variation, a short white-hot ignition core, and post-contact ember lift.
-- Water Gun: a dedicated refractive liquid material, separate opaque foam, smooth splash normals, and ballistic droplets tilted along their velocity.
-- Thunderbolt: secondary branch forks, a decorative post-contact return stroke and scattering sparks; the actual hit is still confirmed once by the existing ledger.
-- Vine Whip: folded leaf shoulders and undersides, bent midribs, flutter, small thorns and a minimum height for the low vine.
-- Rock Throw: soft mesh contact shadow while airborne, shatter at confirmed impact, branched cracks and rolling dust. A miss retains the projectile rather than showing a fracture hit.
-- Confusion: an anisotropic pressure lens, an interior counter-orbit, pressure contours and prismatic thought glints.
+Contact symbols face the tactical camera sufficiently to remain readable in eight directions. Visual orientation does not alter aim or targeting. Generic hurt/defeat sparks are also geometry; their existing lifetimes remain intact. UI, Moxie sprites and ongoing status indicators remain in their existing presentation.
 
-The 7,200-family / 24,000-frame vertex limits are unchanged. Correct inverse-transpose ellipsoid normals support both tilted droplets and the stretched psychic lens. New regressions compare pre-contact hit/miss geometry at three impact fractions, verify post-contact differentiation, and check analytic normals for a rotated nonuniform ellipsoid.
+## Timing and bounds
 
-Water now joins fire and psychic in sampling the opaque scene colour locally. Its cost on physical Android remains unmeasured. No GPU, battery or thermal claim is inferred from captures or host CPU measurements.
+The existing attempt ledger dispatches mesh impact cues. Misses and blocks do not create confirmed hits; critical accents require actual critical damage. Multi-hit casts restart their visual body from the original wave progress, while each confirmed contact has its own short cue. Retired/evicted cast records still dispatch their original pending attempts. Expired cues are discarded rather than replayed late. Splash/Bouncing Step remains a harmless visual action.
 
-## Local engineering evidence
+Limits remain **7,200 vertices per family and 24,000 per frame**, at most ten visual inputs per family and 32 queued contact/reaction cues. Concurrent families share the frame budget so later families cannot be starved by family order. Saturation reduces visible detail and can drop excess visual cues; it does not drop gameplay attempts, audio or result text. Screen-colour reads for fire, water, psychic and ghost need device GPU measurement.
 
-Godot 4.4.1 completed the full 589-move gauntlet with 338,022 checks and zero failures, including V30.1 gesture checks. The revised six-effect lifecycle audit also passed. Visible GL Compatibility capture used the generated original biome meshes and pixel actors; no shader compilation or runtime errors were observed in the final capture. These outcomes do not establish artistic approval.
+No gameplay catalog, PP, power, accuracy, reach, category, RNG, AI or dungeon-rule edits are included. V30.1 controls remain: tap once for info, tap again to use; hold/drag aims in eight directions; release after aiming does not cast; tapping Moxie does not cast.
 
-`measure_vfx_review.gd` samples CPU geometry generation only on the development host with the headless dummy renderer. In a 60-sample pass per move, peak vertices were 5,094 / 3,786 / 3,246 / 3,492 / 2,244 / 2,244 for the six moves above; observed P95 CPU times were 5.419 / 3.506 / 2.891 / 5.224 / 2.114 / 2.031 ms. These are development-host samples under concurrent capture load, not an Android benchmark, a GPU measurement or a performance guarantee.
+## Reproducible validation
 
-Revision 3 also passed the same 338,022-check gauntlet and the expanded lifecycle/normal audit in Godot 4.4.1. Both the detail-camera capture (263 frames) and normal-game-camera capture (24 frames) completed without shader/runtime errors. [Revision 3 evidence](review-r3/capture.json), [video](review-r3/kindria-vfx-r3-proof.mp4), and [photo](review-r3/kindria-vfx-r3-photo.png) are captured renders, not concept imagery.
+Use the Android export engine, Godot 4.4.1:
 
-A separate 60-sample CPU pass after the other headless regression completed observed P95 5.874 / 4.352 / 4.277 / 4.429 / 2.812 / 2.358 ms and peak vertices 5,514 / 4,110 / 3,894 / 4,164 / 2,304 / 2,436 for fire, water, electric, grass, rock and psychic respectively. These remain development-host headless CPU measurements, with no physical Android or GPU implication. Raw samples are in [host-cpu-sample.log](review-r3/host-cpu-sample.log).
+```sh
+G=/path/to/Godot_v4.4.1-stable_linux.x86_64
+P=my-forever-pet/godot-arcade
+"$G" --headless --path "$P" --script res://export_combat_vfx_profiles.gd -- --output=/tmp/vfx-profiles.json
+python3 my-forever-pet/roadmap/combat-vfx/tools/build_recipes.py /tmp/vfx-profiles.json --all
+python3 my-forever-pet/roadmap/combat-vfx/build_queue.py
+"$G" --headless --path "$P" --script res://test_combat_vfx_3d.gd
+"$G" --headless --path "$P" --script res://test_combat_vfx_catalog.gd
+"$G" --headless --path "$P" --script res://test_combat_vfx_timeline.gd
+"$G" --headless --path "$P" --script res://cinematic_gauntlet.gd
+```
 
-The approved revision 2 APK build also completed successfully: [run 46313076667](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46313076667). The revision 3 APK must be identified by its own new source commit; the earlier APK is not evidence of running revision 3 on a phone.
+Local results for this implementation:
 
-## Complete migration scope
+- Reference-six lifecycle, normals, early-hit/miss equality, cleanup and budgets: PASS.
+- All 589 moves / 18 families / eight directions / ten phases: **47,120 checks, zero failures**. Finite attributes, immutable snapshots/catalog, no exact geometry duplicates, fair mixed-family budgets and expired/zero-age cleanup.
+- Actual Dungeon attempt pipeline: **four scenarios, six attempts, two confirmed mesh hits, two hurt/defeat reactions, zero failures**. Covers miss/blocked/fake critical, eviction, exact clocks and no zero-dt replay.
+- Existing gameplay/cinematic gauntlet: **338,022 checks, zero failures**, including V30.1 controls. Its 7,068 baked images audit legacy packaging compatibility; they are not evidence of the new 3D visuals.
+- Visible GL Compatibility: **589 moves / 1,178 actual cast/contact captures**, no script/shader errors in the recorded run. [Indexed catalog gallery](review-catalog-r5/index.html), [all original captures](review-catalog-r5/kindria-vfx-589-original-captures.zip), [capture metadata](review-catalog-r5/capture.json), [source and per-file SHA256 inventory](review-catalog-r5/manifest.json).
 
-[catalog.json](catalog.json) records every one of the 589 real move IDs across 18 families, with status. Regenerate it with `python3 my-forever-pet/roadmap/combat-vfx/build_queue.py`. The six revised moves are routed to the new renderer. The approved-reference count is tracked separately from approval of the latest revision. The remaining 583 are queued and still use the previous renderer. No automatic recolouring is counted as a migrated move.
+The committed gallery uses the generated original biome meshes, actual pixel actors and the Dungeon cast pipeline, with staged confirmed-hit/effect fixtures and a detail camera. Cast is left, contact right. The 18-family video uses manually advanced original cast clocks at 0.25×, encoded at 24 fps. Captures use software Mesa llvmpipe on the development host; they do not measure real-time device FPS, GPU load, thermals or battery.
 
-1. Close the visual gap in the six representatives using actual dungeon renders at portrait game scale and detail scale.
-2. Extend to the twelve missing families: ice crystals/frost; poison viscous droplets/vapour; ground fractures/dust; flying pressure ribbons/vortices; fighting anatomical mesh strikes; bug silk/swarm; normal distinct physical/sound forms; ghost spectral wisps; dragon layered draconic energy; dark occlusion/rending; steel blades/metal sparks; fairy petals/prismatic glints.
-3. Author variants within each family by move identity: e.g. Ember as discrete cinders, Flamethrower as sustained combustion, Fire Spin as a travelling helix; Water Gun as pressure, Bubble Beam as bubbles, Surf as a moving wave. These are queued designs until implemented.
-4. Migrate in reviewable batches. Record source commit, visual evidence, regressions and the resulting Android APK. Keep multi-hit, miss/blocked and eight-direction checks at each boundary.
+The CI review independently regenerates recipes/inventory, repeats the geometry and timeline audits, renders all 589 and records all 18 families. Its biome-mesh availability is recorded in its own metadata. The Android workflow repeats same-source gameplay and VFX gates, exports ARM64, verifies packaging/signature and records APK SHA256/source provenance. Legacy flipbook packs are retained in packaging for compatibility; migrated attack rendering bypasses them.
 
-## Validation and evidence
+## Review still needed
 
-- `test_combat_vfx_3d.gd`: zero/expired/malformed casts, lifecycle sampling in eight directions, finite geometry/normals, complete shader attributes, unchanged event snapshots/catalog, confirmed hit timing and bounded simultaneous casts.
-- `capture_combat_vfx.gd`: actual Dungeon terrain, Moxie sprites, HUD and existing cast pipeline; explicitly staged confirmed-hit fixtures. Deterministic layout history override lives only in this capture script.
-- Capture default uses the game camera; `--detail` uses a closer review camera. Video frames run at 0.25× simulation speed, encoded at 24 fps. Metadata identifies engine, camera, staged hits and lack of physical Android testing.
-- Headless geometry tests cannot validate shader compilation or visual quality. A visible GL Compatibility run is mandatory for shader changes.
-- No PP, power, accuracy, range, category, AI, procedural rules or controls changes are part of this work. First tap info, second tap use, hold/drag aim, release without cast and no cast by tapping Moxie remain the V30.1 contract.
+Review perceptual identity and readability in motion, particularly related moves sharing a form or impact module. Test crowded encounters, screen-colour effects, frame pacing and sustained thermal load on the physical Pixel Fold front display. The current catalog is a playable first 3D pass, not a claim that every move has reached the January demo's final art standard. User acceptance remains recorded separately: six revision-2 references approved; this revision awaits review.
 
-Parser/regression outcomes, visible render evidence and physical device results must be reported separately. Revision 2 has user visual acceptance; revision 3 review is pending. No physical Android FPS, thermals or battery claim has been made.
+The earlier six-effect evidence remains in [review-r3](review-r3/), including its [video](review-r3/kindria-vfx-r3-proof.mp4). [catalog.json](catalog.json) tracks the exact current implementation coverage; zero unmigrated IDs is an engineering status, not art approval.

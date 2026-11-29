@@ -31,10 +31,36 @@ void fragment() {
 		float light = max(0.0,dot(normalize(NORMAL),normalize(vec3(-0.35,1.0,0.4))));
 		base *= 0.55 + 0.55*light;
 		base += vec3(0.09,0.14,0.02)*rim;
-	} else if (family == 4) {
+	} else if (family == 4 || family == 7) {
 		float light = max(0.0,dot(normalize(NORMAL),normalize(vec3(-0.4,1.0,0.6))));
 		float grain = turbulence(local_position*6.0);
 		base *= (0.5 + light*0.7)*(0.84+grain*0.22);
+	}
+	if (family == 6) {
+		float plane=pow(max(0.0,dot(reflect(-normalize(VIEW),normalize(NORMAL)),normalize(vec3(-0.4,0.8,0.7)))),25.0);
+		base=COLOR.rgb*(0.72+facing*0.24)+vec3(0.3,0.5,0.6)*rim+vec3(plane*0.65);
+	} else if (family == 8) {
+		float pulse=0.5+0.5*sin(local_position.y*17.0+local_position.x*9.0-phase*15.0);
+		base=COLOR.rgb*(0.65+facing*0.25+pulse*0.12);
+		base+=vec3(0.20,0.17,0.13)*pow(rim,3.0);
+	} else if (family == 9) {
+		base=COLOR.rgb+vec3(0.08,0.12,0.13)*rim;
+		opacity*=0.5+facing*0.5;
+	} else if (family == 10 || family == 11 || family == 12) {
+		float light=max(0.0,dot(normalize(NORMAL),normalize(vec3(-0.35,1.0,0.6))));
+		base=COLOR.rgb*(0.58+light*0.55);
+		if (family==12) base+=vec3(0.12,0.16,0.05)*rim;
+	} else if (family == 14) {
+		float iridescence=0.5+0.5*sin(local_position.y*9.0-phase*8.0);
+		base=COLOR.rgb+vec3(0.13,0.09,0.18)*rim*iridescence;
+	} else if (family == 15) {
+		base=COLOR.rgb*(0.65+facing*0.25)+vec3(0.06,0.035,0.10)*rim;
+	} else if (family == 16) {
+		float light=max(0.0,dot(normalize(NORMAL),normalize(vec3(-0.4,1.0,0.5))));
+		float gleam=pow(max(0.0,dot(reflect(-normalize(VIEW),normalize(NORMAL)),normalize(vec3(-0.4,0.8,0.7)))),18.0);
+		base=COLOR.rgb*(0.50+light*0.65)+vec3(0.9,0.95,1.0)*gleam*0.55+vec3(0.13,0.18,0.22)*rim;
+	} else if (family == 17) {
+		base=COLOR.rgb+vec3(0.15,0.07,0.14)*rim;
 	}
 	if (UV2.y > 1.5) {
 		// Matte smoke/dust and solid ember streaks keep their own values.

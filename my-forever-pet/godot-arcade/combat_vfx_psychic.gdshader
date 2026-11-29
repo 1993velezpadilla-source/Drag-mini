@@ -12,11 +12,11 @@ void fragment() {
 		vec2 offset = NORMAL.xy*(0.005+0.006*ripple)*opacity;
 		vec3 refracted = texture(screen_source,SCREEN_UV+offset).rgb;
 		tint = mix(refracted,tint,rim*0.65+0.12);
-		tint += vec3(0.30,0.16,0.45)*pow(rim,3.0);
+		tint += (family==13 ? vec3(0.10,0.24,0.25) : vec3(0.30,0.16,0.45))*pow(rim,3.0);
 		tint += vec3(0.13,0.09,0.22)*contour*rim;
 		opacity *= 0.22+rim*0.65;
 	} else {
-		tint += vec3(0.08,0.04,0.12)*rim;
+		tint += (family==13 ? vec3(0.04,0.08,0.13) : vec3(0.08,0.04,0.12))*rim;
 	}
 	ALBEDO = tint;
 	ALPHA = opacity;

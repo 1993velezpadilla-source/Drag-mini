@@ -21,8 +21,10 @@ void fragment() {
 		colour+=vec3(0.18,0.48,0.6)*rim+vec3(0.75,0.93,1.0)*sheen*0.6;
 		colour+=vec3(0.07,0.24,0.28)*caustic*flow;
 		alpha*=0.82+rim*0.18;
-	} else {
+	} else if (UV2.y<2.5) {
 		colour=mix(colour,vec3(0.94,1.0,1.0),0.25+rim*0.2);
+	} else {
+		colour=COLOR.rgb*(0.75+facing*0.25);
 	}
 	ALBEDO=colour;
 	ALPHA=alpha;

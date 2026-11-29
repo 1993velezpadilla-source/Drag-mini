@@ -2,7 +2,7 @@ name: Kindria Android test APK
 on:
   push:
     branches: [feature/kindria-v27-1-validation]
-    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/combat_vfx_3d.gd', 'my-forever-pet/godot-arcade/combat_vfx_*.gdshader', 'my-forever-pet/godot-arcade/test_combat_vfx_3d.gd', 'my-forever-pet/godot-arcade/cinematic_gauntlet.gd']
+    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/combat_vfx*', 'my-forever-pet/godot-arcade/test_combat_vfx*.gd', 'my-forever-pet/godot-arcade/cinematic_gauntlet.gd']
   workflow_dispatch:
 concurrency:
   group: kindria-android-test-${{ github.ref }}
@@ -44,7 +44,7 @@ jobs:
           G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
           "$G" --headless --path my-forever-pet/godot-arcade --check-only --script res://runner.gd 2>&1 | tee /tmp/dash-parse.log
           ! grep -E "SCRIPT ERROR|Parse Error" /tmp/dash-parse.log
-          for script in pet_store.gd hub.gd pet_arcade.gd live_pet_stage.gd research_map.gd research_trial.gd sanctuary_field.gd field_hunt_rules.gd wild_field.gd dungeon_rules.gd dungeon_view.gd combat_vfx_3d.gd test_combat_vfx_3d.gd cinematic_gauntlet.gd; do
+          for script in pet_store.gd hub.gd pet_arcade.gd live_pet_stage.gd research_map.gd research_trial.gd sanctuary_field.gd field_hunt_rules.gd wild_field.gd dungeon_rules.gd dungeon_view.gd combat_vfx_3d.gd combat_vfx_catalog.gd combat_vfx_recipes.gd test_combat_vfx_3d.gd test_combat_vfx_catalog.gd test_combat_vfx_timeline.gd cinematic_gauntlet.gd; do
             "$G" --headless --path my-forever-pet/godot-arcade --check-only --script "res://$script" 2>&1 | tee "/tmp/$script.log"
             ! grep -E "SCRIPT ERROR|Parse Error" "/tmp/$script.log"
           done
@@ -112,6 +112,11 @@ jobs:
           grep -E 'KINDRIA_AUDIO_QUALITY samples=1178 exact_unique=1178' /tmp/kindria-apk-gauntlet.log
           timeout 60 "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_3d.gd 2>&1 | tee /tmp/kindria-vfx-3d-audit.log
           grep -F 'KINDRIA_COMBAT_VFX_3D_PASS moves=6 families=6 directions=8 image_paths=0 gameplay_changes=0' /tmp/kindria-vfx-3d-audit.log
+          timeout 600 "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_catalog.gd 2>&1 | tee /tmp/kindria-vfx-catalog-audit.log
+          grep -F 'KINDRIA_VFX_CATALOG_RESULT moves=589 families=18 samples=47120 checks=47120 peak_vertices=5514 failures=0' /tmp/kindria-vfx-catalog-audit.log
+          timeout 60 "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_timeline.gd 2>&1 | tee /tmp/kindria-vfx-timeline-audit.log
+          grep -E 'KINDRIA_VFX_TIMELINE_RESULT .* failures=0$' /tmp/kindria-vfx-timeline-audit.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/kindria-vfx-3d-audit.log /tmp/kindria-vfx-catalog-audit.log /tmp/kindria-vfx-timeline-audit.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script' /tmp/kindria-apk-gauntlet.log
       - name: Verify reusable mood, part and imported effect frames
         run: |
@@ -249,7 +254,12 @@ jobs:
               'apk_sha256': hashlib.sha256(apk.read_bytes()).hexdigest(),
               'architecture': 'arm64-v8a',
               'combat_gauntlet': 'passed',
-              'candidate': 'Kindria V30.1',
+              'candidate': 'Kindria Combat VFX V30.11',
+              'vfx_visual_revision': 5,
+              'vfx_3d_moves': 589,
+              'vfx_families': 18,
+              'vfx_catalog_geometry_audit': 'passed',
+              'vfx_confirmed_hit_timeline': 'passed',
               'ai_integration': 'passed',
               'procedural_regression': 'passed',
               'rules_sha256': hashlib.sha256(Path('my-forever-pet/godot-arcade/dungeon_rules.gd').read_bytes()).hexdigest(),
@@ -260,7 +270,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Kindria-Combat-VFX-V30.10-Android-ARM64-${{ github.run_id }}
+          name: Kindria-Combat-VFX-V30.11-Android-ARM64-${{ github.run_id }}
           path: |
             /tmp/My-Forever-Pet-Godot-arm64.apk
             /tmp/kindria-apk-provenance.json
@@ -278,6 +288,9 @@ jobs:
             /tmp/kindria-apk-procedural.log
             /tmp/kindria-apk-badging.log
             /tmp/kindria-apk-gauntlet.log
+            /tmp/kindria-vfx-3d-audit.log
+            /tmp/kindria-vfx-catalog-audit.log
+            /tmp/kindria-vfx-timeline-audit.log
             /tmp/kindria-apk-provenance.json
             /tmp/kindria-apk-audio-pack.log
             /tmp/kindria-apk-frame-pack.log

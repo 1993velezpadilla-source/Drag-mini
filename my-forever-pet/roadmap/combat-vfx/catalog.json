@@ -2,11 +2,14 @@
   "phase": "Kindria Combat VFX Remaster",
   "total_moves": 589,
   "art_approved_moves": 0,
-  "current_visual_revision": 3,
+  "current_visual_revision": 5,
   "approved_reference_revision": 2,
   "approved_reference_moves": 6,
-  "implemented_revision_pending_art_review": 6,
-  "queued_moves": 583,
+  "implemented_revision_pending_art_review": 589,
+  "reference_choreographies": 6,
+  "additional_hero_choreographies": 12,
+  "semantic_recipe_choreographies": 571,
+  "queued_moves": 0,
   "family_counts": {
     "bug": 24,
     "dark": 32,
@@ -27,7 +30,7 @@
     "steel": 17,
     "water": 36
   },
-  "meaning": "A queue entry is not an implemented VFX. Every remaining move needs its own authored choreography and visual review.",
+  "meaning": "All IDs route to real-time 3D geometry: six reference choreographies, twelve additional hero effects and move-specific semantic recipes. Implementation and geometry tests are not artistic acceptance or physical Android certification.",
   "moves": [
     {
       "id": "eos_460",
@@ -36,8 +39,9 @@
       "category": "physical",
       "pattern": "room",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "bug_attack_eos_460",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_529",
@@ -46,8 +50,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "bug_bite_eos_529",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_530",
@@ -56,8 +61,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "silk",
-      "design": null,
-      "status": "queued"
+      "design": "bug_buzz_eos_530",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_bug_2",
@@ -66,8 +72,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "leap",
-      "design": null,
-      "status": "queued"
+      "design": "bug_turn_lib_bug_2",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "double_pincer",
@@ -76,8 +83,9 @@
       "category": "physical",
       "pattern": "fan",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_double_pincer",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_346",
@@ -86,8 +94,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "bug_fury_eos_346",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_288",
@@ -96,8 +105,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "bug_glow_eos_288",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_449",
@@ -106,8 +116,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "bug_heal_eos_449",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_080",
@@ -116,8 +127,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "bug_leech_eos_080",
+      "form": "drain",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_thornbeetle",
@@ -126,8 +138,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_alt_thornbeetle",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_323",
@@ -136,8 +149,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "bug_horn_eos_323",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_306",
@@ -146,8 +160,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "bug_pin_eos_306",
+      "form": "volley",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_114",
@@ -156,8 +171,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "bug_signal_eos_114",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_voidspider",
@@ -166,8 +182,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "cast_alt_voidspider",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_023",
@@ -176,8 +193,9 @@
       "category": "status",
       "pattern": "line",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "bug_string_eos_023",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_bug_1",
@@ -186,8 +204,9 @@
       "category": "special",
       "pattern": "corner",
       "source_mode": "silk",
-      "design": null,
-      "status": "queued"
+      "design": "bug_string_lib_bug_1",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_086",
@@ -196,8 +215,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "web",
-      "design": null,
-      "status": "queued"
+      "design": "bug_web_eos_086",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_082",
@@ -206,8 +226,9 @@
       "category": "special",
       "pattern": "room",
       "source_mode": "silk",
-      "design": null,
-      "status": "queued"
+      "design": "bug_silver_eos_082",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_520",
@@ -216,8 +237,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "bug_defend_eos_520",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "horn_ram",
@@ -226,8 +248,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_horn_ram",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_164",
@@ -236,8 +259,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "bug_twin_eos_164",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_502",
@@ -246,8 +270,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "bug_turn_eos_502",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_bug_3",
@@ -256,8 +281,9 @@
       "category": "special",
       "pattern": "fan",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "bug_signal_lib_bug_3",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_470",
@@ -266,8 +292,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "x_scissor",
+      "form": "hero",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "abyss_grasp",
@@ -276,8 +303,9 @@
       "category": "physical",
       "pattern": "radius",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "lash_abyss_grasp",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_488",
@@ -286,8 +314,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "dark_assure_eos_488",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_063",
@@ -296,8 +325,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "dark_bite_eos_063",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_062",
@@ -306,8 +336,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "crunch",
+      "form": "hero",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_436",
@@ -316,8 +347,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "dark_pulse_eos_436",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_172",
@@ -326,8 +358,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "dark_taunt_eos_172",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_249",
@@ -336,8 +369,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "dark_knock_eos_249",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_167",
@@ -346,8 +380,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "dark_faint_eos_167",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_045",
@@ -356,8 +391,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "dark_flatter_eos_045",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "gravity_web",
@@ -366,8 +402,9 @@
       "category": "special",
       "pattern": "corner",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "cast_gravity_web",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_abyss_colossus",
@@ -376,8 +413,9 @@
       "category": "physical",
       "pattern": "radius",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "cast_alt_abyss_colossus",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_043",
@@ -386,8 +424,9 @@
       "category": "status",
       "pattern": "room",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "dark_memento_eos_043",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "moon_claw",
@@ -396,8 +435,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_moon_claw",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_dark_2",
@@ -406,8 +446,9 @@
       "category": "special",
       "pattern": "corner",
       "source_mode": "web",
-      "design": null,
-      "status": "queued"
+      "design": "dark_void_lib_dark_2",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_491",
@@ -416,8 +457,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "dark_slash_eos_491",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_483",
@@ -426,8 +468,9 @@
       "category": "status",
       "pattern": "room",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "dark_void_eos_483",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_445",
@@ -436,8 +479,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "dark_punish_eos_445",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_038",
@@ -446,8 +490,9 @@
       "category": "physical",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "dark_pursuit_eos_038",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_269",
@@ -456,8 +501,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "dark_beat_eos_269",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_472",
@@ -466,8 +512,9 @@
       "category": "physical",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "dark_payback_eos_472",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_542",
@@ -476,8 +523,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "dark_plot_eos_542",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_482",
@@ -486,8 +534,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "dark_switch_eos_482",
+      "form": "swap",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_dark_1",
@@ -496,8 +545,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "dark_bite_lib_dark_1",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_lunar_prowler",
@@ -506,8 +556,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_alt_lunar_prowler",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_503",
@@ -516,8 +567,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "leap",
-      "design": null,
-      "status": "queued"
+      "design": "dark_fling_eos_503",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_022",
@@ -526,8 +578,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "dark_torment_eos_022",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_033",
@@ -536,8 +589,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "dark_tears_eos_033",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_334",
@@ -546,8 +600,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "dark_snatch_eos_334",
+      "form": "song",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_515",
@@ -556,8 +611,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "dark_sucker_eos_515",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_466",
@@ -566,8 +622,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "dark_embargo_eos_466",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_214",
@@ -576,8 +633,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "dark_thief_eos_214",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_dark_3",
@@ -586,8 +644,9 @@
       "category": "special",
       "pattern": "cross",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "dark_pulse_lib_dark_3",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_538",
@@ -596,8 +655,9 @@
       "category": "special",
       "pattern": "room",
       "source_mode": "fire_stream",
-      "design": null,
-      "status": "queued"
+      "design": "draco_meteor",
+      "form": "hero",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_091",
@@ -606,8 +666,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "dragon_rage_eos_091",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_208",
@@ -616,8 +677,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "dragon_claw_eos_208",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_539",
@@ -626,8 +688,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "dragon_pulse_eos_539",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_498",
@@ -636,8 +699,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "dragon_rush_eos_498",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_342",
@@ -646,8 +710,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "fire_stream",
-      "design": null,
-      "status": "queued"
+      "design": "dragon_breath_eos_342",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_dragon_2",
@@ -656,8 +721,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "fire_stream",
-      "design": null,
-      "status": "queued"
+      "design": "dragon_breath_lib_dragon_2",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_dragon_1",
@@ -666,8 +732,9 @@
       "category": "physical",
       "pattern": "fan",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "dragon_claw_lib_dragon_1",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_343",
@@ -676,8 +743,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "spiral",
-      "design": null,
-      "status": "queued"
+      "design": "dragon_dance_eos_343",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_341",
@@ -686,8 +754,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "flame",
-      "design": null,
-      "status": "queued"
+      "design": "dragon_flame_eos_341",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_dragon_3",
@@ -696,8 +765,9 @@
       "category": "physical",
       "pattern": "corner",
       "source_mode": "spiral",
-      "design": null,
-      "status": "queued"
+      "design": "dragon_rush_lib_dragon_3",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_orbitserpent",
@@ -706,8 +776,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_alt_orbitserpent",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_494",
@@ -716,8 +787,9 @@
       "category": "special",
       "pattern": "room",
       "source_mode": "fire_stream",
-      "design": null,
-      "status": "queued"
+      "design": "dragon_time_eos_494",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_435",
@@ -726,8 +798,9 @@
       "category": "special",
       "pattern": "room",
       "source_mode": "fire_stream",
-      "design": null,
-      "status": "queued"
+      "design": "dragon_rend_eos_435",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_162",
@@ -736,8 +809,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "fire_stream",
-      "design": null,
-      "status": "queued"
+      "design": "dragon_twister_eos_162",
+      "form": "vortex",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_electric_2",
@@ -746,8 +820,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "lightning",
-      "design": null,
-      "status": "queued"
+      "design": "electric_arc_lib_electric_2",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_489",
@@ -756,8 +831,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "lightning",
-      "design": null,
-      "status": "queued"
+      "design": "electric_beam_eos_489",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_521",
@@ -766,8 +842,9 @@
       "category": "special",
       "pattern": "room",
       "source_mode": "lightning",
-      "design": null,
-      "status": "queued"
+      "design": "electric_room_eos_521",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_493",
@@ -776,8 +853,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "electric_lift_eos_493",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_189",
@@ -786,8 +864,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "lightning",
-      "design": null,
-      "status": "queued"
+      "design": "electric_wave_eos_189",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_144",
@@ -796,8 +875,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "lightning",
-      "design": null,
-      "status": "queued"
+      "design": "electric_spark_eos_144",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_eelstrix",
@@ -806,8 +886,9 @@
       "category": "special",
       "pattern": "fan",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "electric_area_alt_eelstrix",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_electric_1",
@@ -816,8 +897,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "lightning",
-      "design": null,
-      "status": "queued"
+      "design": "electric_fang_lib_electric_1",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "electric_lash",
@@ -826,8 +908,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "electric_arc_electric_lash",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_192",
@@ -836,8 +919,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "lightning",
-      "design": null,
-      "status": "queued"
+      "design": "electric_bind_eos_192",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_128",
@@ -846,8 +930,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "electric_charge_eos_128",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "jelly_pulse",
@@ -856,8 +941,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "cast_jelly_pulse",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_electric_3",
@@ -866,8 +952,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "lightning",
-      "design": null,
-      "status": "queued"
+      "design": "electric_room_lib_electric_3",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_064",
@@ -876,8 +963,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "lightning",
-      "design": null,
-      "status": "queued"
+      "design": "electric_sky_eos_064",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_452",
@@ -886,8 +974,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "lightning",
-      "design": null,
-      "status": "queued"
+      "design": "electric_fang_eos_452",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_129",
@@ -897,7 +986,8 @@
       "pattern": "radius",
       "source_mode": "lightning",
       "design": "sky_splinter",
-      "status": "revision_3_implemented_review_pending"
+      "form": "reference",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_065",
@@ -906,8 +996,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "lightning",
-      "design": null,
-      "status": "queued"
+      "design": "electric_fist_eos_065",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_188",
@@ -916,8 +1007,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "lightning",
-      "design": null,
-      "status": "queued"
+      "design": "electric_short_eos_188",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_354",
@@ -926,8 +1018,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "lightning",
-      "design": null,
-      "status": "queued"
+      "design": "electric_dash_eos_354",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_193",
@@ -936,8 +1029,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "lightning",
-      "design": null,
-      "status": "queued"
+      "design": "electric_orb_eos_193",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "celestial_verdict",
@@ -946,8 +1040,9 @@
       "category": "special",
       "pattern": "cross",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "fairy_verdict_celestial_verdict",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "comet_drop",
@@ -956,8 +1051,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "fairy_comet_comet_drop",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_starlit_pup",
@@ -966,8 +1062,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "fairy_glimmer_alt_starlit_pup",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_fairy_1",
@@ -976,8 +1073,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "fairy_glimmer_lib_fairy_1",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_celestial_guardian",
@@ -986,8 +1084,9 @@
       "category": "special",
       "pattern": "fan",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "fairy_blade_alt_celestial_guardian",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lunar_dust",
@@ -996,8 +1095,9 @@
       "category": "special",
       "pattern": "fan",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "lunar_dust",
+      "form": "hero",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_fairy_3",
@@ -1006,8 +1106,9 @@
       "category": "special",
       "pattern": "cross",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "fairy_prism_lib_fairy_3",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_fairy_2",
@@ -1016,8 +1117,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "radiant",
-      "design": null,
-      "status": "queued"
+      "design": "fairy_halo_lib_fairy_2",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "star_kick",
@@ -1026,8 +1128,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "fairy_kick_star_kick",
+      "form": "kick",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_508",
@@ -1036,8 +1139,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "leap",
-      "design": null,
-      "status": "queued"
+      "design": "fight_aura_eos_508",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_072",
@@ -1046,8 +1150,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_break_eos_072",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_440",
@@ -1056,8 +1161,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_close_eos_440",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_fighting_2",
@@ -1066,8 +1172,9 @@
       "category": "physical",
       "pattern": "fan",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_roundkick_lib_fighting_2",
+      "form": "gaze",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_090",
@@ -1076,8 +1183,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "cross_chop",
+      "form": "hero",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_305",
@@ -1086,8 +1194,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "fight_detect_eos_305",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_500",
@@ -1096,8 +1205,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_drain_eos_500",
+      "form": "drain",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_246",
@@ -1106,8 +1216,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_dynamic_eos_246",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_454",
@@ -1116,8 +1227,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "leap",
-      "design": null,
-      "status": "queued"
+      "design": "fight_blast_eos_454",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_075",
@@ -1126,8 +1238,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_focus_eos_075",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_507",
@@ -1136,8 +1249,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_palm_eos_507",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_430",
@@ -1146,8 +1260,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_hammer_eos_430",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_206",
@@ -1156,8 +1271,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_highkick_eos_206",
+      "form": "kick",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_204",
@@ -1166,8 +1282,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_jumpkick_eos_204",
+      "form": "kick",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_068",
@@ -1176,8 +1293,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_chop_eos_068",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_092",
@@ -1186,8 +1304,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_lowkick_eos_092",
+      "form": "kick",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_300",
@@ -1196,8 +1315,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_mach_eos_300",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_265",
@@ -1206,8 +1326,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "fight_bulk_eos_265",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_fighting_1",
@@ -1216,8 +1337,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_palm_lib_fighting_1",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_175",
@@ -1226,8 +1348,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_thrust_eos_175",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_007",
@@ -1236,8 +1359,9 @@
       "category": "physical",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "fight_vital_eos_007",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_051",
@@ -1246,8 +1370,9 @@
       "category": "physical",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "fight_counter_eos_051",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_077",
@@ -1256,8 +1381,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_reversal_eos_077",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_303",
@@ -1266,8 +1392,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_roundkick_eos_303",
+      "form": "kick",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_170",
@@ -1276,8 +1403,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "leap",
-      "design": null,
-      "status": "queued"
+      "design": "fight_toss_eos_170",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_136",
@@ -1286,8 +1414,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_uppercut_eos_136",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_fighting_3",
@@ -1296,8 +1425,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "leap",
-      "design": null,
-      "status": "queued"
+      "design": "fight_focus_lib_fighting_3",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_029",
@@ -1306,8 +1436,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_stonebreak_eos_029",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_116",
@@ -1316,8 +1447,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_submission_eos_116",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_243",
@@ -1326,8 +1458,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_super_eos_243",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_210",
@@ -1336,8 +1469,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_triple_eos_210",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_222",
@@ -1346,8 +1480,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_double_eos_222",
+      "form": "kick",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_479",
@@ -1356,8 +1491,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "leap",
-      "design": null,
-      "status": "queued"
+      "design": "fight_vacuum_eos_479",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_340",
@@ -1366,8 +1502,9 @@
       "category": "physical",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "fight_revenge_eos_340",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_531",
@@ -1376,8 +1513,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fight_slap_eos_531",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_272",
@@ -1386,8 +1524,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "flame",
-      "design": null,
-      "status": "queued"
+      "design": "fire_blastburn_eos_272",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_276",
@@ -1396,8 +1535,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fire_kick_eos_276",
+      "form": "kick",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_fire_2",
@@ -1406,8 +1546,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "fire_stream",
-      "design": null,
-      "status": "queued"
+      "design": "fire_breath_lib_fire_2",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_047",
@@ -1416,8 +1557,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "flame",
-      "design": null,
-      "status": "queued"
+      "design": "fire_wisp_eos_047",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_nova_wisp",
@@ -1426,8 +1568,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_alt_nova_wisp",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_fire_3",
@@ -1436,8 +1579,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "fire_ring",
-      "design": null,
-      "status": "queued"
+      "design": "fire_vortex_lib_fire_3",
+      "form": "vortex",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_262",
@@ -1446,8 +1590,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "flame",
-      "design": null,
-      "status": "queued"
+      "design": "fire_ember_eos_262",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_fire_1",
@@ -1456,8 +1601,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "fire_ember_lib_fire_1",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_278",
@@ -1466,8 +1612,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "flame",
-      "design": null,
-      "status": "queued"
+      "design": "fire_eruption_eos_278",
+      "form": "eruption",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_157",
@@ -1476,8 +1623,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "fire_stream",
-      "design": null,
-      "status": "queued"
+      "design": "fire_blast_eos_157",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_522",
@@ -1486,8 +1634,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fire_fang_eos_522",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_292",
@@ -1496,8 +1645,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "fire_punch_eos_292",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_291",
@@ -1506,8 +1656,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "flame",
-      "design": null,
-      "status": "queued"
+      "design": "fire_vortex_eos_291",
+      "form": "roll",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_052",
@@ -1516,8 +1667,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "leap",
-      "design": null,
-      "status": "queued"
+      "design": "fire_wheel_eos_052",
+      "form": "roll",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_053",
@@ -1527,7 +1679,8 @@
       "pattern": "line",
       "source_mode": "fire_stream",
       "design": "furnace_breath",
-      "status": "revision_3_implemented_review_pending"
+      "form": "reference",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_517",
@@ -1536,8 +1689,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "leap",
-      "design": null,
-      "status": "queued"
+      "design": "fire_blitz_eos_517",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_230",
@@ -1546,8 +1700,9 @@
       "category": "special",
       "pattern": "room",
       "source_mode": "flame",
-      "design": null,
-      "status": "queued"
+      "design": "fire_heatwave_eos_230",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_519",
@@ -1556,8 +1711,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "flame",
-      "design": null,
-      "status": "queued"
+      "design": "fire_plume_eos_519",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_524",
@@ -1566,8 +1722,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "flame",
-      "design": null,
-      "status": "queued"
+      "design": "fire_magma_eos_524",
+      "form": "vortex",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "nova_bolt",
@@ -1576,8 +1733,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_nova_bolt",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_041",
@@ -1586,8 +1744,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "flame",
-      "design": null,
-      "status": "queued"
+      "design": "fire_overheat_eos_041",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_149",
@@ -1596,8 +1755,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "leap",
-      "design": null,
-      "status": "queued"
+      "design": "fire_sacred_eos_149",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_223",
@@ -1606,8 +1766,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "fire_sun_eos_223",
+      "form": "weather",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_179",
@@ -1616,8 +1777,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "air_ace_eos_179",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_153",
@@ -1626,8 +1788,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "air_fly_eos_153",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_353",
@@ -1636,8 +1799,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "fan",
-      "design": null,
-      "status": "queued"
+      "design": "air_blast_eos_353",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_036",
@@ -1646,8 +1810,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "air_cutter_eos_036",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_442",
@@ -1656,8 +1821,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "air_slash",
+      "form": "hero",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_518",
@@ -1666,8 +1832,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "air_brave_eos_518",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_446",
@@ -1676,8 +1843,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "fan",
-      "design": null,
-      "status": "queued"
+      "design": "air_chatter_eos_446",
+      "form": "song",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_456",
@@ -1686,8 +1854,9 @@
       "category": "status",
       "pattern": "room",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "air_defog_eos_456",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_flying_3",
@@ -1696,8 +1865,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "spiral",
-      "design": null,
-      "status": "queued"
+      "design": "air_bounce_lib_flying_3",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_211",
@@ -1706,8 +1876,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "air_drill_eos_211",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_nebulwing",
@@ -1716,8 +1887,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "ground_alt_nebulwing",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "feather_fan",
@@ -1726,8 +1898,9 @@
       "category": "special",
       "pattern": "fan",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_feather_fan",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_flying_1",
@@ -1736,8 +1909,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "air_cutter_lib_flying_1",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_509",
@@ -1746,8 +1920,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "air_roost_eos_509",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_267",
@@ -1756,8 +1931,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "air_feather_eos_267",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "fin_slice",
@@ -1766,8 +1942,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_fin_slice",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_flying_2",
@@ -1776,8 +1953,9 @@
       "category": "special",
       "pattern": "fan",
       "source_mode": "fan",
-      "design": null,
-      "status": "queued"
+      "design": "air_blast_lib_flying_2",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_057",
@@ -1786,8 +1964,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "fan",
-      "design": null,
-      "status": "queued"
+      "design": "air_gust_eos_057",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_040",
@@ -1796,8 +1975,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "air_mirror_eos_040",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_lunamoth",
@@ -1806,8 +1986,9 @@
       "category": "special",
       "pattern": "fan",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_alt_lunamoth",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_174",
@@ -1816,8 +1997,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "air_peck_eos_174",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_490",
@@ -1826,8 +2008,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "air_pluck_eos_490",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_100",
@@ -1836,8 +2019,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "air_sky_eos_100",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_sylphowl",
@@ -1846,8 +2030,9 @@
       "category": "special",
       "pattern": "fan",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_alt_sylphowl",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_205",
@@ -1856,8 +2041,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "air_bounce_eos_205",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_444",
@@ -1866,8 +2052,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "spiral",
-      "design": null,
-      "status": "queued"
+      "design": "air_tailwind_eos_444",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_178",
@@ -1876,8 +2063,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "air_wing_eos_178",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_046",
@@ -1886,8 +2074,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_astonish_eos_046",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_005",
@@ -1896,8 +2085,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_nightmare_eos_005",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_035",
@@ -1906,8 +2096,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_spite_eos_035",
+      "form": "drain",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_313",
@@ -1916,8 +2107,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_bond_eos_313",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_049",
@@ -1926,8 +2118,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_grudge_eos_049",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_120",
@@ -1936,8 +2129,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_lick_eos_120",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_013",
@@ -1946,8 +2140,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_confuse_eos_013",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_216",
@@ -1956,8 +2151,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_shade_eos_216",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_437",
@@ -1966,8 +2162,9 @@
       "category": "special",
       "pattern": "room",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_wind_eos_437",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_ghost_2",
@@ -1976,8 +2173,9 @@
       "category": "special",
       "pattern": "corner",
       "source_mode": "whip",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_force_lib_ghost_2",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_ghost_1",
@@ -1986,8 +2184,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_claw_lib_ghost_1",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_477",
@@ -1996,8 +2195,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_force_eos_477",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_127",
@@ -2006,8 +2206,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "shadow_ball",
+      "form": "hero",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_476",
@@ -2016,8 +2217,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_claw_eos_476",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_126",
@@ -2026,8 +2228,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_punch_eos_126",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_451",
@@ -2036,8 +2239,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_sneak_eos_451",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_ghost_3",
@@ -2046,8 +2250,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "ghost_ball_lib_ghost_3",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "sonic_cone",
@@ -2056,8 +2261,9 @@
       "category": "special",
       "pattern": "fan",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_sonic_cone",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_135",
@@ -2066,8 +2272,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "grass_absorb_eos_135",
+      "form": "drain",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "antler_arc",
@@ -2076,8 +2283,9 @@
       "category": "physical",
       "pattern": "fan",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_antler_arc",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_504",
@@ -2086,8 +2294,9 @@
       "category": "status",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "grass_worry_eos_504",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_hollow_stag",
@@ -2096,8 +2305,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_alt_hollow_stag",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "briar_arc",
@@ -2106,8 +2316,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_briar_arc",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_grass_1",
@@ -2116,8 +2327,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "vine",
-      "design": null,
-      "status": "queued"
+      "design": "grass_whip_lib_grass_1",
+      "form": "lash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_sporeling",
@@ -2126,8 +2338,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_alt_sporeling",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_351",
@@ -2136,8 +2349,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "grass_cotton_eos_351",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_231",
@@ -2146,8 +2360,9 @@
       "category": "status",
       "pattern": "radius",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "grass_sleep_eos_231",
+      "form": "sleep",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_443",
@@ -2156,8 +2371,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "grass_energy_eos_443",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_238",
@@ -2166,8 +2382,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "grass_frenzy_eos_238",
+      "form": "eruption",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_076",
@@ -2176,8 +2393,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "grass_giga_eos_076",
+      "form": "drain",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_458",
@@ -2186,8 +2404,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "grass_knot_eos_458",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_015",
@@ -2196,8 +2415,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "grass_aroma_eos_015",
+      "form": "cloud",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_336",
@@ -2206,8 +2426,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "vine",
-      "design": null,
-      "status": "queued"
+      "design": "grass_blade_eos_336",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "leaf_dart",
@@ -2216,8 +2437,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_leaf_dart",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_537",
@@ -2226,8 +2448,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "grass_storm_eos_537",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_297",
@@ -2236,8 +2459,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "grass_magic_eos_297",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_320",
@@ -2246,8 +2470,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "grass_mega_eos_320",
+      "form": "drain",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_221",
@@ -2256,8 +2481,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "vine",
-      "design": null,
-      "status": "queued"
+      "design": "grass_needle_eos_221",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_124",
@@ -2266,8 +2492,9 @@
       "category": "status",
       "pattern": "radius",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "grass_stun_eos_124",
+      "form": "cloud",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_vinesnap",
@@ -2276,8 +2503,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_alt_vinesnap",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_253",
@@ -2286,8 +2514,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "spiral",
-      "design": null,
-      "status": "queued"
+      "design": "grass_petal_eos_253",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_511",
@@ -2296,8 +2525,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "vine",
-      "design": null,
-      "status": "queued"
+      "design": "grass_whip_eos_511",
+      "form": "lash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_251",
@@ -2306,8 +2536,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "vine",
-      "design": null,
-      "status": "queued"
+      "design": "grass_razor_eos_251",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_leafwisp",
@@ -2316,8 +2547,9 @@
       "category": "special",
       "pattern": "fan",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_alt_leafwisp",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_grass_2",
@@ -2326,8 +2558,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "grass_razor_lib_grass_2",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_084",
@@ -2336,8 +2569,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "grass_whistle_eos_084",
+      "form": "song",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_grovetitan",
@@ -2346,8 +2580,9 @@
       "category": "physical",
       "pattern": "corner",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "lash_alt_grovetitan",
+      "form": "eruption",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_rootgnawer",
@@ -2356,8 +2591,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_alt_rootgnawer",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_grass_3",
@@ -2366,8 +2602,9 @@
       "category": "physical",
       "pattern": "radius",
       "source_mode": "quake",
-      "design": null,
-      "status": "queued"
+      "design": "grass_roots_lib_grass_3",
+      "form": "eruption",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_233",
@@ -2376,8 +2613,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "grass_roots_eos_233",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_486",
@@ -2386,8 +2624,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "vine",
-      "design": null,
-      "status": "queued"
+      "design": "grass_bomb_eos_486",
+      "form": "volley",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_468",
@@ -2396,8 +2635,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "grass_flare_eos_468",
+      "form": "volley",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_163",
@@ -2406,8 +2646,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "grass_bullet_eos_163",
+      "form": "volley",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_329",
@@ -2416,8 +2657,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "grass_leech_eos_329",
+      "form": "drain",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_079",
@@ -2426,8 +2668,9 @@
       "category": "status",
       "pattern": "room",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "grass_spore_eos_079",
+      "form": "cloud",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "vine_snap",
@@ -2436,8 +2679,9 @@
       "category": "physical",
       "pattern": "corner",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "lash_vine_snap",
+      "form": "lash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_151",
@@ -2446,8 +2690,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "grass_solar_eos_151",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_094",
@@ -2456,8 +2701,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "grass_synthesis_eos_094",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_182",
@@ -2467,7 +2713,8 @@
       "pattern": "front",
       "source_mode": "vine",
       "design": "briar_lash",
-      "status": "revision_3_implemented_review_pending"
+      "form": "reference",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_441",
@@ -2476,8 +2723,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "vine",
-      "design": null,
-      "status": "queued"
+      "design": "grass_wood_eos_441",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_289",
@@ -2486,8 +2734,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "quake",
-      "design": null,
-      "status": "queued"
+      "design": "earth_club_eos_289",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_285",
@@ -2496,8 +2745,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "earth_rush_eos_285",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_008",
@@ -2506,8 +2756,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "quake",
-      "design": null,
-      "status": "queued"
+      "design": "earth_dig_eos_008",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_142",
@@ -2516,8 +2767,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "earth_dust_eos_142",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_484",
@@ -2526,8 +2778,9 @@
       "category": "special",
       "pattern": "room",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "earth_power",
+      "form": "hero",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_131",
@@ -2536,8 +2789,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "quake",
-      "design": null,
-      "status": "queued"
+      "design": "earth_fissure_eos_131",
+      "form": "eruption",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_ground_1",
@@ -2546,8 +2800,9 @@
       "category": "physical",
       "pattern": "room",
       "source_mode": "quake",
-      "design": null,
-      "status": "queued"
+      "design": "earth_fissure_lib_ground_1",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_212",
@@ -2556,8 +2811,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "earth_mudcoat_eos_212",
+      "form": "cloud",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_501",
@@ -2566,8 +2822,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "earth_bomb_eos_501",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_ground_3",
@@ -2576,8 +2833,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "earth_shot_lib_ground_3",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_299",
@@ -2586,8 +2844,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "earth_shot_eos_299",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_213",
@@ -2596,8 +2855,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "earth_slap_eos_213",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_290",
@@ -2606,8 +2866,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "earth_return_eos_290",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "tusk_sweep",
@@ -2616,8 +2877,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_tusk_sweep",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_ground_2",
@@ -2626,8 +2888,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "roll",
-      "design": null,
-      "status": "queued"
+      "design": "earth_rush_lib_ground_2",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_143",
@@ -2636,8 +2899,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "quake",
-      "design": null,
-      "status": "queued"
+      "design": "earth_tomb_eos_143",
+      "form": "vortex",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_296",
@@ -2646,8 +2910,9 @@
       "category": "physical",
       "pattern": "room",
       "source_mode": "quake",
-      "design": null,
-      "status": "queued"
+      "design": "earth_magnitude_eos_296",
+      "form": "eruption",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_118",
@@ -2656,8 +2921,9 @@
       "category": "physical",
       "pattern": "room",
       "source_mode": "quake",
-      "design": null,
-      "status": "queued"
+      "design": "earth_quake_eos_118",
+      "form": "eruption",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_295",
@@ -2666,8 +2932,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "quake",
-      "design": null,
-      "status": "queued"
+      "design": "earth_spikes_eos_295",
+      "form": "trap",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "timber_shock",
@@ -2676,8 +2943,9 @@
       "category": "physical",
       "pattern": "radius",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "ground_timber_shock",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_150",
@@ -2686,8 +2954,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "shards",
-      "design": null,
-      "status": "queued"
+      "design": "ice_cold_eos_150",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_042",
@@ -2696,8 +2965,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "ice_aurora_eos_042",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_270",
@@ -2706,8 +2976,9 @@
       "category": "special",
       "pattern": "room",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "ice_blizzard_eos_270",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_130",
@@ -2716,8 +2987,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "ice_mist_eos_130",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_crystarok",
@@ -2726,8 +2998,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_alt_crystarok",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_ice_1",
@@ -2736,8 +3009,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "shards",
-      "design": null,
-      "status": "queued"
+      "design": "ice_shard_lib_ice_1",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_002",
@@ -2746,8 +3020,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "roll",
-      "design": null,
-      "status": "queued"
+      "design": "ice_ball_eos_002",
+      "form": "roll",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_014",
@@ -2756,8 +3031,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "ice_hail_eos_014",
+      "form": "weather",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_535",
@@ -2766,8 +3042,9 @@
       "category": "physical",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "ice_avalanche_eos_535",
+      "form": "eruption",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_ice_2",
@@ -2776,8 +3053,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "ice_beam_lib_ice_2",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_345",
@@ -2786,8 +3064,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "ice_beam",
+      "form": "hero",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_461",
@@ -2796,8 +3075,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "ice_fang_eos_461",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_344",
@@ -2806,8 +3086,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "ice_punch_eos_344",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_462",
@@ -2816,8 +3097,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "shards",
-      "design": null,
-      "status": "queued"
+      "design": "ice_shard_eos_462",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_180",
@@ -2826,8 +3108,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "shards",
-      "design": null,
-      "status": "queued"
+      "design": "ice_spear_eos_180",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_097",
@@ -2836,8 +3119,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "ice_wind_eos_097",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_088",
@@ -2846,8 +3130,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "ice_haze_eos_088",
+      "form": "cloud",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_101",
@@ -2856,8 +3141,9 @@
       "category": "special",
       "pattern": "room",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "ice_powder_eos_101",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "prism_shatter",
@@ -2866,8 +3152,9 @@
       "category": "physical",
       "pattern": "radius",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_prism_shatter",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_ice_3",
@@ -2876,8 +3163,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "ice_wind_lib_ice_3",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_184",
@@ -2886,8 +3174,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_convert2_eos_184",
+      "form": "copy",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_301",
@@ -2896,8 +3185,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_protect_eos_301",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_348",
@@ -2906,8 +3196,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_skull_eos_348",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "basic_strike",
@@ -2916,8 +3207,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_basic_strike",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_074",
@@ -2926,8 +3218,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "spiral",
-      "design": null,
-      "status": "queued"
+      "design": "support_focus_eos_074",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_191",
@@ -2936,8 +3229,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_kiss_eos_191",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_125",
@@ -2946,8 +3240,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_bind_eos_125",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_294",
@@ -2956,8 +3251,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "spiral",
-      "design": null,
-      "status": "queued"
+      "design": "normal_wrap_eos_294",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_181",
@@ -2966,8 +3262,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_swords_eos_181",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_148",
@@ -2976,8 +3273,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_growth_eos_148",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_235",
@@ -2986,8 +3284,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_body_eos_235",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_229",
@@ -2996,8 +3295,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_assist_eos_229",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_254",
@@ -3006,8 +3306,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_splash_eos_254",
+      "form": "splash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_123",
@@ -3016,8 +3317,9 @@
       "category": "physical",
       "pattern": "self",
       "source_mode": "flame",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_self_eos_123",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_330",
@@ -3026,8 +3328,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_metronome_eos_330",
+      "form": "copy",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_534",
@@ -3036,8 +3339,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_captivate_eos_534",
+      "form": "gaze",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_339",
@@ -3046,8 +3350,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_refresh_eos_339",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_347",
@@ -3056,8 +3361,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_comet_eos_347",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_071",
@@ -3066,8 +3372,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_constrict_eos_071",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_236",
@@ -3076,8 +3383,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_swallow_eos_236",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_287",
@@ -3086,8 +3394,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_covet_eos_287",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_020",
@@ -3096,8 +3405,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_superfang_eos_020",
+      "form": "gaze",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_360",
@@ -3106,8 +3416,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_wide_eos_360",
+      "form": "gaze",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_275",
@@ -3116,8 +3427,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_crushclaw_eos_275",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_505",
@@ -3126,8 +3438,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_grip_eos_505",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_302",
@@ -3136,8 +3449,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_curl_eos_302",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_018",
@@ -3146,8 +3460,9 @@
       "category": "physical",
       "pattern": "radius",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_cut_eos_018",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_006",
@@ -3156,8 +3471,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_sun_eos_006",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_273",
@@ -3166,8 +3482,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_flash_eos_273",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_171",
@@ -3176,8 +3493,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_supersonic_eos_171",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_085",
@@ -3186,8 +3504,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_tickle_eos_085",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_264",
@@ -3196,8 +3515,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_dizzy_eos_264",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_274",
@@ -3206,8 +3526,9 @@
       "category": "status",
       "pattern": "room",
       "source_mode": "spiral",
-      "design": null,
-      "status": "queued"
+      "design": "status_dance_eos_274",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_140",
@@ -3216,8 +3537,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_edge_eos_140",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_106",
@@ -3226,8 +3548,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_scary_eos_106",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_217",
@@ -3236,8 +3559,9 @@
       "category": "status",
       "pattern": "room",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_growl_eos_217",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_004",
@@ -3246,8 +3570,9 @@
       "category": "status",
       "pattern": "radius",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_lovely_eos_004",
+      "form": "sleep",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_025",
@@ -3256,8 +3581,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_snore_eos_025",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_227",
@@ -3266,8 +3592,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_talk_eos_227",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_003",
@@ -3276,8 +3603,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_yawn_eos_003",
+      "form": "sleep",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_525",
@@ -3286,8 +3614,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_copycat_eos_525",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_056",
@@ -3296,8 +3625,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_double_eos_056",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_017",
@@ -3306,8 +3636,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_encore_eos_017",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_115",
@@ -3316,8 +3647,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_psych_eos_115",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_normal_2",
@@ -3326,8 +3658,9 @@
       "category": "physical",
       "pattern": "radius",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_echo_lib_normal_2",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_327",
@@ -3336,8 +3669,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_mimic_eos_327",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_166",
@@ -3346,8 +3680,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_egg_eos_166",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_183",
@@ -3356,8 +3691,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_convert_eos_183",
+      "form": "swap",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_066",
@@ -3366,8 +3702,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_endeavor_eos_066",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_132",
@@ -3376,8 +3713,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_extreme_eos_132",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_067",
@@ -3386,8 +3724,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_facade_eos_067",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_226",
@@ -3396,8 +3735,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_fake_eos_226",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_314",
@@ -3406,8 +3746,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_false_eos_314",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_304",
@@ -3416,8 +3757,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_sub_eos_304",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_516",
@@ -3426,8 +3768,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_feint_eos_516",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_257",
@@ -3436,8 +3779,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_drum_eos_257",
+      "form": "drum",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_293",
@@ -3446,8 +3790,9 @@
       "category": "status",
       "pattern": "floor",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_perish_eos_293",
+      "form": "song",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_247",
@@ -3456,8 +3801,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_guillotine_eos_247",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_058",
@@ -3466,8 +3812,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_harden_eos_058",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_465",
@@ -3476,8 +3823,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_first_eos_465",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_121",
@@ -3486,8 +3834,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_flail_eos_121",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_447",
@@ -3496,8 +3845,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_lucky_eos_447",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_311",
@@ -3506,8 +3856,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_furyattack_eos_311",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_019",
@@ -3516,8 +3867,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_rage_eos_019",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_268",
@@ -3526,8 +3878,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_whirl_eos_268",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_102",
@@ -3536,8 +3889,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_follow_eos_102",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_011",
@@ -3546,8 +3900,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_charm_eos_011",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_455",
@@ -3556,8 +3911,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_giga_eos_455",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_139",
@@ -3566,8 +3922,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_headbutt_eos_139",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_326",
@@ -3576,8 +3933,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_attract_eos_326",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_237",
@@ -3586,8 +3944,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_curse_eos_237",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_324",
@@ -3596,8 +3955,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_hidden_eos_324",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_055",
@@ -3606,8 +3966,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_sharpen_eos_055",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_176",
@@ -3616,8 +3977,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_horn_eos_176",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_242",
@@ -3626,8 +3988,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_beam_eos_242",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_261",
@@ -3636,8 +3999,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_hyperfang_eos_261",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_241",
@@ -3646,8 +4010,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_voice_eos_241",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_224",
@@ -3656,8 +4021,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_leer_eos_224",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_457",
@@ -3666,8 +4032,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_trump_eos_457",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_497",
@@ -3676,8 +4043,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_last_eos_497",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_104",
@@ -3686,8 +4054,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_endure_eos_104",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_138",
@@ -3696,8 +4065,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_sketch_eos_138",
+      "form": "copy",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_034",
@@ -3706,8 +4076,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_sing_eos_034",
+      "form": "song",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_comet_hare",
@@ -3716,8 +4087,9 @@
       "category": "physical",
       "pattern": "fan",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_alt_comet_hare",
+      "form": "kick",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_173",
@@ -3726,8 +4098,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_moon_eos_173",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_321",
@@ -3736,8 +4109,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "mega_kick",
+      "form": "hero",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_322",
@@ -3746,8 +4120,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_megapunch_eos_322",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_277",
@@ -3756,8 +4131,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_present_eos_277",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_471",
@@ -3766,8 +4142,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_gift_eos_471",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_059",
@@ -3776,8 +4153,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_disable_eos_059",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_318",
@@ -3786,8 +4164,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_milk_eos_318",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_155",
@@ -3796,8 +4175,9 @@
       "category": "physical",
       "pattern": "self",
       "source_mode": "flame",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_explosion_eos_155",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_039",
@@ -3806,8 +4186,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_slap_eos_039",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_228",
@@ -3816,8 +4197,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_pay_eos_228",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_168",
@@ -3826,8 +4208,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_barrage_eos_168",
+      "form": "volley",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_281",
@@ -3836,8 +4219,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_glare_eos_281",
+      "form": "gaze",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_177",
@@ -3846,8 +4230,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "normal_drill_eos_177",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_250",
@@ -3856,8 +4241,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_pound_eos_250",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_492",
@@ -3866,8 +4252,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_acu_eos_492",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_024",
@@ -3876,8 +4263,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_swagger_eos_024",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_026",
@@ -3886,8 +4274,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_bell_eos_026",
+      "form": "song",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_134",
@@ -3896,8 +4285,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_safeguard_eos_134",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_190",
@@ -3906,8 +4296,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_quick_eos_190",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_218",
@@ -3916,8 +4307,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_slack_eos_218",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_312",
@@ -3926,8 +4318,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_furyswipes_eos_312",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_195",
@@ -3936,8 +4329,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_howl_eos_195",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_096",
@@ -3946,8 +4340,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_spin_eos_096",
+      "form": "roll",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_060",
@@ -3956,8 +4351,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_razor_eos_060",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_328",
@@ -3966,8 +4362,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_frustration_eos_328",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_252",
@@ -3976,8 +4373,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_baton_eos_252",
+      "form": "teleport",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_117",
@@ -3986,8 +4384,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_recover_eos_117",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_225",
@@ -3996,8 +4395,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_wish_eos_225",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_541",
@@ -4006,8 +4406,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_climb_eos_541",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_054",
@@ -4016,8 +4417,9 @@
       "category": "status",
       "pattern": "room",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_odor_eos_054",
+      "form": "gaze",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_010",
@@ -4026,8 +4428,9 @@
       "category": "status",
       "pattern": "room",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_scent_eos_010",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_260",
@@ -4036,8 +4439,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_scratch_eos_260",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_337",
@@ -4046,8 +4450,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_recycle_eos_337",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_263",
@@ -4056,8 +4461,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_secret_eos_263",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_089",
@@ -4066,8 +4472,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_mean_eos_089",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_021",
@@ -4076,8 +4483,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_pain_eos_021",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_027",
@@ -4086,8 +4494,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_screech_eos_027",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_161",
@@ -4096,8 +4505,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_slam_eos_161",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_081",
@@ -4106,8 +4516,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_slash_eos_081",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_078",
@@ -4116,8 +4527,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_salt_eos_078",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_037",
@@ -4126,8 +4538,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "status_smoke_eos_037",
+      "form": "cloud",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_152",
@@ -4136,8 +4549,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_sonic_eos_152",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_normal_3",
@@ -4146,8 +4560,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_beam_lib_normal_3",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_201",
@@ -4156,8 +4571,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_spike_eos_201",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_315",
@@ -4166,8 +4582,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_foresight_eos_315",
+      "form": "gaze",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_245",
@@ -4176,8 +4593,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_spit_eos_245",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_271",
@@ -4186,8 +4604,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_stomp_eos_271",
+      "form": "kick",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_194",
@@ -4196,8 +4615,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_block_eos_194",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_160",
@@ -4206,8 +4626,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_stock_eos_160",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_061",
@@ -4216,8 +4637,9 @@
       "category": "physical",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "normal_bide_eos_061",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_352",
@@ -4226,8 +4648,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_struggle_eos_352",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_145",
@@ -4236,8 +4659,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_swift_eos_145",
+      "form": "volley",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_154",
@@ -4246,8 +4670,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_tackle_eos_154",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_normal_1",
@@ -4256,8 +4681,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "leap",
-      "design": null,
-      "status": "queued"
+      "design": "normal_tackle_lib_normal_1",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_122",
@@ -4266,8 +4692,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_tail_eos_122",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_203",
@@ -4276,8 +4703,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_takedown_eos_203",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_349",
@@ -4286,8 +4714,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_lock_eos_349",
+      "form": "focus",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_119",
@@ -4296,8 +4725,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_nature_eos_119",
+      "form": "copy",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_286",
@@ -4306,8 +4736,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_camo_eos_286",
+      "form": "copy",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_bramble_pup",
@@ -4316,8 +4747,9 @@
       "category": "physical",
       "pattern": "fan",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_alt_bramble_pup",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_284",
@@ -4326,8 +4758,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_roar_eos_284",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_169",
@@ -4336,8 +4769,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_minimize_eos_169",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_050",
@@ -4346,8 +4780,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "leap",
-      "design": null,
-      "status": "queued"
+      "design": "normal_strength_eos_050",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_207",
@@ -4356,8 +4791,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_tri_eos_207",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_098",
@@ -4366,8 +4802,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_mind_eos_098",
+      "form": "gaze",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_048",
@@ -4376,8 +4813,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "leap",
-      "design": null,
-      "status": "queued"
+      "design": "normal_return_eos_048",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_487",
@@ -4386,8 +4824,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_double_eos_487",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_185",
@@ -4396,8 +4835,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_help_eos_185",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_394",
@@ -4406,8 +4846,9 @@
       "category": "special",
       "pattern": "room",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_vacuum_eos_394",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_248",
@@ -4416,8 +4857,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_vice_eos_248",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_165",
@@ -4426,8 +4868,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "support_egg_eos_165",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_112",
@@ -4436,8 +4879,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_uproar_eos_112",
+      "form": "song",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_031",
@@ -4446,8 +4890,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_weather_eos_031",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_009",
@@ -4456,8 +4901,9 @@
       "category": "physical",
       "pattern": "radius",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "normal_thrash_eos_009",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_282",
@@ -4466,8 +4912,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "status_transform_eos_282",
+      "form": "copy",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_474",
@@ -4476,8 +4923,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "neutral_wring_eos_474",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_332",
@@ -4486,8 +4934,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "poison_acid_eos_332",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_poison_2",
@@ -4496,8 +4945,9 @@
       "category": "special",
       "pattern": "corner",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "poison_acid_lib_poison_2",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_202",
@@ -4506,8 +4956,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "poison_armor_eos_202",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_459",
@@ -4516,8 +4967,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "poison_cross_eos_459",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_485",
@@ -4526,8 +4978,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "poison_gunk_eos_485",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_anemoneye",
@@ -4536,8 +4989,9 @@
       "category": "physical",
       "pattern": "radius",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "cast_alt_anemoneye",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_438",
@@ -4546,8 +5000,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "poison_gastro_eos_438",
+      "form": "cloud",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_198",
@@ -4556,8 +5011,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "poison_fang_eos_198",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_495",
@@ -4566,8 +5022,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "poison_jab_eos_495",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_200",
@@ -4576,8 +5033,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "poison_sting_eos_200",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_283",
@@ -4586,8 +5044,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "poison_tail_eos_283",
+      "form": "lash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_fungal_monarch",
@@ -4596,8 +5055,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "cast_alt_fungal_monarch",
+      "form": "cloud",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_279",
@@ -4606,8 +5066,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "poison_sludge_eos_279",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_280",
@@ -4616,8 +5077,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "sludge_bomb",
+      "form": "hero",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_147",
@@ -4626,8 +5088,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "poison_smog_eos_147",
+      "form": "cloud",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "royal_spores",
@@ -4636,8 +5099,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "cast_royal_spores",
+      "form": "cloud",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "spore_cloud",
@@ -4646,8 +5110,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "cast_spore_cloud",
+      "form": "cloud",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "tentacle_snare",
@@ -4656,8 +5121,9 @@
       "category": "physical",
       "pattern": "corner",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "lash_tentacle_snare",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_poison_3",
@@ -4666,8 +5132,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "poison_sludge_lib_poison_3",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_poison_1",
@@ -4676,8 +5143,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "poison_gunk_lib_poison_1",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_196",
@@ -4686,8 +5154,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "poison_gas_eos_196",
+      "form": "cloud",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_199",
@@ -4696,8 +5165,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "poison_powder_eos_199",
+      "form": "cloud",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_496",
@@ -4706,8 +5176,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "poison_spikes_eos_496",
+      "form": "trap",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_197",
@@ -4716,8 +5187,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "poison_toxic_eos_197",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_298",
@@ -4726,8 +5198,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_magic_eos_298",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_316",
@@ -4736,8 +5209,9 @@
       "category": "special",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_mirror_eos_316",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_259",
@@ -4746,8 +5220,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_screen_eos_259",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_psychic_3",
@@ -4756,8 +5231,9 @@
       "category": "special",
       "pattern": "cross",
       "source_mode": "radiant",
-      "design": null,
-      "status": "queued"
+      "design": "psi_luster_lib_psychic_3",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_099",
@@ -4766,8 +5242,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_cosmic_eos_099",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_506",
@@ -4776,8 +5253,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_heart_eos_506",
+      "form": "swap",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_215",
@@ -4786,8 +5264,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_amnesia_eos_215",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_464",
@@ -4796,8 +5275,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_shift_eos_464",
+      "form": "swap",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_234",
@@ -4807,7 +5287,8 @@
       "pattern": "front",
       "source_mode": "beam",
       "design": "thought_prism",
-      "status": "revision_3_implemented_review_pending"
+      "form": "reference",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_232",
@@ -4816,8 +5297,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_rest_eos_232",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_331",
@@ -4826,8 +5308,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "psi_dream_eos_331",
+      "form": "drain",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_111",
@@ -4836,8 +5319,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_hypnosis_eos_111",
+      "form": "sleep",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_133",
@@ -4846,8 +5330,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "psi_extra_eos_133",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_095",
@@ -4856,8 +5341,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "spiral",
-      "design": null,
-      "status": "queued"
+      "design": "psi_agility_eos_095",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_513",
@@ -4866,8 +5352,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_power_eos_513",
+      "form": "swap",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_317",
@@ -4876,8 +5363,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_future_eos_317",
+      "form": "gaze",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_478",
@@ -4886,8 +5374,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_gravity_eos_478",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_333",
@@ -4896,8 +5385,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_meditate_eos_333",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_514",
@@ -4906,8 +5396,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_powertrick_eos_514",
+      "form": "swap",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_439",
@@ -4916,8 +5407,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_wish_eos_439",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_335",
@@ -4926,8 +5418,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "psi_luster_eos_335",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_258",
@@ -4936,8 +5429,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_barrier_eos_258",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_146",
@@ -4946,8 +5440,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_kinesis_eos_146",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_528",
@@ -4956,8 +5451,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_eye_eos_528",
+      "form": "gaze",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_108",
@@ -4966,8 +5462,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_wave_eos_108",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_psychic_1",
@@ -4976,8 +5473,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "psi_beam_lib_psychic_1",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_psychic_2",
@@ -4986,8 +5484,9 @@
       "category": "special",
       "pattern": "corner",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_wave_lib_psychic_2",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_309",
@@ -4996,8 +5495,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "psi_mist_eos_309",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_526",
@@ -5006,8 +5506,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_lunar_eos_526",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "orbit_lash",
@@ -5016,8 +5517,9 @@
       "category": "physical",
       "pattern": "corner",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "cast_orbit_lash",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_187",
@@ -5026,8 +5528,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "spiral",
-      "design": null,
-      "status": "queued"
+      "design": "psi_teleport_eos_187",
+      "form": "teleport",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_338",
@@ -5036,8 +5539,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_reflect_eos_338",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_107",
@@ -5046,8 +5550,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "psi_beam_eos_107",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_109",
@@ -5056,8 +5561,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "psi_psychic_eos_109",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_110",
@@ -5066,8 +5572,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "psi_boost_eos_110",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_463",
@@ -5076,8 +5583,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "psi_cut_eos_463",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_450",
@@ -5086,8 +5594,9 @@
       "category": "status",
       "pattern": "room",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_block_eos_450",
+      "form": "heal",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_209",
@@ -5096,8 +5605,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_trick_eos_209",
+      "form": "swap",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_266",
@@ -5106,8 +5616,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_imprison_eos_266",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_137",
@@ -5116,8 +5627,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_skill_eos_137",
+      "form": "swap",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_220",
@@ -5126,8 +5638,9 @@
       "category": "status",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_role_eos_220",
+      "form": "copy",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_499",
@@ -5136,8 +5649,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_room_eos_499",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_319",
@@ -5146,8 +5660,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_calm_eos_319",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_448",
@@ -5156,8 +5671,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_guard_eos_448",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_473",
@@ -5166,8 +5682,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "psi_zen_eos_473",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_093",
@@ -5176,8 +5693,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "shards",
-      "design": null,
-      "status": "queued"
+      "design": "rock_ancient_eos_093",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_rock_2",
@@ -5186,8 +5704,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "roll",
-      "design": null,
-      "status": "queued"
+      "design": "rock_roll_lib_rock_2",
+      "form": "roll",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_105",
@@ -5196,8 +5715,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "roll",
-      "design": null,
-      "status": "queued"
+      "design": "rock_roll_eos_105",
+      "form": "roll",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_rock_3",
@@ -5206,8 +5726,9 @@
       "category": "physical",
       "pattern": "fan",
       "source_mode": "shards",
-      "design": null,
-      "status": "queued"
+      "design": "rock_blast_lib_rock_3",
+      "form": "eruption",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_141",
@@ -5216,8 +5737,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "rock_storm_eos_141",
+      "form": "weather",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_astro_golem",
@@ -5226,8 +5748,9 @@
       "category": "physical",
       "pattern": "radius",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_alt_astro_golem",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_533",
@@ -5236,8 +5759,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "roll",
-      "design": null,
-      "status": "queued"
+      "design": "rock_smash_eos_533",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_480",
@@ -5246,8 +5770,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "shards",
-      "design": null,
-      "status": "queued"
+      "design": "rock_trap_eos_480",
+      "form": "trap",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "meteor_fist",
@@ -5256,8 +5781,9 @@
       "category": "physical",
       "pattern": "corner",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_meteor_fist",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "rolling_moss",
@@ -5266,8 +5792,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_rolling_moss",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_mossmite",
@@ -5276,8 +5803,9 @@
       "category": "physical",
       "pattern": "radius",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_alt_mossmite",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_rock_1",
@@ -5286,8 +5814,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "rock_throw_lib_rock_1",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_540",
@@ -5296,8 +5825,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "spiral",
-      "design": null,
-      "status": "queued"
+      "design": "rock_polish_eos_540",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_512",
@@ -5306,8 +5836,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "shards",
-      "design": null,
-      "status": "queued"
+      "design": "rock_gem_eos_512",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_030",
@@ -5316,8 +5847,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "roll",
-      "design": null,
-      "status": "queued"
+      "design": "rock_slide_eos_030",
+      "form": "eruption",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_028",
@@ -5327,7 +5859,8 @@
       "pattern": "front",
       "source_mode": "roll",
       "design": "quarry_comet",
-      "status": "revision_3_implemented_review_pending"
+      "form": "reference",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_073",
@@ -5336,8 +5869,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "roll",
-      "design": null,
-      "status": "queued"
+      "design": "rock_tomb_eos_073",
+      "form": "vortex",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_453",
@@ -5346,8 +5880,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "roll",
-      "design": null,
-      "status": "queued"
+      "design": "rock_wrecker_eos_453",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "shell_impact",
@@ -5356,8 +5891,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "ground_shell_impact",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_shellguard",
@@ -5366,8 +5902,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_alt_shellguard",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_481",
@@ -5376,8 +5913,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "roll",
-      "design": null,
-      "status": "queued"
+      "design": "rock_edge_eos_481",
+      "form": "eruption",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_350",
@@ -5386,8 +5924,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "shards",
-      "design": null,
-      "status": "queued"
+      "design": "rock_blast_eos_350",
+      "form": "volley",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_steel_2",
@@ -5396,8 +5935,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "dart",
-      "design": null,
-      "status": "queued"
+      "design": "steel_bullet_lib_steel_2",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_510",
@@ -5406,8 +5946,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "steel_bullet_eos_510",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_256",
@@ -5416,8 +5957,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "steel_doom_eos_256",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_536",
@@ -5426,8 +5968,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "steel_flash_eos_536",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_475",
@@ -5436,8 +5979,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "steel_gyro_eos_475",
+      "form": "roll",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_steel_1",
@@ -5446,8 +5990,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "steel_claw_lib_steel_1",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_431",
@@ -5456,8 +6001,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "steel_head_eos_431",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_186",
@@ -5466,8 +6012,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "steel_defense_eos_186",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_001",
@@ -5476,8 +6023,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "iron_tail",
+      "form": "hero",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_523",
@@ -5486,8 +6034,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "steel_magnet_eos_523",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_325",
@@ -5496,8 +6045,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "steel_claw_eos_325",
+      "form": "claw",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_532",
@@ -5506,8 +6056,9 @@
       "category": "physical",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "steel_burst_eos_532",
+      "form": "shield",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_steel_3",
@@ -5516,8 +6067,9 @@
       "category": "physical",
       "pattern": "fan",
       "source_mode": "shards",
-      "design": null,
-      "status": "queued"
+      "design": "steel_meteor_lib_steel_3",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_103",
@@ -5526,8 +6078,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "steel_meteor_eos_103",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_527",
@@ -5536,8 +6089,9 @@
       "category": "special",
       "pattern": "corner_front",
       "source_mode": "shards",
-      "design": null,
-      "status": "queued"
+      "design": "steel_mirror_eos_527",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_083",
@@ -5546,8 +6100,9 @@
       "category": "status",
       "pattern": "corner_front",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "steel_sound_eos_083",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_244",
@@ -5556,8 +6111,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "steel_wing_eos_244",
+      "form": "slash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_432",
@@ -5566,8 +6122,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "water_jet_eos_432",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_433",
@@ -5576,8 +6133,9 @@
       "category": "physical",
       "pattern": "corner_front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "water_tail_eos_433",
+      "form": "lash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_leviathorn",
@@ -5586,8 +6144,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "cast_alt_leviathorn",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_469",
@@ -5596,8 +6155,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "bubble",
-      "design": null,
-      "status": "queued"
+      "design": "water_brine_eos_469",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_coralcrab",
@@ -5606,8 +6166,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_alt_coralcrab",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_016",
@@ -5616,8 +6177,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "bubble",
-      "design": null,
-      "status": "queued"
+      "design": "water_bubble_eos_016",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "bubble_burst",
@@ -5626,8 +6188,9 @@
       "category": "special",
       "pattern": "corner",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_bubble_burst",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_255",
@@ -5636,8 +6199,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "bubble_beam",
-      "design": null,
-      "status": "queued"
+      "design": "water_bubblebeam_eos_255",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_069",
@@ -5646,8 +6210,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "water_clamp_eos_069",
+      "form": "bind",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_087",
@@ -5656,8 +6221,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "water_hammer_eos_087",
+      "form": "slam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_307",
@@ -5666,8 +6232,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "water_mist_eos_307",
+      "form": "cloud",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_156",
@@ -5676,8 +6243,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "water_dive_eos_156",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_bubblewisp",
@@ -5686,8 +6254,9 @@
       "category": "special",
       "pattern": "radius",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_alt_bubblewisp",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_water_1",
@@ -5696,8 +6265,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "bubble",
-      "design": null,
-      "status": "queued"
+      "design": "water_bubble_lib_water_1",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_239",
@@ -5706,8 +6276,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "water_cannon_eos_239",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_240",
@@ -5716,8 +6287,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "bubble",
-      "design": null,
-      "status": "queued"
+      "design": "water_pump_eos_240",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_159",
@@ -5726,8 +6298,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "bubble",
-      "design": null,
-      "status": "queued"
+      "design": "water_mud_eos_159",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_044",
@@ -5736,8 +6309,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "bubble",
-      "design": null,
-      "status": "queued"
+      "design": "water_ink_eos_044",
+      "form": "orb",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_water_2",
@@ -5746,8 +6320,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "bubble_beam",
-      "design": null,
-      "status": "queued"
+      "design": "water_bubblebeam_lib_water_2",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_012",
@@ -5756,8 +6331,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "cloud",
-      "design": null,
-      "status": "queued"
+      "design": "water_rain_eos_012",
+      "form": "weather",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "reef_bite",
@@ -5766,8 +6342,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_reef_bite",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_tidal_sovereign",
@@ -5776,8 +6353,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "cast_alt_tidal_sovereign",
+      "form": "dash",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_070",
@@ -5786,8 +6364,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "water_shell_eos_070",
+      "form": "boost",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "spiral_current",
@@ -5796,8 +6375,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "cast_spiral_current",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_219",
@@ -5806,8 +6386,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "bubble",
-      "design": null,
-      "status": "queued"
+      "design": "water_surf_eos_219",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "lib_water_3",
@@ -5816,8 +6397,9 @@
       "category": "special",
       "pattern": "fan",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "water_surf_lib_water_3",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_marrowray",
@@ -5826,8 +6408,9 @@
       "category": "special",
       "pattern": "fan",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "contact_alt_marrowray",
+      "form": "punch",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_jellymancer",
@@ -5836,8 +6419,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "lash_alt_jellymancer",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "tidal_jaws",
@@ -5846,8 +6430,9 @@
       "category": "physical",
       "pattern": "fan",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "cast_tidal_jaws",
+      "form": "bite",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_434",
@@ -5856,8 +6441,9 @@
       "category": "status",
       "pattern": "self",
       "source_mode": "wave",
-      "design": null,
-      "status": "queued"
+      "design": "water_ring_eos_434",
+      "form": "mark",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_308",
@@ -5867,7 +6453,8 @@
       "pattern": "corner_front",
       "source_mode": "bubble",
       "design": "pressure_crown",
-      "status": "revision_3_implemented_review_pending"
+      "form": "reference",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "alt_reef_pup",
@@ -5876,8 +6463,9 @@
       "category": "physical",
       "pattern": "line",
       "source_mode": null,
-      "design": null,
-      "status": "queued"
+      "design": "projectile_alt_reef_pup",
+      "form": "thorn",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_310",
@@ -5886,8 +6474,9 @@
       "category": "special",
       "pattern": "line",
       "source_mode": "beam",
-      "design": null,
-      "status": "queued"
+      "design": "water_pulse_eos_310",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_113",
@@ -5896,8 +6485,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "bubble",
-      "design": null,
-      "status": "queued"
+      "design": "water_spout_eos_113",
+      "form": "beam",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_158",
@@ -5906,8 +6496,9 @@
       "category": "physical",
       "pattern": "front",
       "source_mode": "slash",
-      "design": null,
-      "status": "queued"
+      "design": "water_fall_eos_158",
+      "form": "wave",
+      "status": "revision_5_implemented_review_pending"
     },
     {
       "id": "eos_032",
@@ -5916,8 +6507,9 @@
       "category": "special",
       "pattern": "front",
       "source_mode": "bubble",
-      "design": null,
-      "status": "queued"
+      "design": "water_whirlpool_eos_032",
+      "form": "sound",
+      "status": "revision_5_implemented_review_pending"
     }
   ]
 }

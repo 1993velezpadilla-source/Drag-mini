@@ -6,7 +6,8 @@ on:
       - '.github/workflows/kindria-combat-vfx-review.yml'
       - 'my-forever-pet/godot-arcade/combat_vfx*'
       - 'my-forever-pet/godot-arcade/capture_combat_vfx.gd'
-      - 'my-forever-pet/godot-arcade/test_combat_vfx_3d.gd'
+      - 'my-forever-pet/godot-arcade/test_combat_vfx*.gd'
+      - 'my-forever-pet/godot-arcade/export_combat_vfx_profiles.gd'
       - 'my-forever-pet/godot-arcade/dungeon_view.gd'
       - 'my-forever-pet/roadmap/combat-vfx/**'
   workflow_dispatch:
@@ -15,20 +16,25 @@ permissions:
 jobs:
   geometry-and-visible-shaders:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Install visible software renderer
-        run: sudo apt-get update -qq && sudo apt-get install -y xvfb ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y xvfb ffmpeg python3-pil
       - name: Download Android export engine version
         run: |
           curl -fL --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
-      - name: Verify complete migration inventory
+      - name: Rebuild all visual recipes from the actual resolved catalog
         run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path my-forever-pet/godot-arcade --script res://export_combat_vfx_profiles.gd -- --output=/tmp/vfx-profiles.json 2>&1 | tee /tmp/vfx-profiles.log
+          grep -F 'KINDRIA_VFX_PROFILE_EXPORT moves=589' /tmp/vfx-profiles.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-profiles.log
+          python3 my-forever-pet/roadmap/combat-vfx/tools/build_recipes.py /tmp/vfx-profiles.json --all
           python3 my-forever-pet/roadmap/combat-vfx/build_queue.py
-          git diff --exit-code -- my-forever-pet/roadmap/combat-vfx/catalog.json
+          git diff --exit-code -- my-forever-pet/godot-arcade/combat_vfx_recipes.gd my-forever-pet/roadmap/combat-vfx/planned-recipes.json my-forever-pet/roadmap/combat-vfx/catalog.json
       - name: Geometry, timing and lifecycle regression
         run: |
           set -euo pipefail
@@ -36,20 +42,33 @@ jobs:
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_3d.gd 2>&1 | tee /tmp/vfx-audit.log
           grep -F 'KINDRIA_COMBAT_VFX_3D_PASS' /tmp/vfx-audit.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-audit.log
-      - name: Compile shaders in a visible real dungeon viewport
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_catalog.gd 2>&1 | tee /tmp/vfx-catalog-audit.log
+          grep -F 'KINDRIA_VFX_CATALOG_RESULT moves=589 families=18 samples=47120 checks=47120 peak_vertices=5514 failures=0' /tmp/vfx-catalog-audit.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-catalog-audit.log
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_timeline.gd 2>&1 | tee /tmp/vfx-timeline-audit.log
+          grep -E 'KINDRIA_VFX_TIMELINE_RESULT .* failures=0$' /tmp/vfx-timeline-audit.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-timeline-audit.log
+      - name: Compile all family materials in a visible dungeon and render 589 moves
         run: |
           set -euo pipefail
           mkdir -p /tmp/kindria-vfx-review
-          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-vfx-review --detail 2>&1 | tee /tmp/vfx-visible.log
-          grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS' /tmp/vfx-visible.log
+          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-vfx-crops --catalog --detail --gallery 2>&1 | tee /tmp/vfx-visible.log
+          grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=589 frames=1178' /tmp/vfx-visible.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-visible.log
-          ffmpeg -y -framerate 24 -i /tmp/kindria-vfx-review/frame_%04d.png -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart /tmp/kindria-vfx-review/review.mp4
+          /usr/bin/python3 my-forever-pet/roadmap/combat-vfx/tools/build_gallery.py /tmp/kindria-vfx-crops /tmp/kindria-vfx-review/catalog
+      - name: Record eighteen distinct family choreographies
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-vfx-review/video --detail --moves=eos_053,eos_308,eos_129,eos_182,eos_028,eos_234,eos_345,eos_484,eos_280,eos_442,eos_321,eos_090,eos_470,eos_127,eos_538,eos_062,eos_001,lunar_dust 2>&1 | tee /tmp/vfx-video.log
+          grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=18' /tmp/vfx-video.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-video.log
+          ffmpeg -y -framerate 24 -i /tmp/kindria-vfx-review/video/frame_%04d.png -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart /tmp/kindria-vfx-review/review.mp4
           python3 - <<'PY'
           import json, pathlib
-          root=pathlib.Path('/tmp/kindria-vfx-review')
+          root=pathlib.Path('/tmp/kindria-vfx-review/video')
           data=json.loads((root/'capture.json').read_text())
-          assert data['visual_revision']==3
-          assert len(data['moves'])==6 and not data['physical_android'] and data['staged_confirmed_hits']
+          assert data['visual_revision']==5
+          assert len(data['moves'])==18 and not data['physical_android'] and data['staged_confirmed_hits']
           assert len(list(root.glob('frame_*.png')))==sum(m['frames'] for m in data['moves'])
           assert all((root/(m['id']+'.png')).stat().st_size>1000 for m in data['moves'])
           PY
@@ -57,8 +76,15 @@ jobs:
         with:
           name: Kindria-VFX-Review-${{ github.sha }}
           path: |
-            /tmp/kindria-vfx-review/eos_*.png
+            /tmp/kindria-vfx-review/video/eos_*.png
+            /tmp/kindria-vfx-review/video/lunar_dust.png
             /tmp/kindria-vfx-review/review.mp4
-            /tmp/kindria-vfx-review/capture.json
+            /tmp/kindria-vfx-review/video/capture.json
+            /tmp/kindria-vfx-review/catalog/
+            /tmp/kindria-vfx-crops/
             /tmp/vfx-audit.log
+            /tmp/vfx-catalog-audit.log
+            /tmp/vfx-timeline-audit.log
+            /tmp/vfx-profiles.log
             /tmp/vfx-visible.log
+            /tmp/vfx-video.log

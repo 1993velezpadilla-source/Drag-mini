@@ -1,24 +1,26 @@
 extends Node3D
 # Authored combat geometry. Only reads the existing cast clock and confirmed results.
 # Meshes are batched by material family; no effect nodes are spawned during a cast.
-const VISUAL_REVISION: int = 3
+const VISUAL_REVISION: int = 5
+const Catalog = preload("res://combat_vfx_catalog.gd")
 const WATER_SHADER = preload("res://combat_vfx_water.gdshader")
 const SURFACE_SHADER = preload("res://combat_vfx_surface.gdshader")
 const FIRE_SHADER = preload("res://combat_vfx_fire.gdshader")
 const ELECTRIC_SHADER = preload("res://combat_vfx_electric.gdshader")
 const PSYCHIC_SHADER = preload("res://combat_vfx_psychic.gdshader")
-const MOVE_STYLE: Dictionary = {
-	"eos_053": {"family":"fire", "design":"furnace_breath"},
-	"eos_308": {"family":"water", "design":"pressure_crown"},
-	"eos_129": {"family":"electric", "design":"sky_splinter"},
-	"eos_182": {"family":"grass", "design":"briar_lash"},
-	"eos_028": {"family":"rock", "design":"quarry_comet"},
-	"eos_234": {"family":"psychic", "design":"thought_prism"}
-}
-const FAMILY_ORDER: Array[String] = ["fire", "water", "electric", "grass", "rock", "psychic"]
+const Recipes = preload("res://combat_vfx_recipes.gd")
+const MOVE_STYLE: Dictionary = Recipes.MOVES
+const FAMILY_ORDER: Array[String] = ["fire", "water", "electric", "grass", "rock", "psychic", "ice", "ground", "poison", "flying", "normal", "fighting", "bug", "ghost", "dragon", "dark", "steel", "fairy"]
 const MAX_CASTS_PER_FAMILY: int = 10
 const MAX_VERTICES_PER_FAMILY: int = 7200
 const MAX_VERTICES_PER_FRAME: int = 24000
+const REFERENCE_IDS: Array[String]=["eos_053","eos_308","eos_129","eos_182","eos_028","eos_234"]
+const IMPACT_VISUAL_LIFETIME: float=0.14
+const MAX_IMPACT_VISUALS: int=32
+var impact_visuals: Array[Dictionary]=[]
+var dropped_impact_visuals: int=0
+var queued_impact_visuals: int=0
+var catalog_renderer = Catalog.new()
 var render_meshes: Dictionary = {}
 var render_nodes: Dictionary = {}
 var render_materials: Dictionary = {}
@@ -33,12 +35,42 @@ var phases := PackedVector2Array()
 var cast_phase: float = 0.0
 var cast_limit: int = 0
 var cast_layer: float = 1.0
+var icon_camera_position:=Vector3(0,2,7)
+var icon_camera_valid: bool=false
 
 static func is_remastered(id: String) -> bool:
 	return MOVE_STYLE.has(id)
 
 static func family_for_move(id: String) -> String:
 	return str(MOVE_STYLE.get(id, {}).get("family", ""))
+
+static func uses_catalog(id: String) -> bool:
+	return is_remastered(id) and not id in REFERENCE_IDS
+
+func has_pending_impacts() -> bool:
+	return not impact_visuals.is_empty()
+
+func advance_impacts(dt: float) -> void:
+	for i in range(impact_visuals.size()-1,-1,-1):
+		impact_visuals[i].age+=maxf(0.0,dt)
+		if float(impact_visuals[i].age)>=float(impact_visuals[i].duration):impact_visuals.remove_at(i)
+
+func queue_confirmed_impact(burst: Dictionary, targets: Array, elapsed: float, wave_index: int = 0, critical: bool = false) -> void:
+	if targets.is_empty() or elapsed>=IMPACT_VISUAL_LIFETIME or str(MOVE_STYLE.get(str(burst.id),{}).get("form",""))=="splash":return
+	if impact_visuals.size()>=MAX_IMPACT_VISUALS:
+		impact_visuals.pop_front();dropped_impact_visuals+=1
+	queued_impact_visuals+=1
+	impact_visuals.append({"id":burst.id,"age":maxf(0.0,elapsed),"duration":IMPACT_VISUAL_LIFETIME,
+		"profile":burst.profile,"points":burst.points,"confirmed_targets":targets.duplicate(),"mesh_impact_only":true,"mesh_wave_index":wave_index,"mesh_critical":critical})
+
+func queue_reaction(at: Vector3, direction: Vector3, terminal: bool, elapsed: float) -> void:
+	var life: float=0.46 if terminal else 0.24
+	if elapsed>=life:return
+	if impact_visuals.size()>=MAX_IMPACT_VISUALS:
+		impact_visuals.pop_front();dropped_impact_visuals+=1
+	var forward: Vector3=direction.normalized() if direction.length_squared()>0.001 else Vector3.FORWARD
+	impact_visuals.append({"id":"basic_strike","age":maxf(0.0,elapsed),"duration":life,
+		"profile":{"impact":0.5},"points":[at-forward*0.3,at],"confirmed_targets":[at],"mesh_impact_only":true,"mesh_terminal":terminal})
 
 func _ready() -> void:
 	_ensure_renderers()
@@ -49,7 +81,7 @@ func _ensure_renderers() -> void:
 			continue
 		var mesh := ArrayMesh.new()
 		var material := ShaderMaterial.new()
-		material.shader = PSYCHIC_SHADER if family == "psychic" else ELECTRIC_SHADER if family == "electric" else FIRE_SHADER if family == "fire" else WATER_SHADER if family == "water" else SURFACE_SHADER
+		material.shader = PSYCHIC_SHADER if family in ["psychic","ghost"] else ELECTRIC_SHADER if family == "electric" else FIRE_SHADER if family == "fire" else WATER_SHADER if family == "water" else SURFACE_SHADER
 		material.set_shader_parameter("family", FAMILY_ORDER.find(family))
 		var node := MeshInstance3D.new()
 		node.name = "KindriaVFX3D_" + family
@@ -64,18 +96,23 @@ func _ensure_renderers() -> void:
 
 func render_casts(casts: Array) -> Dictionary:
 	_ensure_renderers()
+	var camera: Camera3D=get_viewport().get_camera_3d() if is_inside_tree() else null
+	icon_camera_valid=is_instance_valid(camera)
+	if icon_camera_valid:icon_camera_position=to_local(camera.global_position)
 	frame_vertex_count = 0
 	var grouped: Dictionary = {}
 	for family in FAMILY_ORDER:
 		grouped[family] = []
 	var dropped: int = 0
-	for value in casts:
+	var visual_inputs: Array=impact_visuals.duplicate()
+	visual_inputs.append_array(casts)
+	for value in visual_inputs:
 		if not value is Dictionary:
 			continue
 		var age: float = float(value.get("age", 0.0))
 		var duration: float = float(value.get("duration", 0.0))
 		var points: Array = value.get("points", [])
-		if age <= 0.0 or duration <= 0.0 or age >= duration or points.size() < 2:
+		if age < 0.0 or (age==0.0 and not bool(value.get("mesh_impact_only",false))) or duration <= 0.0 or age >= duration or points.size() < 2:
 			continue
 		var family: String = family_for_move(str(value.get("id", "")))
 		if family.is_empty():
@@ -84,6 +121,10 @@ func render_casts(casts: Array) -> Dictionary:
 			dropped += 1
 			continue
 		grouped[family].append(value)
+	var nonempty_families: int=0
+	for family in FAMILY_ORDER:
+		if not grouped[family].is_empty():nonempty_families+=1
+	var family_budget: int=mini(MAX_VERTICES_PER_FAMILY,MAX_VERTICES_PER_FRAME/maxi(1,nonempty_families))
 	var count: int = 0
 	var impacts: int = 0
 	var surfaces: int = 0
@@ -98,15 +139,22 @@ func render_casts(casts: Array) -> Dictionary:
 		var entries: Array = grouped[family]
 		if entries.is_empty():
 			continue
-		active_quality_scale = clampf(1.0 / sqrt(float(entries.size())), 0.25, 1.0)
-		var per_cast: int = mini(MAX_VERTICES_PER_FAMILY, MAX_VERTICES_PER_FRAME - frame_vertex_count) / entries.size()
+		active_quality_scale = clampf(sqrt(float(family_budget)/float(MAX_VERTICES_PER_FAMILY)) / sqrt(float(entries.size())), 0.25, 1.0)
+		var per_cast: int = family_budget / entries.size()
 		for burst in entries:
 			cast_limit = active_vertex_count + per_cast
 			cast_phase = float(burst.age) / float(burst.duration)
 			cast_layer = 1.0
 			var impact: float = clampf(float(burst.get("profile", {}).get("impact", 0.55)), 0.01, 0.98)
 			var targets: Array = burst.get("confirmed_targets", [])
-			if cast_phase >= impact and not targets.is_empty():
+			if bool(burst.get("mesh_impact_only",false)):
+				cast_phase=impact+(1.0-impact)*cast_phase
+			elif uses_catalog(str(burst.id)) and burst.has("mesh_visual_phase"):
+				cast_phase=float(burst.mesh_visual_phase)
+				var wave_index: int=int(burst.get("impact_cursor",0))-1
+				var wave_targets: Array=burst.get("mesh_wave_targets",[])
+				targets=wave_targets[wave_index] if wave_index>=0 and wave_index<wave_targets.size() else []
+			if cast_phase >= impact and not targets.is_empty() and not bool(burst.get("mesh_launch_only",false)):
 				impacts += 1
 			match str(burst.id):
 				"eos_053": _fire(burst.points, cast_phase, impact, targets)
@@ -115,6 +163,7 @@ func render_casts(casts: Array) -> Dictionary:
 				"eos_182": _vine(burst.points, cast_phase, impact, targets)
 				"eos_028": _rock(burst.points, cast_phase, impact, targets)
 				"eos_234": _psychic(burst.points, cast_phase, impact, targets)
+				_: catalog_renderer.draw(self,burst,cast_phase,impact,targets)
 			count += 1
 		# Buffer first: malformed paths and expired casts never open empty surfaces.
 		if vertices.is_empty():
@@ -183,6 +232,13 @@ func _axis(points: Array) -> Vector3:
 func _side(axis: Vector3) -> Vector3:
 	var side: Vector3 = axis.cross(Vector3.UP)
 	return side.normalized() if side.length_squared()>0.0001 else Vector3.RIGHT
+
+# Keep sculpted contact symbols readable at oblique tactical camera angles.
+# Only the mesh's presentation normal changes; its path and aim remain intact.
+func readable_axis(center: Vector3, travel_axis: Vector3) -> Vector3:
+	var toward_view: Vector3=(icon_camera_position-center).normalized() if icon_camera_valid else Vector3(0,0.25,1).normalized()
+	var normal: Vector3=toward_view*0.78+travel_axis*0.22
+	return normal.normalized() if normal.length_squared()>0.001 else toward_view
 
 func _travel(t: float, impact: float) -> float:
 	return clampf(t / impact,0.0,1.0)

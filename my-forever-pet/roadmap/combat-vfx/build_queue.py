@@ -13,24 +13,32 @@ for name in ('MOVE_LIBRARY', 'DEV_NATIVE_MOVES'):
     moves.update(rows)
 if len(moves) != 589:
     raise ValueError(f'catalog changed: {len(moves)}; review the migration scope')
-authored = dict(zip(('eos_053','eos_308','eos_129','eos_182','eos_028','eos_234'),
-                    ('furnace_breath','pressure_crown','sky_splinter','briar_lash','quarry_comet','thought_prism')))
+recipes = json.loads((root / 'godot-arcade/combat_vfx_recipes.gd').read_text().split('const MOVES: Dictionary = ', 1)[1])
+if recipes.keys() != moves.keys():
+    raise ValueError('visual recipes must cover the exact runtime catalog')
+for key, move in moves.items():
+    if recipes[key]['family'] != move['type'] or recipes[key]['name'] != move['name']:
+        raise ValueError('visual recipe drift: ' + key)
+revision = int((root / 'godot-arcade/combat_vfx_3d.gd').read_text().split('const VISUAL_REVISION: int = ', 1)[1].splitlines()[0])
 queue = {
     'phase': 'Kindria Combat VFX Remaster',
     'total_moves': len(moves),
     'art_approved_moves': 0,
-    'current_visual_revision': 3,
+    'current_visual_revision': revision,
     'approved_reference_revision': 2,
     'approved_reference_moves': 6,
-    'implemented_revision_pending_art_review': len(authored),
-    'queued_moves': len(moves)-len(authored),
+    'implemented_revision_pending_art_review': len(recipes),
+    'reference_choreographies': sum(r['reference'] for r in recipes.values()),
+    'additional_hero_choreographies': sum(bool(r['hero']) for r in recipes.values()),
+    'semantic_recipe_choreographies': sum(not r['reference'] and not r['hero'] for r in recipes.values()),
+    'queued_moves': len(moves)-len(recipes),
     'family_counts': dict(sorted(Counter(m['type'] for m in moves.values()).items())),
-    'meaning': 'A queue entry is not an implemented VFX. Every remaining move needs its own authored choreography and visual review.',
+    'meaning': 'All IDs route to real-time 3D geometry: six reference choreographies, twelve additional hero effects and move-specific semantic recipes. Implementation and geometry tests are not artistic acceptance or physical Android certification.',
     'moves': [dict(id=key, name=m['name'], family=m['type'], category=m['category'], pattern=m['pattern'],
-                   source_mode=m.get('mode'), design=authored.get(key),
-                   status='revision_3_implemented_review_pending' if key in authored else 'queued')
+                   source_mode=m.get('mode'), design=recipes[key]['design'], form=recipes[key]['form'],
+                   status='revision_'+str(revision)+'_implemented_review_pending')
               for key,m in sorted(moves.items(), key=lambda pair:(pair[1]['type'],pair[1]['name'],pair[0]))]
 }
 output = Path(__file__).with_name('catalog.json')
 output.write_text(json.dumps(queue,ensure_ascii=False,indent=2)+'\n')
-print(f'KINDRIA_VFX_QUEUE total={len(moves)} authored_revision={len(authored)} queued={len(moves)-len(authored)} approved_reference=6 current_revision=3 art_approved=0')
+print(f'KINDRIA_VFX_QUEUE total={len(moves)} implemented={len(recipes)} queued={len(moves)-len(recipes)} approved_reference=6 current_revision={revision} art_approved=0')
