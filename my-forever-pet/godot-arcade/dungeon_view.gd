@@ -52,6 +52,7 @@ var camera_pose_position:Vector3
 var camera_pose_target:Vector3
 var camera_pose_writes:int=0
 var camera_pose_skips:int=0
+var living_neutral_fast_samples:int=0
 var world:Node3D
 var geometry:Node3D
 var actors:Node3D
@@ -18084,9 +18085,18 @@ func apply_environment_particle_state(particle:Sprite3D,position:Vector3,texture
 
 # Persistent ailments are driven by rule state, never by a cast's remaining lifetime.
 # Reversible real-time ailment envelope. Combat pose timing stays authoritative.
-func living_body_sample(actor:Node3D,statuses:Array,dt:float,resting:bool)->Dictionary:
+func living_body_sample(actor:Node3D,statuses:Array,dt:float,resting:bool,allow_neutral_fast_path:bool=true)->Dictionary:
+	# V30.4: only skip the envelope when it is already exactly neutral.
+	# Recovery, ailments and residual sleep still use the full original math.
+	var old:Dictionary=actor.get_meta("living_body_envelope",{"stretch":1.0,"width":1.0,"sway":0.0,"color":Color.WHITE})
+	var previous_sleep:float=float(actor.get_meta("living_sleep_blend",0.0))
+	if allow_neutral_fast_path and statuses.is_empty() and previous_sleep==0.0 and float(old.stretch)==1.0 and float(old.width)==1.0 and float(old.sway)==0.0 and Color(old.color)==Color.WHITE:
+		if not actor.has_meta("living_sleep_blend"):actor.set_meta("living_sleep_blend",0.0)
+		if not actor.has_meta("living_body_envelope"):actor.set_meta("living_body_envelope",old)
+		living_neutral_fast_samples+=1
+		return {"sleep":0.0,"stretch":1.0,"width":1.0,"sway":0.0,"tint":Color.WHITE,"tint_weight":0.0,"active":false}
 	var sleep_target:float=1.0 if resting and ("sleep" in statuses or "nightmare" in statuses) else 0.0
-	var sleep:float=move_toward(float(actor.get_meta("living_sleep_blend",0.0)),sleep_target,maxf(dt,0.0)*3.8)
+	var sleep:float=move_toward(previous_sleep,sleep_target,maxf(dt,0.0)*3.8)
 	actor.set_meta("living_sleep_blend",sleep)
 	var phase:float=elapsed*2.8+float(actor.get_instance_id()%17)*.13
 	var stretch:float=lerpf(1.0,.67+.025*sin(phase),sleep)
@@ -18122,7 +18132,6 @@ func living_body_sample(actor:Node3D,statuses:Array,dt:float,resting:bool)->Dict
 	# Fade the body and color independently from the discrete turn status.
 	# A cure must not snap a compressed or tinted creature back to neutral.
 	var blend:float=1.0-exp(-maxf(dt,0.0)*18.0)
-	var old:Dictionary=actor.get_meta("living_body_envelope",{"stretch":1.0,"width":1.0,"sway":0.0,"color":Color.WHITE})
 	var target_color:Color=Color.WHITE.lerp(tint,weight)
 	var smooth_stretch:float=lerpf(float(old.stretch),stretch,blend)
 	var smooth_width:float=lerpf(float(old.width),width,blend)
@@ -20659,7 +20668,7 @@ func fx_diag_sample(now:int,submit_usec:int,active:bool,world_usec:int=0,actor_u
 	fx_diag_peak_particles=maxi(fx_diag_peak_particles,visible_count)
 	if fx_diag_intervals.size()<FX_DIAG_WINDOW:return
 	# One bounded summary every 300 combat intervals. No per-frame disk writes.
-	print("KINDRIA_DEVICE_PERF ",JSON.stringify({"os":OS.get_name(),"engine_fps":Engine.get_frames_per_second(),"frame_interval":fx_diag_stats(fx_diag_intervals),"fx_cpu_update":fx_diag_stats(fx_diag_cpu),"world_cpu_update":fx_diag_stats(fx_diag_world),"camera_pose_writes":camera_pose_writes,"camera_pose_skips":camera_pose_skips,"trail_transform_writes":world_trail_transform_writes,"trail_transform_skips":world_trail_transform_skips,"actor_ui_cpu_update":fx_diag_stats(fx_diag_actor),"process_cpu_total":fx_diag_stats(fx_diag_full),"excluded_long_gaps":fx_diag_gaps,"peak_casts":fx_diag_peak_casts,"peak_particles":fx_diag_peak_particles,"peak_quality_tier":fx_diag_peak_tier,"static_bytes":OS.get_static_memory_usage(),"video_bytes":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED),"draw_calls_snapshot":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),"atlas_entries":fx_atlas_cache.size(),"secondary_entries":combat_textures.size()}))
+	print("KINDRIA_DEVICE_PERF ",JSON.stringify({"os":OS.get_name(),"engine_fps":Engine.get_frames_per_second(),"frame_interval":fx_diag_stats(fx_diag_intervals),"fx_cpu_update":fx_diag_stats(fx_diag_cpu),"world_cpu_update":fx_diag_stats(fx_diag_world),"camera_pose_writes":camera_pose_writes,"camera_pose_skips":camera_pose_skips,"living_neutral_fast_samples":living_neutral_fast_samples,"trail_transform_writes":world_trail_transform_writes,"trail_transform_skips":world_trail_transform_skips,"actor_ui_cpu_update":fx_diag_stats(fx_diag_actor),"process_cpu_total":fx_diag_stats(fx_diag_full),"excluded_long_gaps":fx_diag_gaps,"peak_casts":fx_diag_peak_casts,"peak_particles":fx_diag_peak_particles,"peak_quality_tier":fx_diag_peak_tier,"static_bytes":OS.get_static_memory_usage(),"video_bytes":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED),"draw_calls_snapshot":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),"atlas_entries":fx_atlas_cache.size(),"secondary_entries":combat_textures.size()}))
 	fx_diag_intervals.clear();fx_diag_cpu.clear();fx_diag_world.clear();fx_diag_actor.clear();fx_diag_full.clear()
 	fx_diag_gaps=0;fx_diag_peak_casts=0;fx_diag_peak_particles=0;fx_diag_peak_tier=0
 
