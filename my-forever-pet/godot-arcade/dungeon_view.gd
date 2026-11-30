@@ -19186,7 +19186,8 @@ void fragment(){
  float arrival=wave_distance*.66;
  float entered=smoothstep(arrival,arrival+.22,advance);
  float fade=1.0-smoothstep(max(peak,.54),1.0,phase);
- float front=exp(-pow((advance-(arrival+.11))*7.0,2.0));
+ float offset=(advance-(arrival+.11))*7.0;
+ float front=exp(-offset*offset);
  float bands=.5+.5*sin(d*6.0-phase*30.0);
  float grain=.5+.5*sin(p.x*9.0+sin(p.y*7.0)*2.0+phase*18.0);
  float shape=.5+.5*bands;
