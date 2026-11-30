@@ -22,8 +22,9 @@ for row in data["candidates"]:
     scene=bpy.context.scene
     scene.render.engine="CYCLES"
     scene.cycles.device="CPU"
-    scene.cycles.samples=8
-    scene.cycles.use_denoising=True
+    # Ubuntu Blender is compiled without OpenImageDenoiser.
+    scene.cycles.samples=24
+    scene.cycles.use_denoising=False
     scene.render.resolution_x=320;scene.render.resolution_y=400
     scene.render.resolution_percentage=100
     scene.render.image_settings.file_format="PNG"
