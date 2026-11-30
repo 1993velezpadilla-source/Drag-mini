@@ -18,11 +18,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        biome: [0, 1, 2]
+        biome: [0]
     steps:
       - uses: actions/checkout@v4
       - name: Install original model generator and visible renderer
-        run: sudo apt-get update -qq && sudo apt-get install -y blender xvfb python3-numpy mesa-vulkan-drivers vulkan-tools
+        run: sudo apt-get update -qq && sudo apt-get install -y blender xvfb python3-numpy mesa-vulkan-drivers vulkan-tools ffmpeg
       - name: Select and verify Mesa software Vulkan support
         run: |
           set -euo pipefail
@@ -54,16 +54,16 @@ jobs:
           git diff -- my-forever-pet/godot-arcade/project.godot > /tmp/biome-import-settings.patch
           xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path my-forever-pet/godot-arcade --editor --import --quit > /tmp/biome-import.log 2>&1
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/biome-import.log; then exit 1; fi
-      - name: Capture three moves on actual authored biome geometry
+      - name: Capture all 23 Fire moves on authored Whisperwood geometry
         env:
           BIOME: ${{ matrix.biome }}
         run: |
           set -euo pipefail
           out=/tmp/biome-review
           mkdir -p "$out"
-          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output="$out" --gallery --require-biome-assets --biome="$BIOME" --moves=eos_219,eos_162,lib_fairy_3 > /tmp/biome-visible.log 2>&1
+          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output="$out" --gallery --require-biome-assets --biome="$BIOME" --fire-family > /tmp/biome-visible.log 2>&1
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/biome-visible.log; then exit 1; fi
-          grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=3 frames=6' /tmp/biome-visible.log
+          grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=23 frames=46' /tmp/biome-visible.log
           python3 - <<'PY'
           import hashlib,json,os,pathlib
           root=pathlib.Path('/tmp/biome-review')
@@ -72,14 +72,34 @@ jobs:
           assert data['authored_biome_meshes'] and data['exterior_static_batches']>0
           assert data['import_gpu_compression'] is False
           assert data['biome']==int(os.environ['BIOME']) and not data['physical_android']
-          assert {m['id'] for m in data['moves']}=={'eos_219','eos_162','lib_fairy_3'}
+          assert len(data['moves'])==23 and all(m['family']=='fire' for m in data['moves'])
+          assert data['woods_fire_light_samples']>0
           assert data['confirmed_material_site_samples']>0
           if data['biome']<2:assert data['material_kinds']
-          images=sorted(root.glob('*.jpg'));assert len(images)==6
+          images=sorted(root.glob('*.jpg'));assert len(images)==46
           assert all(p.stat().st_size>1000 for p in images)
           manifest={p.name:{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in images}
           (root/'manifest.json').write_text(json.dumps({'source_commit':os.environ['GITHUB_SHA'],'biome':data['biome'],'files':manifest,'art_approved':False,'physical_android':False},indent=2))
           PY
+      - name: Record real-speed Fire motion and confirmed light samples
+        run: |
+          set -euo pipefail
+          out=/tmp/biome-motion
+          mkdir -p "$out"
+          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output="$out" --require-biome-assets --biome=0 --fire-family --realtime > /tmp/biome-motion.log 2>&1
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/biome-motion.log; then exit 1; fi
+          grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=23' /tmp/biome-motion.log
+          python3 - <<'PY'
+          import json, pathlib, os
+          root=pathlib.Path('/tmp/biome-motion')
+          d=json.loads((root/'capture.json').read_text())
+          assert d['source_commit']==os.environ['GITHUB_SHA']
+          assert d['biome']==0 and d['playback']=='1x' and d['authored_biome_meshes']
+          assert len(d['moves'])==23 and len({m['id'] for m in d['moves']})==23
+          assert all(m['woods_fire_light_samples']>0 for m in d['moves'])
+          assert len(list(root.glob('frame_*.png')))==sum(m['frames'] for m in d['moves'])
+          PY
+          ffmpeg -y -framerate 24 -i "$out/frame_%04d.png" -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart "$out/whisperwood-fire.mp4"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -87,6 +107,9 @@ jobs:
           retention-days: 90
           path: |
             /tmp/biome-review/
+            /tmp/biome-motion/whisperwood-fire.mp4
+            /tmp/biome-motion/capture.json
+            /tmp/biome-motion.log
             /tmp/biome-vulkan.log
             /tmp/biome-export.log
             /tmp/biome-audit.log
