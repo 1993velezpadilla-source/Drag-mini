@@ -1,5 +1,6 @@
 extends Control
 const PixelArt=preload("res://pixel_pet_art.gd")
+const LocalDaylight=preload("res://local_daylight.gd")
 const Rules=preload("res://dungeon_rules.gd")
 const Data=preload("res://research_data.gd")
 const CombatVFX3D=preload("res://combat_vfx_3d.gd")
@@ -62,7 +63,6 @@ var daylight_sun:DirectionalLight3D
 var daylight_fill:DirectionalLight3D
 var daylight_poll:float=0.0
 var daylight_last_sample:float=-1.0
-var daylight_test_hour:float=-1.0
 var geometry:Node3D
 var actors:Node3D
 var pet:Node3D
@@ -922,42 +922,11 @@ func lab_end_drag()->void:
 		strike_pending=false
 		if is_instance_valid(attack_button):attack_button.hide()
 
-# Interpolated keyframes: hour, sunlight, ambient, fill, solar elevation.
-# Midnight endpoints are identical. Daytime at noon retains the authored look.
-const DAYLIGHT_HOURS=[0.0,4.0,5.0,6.0,7.0,8.0,11.0,14.0,16.0,17.5,18.5,19.5,21.0,24.0]
-const DAYLIGHT_ENERGIES=[
-	Vector4(.30,1.40,1.38,-42),Vector4(.27,1.35,1.35,-39),Vector4(.32,1.38,1.35,-34),
-	Vector4(.61,1.12,1.15,-29),Vector4(.86,1.04,1.05,-35),Vector4(.97,1.0,1.0,-42),
-	Vector4(1.0,1.0,1.0,-48),Vector4(1.0,1.0,1.0,-48),Vector4(.94,1.02,1.06,-40),
-	Vector4(.80,1.08,1.12,-32),Vector4(.58,1.19,1.22,-29),Vector4(.33,1.38,1.37,-36),
-	Vector4(.30,1.40,1.38,-42),Vector4(.30,1.40,1.38,-42)]
-const DAYLIGHT_SUN_TINT=[
-	Color("#8dafff"),Color("#829ff4"),Color("#a1b1ed"),Color("#ffc0a0"),Color("#ffdfae"),Color("#fff0d7"),
-	Color.WHITE,Color.WHITE,Color("#ffe7bd"),Color("#ffcb8d"),Color("#ffa489"),Color("#a7b6f4"),Color("#8dafff"),Color("#8dafff")]
-const DAYLIGHT_AMBIENT_TINT=[
-	Color("#8da6ef"),Color("#889ee8"),Color("#9bafea"),Color("#d9c2d8"),Color("#eee0e0"),Color("#f6f0ed"),
-	Color.WHITE,Color.WHITE,Color("#f4e8dd"),Color("#e7cbd6"),Color("#c3b4e3"),Color("#9aa9ee"),Color("#8da6ef"),Color("#8da6ef")]
-const DAYLIGHT_BACKGROUND_TINT=[
-	Color("#354674"),Color("#35426a"),Color("#4a5278"),Color("#998084"),Color("#d3bca0"),Color("#e9ddc5"),
-	Color.WHITE,Color.WHITE,Color("#edd8b0"),Color("#c28d79"),Color("#88617f"),Color("#475580"),Color("#354674"),Color("#354674")]
-
 func daylight_profile(hour:float)->Dictionary:
-	var h:float=fposmod(hour,24.0)
-	var index:int=0
-	while index<DAYLIGHT_HOURS.size()-2 and h>=DAYLIGHT_HOURS[index+1]:
-		index+=1
-	var blend:float=smoothstep(float(DAYLIGHT_HOURS[index]),float(DAYLIGHT_HOURS[index+1]),h)
-	var energy:Vector4=DAYLIGHT_ENERGIES[index]
-	var following:Vector4=DAYLIGHT_ENERGIES[index+1]
-	var sun_tint:Color=DAYLIGHT_SUN_TINT[index]
-	var ambient_tint:Color=DAYLIGHT_AMBIENT_TINT[index]
-	var background_tint:Color=DAYLIGHT_BACKGROUND_TINT[index]
-	return {"energy":energy.lerp(following,blend),"sun":sun_tint.lerp(DAYLIGHT_SUN_TINT[index+1],blend),"ambient":ambient_tint.lerp(DAYLIGHT_AMBIENT_TINT[index+1],blend),"background":background_tint.lerp(DAYLIGHT_BACKGROUND_TINT[index+1],blend)}
+	return LocalDaylight.profile(hour)
 
 func daylight_local_hour()->float:
-	if OS.is_debug_build() and daylight_test_hour>=0.0:return daylight_test_hour
-	var clock:Dictionary=Time.get_time_dict_from_system(false)
-	return float(clock.hour)+float(clock.minute)/60.0+float(clock.second)/3600.0
+	return LocalDaylight.local_hour()
 
 func refresh_daylight(force:bool=false)->void:
 	if not is_instance_valid(daylight_environment) or not is_instance_valid(daylight_sun) or not is_instance_valid(daylight_fill):return
@@ -1018,11 +987,6 @@ func build_ui():
 	var sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-48,-35,0);sun.light_color=[Color("#ffe5ac"),Color("#a6e5ff"),Color("#dccbff")][region];sun.light_energy=[1.14,.90,.95][region];sun.shadow_enabled=true;world.add_child(sun)
 	var fill=DirectionalLight3D.new();fill.rotation_degrees=Vector3(-35,145,0);fill.light_color=Color("#82b7bf") if region==0 else palette[3];fill.light_energy=.17 if region==0 else .23;fill.shadow_enabled=false;world.add_child(fill)
 	daylight_environment=env.environment;daylight_sun=sun;daylight_fill=fill
-	# Explicit debug-only fixed time for reproducible CI captures, never a release setting.
-	if OS.is_debug_build():
-		var test_value:String=OS.get_environment("KINDRIA_TEST_LOCAL_HOUR")
-		if test_value.is_valid_float() and float(test_value)>=0.0 and float(test_value)<24.0:
-			daylight_test_hour=float(test_value)
 	daylight_poll=10.0
 	refresh_daylight(true)
 	camera=Camera3D.new();camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.keep_aspect=Camera3D.KEEP_WIDTH;camera.size=DUNGEON_CAMERA_WIDTH;world.add_child(camera);camera.current=true
