@@ -1844,7 +1844,11 @@ func woods_boundary_foundation(points:Array[Vector3])->void:
 		for i in range(12):
 			var j:int=(i+1)%12
 			for vertex in [top,upper_ring[i],upper_ring[j],upper_ring[i],lower_ring[i],lower_ring[j],upper_ring[i],lower_ring[j],upper_ring[j]]:
-				st.set_color(Color("#576044") if vertex.y>-.1 else Color("#292b20"))
+				var blend:float=smoothstep(-.68,-.035,vertex.y)
+				var pigment:float=.5+.5*sin(vertex.x*.91+sin(vertex.z*.73))*cos(vertex.z*.81+sin(vertex.x*.57))
+				var earth:Color=Color("#393b2b").lerp(Color("#4b4e32"),pigment)
+				var bank_top:Color=Color("#655638").lerp(Color("#647747"),pigment)
+				st.set_color(earth.lerp(bank_top,blend))
 				st.set_uv(Vector2(vertex.x,vertex.z)*.45+Vector2(vertex.y,vertex.y))
 				st.add_vertex(vertex)
 	st.generate_normals()
@@ -3489,6 +3493,53 @@ func landscape_path_clear(a:Vector2i,b:Vector2i)->bool:
 		var p=Vector2(a).lerp(Vector2(b),float(i)/float(steps))
 		if exterior_distances.get(Vector2i(roundi(p.x),roundi(p.y)),0)<2:return false
 	return true
+# A40.3: local, deterministic ecological influence around accepted assets.
+# Channels are canopy humus, understory moss, spring moisture and rock/edge soil.
+# Max blending avoids overlapping clusters turning the ground unnaturally bright.
+func woods_stamp_ecology(field:Dictionary,anchor:Vector2i,radius:float,channel:int,noise:FastNoiseLite)->void:
+	var reach:int=ceili(radius+1.0)
+	for dy in range(-reach,reach+1):
+		for dx in range(-reach,reach+1):
+			var q:=anchor+Vector2i(dx,dy)
+			if run.cells.has(q):continue
+			var d:float=Vector2(dx,dy).length()
+			var irregularity:float=noise.get_noise_2d(q.x*2.1+11.0,q.y*2.1-7.0)*.48
+			var weight:float=1.0-smoothstep(radius*.20,radius,maxf(0.0,d+irregularity))
+			if weight<=.001:continue
+			var value:Vector4=field.get(q,Vector4.ZERO)
+			value[channel]=maxf(value[channel],weight)
+			field[q]=value
+
+func woods_ecology_field(noise:FastNoiseLite)->Dictionary:
+	var field:Dictionary={}
+	for q in habitat_tall:
+		woods_stamp_ecology(field,q,3.5 if habitat_large.has(q) else 2.7,0,noise)
+	for q in habitat_low:
+		woods_stamp_ecology(field,q,1.9,1,noise)
+	for q in exterior_groups:
+		if exterior_vistas.has(q):continue
+		woods_stamp_ecology(field,q,2.4,0,noise)
+	for q in exterior_vistas:
+		woods_stamp_ecology(field,q,4.0 if vista_large.has(q) else 3.2,2,noise)
+	for q in terrace_cells:
+		woods_stamp_ecology(field,q,1.8,3,noise)
+	for q in landmark_cells:
+		woods_stamp_ecology(field,q,2.4,3,noise)
+	return field
+
+func woods_ecology_pigment(base:Color,weights:Vector4,variation:float,depth:float)->Color:
+	# Warm humus near roots, moss in sheltered patches, exposed mineral
+	# soil at rock feet, damp earth at springs. Preserve distant depth.
+	var light:float=1.0-depth*.35
+	var shade:Color=Color("#594b32").lerp(Color("#655638"),variation)
+	var moss:Color=Color("#49613a").lerp(Color("#778651"),variation)
+	var stone:Color=Color("#777052").lerp(Color("#928263"),variation)
+	var result:Color=base.lerp(shade,weights.x*.38*light)
+	result=result.lerp(stone,weights.w*.26*light)
+	result=result.lerp(moss,maxf(weights.y*.51,weights.z*.34)*light)
+	result=result.lerp(Color("#394b32"),weights.z*.30*light)
+	return result
+
 func build_exterior_surface():
 	build_landscape_connections()
 	# The procedural terrain is a connected landscape, not a flat colored void.
@@ -3509,6 +3560,8 @@ func build_exterior_surface():
 	var raised:Color=[Color("#788052"),Color("#6b9696"),Color("#5c537f")][region]
 	var distant:Color=[Color("#132c26"),Color("#102c56"),Color("#292851")][region]
 	var broad=FastNoiseLite.new();broad.seed=noise.seed+991;broad.frequency=.075
+	var ecology:Dictionary=woods_ecology_field(noise) if region==0 else {}
+	var ecology_peak:=Vector4.ZERO
 	for y in range(depth):
 		for x in range(width):
 			var q=low+Vector2i(x,y)
@@ -3574,11 +3627,16 @@ func build_exterior_surface():
 			# A38.7: wet soil weight follows actual accepted spring anchors.
 			# The exterior PBR shader reads alpha as material data, not opacity.
 			if region==0:
-				var damp:float=0.0
-				for vista in exterior_vistas:
-					damp=maxf(damp,1.0-smoothstep(.85,3.0,Vector2(q-vista).length()))
-				color=color.lerp(color.darkened(.18),damp)
+				var weights:Vector4=ecology.get(q,Vector4.ZERO)
+				var variation:float=clampf(.5+n*.65,0.0,1.0)
+				color=woods_ecology_pigment(color,weights,variation,depth_factor)
+				# Core shadows remain grounded; feather out into surrounding
+				# earth instead of painting separate circular prop islands.
+				color=color.darkened(maxf(weights.x*.11,weights.w*.07))
+				var damp:float=weights.z
+				color=color.darkened(damp*.12)
 				color.a=damp
+				ecology_peak=Vector4(maxf(ecology_peak.x,weights.x),maxf(ecology_peak.y,weights.y),maxf(ecology_peak.z,weights.z),maxf(ecology_peak.w,weights.w))
 			# Alpha is a cloud-coverage weight, never transparency.
 			if region==2:color.a=(1.0-support)*smoothstep(1.0,4.0,float(distance))
 			colors.append(color)
@@ -3616,6 +3674,7 @@ func build_exterior_surface():
 			anchor_count+=1
 			max_contact_error=maxf(max_contact_error,absf(heights[local.y*width+local.x]-woods_contact_height(q,noise)))
 		print("KINDRIA_A40_CONTACT anchors=",anchor_count," max_terrain_datum_error=",max_contact_error)
+		print("KINDRIA_A40_3_ECOLOGY cells=",ecology.size()," canopy=",ecology_peak.x," understory=",ecology_peak.y," moisture=",ecology_peak.z," mineral=",ecology_peak.w)
 		build_woods_groundcover(low,width,depth,heights)
 		build_woods_distant_canopy(low,width,depth,heights)
 	print("DUNGEON_LANDSCAPE_CONNECTIONS region=",region," links=",landscape_links.size()," ridge_vertices=",landscape_ridge_weights.size())
@@ -3803,6 +3862,11 @@ func floor_vertex_color(point:Vector2)->Color:
 			distance=minf(distance,Vector2(maxf(delta.x,0.0),maxf(delta.y,0.0)).length())
 	var factor=smoothstep(0.0,.82,distance)
 	var edge:Color=[Color("#99937b"),Color("#82979f"),Color("#93879f")][region]
+	if region==0:
+		# Match the earthy exterior banks without covering the tactical
+		# floor in dense foliage or changing the edge of a walkable tile.
+		var grain:float=.5+.5*sin(point.x*.91+sin(point.y*.73))*cos(point.y*.81+sin(point.x*.57))
+		edge=edge.lerp(Color("#82906b"),grain*.38)
 	return edge.lerp(Color.WHITE,.28+.72*factor)
 func woods_exterior_pbr_material()->ShaderMaterial:
 	if region!=0 or not OS.is_debug_build():return null
