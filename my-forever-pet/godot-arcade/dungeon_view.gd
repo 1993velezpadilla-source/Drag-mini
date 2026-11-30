@@ -945,9 +945,9 @@ func build_ui():
 	var holder=SubViewportContainer.new();holder.stretch=true;holder.stretch_shrink=1;holder.mouse_filter=MOUSE_FILTER_IGNORE;area.add_child(holder);holder.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	viewport=SubViewport.new();viewport.own_world_3d=true;viewport.audio_listener_enable_3d=true;viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS;holder.add_child(viewport)
 	world=Node3D.new();viewport.add_child(world)
-	var env=WorldEnvironment.new();env.environment=Environment.new();env.environment.background_mode=Environment.BG_COLOR;env.environment.background_color=palette[2].darkened(.55);env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.environment.ambient_light_color=[Color("#c7d4bc"),Color("#a0cbdc"),Color("#b4afd9")][region];env.environment.ambient_light_energy=[.29,.36,.32][region];world.add_child(env)
-	var sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-48,-35,0);sun.light_color=[Color("#fff0bd"),Color("#a6e5ff"),Color("#dccbff")][region];sun.light_energy=[1.02,.90,.95][region];sun.shadow_enabled=true;world.add_child(sun)
-	var fill=DirectionalLight3D.new();fill.rotation_degrees=Vector3(-35,145,0);fill.light_color=palette[3];fill.light_energy=.23;fill.shadow_enabled=false;world.add_child(fill)
+	var env=WorldEnvironment.new();env.environment=Environment.new();env.environment.background_mode=Environment.BG_COLOR;env.environment.background_color=palette[2].darkened(.55);env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.environment.ambient_light_color=[Color("#a9c7bd"),Color("#a0cbdc"),Color("#b4afd9")][region];env.environment.ambient_light_energy=[.25,.36,.32][region];world.add_child(env)
+	var sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-48,-35,0);sun.light_color=[Color("#ffe5ac"),Color("#a6e5ff"),Color("#dccbff")][region];sun.light_energy=[1.14,.90,.95][region];sun.shadow_enabled=true;world.add_child(sun)
+	var fill=DirectionalLight3D.new();fill.rotation_degrees=Vector3(-35,145,0);fill.light_color=Color("#82b7bf") if region==0 else palette[3];fill.light_energy=.17 if region==0 else .23;fill.shadow_enabled=false;world.add_child(fill)
 	camera=Camera3D.new();camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.keep_aspect=Camera3D.KEEP_WIDTH;camera.size=DUNGEON_CAMERA_WIDTH;world.add_child(camera);camera.current=true
 	# SubViewport audio is disabled by default. Listen near the tactical focus, not the distant camera.
 	var listener:=AudioListener3D.new();camera.add_child(listener);listener.position=Vector3(0,0,-10.0);listener.make_current()
@@ -3019,6 +3019,7 @@ uniform vec4 pigment : source_color = vec4(1.0);
 uniform vec4 ink : source_color = vec4(0.12,0.17,0.16,1.0);
 uniform float texture_scale = 0.36;
 uniform float canopy_strength = 0.0;
+uniform bool enchanted_woods = false;
 varying vec2 ground_uv;
 void vertex() {
 	ground_uv = (MODEL_MATRIX * vec4(VERTEX,1.0)).xz;
@@ -3040,6 +3041,16 @@ void fragment() {
 	float hatch = line*smoothstep(0.055,0.42,edge)*0.20;
 	ALBEDO = mix(base*COLOR.rgb*(1.0+paper*0.018),ink.rgb,hatch);
 	ALBEDO *= mix(vec3(1.0),vec3(1.17,1.13,0.93),dapple*canopy_strength);
+	if (enchanted_woods) {
+		// Stable two-scale leaf-filtered light. Avoid camera-relative noise or
+		// animated high-frequency speckles on the tactical floor.
+		float branch_mask = sin(ground_uv.x*2.21+sin(ground_uv.y*1.6)*1.3)*cos(ground_uv.y*2.7+sin(ground_uv.x*.89));
+		float gaps = smoothstep(0.04,0.66,branch_mask*0.42+sun_patch*0.58);
+		float shade = 1.0-smoothstep(-0.54,0.23,sun_patch);
+		vec3 moss_tint = vec3(0.78,0.97,0.91);
+		ALBEDO *= mix(vec3(1.0),moss_tint,shade*0.36);
+		ALBEDO *= mix(vec3(1.0),vec3(1.20,1.11,0.83),gaps*0.62);
+	}
 	NORMAL_MAP = texture(ground_normal,uv).rgb;
 	NORMAL_MAP_DEPTH = 0.32;
 	ROUGHNESS = 0.88;
@@ -3053,6 +3064,7 @@ void fragment() {
 	material.set_shader_parameter("ink",[Color("#394c40"),Color("#334b62"),Color("#4b395e")][region])
 	material.set_shader_parameter("texture_scale",.26 if region==0 else .32 if region==1 else .43)
 	material.set_shader_parameter("canopy_strength",.8 if region==0 else .18 if region==1 else .12)
+	material.set_shader_parameter("enchanted_woods",region==0)
 	return material
 
 func build_walkable_surface(ground:Color):
