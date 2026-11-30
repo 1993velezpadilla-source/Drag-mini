@@ -2005,6 +2005,7 @@ uniform vec4 base_color:source_color=vec4(0.1,0.3,0.1,1.0);
 uniform float leaf_roughness=0.8;
 uniform bool crown_leaf_uv=false;
 uniform vec4 forest_profile=vec4(1.0);
+uniform vec4 forest_air=vec4(0.0,1.0,0.0,1.0);
 uniform vec2 player_center=vec2(-999.0);
 uniform vec4 combat_pulse=vec4(0.0);
 uniform vec4 combat_response=vec4(0.0);
@@ -2064,8 +2065,11 @@ void fragment(){
  }
  pigment=mix(pigment,combat_tint.rgb,clamp(response_strength*combat_response.w*0.30,0.0,0.20));
  pigment=mix(pigment,response_tint/max(length(response_tint),0.001),clamp(length(response_tint)*0.30,0.0,0.20));
- // A low-opacity atmospheric color grade on distant foliage only.
- ALBEDO=mix(pigment,vec3(0.32,0.42,0.31),air_depth*0.12);
+ // A39.9: keep near leaf pigment rich, soften distant silhouettes
+ // toward the same time-dependent palette as the exterior air.
+ vec3 air_tint=mix(vec3(.17,.25,.35),vec3(.32,.42,.31),forest_air.y);
+ air_tint=mix(air_tint,vec3(.32,.40,.39),forest_air.z*.55);
+ ALBEDO=mix(pigment,air_tint,air_depth*(.10+.06*forest_air.z));
  ROUGHNESS=leaf_roughness;
 }"""
 	var material:=ShaderMaterial.new()
@@ -3165,14 +3169,16 @@ void vertex(){
 }
 void fragment(){
  vec2 p=UV*2.0-1.0;
+ // Soft secondary light lobes inside the existing shaft silhouette.
  float width=mix(0.20,0.92,UV.y);
- float shaft=(1.0-smoothstep(0.0,width,abs(p.x)))*
+ float shaft=(1.0-smoothstep(0.0,width,abs(p.x+.035*sin(p.y*6.0+seed_value*6.28))))*
    smoothstep(0.0,0.16,UV.y)*(1.0-smoothstep(0.70,1.0,UV.y));
  float dust=0.86+0.14*sin(p.y*12.0+seed_value*6.28+scene_time*0.8);
  float edge_detail=.76+.24*sin(p.x*9.1+p.y*3.3+seed_value*9.7);
  shaft*=edge_detail;
- float haze=(1.0-smoothstep(0.16,1.0,length(vec2(p.x,p.y*1.25))))*
-   (0.72+0.28*sin(p.x*6.0-p.y*2.0+scene_time*0.36+seed_value*6.28));
+ float drift=sin(p.x*3.8+scene_time*.27+seed_value*6.28);
+ float haze=(1.0-smoothstep(.12,1.0,length(vec2(p.x,p.y*1.25+.08*drift))))*
+   (.72+.18*sin(p.x*6.0-p.y*2.0+scene_time*.36+seed_value*6.28)+.10*cos(p.x*11.0+p.y*5.0-scene_time*.21));
  vec3 shaft_color=mix(vec3(0.48,0.61,0.89),vec3(1.0,0.86,0.52),air.w);
  vec3 mist_color=mix(vec3(0.53,0.66,0.82),vec3(0.73,0.81,0.75),air.y);
  ALBEDO=mix(shaft_color,mist_color,kind);
@@ -3242,9 +3248,11 @@ func update_exterior_world(dt:float):
 		set_fx_uniform_cached(material,uniform_cache,"world_tints",world_tints)
 		if str(kind) in ["stream","foam","cascade","cascade_foam"]:
 			set_fx_uniform_cached(material,uniform_cache,"woods_heat",heat)
-		if run.starter_woods and str(kind).begins_with("forest_wind:"):
-			var center:Vector3=pet.position if is_instance_valid(pet) else pos(run.player)
-			set_fx_uniform_cached(material,uniform_cache,&"player_center",Vector2(center.x,center.z))
+		if str(kind).begins_with("forest_wind:"):
+			set_fx_uniform_cached(material,uniform_cache,&"forest_air",woods_atmosphere)
+			if run.starter_woods:
+				var center:Vector3=pet.position if is_instance_valid(pet) else pos(run.player)
+				set_fx_uniform_cached(material,uniform_cache,&"player_center",Vector2(center.x,center.z))
 	if exterior_life.is_empty():return
 	if region==0:
 		for batch in exterior_life:
@@ -3507,6 +3515,10 @@ func build_exterior_surface():
 				color=color.lerp(Color("#9bb5a2"),smoothstep(-.05,.53,sediment)*.55*(1.0-depth_factor*.75))
 			if region==0:
 				color=color.lerp(Color("#75844b"),ridge*.44)
+				# Organic continuity from exposed banks to established
+				# forest roots; retain the existing contact shadow below.
+				var woodland:float=smoothstep(-.36,.46,broad.get_noise_2d(q.x-18.0,q.y+27.0))
+				color=color.lerp(Color("#52673a"),woodland*.24*(.65+.35*support))
 			elif region==1:
 				color=color.lerp(Color("#719b8d"),ridge*.55)
 			color=color.lerp(distant,depth_factor*.75*(1.0-ridge*.50))
