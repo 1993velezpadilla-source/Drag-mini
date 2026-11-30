@@ -1627,7 +1627,10 @@ func mat(c:Color)->StandardMaterial3D:
 	return mats[c]
 func build_terrain_textures():
 	# Periodic hand-laid paving: irregular joints and regional surface accents.
-	var size_px=128
+	# A40.1: the default authored Woods terrain also deserves premium
+	# texture detail, including release builds without optional CC0 packs.
+	var size_px:int=512 if region==0 else 128
+	var texel_ratio:float=128.0/float(size_px)
 	var img=Image.create(size_px,size_px,false,Image.FORMAT_RGBA8)
 	var normals=Image.create(size_px,size_px,false,Image.FORMAT_RGBA8)
 	var noise=FastNoiseLite.new();noise.seed=146+region*97;noise.frequency=.045;noise.fractal_octaves=3
@@ -1635,8 +1638,10 @@ func build_terrain_textures():
 	for y in range(size_px):
 		for x in range(size_px):
 			var u=float(x)/size_px;var w=float(y)/size_px
-			var h0=lerpf(noise.get_noise_2d(x,y),noise.get_noise_2d(x-size_px,y),u)
-			var h1=lerpf(noise.get_noise_2d(x,y-size_px),noise.get_noise_2d(x-size_px,y-size_px),u)
+			var nx:float=float(x)*texel_ratio
+			var ny:float=float(y)*texel_ratio
+			var h0=lerpf(noise.get_noise_2d(nx,ny),noise.get_noise_2d(nx-128.0,ny),u)
+			var h1=lerpf(noise.get_noise_2d(nx,ny-128.0),noise.get_noise_2d(nx-128.0,ny-128.0),u)
 			var h=lerpf(h0,h1,w)
 			var color:Color
 			var relief=0.0
@@ -1650,8 +1655,13 @@ func build_terrain_textures():
 				var dirt=Color(.59,.49,.36).lerp(Color(.72,.64,.47),patch)
 				color=dirt.lerp(Color(.43,.59,.34),moss_mask*.78)
 				color=color.lerp(Color(.68,.66,.54),pebbles*.20)
-				color=color.darkened(grain*.028+fine*.035)
-				relief=h*.059+grain*.006+fine*.004+moss_mask*.022+pebbles*.025
+				# Fine humus, tiny moss tips and mineral grains, periodic
+				# at the same world scale as the original broad terrain.
+				var humus:float=.5+.5*sin(u*TAU*43.0+sin(w*TAU*31.0)*1.4)*cos(w*TAU*37.0+sin(u*TAU*17.0))
+				var tips:float=pow(.5+.5*sin(u*TAU*59.0+sin(w*TAU*19.0))*sin(w*TAU*53.0),5.0)*moss_mask
+				color=color.darkened(grain*.028+fine*.020+humus*.034)
+				color=color.lerp(Color(.58,.71,.38),tips*.19)
+				relief=h*.059+grain*.006+fine*.001+humus*.003+moss_mask*.022+pebbles*.025+tips*.004
 			elif region==1:
 				# Seabed sandstone: crossing ripples and light caustics, no masonry.
 				var ripple=sin(w*TAU*8.0+sin(u*TAU*2.0)*1.45+sin((u+w)*TAU)*1.2)
@@ -1683,21 +1693,23 @@ func build_terrain_textures():
 		for x in range(size_px):
 			var dx=heights[y*size_px+posmod(x+1,size_px)]-heights[y*size_px+posmod(x-1,size_px)]
 			var dy=heights[posmod(y+1,size_px)*size_px+x]-heights[posmod(y-1,size_px)*size_px+x]
-			var n=Vector3(-dx*2.6,-dy*2.6,1).normalized()
+			var n=Vector3(-dx*2.6/texel_ratio,-dy*2.6/texel_ratio,1).normalized()
 			normals.set_pixel(x,y,Color(n.x*.5+.5,n.y*.5+.5,n.z*.5+.5,1))
 	img.generate_mipmaps();normals.generate_mipmaps()
 	terrain_texture=ImageTexture.create_from_image(img);terrain_normal=ImageTexture.create_from_image(normals)
 	floor_surface_signature=img.get_data().hex_encode().sha256_text()
 func stamp_woodland_litter(img:Image,heights:PackedFloat32Array,size_px:int):
 	var rng=RandomNumberGenerator.new();rng.seed=48381
+	var density_scale:float=float(size_px)/128.0
+	var stamp_radius:int=ceili(7.0*density_scale)
 	for i in range(54):
 		var cx=rng.randi_range(0,size_px-1);var cy=rng.randi_range(0,size_px-1)
 		var angle=rng.randf_range(0,TAU)
 		var axis=Vector2(cos(angle),sin(angle));var across=Vector2(-axis.y,axis.x)
-		var length=rng.randf_range(2.5,5.6);var width=rng.randf_range(1.0,2.2)
+		var length=rng.randf_range(2.5,5.6)*density_scale;var width=rng.randf_range(1.0,2.2)*density_scale
 		var tint=Color(.66,.37,.15).lerp(Color(.89,.67,.27),rng.randf())
-		for dy in range(-7,8):
-			for dx in range(-7,8):
+		for dy in range(-stamp_radius,stamp_radius+1):
+			for dx in range(-stamp_radius,stamp_radius+1):
 				var offset=Vector2(dx,dy)
 				var along=offset.dot(axis)/length;var side=offset.dot(across)/width
 				var silhouette=absf(along)+side*side
