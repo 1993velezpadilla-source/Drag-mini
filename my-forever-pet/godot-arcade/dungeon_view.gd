@@ -320,6 +320,9 @@ var combat_scope_shader:Shader
 var combat_scope_air_shader:Shader
 var combat_aftermath_shader:Shader
 var combat_scope_aftermath:Array[Dictionary]=[]
+const COMBAT_SCOPE_LIGHT_CAP:int=6
+const COMBAT_SCOPE_LIGHT_ENERGY_CAP:float=2.20
+var combat_scope_lights:Array[OmniLight3D]=[]
 const COMBAT_AFTERMATH_CAP:int=6
 const COMBAT_AFTERMATH_LIFE:Dictionary={"fire":1.65,"dragon":1.55,"water":2.15,"ice":2.35,"ground":1.80,"rock":1.80,"steel":1.20,"electric":.85,"flying":1.25,"grass":1.40,"bug":1.05,"poison":1.80,"normal":.85,"fighting":.95}
 var combat_vfx_3d
@@ -6241,6 +6244,9 @@ func update_enemy_pixel(actor:Node3D,dt:float,motion:Vector3,body_dt:float=-1.0)
 		sprite.modulate=base_tint.lerp(Color("#ffb5c6"),hit_flash) if state=="hurt" else base_tint
 # Lightweight reusable pixel VFX: no per-frame node allocation, no camera-facing 3D creatures.
 func combat_fx_setup(parent:Node3D)->void:
+	for light in combat_scope_lights:
+		if is_instance_valid(light):light.hide();light.queue_free()
+	combat_scope_lights.clear()
 	for item in combat_scope_aftermath:
 		if is_instance_valid(item.node):item.node.hide();item.node.queue_free()
 	combat_scope_aftermath.clear()
@@ -6252,6 +6258,7 @@ func combat_fx_setup(parent:Node3D)->void:
 	fx_cast_particles_used=0;fx_living_particles_used=0
 	combat_particles.clear();combat_warning_positions.clear();combat_bursts.clear();retired_impacts.clear();delayed_combat_fx.clear();fx_reactions.clear();fx_ground_shake=0.0;fx_contact_camera=Vector3.ZERO;fx_contact_camera_age=1.0
 	combat_fx_root=Node3D.new();parent.add_child(combat_fx_root)
+	setup_combat_scope_lights()
 	combat_vfx_world=CombatVFXWorld.new();combat_vfx_world.clear()
 	combat_vfx_3d=CombatVFX3D.new();combat_fx_root.add_child(combat_vfx_3d)
 	warm_particle_layouts()
@@ -19587,6 +19594,105 @@ func advance_combat_scope_aftermath(dt:float)->void:
 		var air=node.get_node_or_null("ScopeAir")
 		if is_instance_valid(air):air.material_override.set_shader_parameter("phase",phase)
 
+# A40.23: reusable real world lights for authored area casts. These are
+# travelling environmental lights, not hit indicators or screen exposure.
+func setup_combat_scope_lights()->void:
+	for i in range(COMBAT_SCOPE_LIGHT_CAP):
+		var light:=OmniLight3D.new()
+		light.name="ElementalScopeLight_%d"%i
+		light.shadow_enabled=false
+		light.light_energy=0.0
+		light.light_specular=.25
+		light.omni_attenuation=1.85
+		light.hide()
+		combat_fx_root.add_child(light)
+		combat_scope_lights.append(light)
+
+func combat_scope_light_sites(covered:Array[Vector2i],source:Vector2i,reach:float)->Array[Dictionary]:
+	var sites:Array[Dictionary]=[]
+	if covered.is_empty():return sites
+	# Deterministic farthest-point sampling: cover multiple sectors without
+	# pretending that empty floor cells are actors or confirmed hits.
+	var chosen:Array[Vector2i]=[]
+	var nearest:Vector2i=covered[0]
+	for q in covered:
+		if Vector2(q-source).length_squared()<Vector2(nearest-source).length_squared():nearest=q
+	chosen.append(nearest)
+	while chosen.size()<COMBAT_SCOPE_LIGHT_CAP and chosen.size()<covered.size():
+		var best:Vector2i=nearest
+		var best_distance:float=-1.0
+		for q in covered:
+			if q in chosen:continue
+			var distance:float=INF
+			for old in chosen:distance=minf(distance,Vector2(q-old).length_squared())
+			if distance>best_distance:
+				best_distance=distance;best=q
+		if best_distance<4.0:break
+		chosen.append(best)
+	for q in chosen:
+		var arrival:float=clampf(Vector2(q-source).length()*1.4/maxf(reach,1.0),0.0,1.0)
+		sites.append({"at":pos(q)+Vector3.UP*.86,"arrival":arrival})
+	return sites
+
+func combat_scope_light_envelope(phase:float,peak:float,arrival:float)->float:
+	var t:float=clampf(phase,0.0,1.0)
+	var progress:float=clampf(t/maxf(peak,.05),0.0,1.0)
+	var begin:float=clampf(arrival,0.0,1.0)*.66
+	return smoothstep(begin,begin+.22,progress)*smoothstep(0.0,.08,t)*(1.0-smoothstep(maxf(peak,.54),1.0,t))
+
+func offer_combat_scope_light(sites:Array[Dictionary],site:Dictionary)->void:
+	for i in range(sites.size()):
+		var old:Dictionary=sites[i]
+		var old_at:Vector3=old.at
+		if old_at.distance_squared_to(site.at)<1.0:
+			if float(site.score)>float(old.score):sites[i]=site
+			return
+	sites.append(site)
+	sites.sort_custom(func(a:Dictionary,b:Dictionary)->bool:return float(a.score)>float(b.score))
+	if sites.size()>COMBAT_SCOPE_LIGHT_CAP:sites.pop_back()
+
+func update_combat_scope_lights()->void:
+	if combat_scope_lights.is_empty():return
+	var sites:Array[Dictionary]=[]
+	var focus:Vector3=pet.position if is_instance_valid(pet) else pos(run.player)
+	var night:float=woods_atmosphere.x if region==0 else 0.0
+	for burst in combat_bursts:
+		var scope=burst.get("scope_visual")
+		if not is_instance_valid(scope) or not scope.has_meta("environment_scope"):continue
+		var data:Dictionary=scope.get_meta("environment_scope")
+		var element:String=str(burst.profile.get("element","normal"))
+		var cue:Array=ELEMENT_LIGHT_PROFILE.get(element,ELEMENT_LIGHT_PROFILE.normal)
+		var phase:float=clampf(float(burst.age)/maxf(.001,float(burst.duration)),0.0,1.0)
+		var peak:float=clampf(float(burst.profile.impact),.05,.98)
+		var scale_value:float=.24 if bool(data.status_only) else .62
+		for entry in data.get("light_sites",[]):
+			var at:Vector3=entry.at
+			var envelope:float=combat_scope_light_envelope(phase,peak,float(entry.arrival))
+			var modulation:float=1.0
+			if element in ["fire","dragon"]:modulation=.90+.10*sin(float(burst.age)*37.0+at.x)
+			elif element=="electric":modulation=.82+.18*sin(float(burst.age)*54.0+at.z)
+			var energy:float=float(cue[0])*envelope*scale_value*modulation*lerpf(1.0,1.22,night)
+			if energy<=.015:continue
+			var radius:float=clampf(float(cue[1])*1.65,2.0,4.8)
+			var score:float=energy/(1.0+.035*focus.distance_squared_to(at))
+			offer_combat_scope_light(sites,{"at":at,"energy":energy,"range":radius,"color":data.tint,"score":score})
+	var total:float=0.0
+	for site in sites:total+=float(site.energy)
+	var normalization:float=minf(1.0,COMBAT_SCOPE_LIGHT_ENERGY_CAP/maxf(.001,total))
+	for i in range(combat_scope_lights.size()):
+		var light:OmniLight3D=combat_scope_lights[i]
+		if not is_instance_valid(light):continue
+		if i>=sites.size():
+			light.light_energy=0.0
+			light.hide()
+			continue
+		var site:Dictionary=sites[i]
+		light.position=site.at
+		light.light_color=site.color
+		light.omni_range=float(site.range)
+		light.light_energy=float(site.energy)*normalization
+		light.show()
+
 func combat_scope_environment_mask(covered:Array[Vector2i],source:Vector2i,reach:float)->Dictionary:
 	if covered.is_empty():return {}
 	var low:Vector2i=covered[0]
@@ -19700,6 +19806,7 @@ func build_combat_scope_visual(event:Dictionary,style:Array,profile:Dictionary)-
 	var environment_scope:Dictionary=combat_scope_environment_mask(covered,source,reach)
 	environment_scope["status_only"]=status_only
 	environment_scope["tint"]=Color(style[1])
+	environment_scope["light_sites"]=combat_scope_light_sites(covered,source,reach)
 	instance.set_meta("environment_scope",environment_scope)
 	print("KINDRIA_A40_20_SCOPE id=",event.get("fx","")," tiles=",covered.size()," confirmed_results=",event.get("results",{}).size())
 	return instance
@@ -23852,6 +23959,7 @@ func _process(dt:float):
 			set_combat_facing(strike_buffer_direction)
 			request_strike()
 	update_daylight(dt)
+	update_combat_scope_lights()
 	update_living_ambient(dt)
 	update_house_landing_fx(dt)
 	update_exterior_world(dt)
