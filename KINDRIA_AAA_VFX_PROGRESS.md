@@ -1,12 +1,12 @@
 # KINDRIA — AAA VFX Progress
 
-Updated: 2026-11-29 (America/Puerto_Rico)
+Updated: 2026-11-30 (America/Puerto_Rico)
 Repository: `1993velezpadilla-source/Drag-mini`
 Branch: `feature/kindria-v27-1-validation`
 PR #17: open, draft. No merge or release.
-Latest verified implementation SHA: `22b86a44c293ff53b813ae74a4ab1ba5d6aa024e` — A06 / R7, confirmed on the remote branch.
+Latest verified implementation SHA: `e2753f5663bd14af0b46fd3769d1c5f68d7bd6a9` — A09 export repair, including A07 material bindings and A08 auxiliary pack repair; confirmed on remote branch.
 Previous implementation checkpoints: A02 `9614246`, A03 `5402027`, A04 `ea53d2f`.
-This checkpoint: VFX-A06 / visual revision 7. Implementation and original 18 captures are published. This QA checkpoint adds 42 views (remaining five directions and two biome variants) and a current-source 150-frame motion proof. PR #17 remains open and draft.
+This checkpoint: A09 source, with R7 attack art unchanged. A07/A08/A09 source and local validation records are published. Review and Android CI remain pending as listed below. PR #17 remains open and draft.
 
 ## Current phase
 
@@ -167,3 +167,14 @@ Attempted regeneration of biome GLBs through the unmodified original Blender sou
 A08 is remotely published at `22b5d523ac1a57f3f8fb4c6f14ad1ab30db1e21d`. Fixed the exporter by choosing an actual selected mesh/curve as the active conversion object. The complete existing generator now finishes on Blender 4.3.2. Its independent GLB audit passes for 106 assets, checking embedded payloads, triangle caps, finite bounds, materials and exact metrics. Audit hashes and logs are preserved in `review-a09-export/`; the generator remains the editable model source. Generated binary files are reproducible build intermediates, not newly artistically approved assets. No new authored-biome capture was completed.
 
 Pinned Godot 4.4.1 timeline recheck also passes after A08 (seven scenarios / zero failures). A07/A08 remote VFX reviews and Android jobs still require completion inspection. Next: check A08/A09 CI, especially the new visible six-material compiler fixture and the full repaired auxiliary bake; inspect the actual authored-biome scene and continue Surf/Twister/Moon Prism art corrections. All 589 await final art approval and physical Android validation.
+
+## Final remote checkpoint status
+
+Implementation source: `e2753f5663bd14af0b46fd3769d1c5f68d7bd6a9`, confirmed by authenticated branch read and git fetch/tree comparison.
+
+- A09 smoke [46412733082](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46412733082): success.
+- A09 integration [46412733392](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46412733392): success.
+- A08 VFX review [46412517749](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46412517749): geometry/lifecycle step passed; visible-material/full-catalog capture step in progress. Do not call the entire review passed yet.
+- A09 Android [46412733577](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46412733577): pending behind A07 run 46412072341 (still rendering original home/species assets). The superseded pending A08 APK job was cancelled by workflow concurrency.
+
+Next resume: check these exact Actions and fetch current HEAD; inspect any visible shader or pack failures, then obtain authored-biome captures and continue art corrections. Local auxiliary/frame-bake/pack-verifier and 106-model audit passed. No APK or new art acceptance is claimed.

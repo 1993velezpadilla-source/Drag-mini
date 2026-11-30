@@ -1,3 +1,9 @@
+# Verified remote source and CI handoff
+
+Source checkpoint: `e2753f5663bd14af0b46fd3769d1c5f68d7bd6a9` (A09); A08 `22b5d523ac1a57f3f8fb4c6f14ad1ab30db1e21d`; A07 `ad9ebe75e51350f96146c8154180eae9c081387e`. All are on the authorized branch, source tree verified by fetch/diff. A09 smoke and integration succeeded. A08 VFX geometry/lifecycle succeeded; visible-material/full-catalog capture step still running (46412517749). A09 APK pending (46412733577), behind A07 Android job still generating original art. A08 pending APK was superseded/cancelled by concurrency. No final CI or APK success is claimed.
+
+Resume with fresh remote HEAD and those Actions. Address any visible shader/pack failures, capture authored biome reactions, then continue art revisions. Local 4.4.1 pack repair passed (589 moves / 7,068 frames, 30 auxiliary textures) and Blender 4.3.2 generated/audited 106 GLBs successfully. All source changes and validation logs are committed. Art remains 20 individual iterations / 569 pending / 0 approved; physical Android validation pending.
+
 # Latest checkpoint — A09 Blender exporter repair
 
 2026-11-30. A08 is remotely verified at `22b5d523ac1a57f3f8fb4c6f14ad1ab30db1e21d`; this commit contains A09. `blender_assets.py` now sets an active mesh/curve before conversion. Complete Blender 4.3.2 generation and independent audit PASS for 106 GLBs. Durable audit hashes/logs are in `review-a09-export/`. Binary outputs are reproducible build intermediates; source remains the original generator. Pinned 4.4.1 timeline PASS after A08.
