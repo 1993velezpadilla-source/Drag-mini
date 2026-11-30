@@ -3,7 +3,7 @@
   "total_moves": 589,
   "art_approved_moves": 0,
   "current_visual_revision": 8,
-  "aaa_individual_iterations": 20,
+  "aaa_individual_iterations": 24,
   "aaa_artistically_approved": 0,
   "approved_reference_revision": 2,
   "approved_reference_moves": 6,
@@ -3345,15 +3345,21 @@
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
+        "technical_validation": "a20_source_published_strict_ci_pending",
         "visual_evidence": [],
-        "artistic_review": "pending",
+        "artistic_review": "revision_required",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "custom_launch_impact_pcm_integrated_listening_and_ci_pending",
+        "name": "Ember",
+        "family": "fire",
+        "concept": "Compact hot comet with sparse spark trail and short radial crackling contact.",
+        "review_notes": "A20 current source requires real-speed visual and audio comparison in all three biomes; earlier captures do not certify these changes.",
+        "visual_revision": 8,
+        "implementation_checkpoint": "A20"
       }
     },
     {
@@ -3391,15 +3397,21 @@
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
+        "technical_validation": "a20_source_published_strict_ci_pending",
         "visual_evidence": [],
-        "artistic_review": "pending",
+        "artistic_review": "revision_required",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "custom_launch_impact_pcm_integrated_listening_and_ci_pending",
+        "name": "Eruption",
+        "family": "fire",
+        "concept": "Ground fissures followed by three rising vent columns and ejecta, subterranean rumble and successive bursts.",
+        "review_notes": "A20 current source requires real-speed visual and audio comparison in all three biomes; earlier captures do not certify these changes.",
+        "visual_revision": 8,
+        "implementation_checkpoint": "A20"
       }
     },
     {
@@ -3414,15 +3426,21 @@
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
+        "technical_validation": "a20_source_published_strict_ci_pending",
         "visual_evidence": [],
-        "artistic_review": "pending",
+        "artistic_review": "revision_required",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "custom_launch_impact_pcm_integrated_listening_and_ci_pending",
+        "name": "Fire Blast",
+        "family": "fire",
+        "concept": "Five-lobed expanding flame projectile and five radial impact tongues, heavy combustion detonation.",
+        "review_notes": "A20 current source requires real-speed visual and audio comparison in all three biomes; earlier captures do not certify these changes.",
+        "visual_revision": 8,
+        "implementation_checkpoint": "A20"
       }
     },
     {
@@ -3484,22 +3502,24 @@
       "aaa": {
         "name": "Fire Spin",
         "family": "fire",
-        "concept": "Flaming funnel with incandescent spirals and embers distinct from Twister wind sheets.",
+        "concept": "Helicoidal burning funnel retained through confirmed contact, rotating combustion Foley.",
         "original_implementation_preserved": true,
         "foundation_upgraded": true,
         "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
-        "visual_evidence": [
+        "technical_validation": "a20_source_published_strict_ci_pending",
+        "visual_evidence": [],
+        "artistic_review": "revision_required",
+        "review_notes": "A20 current source requires real-speed visual and audio comparison in all three biomes; earlier captures do not certify these changes.",
+        "artistically_approved": false,
+        "performance_validation": "physical_android_pending",
+        "sound_identity": "custom_launch_impact_pcm_integrated_listening_and_ci_pending",
+        "visual_revision": 8,
+        "historical_visual_evidence": [
           "review-a05-r6/eos_291-cast.jpg",
           "review-a05-r6/eos_291-contact.jpg"
         ],
-        "artistic_review": "revision_required",
-        "review_notes": "After suppressing the legacy gold ring, the layered burning funnel reads clearly in the staged contact still. Needs full motion/material, real-biome and Android review before approval.",
-        "artistically_approved": false,
-        "performance_validation": "physical_android_pending",
-        "sound_identity": "existing_audio_preserved_new_authored_sound_pending",
-        "visual_revision": 6
+        "implementation_checkpoint": "A20"
       }
     },
     {
@@ -3538,22 +3558,24 @@
       "aaa": {
         "name": "Flamethrower",
         "family": "fire",
-        "concept": "Continuous swept lobed flame jet with twisting tongues and rising impact tongues.",
+        "concept": "Three-layer pressurized turbulent flame jet with curling tongues, hot core and rising impact embers.",
         "original_implementation_preserved": true,
         "foundation_upgraded": true,
         "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
-        "visual_evidence": [
+        "technical_validation": "a20_source_published_strict_ci_pending",
+        "visual_evidence": [],
+        "artistic_review": "revision_required",
+        "review_notes": "A20 current source requires real-speed visual and audio comparison in all three biomes; earlier captures do not certify these changes.",
+        "artistically_approved": false,
+        "performance_validation": "physical_android_pending",
+        "sound_identity": "custom_launch_impact_pcm_integrated_listening_and_ci_pending",
+        "visual_revision": 8,
+        "historical_visual_evidence": [
           "review-a03-r6/eos_053-cast.jpg",
           "review-a03-r6/eos_053-contact.jpg"
         ],
-        "artistic_review": "revision_required",
-        "review_notes": "Continuous silhouette improved. Still too beam-like; surface detail and outer flame tips require another review in motion.",
-        "artistically_approved": false,
-        "performance_validation": "physical_android_pending",
-        "sound_identity": "existing_audio_preserved_new_authored_sound_pending",
-        "visual_revision": 6
+        "implementation_checkpoint": "A20"
       }
     },
     {
@@ -3591,15 +3613,21 @@
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
+        "technical_validation": "a20_source_published_strict_ci_pending",
         "visual_evidence": [],
-        "artistic_review": "pending",
+        "artistic_review": "revision_required",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "custom_launch_impact_pcm_integrated_listening_and_ci_pending",
+        "name": "Heat Wave",
+        "family": "fire",
+        "concept": "Broad bowed rolling hot-air curtain with refractive dissipation and spreading dry hiss.",
+        "review_notes": "A20 current source requires real-speed visual and audio comparison in all three biomes; earlier captures do not certify these changes.",
+        "visual_revision": 8,
+        "implementation_checkpoint": "A20"
       }
     },
     {
