@@ -16,6 +16,11 @@ const CUE_DURATIONS: Dictionary = {
 	"eos_041": Vector2(0.32,0.40),
 	"eos_519": Vector2(0.24,0.46),
 	"eos_524": Vector2(0.33,0.48),
+	"lib_fire_2": Vector2(0.34,0.43),
+	"alt_nova_wisp": Vector2(0.28,0.36),
+	"lib_fire_3": Vector2(0.30,0.44),
+	"lib_fire_1": Vector2(0.11,0.19),
+	"nova_bolt": Vector2(0.22,0.33),
 }
 
 static func has_cue(id: String, phase: String) -> bool:
@@ -123,6 +128,34 @@ static func render(id: String, phase: String, variant: int, rate: int = 22050) -
 					value = (low*0.83+mid*0.72+sin(TAU*t*tuning*(143.0-53.0*p))*0.23)*coil+crack*0.37*(1.0-p)
 				else:
 					value = (mid*0.73+hiss*0.23+sin(TAU*t*tuning*(110.0+105.0*p))*0.21)*coil
+			"lib_fire_2":
+				var braid: float = 0.60+0.40*pow(absf(sin(TAU*t*15.0)),2.0)
+				if contact:
+					value = (mid*0.86+low*0.72)*pulse(p,0.16,0.25)+hiss*0.42*braid*(1.0-p)
+				else:
+					value = (mid*0.78+hiss*0.38+sin(TAU*t*tuning*(165.0+70.0*p))*0.19)*braid
+			"alt_nova_wisp":
+				var orbit: float = 0.34+0.66*pow(absf(sin(PI*p*7.0)),3.0)
+				if contact:
+					value = (crack*0.39+hiss*0.46+sin(TAU*t*tuning*(760.0-360.0*p))*0.16)*orbit*(1.0-p)
+				else:
+					value = (mid*0.36+sin(TAU*t*tuning*(440.0+130.0*p))*0.22+crack*0.32)*orbit
+			"lib_fire_3":
+				var suction: float = pow(p,1.4)
+				if contact:
+					value = (low*0.82+sin(TAU*t*tuning*(190.0-130.0*p))*0.33)*pulse(p,0.29,0.23)+crack*0.26*(1.0-p)
+				else:
+					value = (mid*0.66+hiss*0.34)*suction+sin(TAU*t*tuning*(90.0+290.0*p))*0.24*suction
+			"lib_fire_1":
+				if contact:
+					value = (hiss*0.70+crack*0.38)*pulse(p,0.13,0.10)+mid*0.32*pulse(p,0.35,0.20)
+				else:
+					value = (hiss*0.47+sin(TAU*t*tuning*(1300.0-950.0*p))*0.30)*pulse(p,0.38,0.30)
+			"nova_bolt":
+				if contact:
+					value = (low*0.68+mid*0.60)*pulse(p,0.10,0.18)+sin(TAU*t*tuning*(810.0-420.0*p))*0.26*pulse(p,0.37,0.24)+crack*0.24*(1.0-p)
+				else:
+					value = (sin(TAU*t*tuning*(380.0+360.0*p))*0.31+sin(TAU*t*tuning*(570.0+540.0*p))*0.14+mid*0.48)*pulse(p,0.58,0.32)
 		var edge: float = smoothstep(0.0,0.045,p)*(1.0-smoothstep(0.75,1.0,p))
 		var signal_value: float = value*edge*0.86
 		pcm.encode_s16(i*2,roundi(clampf(signal_value/(1.0+absf(signal_value)*0.38),-0.95,0.95)*32767.0))
