@@ -60,7 +60,7 @@ jobs:
           grep -E 'KINDRIA_AUXILIARY_BAKE palettes=13 charged_moves=9 phases=4 textures=[1-9][0-9]* sprite_attacks=0 failures=0$' /tmp/vfx-auxiliary-bake.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-auxiliary-bake.log; then exit 1; fi
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_presence.gd 2>&1 | tee /tmp/vfx-presence.log
-          grep -F 'KINDRIA_VFX_PRESENCE impacts=2 midlife=true failures=0' /tmp/vfx-presence.log
+          grep -F 'KINDRIA_VFX_PRESENCE impacts=4 midlife=true failures=0' /tmp/vfx-presence.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-presence.log; then exit 1; fi
           git fetch --no-tags --depth=1 origin 54020274511982ecdc38290b54e4190a7679cf48
           git fetch --no-tags --depth=1 origin ea53d2f602dbdb275e1f6a39dd8e3b3d3b02b820
