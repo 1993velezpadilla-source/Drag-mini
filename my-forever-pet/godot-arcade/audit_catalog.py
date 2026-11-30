@@ -24,6 +24,16 @@ for name,m in sorted(metrics.items()):
    count+=n//3
  assert count==m['triangles'] and count<=m['triangle_cap'],(name,count,m)
  assert len(data)==m['bytes'] and len(data)<24_000_000,name
+ # Woods PBR contract: these authored materials must carry actual embedded
+ # albedo, normal and roughness textures in the generated glTF.
+ woods_materials={'weathered olive limestone','forest layered stone','weathered roots','deep moss'}
+ if name.startswith('dungeon_forest_'):
+  for mat in mats:
+   if mat.get('name') not in woods_materials:continue
+   pbr=mat.get('pbrMetallicRoughness',{})
+   for prop in ('baseColorTexture','metallicRoughnessTexture'):
+    assert prop in pbr,(name,mat.get('name'),prop)
+   assert 'normalTexture' in mat,(name,mat.get('name'),'normalTexture')
  for im in g.get('images',[]):
   assert 'bufferView' in im and 0<=im['bufferView']<len(g['bufferViews']),name
  for buf in g.get('buffers',[]): assert 'uri' not in buf,name
