@@ -90,7 +90,17 @@ for i,(count,oi,indices) in enumerate(selected):
     points=[obj.matrix_world @ v.co for v in obj.data.vertices]
     lo=Vector(tuple(min(p[a] for p in points) for a in range(3)))
     hi=Vector(tuple(max(p[a] for p in points) for a in range(3)))
-    assert max(hi.x-lo.x,hi.y-lo.y)<=.941 and hi.z-lo.z<=.901 and abs(lo.z)<.015
+    # Edge collapse can move extremal vertices; refit measured final geometry.
+    final_size=hi-lo
+    assert min(final_size)>.0001,(i,list(final_size))
+    factor=min(1.0,.94/max(final_size.x,final_size.y),.90/final_size.z)
+    final_pivot=Vector(((lo.x+hi.x)*.5,(lo.y+hi.y)*.5,lo.z))
+    obj.matrix_world=Matrix.Scale(factor,4) @ Matrix.Translation(-final_pivot) @ obj.matrix_world
+    bpy.context.view_layer.update()
+    points=[obj.matrix_world @ v.co for v in obj.data.vertices]
+    lo=Vector(tuple(min(p[a] for p in points) for a in range(3)))
+    hi=Vector(tuple(max(p[a] for p in points) for a in range(3)))
+    assert max(hi.x-lo.x,hi.y-lo.y)<=.941 and hi.z-lo.z<=.901 and abs(lo.z)<.015,(i,list(lo),list(hi))
     key="mossrock"+str(i+1);path=out/("a35_"+key+".glb")
     bpy.ops.export_scene.gltf(filepath=str(path),export_format="GLB",export_yup=True)
     raw=path.read_bytes()
