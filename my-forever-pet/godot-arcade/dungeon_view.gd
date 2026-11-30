@@ -2074,6 +2074,20 @@ uniform vec4 combat_tint:source_color=vec4(1.0);
 uniform vec4 world_pulses[4];
 uniform vec4 world_responses[4];
 uniform vec4 world_tints[4];
+uniform sampler2D scope_mask:hint_default_black,filter_linear,repeat_disable;
+uniform vec4 scope_rect=vec4(0.0,0.0,1.0,1.0);
+uniform vec4 scope_clock=vec4(0.0);
+uniform vec4 scope_response=vec4(0.0);
+uniform vec4 scope_tint:source_color=vec4(1.0);
+float scope_sample(vec2 at){
+ if(scope_clock.w<=0.0)return 0.0;
+ vec2 uv=(at-scope_rect.xy)/max(scope_rect.zw,vec2(.001));
+ if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))return 0.0;
+ vec2 mask=texture(scope_mask,uv).rg;
+ float arrival=mask.g*.66;
+ float entered=smoothstep(arrival,arrival+.22,scope_clock.x);
+ return mask.r*entered*scope_clock.w;
+}
 varying float leaf_tip;
 varying vec3 leaf_local;
 varying float air_depth;
@@ -2098,6 +2112,12 @@ void vertex(){
   impulse+=hit*world_responses[i].y;
   response_tint+=world_tints[i].rgb*hit*world_responses[i].w;
  }
+ float broad_hit=scope_sample(wp.xz);
+ vec2 broad_away=wp.xz-scope_clock.yz;
+ vec3 broad_local=inverse(mat3(MODEL_MATRIX))*vec3(broad_away.x,0.0,broad_away.y);
+ VERTEX+=broad_local/max(length(broad_away),.2)*broad_hit*scope_response.y*leaf_tip*.16;
+ impulse+=broad_hit*scope_response.y;
+ response_tint+=scope_tint.rgb*broad_hit*scope_response.w;
  VERTEX.x+=leaf_tip*(breeze*0.035+flutter*0.012+clamp(impulse,-1.0,1.0)*0.025);
  VERTEX.z+=leaf_tip*flutter*0.023;
  // Low foliage bends away from nearby actors, while tall crowns remain unaffected.
@@ -2166,6 +2186,20 @@ uniform vec4 combat_tint:source_color=vec4(1.0);
 uniform vec4 world_pulses[4];
 uniform vec4 world_responses[4];
 uniform vec4 world_tints[4];
+uniform sampler2D scope_mask:hint_default_black,filter_linear,repeat_disable;
+uniform vec4 scope_rect=vec4(0.0,0.0,1.0,1.0);
+uniform vec4 scope_clock=vec4(0.0);
+uniform vec4 scope_response=vec4(0.0);
+uniform vec4 scope_tint:source_color=vec4(1.0);
+float scope_sample(vec2 at){
+ if(scope_clock.w<=0.0)return 0.0;
+ vec2 uv=(at-scope_rect.xy)/max(scope_rect.zw,vec2(.001));
+ if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))return 0.0;
+ vec2 mask=texture(scope_mask,uv).rg;
+ float arrival=mask.g*.66;
+ float entered=smoothstep(arrival,arrival+.22,scope_clock.x);
+ return mask.r*entered*scope_clock.w;
+}
 varying float leaf_height;
 varying float local_reaction;
 varying vec3 response_tint;
@@ -2190,6 +2224,10 @@ void vertex(){
   VERTEX+=local_away*(hit*world_responses[i].y*sway*0.30/max(length(away),0.2));
   response_tint+=world_tints[i].rgb*hit*world_responses[i].w;
  }
+ float broad_hit=scope_sample(world_pos.xz);
+ vec2 broad_away=world_pos.xz-scope_clock.yz;
+ VERTEX+=inverse(mat3(MODEL_MATRIX))*vec3(broad_away.x,0.0,broad_away.y)/max(length(broad_away),.2)*broad_hit*scope_response.y*sway*.23;
+ response_tint+=scope_tint.rgb*broad_hit*scope_response.w;
 }
 void fragment(){
  ALBEDO=mix(base_color.rgb*(0.85+leaf_height*0.55),combat_tint.rgb,clamp(local_reaction*combat_response.w*0.55,0.0,0.35));
@@ -2210,6 +2248,20 @@ uniform vec4 combat_tint:source_color=vec4(1.0);
 uniform vec4 world_pulses[4];
 uniform vec4 world_responses[4];
 uniform vec4 world_tints[4];
+uniform sampler2D scope_mask:hint_default_black,filter_linear,repeat_disable;
+uniform vec4 scope_rect=vec4(0.0,0.0,1.0,1.0);
+uniform vec4 scope_clock=vec4(0.0);
+uniform vec4 scope_response=vec4(0.0);
+uniform vec4 scope_tint:source_color=vec4(1.0);
+float scope_sample(vec2 at){
+ if(scope_clock.w<=0.0)return 0.0;
+ vec2 uv=(at-scope_rect.xy)/max(scope_rect.zw,vec2(.001));
+ if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))return 0.0;
+ vec2 mask=texture(scope_mask,uv).rg;
+ float arrival=mask.g*.66;
+ float entered=smoothstep(arrival,arrival+.22,scope_clock.x);
+ return mask.r*entered*scope_clock.w;
+}
 varying vec3 local_p;
 varying vec2 world_xz;
 varying vec3 water_axis_x;
@@ -2283,6 +2335,12 @@ void fragment(){
   thermal_rim+=heat*ring_site;
   response_tint+=world_tints[i].rgb*hit*world_responses[i].w;
  }
+ float broad_hit=scope_sample(world_xz);
+ float broad_wave=.5+.5*sin(length(world_xz-scope_clock.yz)*8.0-scene_time*22.0);
+ shimmer+=broad_hit*scope_response.z*broad_wave*.75;
+ thermal+=broad_hit*scope_response.x;
+ thermal_rim+=broad_hit*scope_response.x*broad_wave;
+ response_tint+=scope_tint.rgb*broad_hit*scope_response.w;
  // Low-cost analytic micro-normal waves; the real scene lights supply
  // specular glints. No screen texture, SSR, extra light or render pass.
  if(!is_foam){
@@ -3415,6 +3473,7 @@ func update_exterior_world(dt:float):
 	if is_instance_valid(cascade_fx) and cascade_fx_material!=null:
 		set_fx_uniform(cascade_fx_material,&"world_pulses",world_pulses)
 		set_fx_uniform(cascade_fx_material,&"woods_heat",heat)
+	var scope_environment:Dictionary=active_combat_scope_environment() if not exterior_motion_materials.is_empty() else {}
 	for kind in exterior_motion_materials:
 		var material:ShaderMaterial=exterior_motion_materials[kind]
 		var uniform_cache:Dictionary=fx_uniform_cache(material)
@@ -3425,6 +3484,14 @@ func update_exterior_world(dt:float):
 		set_fx_uniform_cached(material,uniform_cache,"world_pulses",world_pulses)
 		set_fx_uniform_cached(material,uniform_cache,"world_responses",world_responses)
 		set_fx_uniform_cached(material,uniform_cache,"world_tints",world_tints)
+		# Only these five shader definitions declare scope uniforms.
+		if str(kind).begins_with("forest_wind:") or str(kind) in ["kelp","stream","foam","cascade","cascade_foam","botanical_motion","water_ecosystem_foam"]:
+			set_fx_uniform_cached(material,uniform_cache,&"scope_clock",scope_environment.get("clock",Vector4.ZERO))
+			if not scope_environment.is_empty():
+				set_fx_uniform_cached(material,uniform_cache,&"scope_mask",scope_environment.mask)
+				set_fx_uniform_cached(material,uniform_cache,&"scope_rect",scope_environment.rect)
+				set_fx_uniform_cached(material,uniform_cache,&"scope_response",scope_environment.response)
+				set_fx_uniform_cached(material,uniform_cache,&"scope_tint",scope_environment.tint)
 		if str(kind) in ["stream","foam","cascade","cascade_foam","water_ecosystem_foam"]:
 			set_fx_uniform_cached(material,uniform_cache,"woods_heat",heat)
 		if str(kind).begins_with("forest_wind:") or str(kind) in ["botanical_motion","water_ecosystem_foam"]:
@@ -4716,6 +4783,20 @@ uniform vec4 combat_tint:source_color=vec4(1.0);
 uniform vec4 world_pulses[4];
 uniform vec4 world_responses[4];
 uniform vec4 world_tints[4];
+uniform sampler2D scope_mask:hint_default_black,filter_linear,repeat_disable;
+uniform vec4 scope_rect=vec4(0.0,0.0,1.0,1.0);
+uniform vec4 scope_clock=vec4(0.0);
+uniform vec4 scope_response=vec4(0.0);
+uniform vec4 scope_tint:source_color=vec4(1.0);
+float scope_sample(vec2 at){
+ if(scope_clock.w<=0.0)return 0.0;
+ vec2 uv=(at-scope_rect.xy)/max(scope_rect.zw,vec2(.001));
+ if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))return 0.0;
+ vec2 mask=texture(scope_mask,uv).rg;
+ float arrival=mask.g*.66;
+ float entered=smoothstep(arrival,arrival+.22,scope_clock.x);
+ return mask.r*entered*scope_clock.w;
+}
 varying vec3 botanical_reaction;
 varying float botanical_depth;
 void vertex(){
@@ -4735,6 +4816,10 @@ void vertex(){
   botanical_reaction+=world_tints[i].rgb*hit*world_responses[i].w;
   live=max(live,hit);
  }
+ float broad_hit=scope_sample(wp.xz);
+ vec2 broad_away=wp.xz-scope_clock.yz;
+ motion+=broad_away/max(length(broad_away),.18)*broad_hit*scope_response.y*.12;
+ botanical_reaction+=scope_tint.rgb*broad_hit*scope_response.w;
  // Residue is a fallback only where no confirmed site currently acts.
  vec2 delta=wp.xz-combat_pulse.xy;
  float distance_to_residue=length(delta);
@@ -4846,6 +4931,20 @@ uniform vec4 combat_tint:source_color=vec4(1.0);
 uniform vec4 world_pulses[4];
 uniform vec4 world_responses[4];
 uniform vec4 world_tints[4];
+uniform sampler2D scope_mask:hint_default_black,filter_linear,repeat_disable;
+uniform vec4 scope_rect=vec4(0.0,0.0,1.0,1.0);
+uniform vec4 scope_clock=vec4(0.0);
+uniform vec4 scope_response=vec4(0.0);
+uniform vec4 scope_tint:source_color=vec4(1.0);
+float scope_sample(vec2 at){
+ if(scope_clock.w<=0.0)return 0.0;
+ vec2 uv=(at-scope_rect.xy)/max(scope_rect.zw,vec2(.001));
+ if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))return 0.0;
+ vec2 mask=texture(scope_mask,uv).rg;
+ float arrival=mask.g*.66;
+ float entered=smoothstep(arrival,arrival+.22,scope_clock.x);
+ return mask.r*entered*scope_clock.w;
+}
 uniform vec4 woods_heat=vec4(0.0);
 varying vec2 world_xz;
 void vertex(){
@@ -4872,6 +4971,10 @@ void fragment(){
  float local_hit=combat_pulse.w*(1.0-smoothstep(0.0,max(combat_response.x,.01),d));
  ripple+=local_hit*combat_response.z*.25;
  tint+=combat_tint.rgb*local_hit*combat_response.w;
+ float broad_hit=scope_sample(world_xz);
+ ripple+=broad_hit*scope_response.z*(.5+.5*sin(length(world_xz-scope_clock.yz)*8.0-scene_time*22.0));
+ heat+=broad_hit*scope_response.x;
+ tint+=scope_tint.rgb*broad_hit*scope_response.w;
  vec3 foam=mix(vec3(.50,.70,.70),vec3(.83,.94,.87),forest_air.y);
  foam=mix(foam,tint/max(length(tint),.001),clamp(length(tint)*.15,0.0,.20));
  ALBEDO=foam;
@@ -19345,6 +19448,53 @@ func build_combat_scope_air(parent:MultiMeshInstance3D,covered:Array[Vector2i],s
 	air.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(air)
 
+# A40.21: encode exact affected cells plus a soft two-tile environmental
+# fringe. Red = influence, green = distance-based arrival. The mask never
+# participates in targeting, pathfinding, damage, or permanent destruction.
+func combat_scope_environment_mask(covered:Array[Vector2i],source:Vector2i,reach:float)->Dictionary:
+	if covered.is_empty():return {}
+	var low:Vector2i=covered[0]
+	var high:Vector2i=covered[0]
+	for q in covered:
+		low=Vector2i(mini(low.x,q.x),mini(low.y,q.y))
+		high=Vector2i(maxi(high.x,q.x),maxi(high.y,q.y))
+	low-=Vector2i(3,3);high+=Vector2i(3,3)
+	var size:Vector2i=high-low+Vector2i.ONE
+	var image:=Image.create(size.x,size.y,false,Image.FORMAT_RG8)
+	image.fill(Color(0.0,0.0,0.0))
+	for q in covered:
+		var arrival:float=clampf(Vector2(q-source).length()*1.4/maxf(reach,1.0),0.0,1.0)
+		for z in range(-2,3):
+			for x in range(-2,3):
+				var weight:float=1.0-smoothstep(0.0,2.5,Vector2(x,z).length())
+				if weight<=0.0:continue
+				var pixel:Vector2i=q-low+Vector2i(x,z)
+				if image.get_pixelv(pixel).r>=weight:continue
+				image.set_pixelv(pixel,Color(weight,arrival,0.0))
+	var texture:=ImageTexture.create_from_image(image)
+	return {"mask":texture,"rect":Vector4(float(low.x)*1.4-.7,float(low.y)*1.4-.7,float(size.x)*1.4,float(size.y)*1.4),"origin":Vector2(source)*1.4}
+
+func active_combat_scope_environment()->Dictionary:
+	var best:Dictionary={}
+	var best_score:float=0.0
+	for burst in combat_bursts:
+		var scope=burst.get("scope_visual")
+		if not is_instance_valid(scope) or not scope.has_meta("environment_scope"):continue
+		var data:Dictionary=scope.get_meta("environment_scope")
+		var duration:float=maxf(.001,float(burst.duration))
+		var phase:float=clampf(float(burst.age)/duration,0.0,1.0)
+		var peak:float=clampf(float(burst.profile.impact),.05,.98)
+		var strength:float=(1.0-smoothstep(maxf(peak,.54),1.0,phase))*smoothstep(0.0,.12,phase)
+		if bool(data.status_only):strength*=.35
+		var element:String=str(burst.profile.get("element","normal"))
+		var response:Vector4=environmental_response_sample(element,0.0)
+		var score:float=strength*maxf(absf(response.y),maxf(response.z,response.w))
+		if score<=best_score:continue
+		best_score=score
+		var origin:Vector2=data.origin
+		best={"mask":data.mask,"rect":data.rect,"clock":Vector4(clampf(phase/peak,0.0,1.0),origin.x,origin.y,strength),"response":Vector4(.85 if element=="fire" else 0.0,response.y,response.z,response.w),"tint":data.tint}
+	return best
+
 func build_combat_scope_visual(event:Dictionary,style:Array,profile:Dictionary)->MultiMeshInstance3D:
 	var covered:Array[Vector2i]=combat_scope_cells(event)
 	if covered.is_empty():return null
@@ -19397,6 +19547,10 @@ func build_combat_scope_visual(event:Dictionary,style:Array,profile:Dictionary)-
 	instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	combat_fx_root.add_child(instance)
 	build_combat_scope_air(instance,covered,source,reach,style,profile,signature,status_only)
+	var environment_scope:Dictionary=combat_scope_environment_mask(covered,source,reach)
+	environment_scope["status_only"]=status_only
+	environment_scope["tint"]=Color(style[1])
+	instance.set_meta("environment_scope",environment_scope)
 	print("KINDRIA_A40_20_SCOPE id=",event.get("fx","")," tiles=",covered.size()," confirmed_results=",event.get("results",{}).size())
 	return instance
 
