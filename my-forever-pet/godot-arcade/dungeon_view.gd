@@ -2497,8 +2497,7 @@ func build_exterior_world(wall_cells:Dictionary):
 			if exterior_life_centers.size()>=12:break
 			exterior_life_centers.append(pos(q)+Vector3(0,-.12,1.0))
 	exterior_life_parts=rock_parts(prefix+"_life.glb")
-	build_woods_ambient(exterior_life_centers)
-	build_woods_atmosphere()
+	# A40.18: airborne life and air layers are built after the final terrain.
 	if exterior_life_centers.is_empty():return
 	for part in exterior_life_parts:
 		var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=part.mesh;mm.instance_count=exterior_life_centers.size()
@@ -3146,6 +3145,34 @@ void fragment(){
 
 # A28: one fixed batch for slow woodland pollen and falling leaf fragments.
 # Original geometry and continuous motion; no particles on gameplay tiles.
+# A40.18: use the final terrain and accepted canopy hosts, not the
+# preliminary exterior placement height. Expanded bounds cover shader motion.
+func build_woods_grounded_air(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array,ecology:Dictionary)->void:
+	var candidates:Array[Vector2i]=[]
+	for center in exterior_life_centers:
+		var q:=Vector2i(roundi(center.x/1.4),roundi(center.z/1.4))
+		if not candidates.has(q):candidates.append(q)
+	for host in woods_canopy_hosts:
+		var q:Vector2i=host.cell
+		if not candidates.has(q):candidates.append(q)
+	var anchors:Array[Vector3]=[]
+	for q in woods_balanced_cells(candidates,[2,3,4,5,6,7,8,9]):
+		if anchors.size()>=WOODS_AMBIENT_ANCHOR_CAP:break
+		var local:Vector2i=q-low
+		if local.x<1 or local.y<1 or local.x>=width-1 or local.y>=depth-1:continue
+		var at:=Vector2(q)*1.4
+		var y:float=woods_micro_height(at,low,width,depth,heights)
+		var center:=Vector3(at.x,y,at.y)
+		var bounds:=AABB(center-Vector3(1.0,.05,1.0),Vector3(2.0,2.7,2.0))
+		if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+		var spaced:bool=true
+		for previous in anchors:
+			if Vector2(previous.x-center.x,previous.z-center.z).length_squared()<4.0:spaced=false;break
+		if spaced:anchors.append(center)
+	build_woods_ambient(anchors)
+	build_woods_atmosphere(low,width,depth,heights,ecology)
+	print("KINDRIA_A40_18_AIR anchors=",anchors.size()," motes=",woods_ambient_count(anchors.size())," air_layers=",woods_atmosphere_bounds.size())
+
 func woods_ambient_count(anchors:int)->int:
 	return clampi(anchors,0,WOODS_AMBIENT_ANCHOR_CAP)*WOODS_AMBIENT_PER_ANCHOR
 
@@ -3157,6 +3184,8 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 uniform float scene_time=0.0;
 uniform float daylight_life=1.0;
 uniform float night_life=0.0;
+uniform float twilight=0.0;
+uniform vec4 key_tint:source_color=vec4(1.0,.84,.58,1.0);
 varying float mote_kind;
 varying float life;
 varying float seed_value;
@@ -3165,18 +3194,20 @@ void vertex(){
  seed_value=INSTANCE_CUSTOM.z;
  bool is_leaf=mote_kind>.75;
  bool is_firefly=mote_kind>.25 && !is_leaf;
- life=fract(scene_time*(is_leaf?.11:is_firefly?.13:.16)+INSTANCE_CUSTOM.x);
+ life=fract(scene_time*(is_leaf?.075:is_firefly?.10:.13)*(0.75+seed_value*.5)+INSTANCE_CUSTOM.x);
  float turn=life*6.283+seed_value*6.283;
  VERTEX.xy*=is_leaf?1.0:is_firefly?.65:.34;
  if(is_leaf){
   float roll=sin(turn*1.6+seed_value*6.28)*.72;
   VERTEX.x*=mix(.24,1.0,abs(cos(turn*1.6)));
   VERTEX.xy=mat2(vec2(cos(roll),sin(roll)),vec2(-sin(roll),cos(roll)))*VERTEX.xy;
-  VERTEX.x+=sin(turn)*.28+.18*sin(scene_time*.7+seed_value*6.28);
-  VERTEX.y+=.40-life*.85+.035*sin(turn*3.0);
+  VERTEX.x+=sin(turn)*.28+.15*sin(scene_time*.7+seed_value*6.28);
+  VERTEX.y+=.54-life*1.08+.035*sin(turn*3.0);
+  VERTEX.z+=.16*sin(turn*.94+seed_value*9.0);
  }else{
   VERTEX.x+=sin(turn)*.24+sin(turn*2.0)*.07;
   VERTEX.y+=.17*sin(turn*1.5)+.08*cos(turn*2.0);
+  VERTEX.z+=.14*sin(turn+seed_value*8.0);
  }
 }
 void fragment(){
@@ -3186,8 +3217,9 @@ void fragment(){
  float vein=1.0-smoothstep(.03,.12,abs(p.x+.10*p.y));
  float fade=smoothstep(0.0,.14,life)*(1.0-smoothstep(.76,1.0,life));
  if(mote_kind>.75){
-  ALBEDO=mix(vec3(.48,.36,.12),vec3(.76,.57,.21),vein);
-  ALPHA=fade*leaf*.72;
+  vec3 foliage=mix(vec3(.30,.43,.15),vec3(.68,.46,.14),seed_value);
+  ALBEDO=mix(foliage,foliage*1.35,vein)*mix(vec3(.54,.65,.88),key_tint.rgb,daylight_life);
+  ALPHA=fade*leaf*(.44+.28*daylight_life);
  }else if(mote_kind>.25){
   float clock=scene_time*(.72+seed_value*.48)+seed_value*19.0;
   float flash=pow(.5+.5*sin(clock*2.7),5.0);
@@ -3196,8 +3228,8 @@ void fragment(){
   ALBEDO=mix(vec3(.54,.80,.25),vec3(1.0,.96,.53),core);
   ALPHA=fade*(glow*.25+core*.70)*clamp(flash+echo,0.0,1.0)*night_life;
  }else{
-  ALBEDO=vec3(.92,.84,.47);
-  ALPHA=fade*glow*.48*daylight_life;
+  ALBEDO=mix(vec3(.92,.84,.47),key_tint.rgb,twilight*.7);
+  ALPHA=fade*glow*(.40+.12*twilight)*daylight_life;
  }
 }"""
 	woods_ambient_material=ShaderMaterial.new()
@@ -3232,7 +3264,7 @@ void fragment(){
 func woods_atmosphere_slot_count(shafts:int,mist:int)->int:
 	return clampi(shafts,0,WOODS_ATMOSPHERE_CAP)+clampi(mist,0,WOODS_ATMOSPHERE_CAP)
 
-func build_woods_atmosphere()->void:
+func build_woods_atmosphere(low:Vector2i=Vector2i.ZERO,width:int=0,depth:int=0,heights:PackedFloat32Array=PackedFloat32Array(),ecology:Dictionary={})->void:
 	if region!=0 or not is_instance_valid(geometry):return
 	var quad:=QuadMesh.new()
 	quad.size=Vector2.ONE
@@ -3242,20 +3274,40 @@ func build_woods_atmosphere()->void:
 	var local_bounds:AABB=quad.get_aabb().grow(.025)
 	for kind in range(2):
 		var accepted:int=0
-		var candidates:Array[Vector2i]=habitat_tall if kind==0 else exterior_groups
-		for q in candidates:
+		var candidates:Array[Vector2i]=[]
+		if kind==0:
+			candidates.assign(habitat_tall)
+			for host in woods_canopy_hosts:
+				var q:Vector2i=host.cell
+				if not candidates.has(q):candidates.append(q)
+		else:
+			for q in habitat_ground_candidates:
+				var weights:Vector4=ecology.get(q,Vector4.ZERO)
+				if weights.z>.075:candidates.append(q)
+			for q in exterior_groups:
+				if not candidates.has(q):candidates.append(q)
+		var placed:Array[Vector2i]=[]
+		for q in woods_balanced_cells(candidates,[2,3,4,5,6,7,8,9]):
 			if accepted>=WOODS_ATMOSPHERE_CAP:break
 			var seed_value:float=float(posmod(q.x*37+q.y*61+landscape_seed(),97))/97.0
 			var shape:Vector3=Vector3(.50+seed_value*.30,2.35+seed_value*.55,1.0) if kind==0 else Vector3(1.70+seed_value*.40,.40+seed_value*.16,1.0)
 			var tilt:float=-.24-seed_value*.12 if kind==0 else 0.0
 			var basis:Basis=(facing_basis*Basis(Vector3.BACK,tilt))*Basis.from_scale(shape)
+			var spaced:bool=true
+			for previous in placed:
+				if Vector2(q-previous).length_squared()<5.0:spaced=false;break
+			if not spaced:continue
 			var center:Vector3=pos(q)+Vector3(0,1.45 if kind==0 else -.20,0)
+			var local:Vector2i=q-low
+			if width>1 and depth>1 and local.x>=0 and local.y>=0 and local.x<width and local.y<depth:
+				center.y=heights[local.y*width+local.x]+(2.0 if kind==0 else .24)
 			var placement:=Transform3D(basis,center)
 			var bounds:AABB=placement*local_bounds
 			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
 			transforms.append(placement)
 			custom.append(Color(float(kind),seed_value,0.0,1.0))
 			woods_atmosphere_bounds.append(bounds)
+			placed.append(q)
 			accepted+=1
 	if transforms.is_empty():return
 	var shader:=Shader.new()
@@ -3265,6 +3317,7 @@ uniform float scene_time=0.0;
 uniform vec4 air=vec4(0.0,1.0,0.0,1.0);
 uniform vec4 key_tint:source_color=vec4(1.0,.84,.58,1.0);
 uniform float twilight=0.0;
+uniform vec2 key_direction=vec2(1.0,0.0);
 varying vec2 world_xz;
 varying float kind;
 varying float seed_value;
@@ -3277,7 +3330,9 @@ void fragment(){
  vec2 p=UV*2.0-1.0;
  // Soft secondary light lobes inside the existing shaft silhouette.
  float width=mix(0.20,0.92,UV.y);
- float shaft=(1.0-smoothstep(0.0,width,abs(p.x+.035*sin(p.y*6.0+seed_value*6.28))))*
+ float slant=dot(key_direction,vec2(.707,.707))*.16;
+ float beam_x=p.x+slant*p.y;
+ float shaft=(1.0-smoothstep(0.0,width,abs(beam_x+.035*sin(p.y*6.0+seed_value*6.28))))*
    smoothstep(0.0,0.16,UV.y)*(1.0-smoothstep(0.70,1.0,UV.y));
  float dust=0.86+0.14*sin(p.y*12.0+seed_value*6.28+scene_time*0.8);
  float edge_detail=.76+.24*sin(p.x*9.1+p.y*3.3+seed_value*9.7);
@@ -3287,12 +3342,15 @@ void fragment(){
    (.72+.18*sin(p.x*6.0-p.y*2.0+scene_time*.36+seed_value*6.28)+.10*cos(p.x*11.0+p.y*5.0-scene_time*.21));
  float distance_air=smoothstep(5.0,19.0,length(world_xz-CAMERA_POSITION_WORLD.xz));
  float fiber=.72+.28*sin(p.x*16.0+p.y*2.0+seed_value*14.0);
- float core=(1.0-smoothstep(.02,.36,abs(p.x+.06*sin(p.y*3.0))))*shaft;
+ float core=(1.0-smoothstep(.02,.36,abs(beam_x+.06*sin(p.y*3.0))))*shaft;
+ float ray_split=.62+.38*pow(.5+.5*sin(beam_x*19.0+seed_value*12.0),2.0);
+ float wisp=.76+.24*sin(p.x*8.0+p.y*3.0+sin(p.x*3.0-scene_time*.19)*1.5+scene_time*.15);
+ haze*=wisp;
  vec3 shaft_color=mix(vec3(.48,.61,.89),key_tint.rgb,.65+.35*air.w);
  vec3 mist_color=mix(vec3(.43,.56,.76),vec3(.70,.81,.73),air.y);
  mist_color=mix(mist_color,key_tint.rgb,twilight*.19);
  ALBEDO=mix(shaft_color,mist_color,kind);
- float ray_alpha=(shaft*dust*fiber+core*.21)*(.023*air.x+.15*air.w+.05*twilight);
+ float ray_alpha=(shaft*dust*fiber*ray_split+core*.21)*(.028*air.x+.15*air.w+.05*twilight);
  float mist_alpha=haze*(.026+.13*air.z+.035*air.x+.032*twilight)*(1.0+distance_air*.23);
  ALPHA=clamp(mix(ray_alpha,mist_alpha,kind),0.0,.25);
 }"""
@@ -3324,10 +3382,13 @@ func update_exterior_world(dt:float):
 		set_fx_uniform(woods_atmosphere_material,&"air",woods_atmosphere)
 		set_fx_uniform(woods_atmosphere_material,&"key_tint",woods_cinematic_tint)
 		set_fx_uniform(woods_atmosphere_material,&"twilight",woods_cinematic_twilight)
+		set_fx_uniform(woods_atmosphere_material,&"key_direction",woods_cinematic_direction)
 	if is_instance_valid(woods_ambient) and woods_ambient_material!=null:
 		set_fx_uniform(woods_ambient_material,&"scene_time",exterior_clock)
 		set_fx_uniform(woods_ambient_material,&"daylight_life",woods_atmosphere.y)
 		set_fx_uniform(woods_ambient_material,&"night_life",woods_atmosphere.x)
+		set_fx_uniform(woods_ambient_material,&"twilight",woods_cinematic_twilight)
+		set_fx_uniform(woods_ambient_material,&"key_tint",woods_cinematic_tint)
 	if is_instance_valid(cascade_fx) and cascade_fx_material!=null:
 		set_fx_uniform(cascade_fx_material,&"scene_time",exterior_clock)
 		set_fx_uniform(cascade_fx_material,&"dawn_mist",woods_atmosphere.z)
@@ -3821,6 +3882,7 @@ func build_exterior_surface():
 		build_woods_gap_gardens(low,width,depth,heights)
 		build_woods_microdetails(low,width,depth,heights,ecology)
 		build_woods_dragonflies()
+		build_woods_grounded_air(low,width,depth,heights,ecology)
 	print("DUNGEON_LANDSCAPE_CONNECTIONS region=",region," links=",landscape_links.size()," ridge_vertices=",landscape_ridge_weights.size())
 func build_woods_distant_canopy(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
 	# Interleave room-relative candidates so the cap cannot be spent at one
