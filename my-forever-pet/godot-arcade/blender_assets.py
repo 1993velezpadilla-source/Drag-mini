@@ -2099,6 +2099,26 @@ for i in range(4):
  leaf_rosette((.18*math.cos(a),.008,.18*math.sin(a)),9100+i,leafdark,leafbright,.23,fronds=3,pairs=3)
 export('dungeon_forest_groundcover',1400)
 clear()
+# A37.5: juvenile grove, filling the intermediate height between mature
+# crowns and fern carpet. Three individually branched saplings, not poles.
+for i,(x,z,h,r) in enumerate([(-.42,.09,1.36,.074),(.26,-.26,1.72,.093),(.45,.35,1.10,.055)]):
+ lean=(-.15,.13,.09)[i]
+ tube([(x,0,z),(x+lean*.22,h*.28,z+.025),(x+lean*.66,h*.67,z-.035),(x+lean,h,z+.04)],[r*1.2,r,r*.58,.009],bark,9)
+ for k in range(3):
+  a=k*2.399963+i*.71;dx,dz=math.cos(a),math.sin(a)
+  y=h*(.55+.14*k);reach=.24+.065*((i+k)%3)
+  tube([(x+lean*.45,y-.21,z),(x+dx*reach*.55,y-.03,z+dz*reach*.55),(x+dx*reach,y+.07,z+dz*reach)],[r*.46,r*.24,.006],bark,6)
+  woodland_crown((x+dx*reach,y+.08,z+dz*reach),(.49,.43,.46),9200+i*11+k,spring_leaf if i==1 else leafdark)
+ woodland_crown((x+lean,h+.02,z),(.48,.47,.46),9250+i,leafdark)
+ for k in range(3):
+  a=k*2.1+i
+  tube([(x,.10,z),(x+.13*math.cos(a),.045,z+.13*math.sin(a)),(x+.24*math.cos(a),.005,z+.24*math.sin(a))],[r*.65,r*.35,.008],bark,6)
+for k in range(4):
+ a=k*2.39
+ leaf_rosette((.48*math.cos(a),.02,.41*math.sin(a)),9260+k,leafdark,leafbright,.25,fronds=3,pairs=3)
+export('dungeon_forest_young_grove',12000)
+clear()
+
 
 
 clear()

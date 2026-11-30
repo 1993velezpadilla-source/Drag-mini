@@ -419,6 +419,12 @@ var vista_large:Array[Vector2i]=[]
 var scenic_bounds:Array[AABB]=[]
 var vista_focus_points:Array[Vector3]=[]
 var habitat_variant_counts:Array[int]=[0,0,0]
+var woods_actual_species:Dictionary={}
+var woods_young_grove_count:int=0
+var woods_groundcover_count:int=0
+var woods_carpet_count:int=0
+var woods_hero_vista_count:int=0
+var woods_secondary_vista_count:int=0
 var astral_cloud_bounds:Array[AABB]=[]
 const ASTRAL_CLOUD_CAP=24
 const DUNGEON_CAMERA_OFFSET=Vector3(0,7.6,11.3)
@@ -2162,6 +2168,7 @@ func build_exterior_world(wall_cells:Dictionary):
 	# No decoration is added to the gameplay graph.
 	exterior_static_batches=0;exterior_motion_batches=0;exterior_motion_materials.clear()
 	exterior_groups.clear();exterior_vistas.clear();habitat_tall.clear();habitat_large.clear();vista_large.clear();scenic_bounds.clear();vista_focus_points.clear();habitat_variant_counts.assign([0,0,0]);habitat_low.clear();habitat_ground_candidates.clear();exterior_distances.clear();exterior_life.clear();exterior_life_parts.clear();exterior_life_centers.clear();exterior_clock=0.0
+	woods_actual_species.clear();woods_young_grove_count=0;woods_groundcover_count=0;woods_carpet_count=0;woods_hero_vista_count=0;woods_secondary_vista_count=0
 	var queue:Array[Vector2i]=[]
 	for q in run.cells:
 		exterior_distances[q]=0;queue.append(q)
@@ -2243,10 +2250,14 @@ func build_exterior_world(wall_cells:Dictionary):
 	batch_exterior_parts(vista_parts,vista_placements)
 	batch_exterior_parts(secondary_parts,secondary_placements)
 	build_cascade_ambience(cascade_placements)
-	if region==0:print("KINDRIA_A37_VISTA_VARIANTS hero=",vista_placements.size()," secondary=",secondary_placements.size())
+	if region==0:
+		woods_hero_vista_count=vista_placements.size();woods_secondary_vista_count=secondary_placements.size()
+		print("KINDRIA_A37_VISTA_VARIANTS hero=",woods_hero_vista_count," secondary=",woods_secondary_vista_count)
 	# Reserve the large scenic silhouettes before medium and low vegetation.
 	build_habitat_layers(prefix,queue,wall_cells)
 	# Interleave the sides of each room instead of filling far-away rooms first.
+	var young_parts:Array=rock_parts(prefix+"_young_grove.glb") if region==0 else []
+	var young_placements:Array[Transform3D]=[]
 	var candidates:Array[Vector2i]=[]
 	# Distribute the first layer across all rooms before filling any one room.
 	# Prioritize front/back silhouette anchors, followed by the side edges.
@@ -2269,12 +2280,20 @@ func build_exterior_world(wall_cells:Dictionary):
 		var scale_value=.78+.40*float(posmod(q.x*13+q.y*7,9))/8.0
 		var center=pos(q)+Vector3(0,-.45,0)
 		var placement=Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*scale_value),center)
-		var bounds=measure_scenery(parts,placement)
+		var use_young:bool=not young_parts.is_empty() and young_placements.size()<24 and posmod(q.x*17+q.y*29+landscape_seed(),5)<3
+		var selected:Array=young_parts if use_young else parts
+		var bounds=measure_scenery(selected,placement)
 		if not scenery_clear_of_floor(bounds):continue
-		placements.append(placement);scenic_bounds.append(bounds)
+		if region==0 and obscures_vista_or_room(bounds):continue
+		if use_young:young_placements.append(placement)
+		else:placements.append(placement)
+		scenic_bounds.append(bounds)
 		exterior_groups.append(q)
 		if exterior_life_centers.size()<12:exterior_life_centers.append(center)
 	batch_exterior_parts(parts,placements)
+	batch_exterior_parts(young_parts,young_placements)
+	woods_young_grove_count=young_placements.size()
+	if region==0:print("KINDRIA_A37_YOUNG_GROVES count=",woods_young_grove_count)
 	if exterior_life_centers.is_empty():
 		for q in exterior_vistas:
 			if exterior_life_centers.size()>=12:break
@@ -2429,6 +2448,9 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 		elif variant==2:ruin_placements.append(placement)
 		else:tall_placements.append(placement)
 		habitat_variant_counts[variant]+=1
+		if region==0:
+			var species_id:String="imported_"+imported_id if not imported_id.is_empty() else woods_species_id if not woods_species_id.is_empty() else "oak" if variant==1 else "mixed"
+			woods_actual_species[species_id]=int(woods_actual_species.get(species_id,0))+1
 		scenic_bounds.append(bounds)
 		habitat_tall.append(q)
 		if large:habitat_large.append(q)
@@ -2550,7 +2572,8 @@ func fill_habitat_understory(wall_cells:Dictionary):
 	batch_exterior_parts(fern_parts,fern_placements)
 	batch_exterior_parts(moss_parts,moss_placements)
 	batch_exterior_parts(carpet_parts,carpet_placements)
-	if region==0:print("KINDRIA_A37_FOREST_CARPET count=",carpet_placements.size())
+	woods_carpet_count=carpet_placements.size()
+	if region==0:print("KINDRIA_A37_FOREST_CARPET count=",woods_carpet_count)
 	for id in prop_parts:
 		var placements:Array[Transform3D]=[]
 		placements.assign(prop_placements[id])
@@ -3334,7 +3357,8 @@ func build_woods_groundcover(low:Vector2i,width:int,depth:int,heights:PackedFloa
 			placements.append(placement)
 			used[q]=true
 	batch_exterior_parts(parts,placements)
-	print("KINDRIA_A37_GROUNDCOVER count=",placements.size()," cap=420")
+	woods_groundcover_count=placements.size()
+	print("KINDRIA_A37_GROUNDCOVER count=",woods_groundcover_count," cap=420")
 
 func build_astral_cloud_banks():
 	astral_cloud_bounds.clear()
