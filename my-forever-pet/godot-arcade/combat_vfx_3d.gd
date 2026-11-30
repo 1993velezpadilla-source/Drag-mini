@@ -367,9 +367,12 @@ func _draw_world_reaction_at(event: Dictionary, family: String, source: Vector3,
 	color.a = fade * 0.72
 	match family:
 		"fire":
-			_world_ring(center, radius, 0.045, color, rotation + 0.12, PI * 1.45, 5)
-			for i in range(2):
-				_world_spike(center, rotation + float(i) * PI + pulse * 0.35, radius * 0.82, 0.045, 0.08 + pulse * 0.06, _world_alpha(color, 0.72))
+			if int(event.get("biome",0))==0 and WOODS_FIRE_LIGHT_PROFILES.has(str(event.get("move_id",""))):
+				_draw_woods_fire_debris(event,center,phase,rotation)
+			else:
+				_world_ring(center, radius, 0.045, color, rotation + 0.12, PI * 1.45, 5)
+				for i in range(2):
+					_world_spike(center, rotation + float(i) * PI + pulse * 0.35, radius * 0.82, 0.045, 0.08 + pulse * 0.06, _world_alpha(color, 0.72))
 		"water":
 			_world_ring(center, radius, 0.025, color, rotation, TAU, 5)
 			_world_ring(center, radius * 0.55, 0.018, _world_alpha(color, 0.52), rotation + 0.4, PI * 1.2, 4)
@@ -419,6 +422,37 @@ func _draw_world_reaction_at(event: Dictionary, family: String, source: Vector3,
 			_world_ring(center, radius, 0.025, color, rotation, PI * 1.6, 5)
 			_world_ribbon(center + Vector3(-radius * 0.45, 0.012, -radius * 0.45), center + Vector3(radius * 0.45, 0.012, radius * 0.45), 0.022, _world_alpha(color, 0.62))
 	_world_biome_echo(center, radius, rotation, int(event.get("biome", 0)), color)
+
+# Short-lived ground embers, lifted woodland litter and drifting hot ash.
+# The mesh is strictly cosmetic; no persistent scorch decals or false terrain damage.
+func _draw_woods_fire_debris(event: Dictionary, center: Vector3, phase: float, rotation: float) -> void:
+	var id: String = str(event.get("move_id",""))
+	var profile: Vector3 = WOODS_FIRE_LIGHT_PROFILES[id]
+	var fade: float = 1.0-smoothstep(0.28,1.0,phase)
+	if id=="eos_047" or id=="eos_223":
+		# Status ceremonies do not scatter debris like a damaging explosion.
+		var tint: Color = Color(1.0,0.78,0.36,fade*0.60)
+		_world_ring(center,0.18+phase*0.30,0.024,tint,rotation,TAU,10)
+		return
+	var extent: float = clampf(profile.y*0.21,0.20,0.70)
+	var hot: Color = Color(1.0,0.53,0.15,fade*0.83)
+	var ash: Color = Color(0.48,0.36,0.24,fade*0.52)
+	var leaf: Color = Color(0.54,0.48,0.23,fade*0.68)
+	var count: int = 3 if profile.x<0.85 else 6
+	for i in range(count):
+		var a: float = rotation+float(i)*TAU/float(count)
+		var radial: Vector3 = Vector3(cos(a),0,sin(a))
+		var side: Vector3 = Vector3(-sin(a),0,cos(a))
+		var drift: float = (0.13+phase*extent)*(0.70+float(i%3)*0.19)
+		var height: float = sin(phase*PI)*(0.09+profile.x*0.13+float(i%2)*0.08)
+		var p: Vector3 = center+radial*drift+Vector3.UP*height
+		_world_ribbon(p,p+radial*0.075+Vector3.UP*0.035,0.012,hot)
+		var q: Vector3 = center+radial*(drift+0.12)+Vector3.UP*(height*0.8)
+		# Two facing triangles form a folded, tumbling leaf-shaped piece of litter.
+		_tri(q-side*0.043,q+radial*0.08,q+Vector3.UP*0.034,leaf)
+		_tri(q+Vector3.UP*0.034,q+radial*0.08,q+side*0.043,ash)
+		if profile.x>=1.25:
+			_world_ribbon(p+Vector3.UP*0.10,p+radial*0.055+Vector3.UP*0.19,0.010,_world_alpha(ash,0.65))
 
 static func _world_reaction_color(family: String, biome: int) -> Color:
 	var color: Color = Color("#f2d67a")
