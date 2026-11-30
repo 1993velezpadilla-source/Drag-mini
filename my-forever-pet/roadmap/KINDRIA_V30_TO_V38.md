@@ -3,6 +3,19 @@
 Actualizado: 2026-11-29. Rama de trabajo: feature/kindria-v27-1-validation.
 Plan vigente: conserva la numeración original con V38.0 como candidato final, incorporando las nuevas prioridades. [README.md](README.md) conserva la investigación y el historial técnico.
 
+## Prioridad P0 — Demo de enero 2027: Whisperwood / Woods exclusivamente
+
+Decisión explícita del usuario (2026-11-30): la demo de competición de Latinoamérica tendrá **un único dungeon jugable: Whisperwood (Woods / Enchanted Woods)**. Concentrar el presupuesto artístico y técnico en llevar ese bosque al máximo nivel; no dividirlo entre biomas. El nombre oficial del evento y su fecha límite exacta deben verificarse antes de la entrega; enero de 2027 es el objetivo de trabajo comunicado por el usuario.
+
+- Mantener el dungeon procedural, combate por turnos, Moxies pixel art 2.5D y formato Android portrait. Preservar la base de los otros biomas y los 589 movimientos: no eliminar contenido fuente ni cambiar reglas de combate.
+- A25 y siguientes: revisar los 23 ataques Fire en Whisperwood, con iluminación localizada, hojas y hierba que reaccionan al ataque, agua/espuma/ondas en zonas húmedas, brasas, polvo, sombras, audio espacial y disipación legible. Revisar cada efecto de lanzamiento y resultado confirmado; distinguir fallos, golpes y estados. Reacciones cosméticas transitorias, no inventar daño ni modificar colisiones.
+- Continuar por familias de movimientos priorizando los que el jugador puede usar o encontrar en la demo; todos los movimientos del catálogo siguen disponibles para regresión y futura expansión. No declarar aprobación artística por CI.
+- Implementar sistemas reactivos reutilizables, con perfiles de material y entorno desacoplados del layout procedural. Los futuros dungeons de agua, lava y otros biomas reutilizarán el núcleo; cada uno necesitará su propia composición, materiales, sonido y validación, no un simple cambio de imagen de fondo.
+- Preservar las prioridades ya decididas para la demo offline: Ponoko, progresión y los seis minijuegos de entrenamiento; no añadir PvP jugable ni stamina. No extender el alcance a otro dungeon.
+- Gate de entrega: recorrido completo de Woods, interacción audiovisual reconocible por ataque, HUD/touch, estabilidad, rendimiento físico Android, guardado y APK reproducible desde SHA. Revisar evidencia visual y auditiva antes de aprobar. El objetivo es una experiencia breve y sobresaliente, no la cantidad de mapas.
+
+Coral Depths, Starfall Isles, futuros lava/agua y el pulido específico de sus reacciones quedan **POST-DEMO**, salvo regresiones compartidas necesarias para no romper la base existente. Esta prioridad sustituye toda instrucción histórica de exigir revisión artística simultánea en tres biomas para la demo. No se ha cambiado todavía el selector ni el contenido jugable del APK.
+
 ## Prioridad activa — Kindria Combat VFX Remaster
 
 La remasterización de efectos de combate precede la siguiente optimización genérica V30.x. Los Moxies conservan su arte pixel 2.5D; los movimientos migrados usan geometría 3D generada y animada en tiempo real, sin texturas de ataque.
