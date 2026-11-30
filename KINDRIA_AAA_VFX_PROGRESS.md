@@ -212,3 +212,9 @@ The biome review workflow now writes an explicit, review-only CPU compression ov
 A13 source `fd1b8cb87b62afb4a2a73110d5bddc4d0c80dbff` still reported missing `VK_KHR_surface` during import. Artifact 15376496059 was downloaded; the uploaded override confirms CPU compression was enabled, so that change alone did not eliminate Godot's extra Vulkan initialization. Actual GL output identifies llvmpipe; no capture was reached.
 
 The review job now installs Mesa Vulkan tooling, explicitly selects the Lavapipe ICD and verifies `VK_KHR_surface` with `vulkaninfo` before attempting import. The probe log is retained in the artifact. Strict import/capture error checks remain. This is pending a fresh runner result. A10 strict VFX review completed successfully: 589-move/1,178-image staged catalog plus 20-move/988-frame movie, zero actual script/shader error lines in downloaded job logs.
+
+## A15 — correct editor setting precedence using pinned upstream source
+
+A14 successfully verified `VK_KHR_surface`, then import teardown failed in RenderingDevice::finalize on the wrong thread. The preceding CPU override was ineffective for import: Godot 4.4.1 `main/main.cpp:1852` calls ProjectSettings::setup(..., editor), whose fourth argument is `p_ignore_override`; `core/config/project_settings.cpp` only reads override.cfg when that argument is false. A runtime setting probe therefore did not validate editor import settings. This explains the earlier failed CPU workaround.
+
+The review workflow now inserts the CPU-compression setting into its disposable checkout's project.godot before starting the editor. The repository's application config is unchanged. The exact config diff and resulting file are uploaded with evidence, and capture metadata still asserts CPU compression. Original upstream source was inspected via authenticated GitHub fetch at tag `4.4.1-stable`. This fix is pending fresh CI confirmation; no biome captures are yet accepted.

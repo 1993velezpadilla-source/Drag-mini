@@ -1,3 +1,9 @@
+# A15 current handoff — editor import settings precedence fixed
+
+A14 source `debec1cab8b5d29b83c992f9b4abe810449bdb90` passed software Vulkan preflight, but editor teardown failed in RenderingDevice::finalize. Pinned upstream Godot 4.4.1 source reveals --editor ignores override.cfg (`main/main.cpp:1852`, ProjectSettings::_setup p_ignore_override). A runtime SceneTree setting probe was insufficient to establish editor settings.
+
+This commit sets CPU compression directly in the disposable CI checkout's project.godot before editor import, records/uploads its exact diff and resulting config, and retains strict error rejection and metadata verification. The repository's app config remains unchanged. Await fresh matrix result; no authored-biome capture success claimed. A10 strict VFX review is verified green without actual script/shader errors. Check updated Android job too. 20 individual iterations / 569 pending / 0 approved.
+
 # A14 current handoff — software Vulkan preflight
 
 A13 source `fd1b8cb87b62afb4a2a73110d5bddc4d0c80dbff` still failed import with missing `VK_KHR_surface`; downloaded artifact confirms its CPU compression override was present. This commit installs/selects Mesa Lavapipe explicitly and verifies its surface extension before model import; preflight output is uploaded. Pending CI.
