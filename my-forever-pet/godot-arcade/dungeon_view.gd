@@ -3677,6 +3677,7 @@ func build_exterior_surface():
 		print("KINDRIA_A40_3_ECOLOGY cells=",ecology.size()," canopy=",ecology_peak.x," understory=",ecology_peak.y," moisture=",ecology_peak.z," mineral=",ecology_peak.w)
 		build_woods_groundcover(low,width,depth,heights)
 		build_woods_distant_canopy(low,width,depth,heights)
+		build_woods_microdetails(low,width,depth,heights,ecology)
 	print("DUNGEON_LANDSCAPE_CONNECTIONS region=",region," links=",landscape_links.size()," ridge_vertices=",landscape_ridge_weights.size())
 func build_woods_distant_canopy(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
 	# Interleave room-relative candidates so the cap cannot be spent at one
@@ -3784,6 +3785,166 @@ func build_woods_groundcover(low:Vector2i,width:int,depth:int,heights:PackedFloa
 		covered_sectors[Vector2i(floori(float(q.x)/4.0),floori(float(q.y)/4.0))]=true
 	print("KINDRIA_A37_GROUNDCOVER count=",woods_groundcover_count," cap=420")
 	print("KINDRIA_A38_GROUNDCOVER count=",woods_groundcover_count," sectors=",covered_sectors.size()," cap=420")
+
+# A40.4: small authored-in-code 3D forms on the actual indexed terrain.
+# Sample the same diagonal as build_exterior_surface, not bilinear terrain.
+func woods_micro_height(at:Vector2,low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->float:
+	var p:Vector2=at/1.4-Vector2(low)
+	var ix:int=clampi(floori(p.x),0,width-2)
+	var iz:int=clampi(floori(p.y),0,depth-2)
+	var u:float=clampf(p.x-float(ix),0.0,1.0)
+	var v:float=clampf(p.y-float(iz),0.0,1.0)
+	var i:int=iz*width+ix
+	var a:float=heights[i]
+	var b:float=heights[i+1]
+	var c:float=heights[i+width+1]
+	var d:float=heights[i+width]
+	if u>=v:return a*(1.0-u)+b*(u-v)+c*v
+	return a*(1.0-v)+c*u+d*(v-u)
+
+func woods_micro_point(at:Vector2,lift:float,low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->Vector3:
+	return Vector3(at.x,woods_micro_height(at,low,width,depth,heights)+lift,at.y)
+
+func woods_micro_vertex(st:SurfaceTool,at:Vector3,normal:Vector3,tint:Color)->void:
+	st.set_normal(normal)
+	st.set_color(tint)
+	st.add_vertex(at)
+
+func woods_micro_tube(st:SurfaceTool,centers:PackedVector3Array,radii:PackedFloat32Array,bark:Color,moss:Color,sides:int)->void:
+	# Irregular tapered rings: bark ridges, moss on upper surfaces, curved
+	# silhouette. The small meshes have real cross sections, not sprites.
+	var rings:Array[PackedVector3Array]=[]
+	var normals:Array[PackedVector3Array]=[]
+	var tints:Array[PackedColorArray]=[]
+	for j in range(centers.size()):
+		var tangent:Vector3=(centers[mini(j+1,centers.size()-1)]-centers[maxi(j-1,0)]).normalized()
+		var guide:Vector3=Vector3.UP if absf(tangent.dot(Vector3.UP))<.9 else Vector3.RIGHT
+		var right:Vector3=tangent.cross(guide).normalized()
+		var up:Vector3=right.cross(tangent).normalized()
+		var ring:=PackedVector3Array()
+		var ring_normals:=PackedVector3Array()
+		var ring_colors:=PackedColorArray()
+		for k in range(sides):
+			var angle:float=float(k)*TAU/float(sides)
+			var normal:Vector3=right*cos(angle)+up*sin(angle)
+			var rib:float=1.0+.10*sin(float(k)*2.7+float(j)*.8)
+			ring.append(centers[j]+normal*radii[j]*rib)
+			ring_normals.append(normal)
+			var green:float=smoothstep(.18,.96,normal.y)*(.40+.28*sin(float(j)*1.9+float(k)*.6))
+			ring_colors.append(bark.lightened(.07*sin(float(k)*1.7)).lerp(moss,green))
+		rings.append(ring);normals.append(ring_normals);tints.append(ring_colors)
+	for j in range(centers.size()-1):
+		for k in range(sides):
+			var next:int=(k+1)%sides
+			for index in [Vector2i(j,k),Vector2i(j+1,k),Vector2i(j+1,next),Vector2i(j,k),Vector2i(j+1,next),Vector2i(j,next)]:
+				woods_micro_vertex(st,rings[index.x][index.y],normals[index.x][index.y],tints[index.x][index.y])
+	# Seal both ends; end grain differs from the ridged bark.
+	for j in [0,centers.size()-1]:
+		var neighbor:int=1 if j==0 else j-1
+		var outward:Vector3=(centers[j]-centers[neighbor]).normalized()
+		for k in range(sides):
+			var next:int=(k+1)%sides
+			woods_micro_vertex(st,centers[j],outward,bark.lightened(.24))
+			woods_micro_vertex(st,rings[j][k],outward,bark.lightened(.12))
+			woods_micro_vertex(st,rings[j][next],outward,bark.lightened(.12))
+
+func woods_micro_leaf(st:SurfaceTool,at:Vector2,axis:Vector2,length_value:float,tint:Color,low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
+	var side:=Vector2(-axis.y,axis.x)
+	var tip:=woods_micro_point(at+axis*length_value*.55,.022,low,width,depth,heights)
+	var base:=woods_micro_point(at-axis*length_value*.45,.018,low,width,depth,heights)
+	var left:=woods_micro_point(at+side*length_value*.25,.024,low,width,depth,heights)
+	var right:=woods_micro_point(at-side*length_value*.23,.024,low,width,depth,heights)
+	var fold:=woods_micro_point(at,.055,low,width,depth,heights)
+	# Raised midrib and two individually shaded leaf blades.
+	for vertex in [base,left,fold,left,tip,fold]:
+		woods_micro_vertex(st,vertex,Vector3.UP,tint)
+	for vertex in [base,fold,right,fold,tip,right]:
+		woods_micro_vertex(st,vertex,Vector3.UP,tint.darkened(.22))
+
+func woods_micro_fungus(st:SurfaceTool,at:Vector2,size_value:float,tint:Color,low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
+	var base:=woods_micro_point(at,-.015,low,width,depth,heights)
+	var stem:=base+Vector3.UP*size_value*.73
+	woods_micro_tube(st,PackedVector3Array([base,stem]),PackedFloat32Array([size_value*.12,size_value*.08]),Color("#b9a47c"),Color("#b9a47c"),9)
+	# Sculpted cap with rolled edge and a pale underside.
+	woods_micro_tube(st,PackedVector3Array([stem-Vector3.UP*size_value*.08,stem+Vector3.UP*size_value*.02,stem+Vector3.UP*size_value*.20,stem+Vector3.UP*size_value*.35]),PackedFloat32Array([size_value*.22,size_value*.54,size_value*.44,size_value*.055]),tint,tint.lightened(.18),14)
+
+func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array,ecology:Dictionary)->void:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var leaf_count:int=0
+	var log_count:int=0
+	var fungus_count:int=0
+	var root_count:int=0
+	var accepted:int=0
+	var used:Dictionary={}
+	# Round robin room sectors; visual RNG is isolated from combat and loot.
+	var candidates:Array[Vector2i]=woods_balanced_cells(habitat_ground_candidates,[2,3,4,5,6])
+	for q in candidates:
+		if accepted>=144:break
+		if used.has(q) or run.cells.has(q) or terrace_cells.has(q) or habitat_tall.has(q) or habitat_low.has(q) or exterior_groups.has(q) or landmark_cells.has(q):continue
+		var local:Vector2i=q-low
+		if local.x<1 or local.y<1 or local.x>=width-1 or local.y>=depth-1:continue
+		var safe:bool=true
+		for vista in exterior_vistas:
+			if Vector2(q-vista).length_squared()<(9.0 if vista_large.has(vista) else 5.0):safe=false;break
+		if not safe:continue
+		var origin:=Vector2(q)*1.4
+		var ground_y:float=woods_micro_height(origin,low,width,depth,heights)
+		# All generated forms fit within this one exterior-cell footprint.
+		var bounds:=AABB(Vector3(origin.x-.65,ground_y-.25,origin.y-.65),Vector3(1.30,.82,1.30))
+		if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+		var rng:=RandomNumberGenerator.new()
+		rng.seed=int(landscape_seed())*92821+q.x*137+q.y*263+104729
+		var weights:Vector4=ecology.get(q,Vector4.ZERO)
+		var angle:float=rng.randf_range(0.0,TAU)
+		var axis:=Vector2(cos(angle),sin(angle))
+		var cross_axis:=Vector2(-axis.y,axis.x)
+		var family:int=posmod(q.x*31+q.y*17+landscape_seed(),7)
+		if weights.z>.15 and family<4:family=2
+		elif weights.x>.25 and family==0:family=1
+		if family==0 and log_count<26:
+			var centers:=PackedVector3Array()
+			for j in range(5):
+				var t:float=float(j)/4.0
+				var at:Vector2=origin+axis*lerpf(-.48,.48,t)+cross_axis*sin(t*PI)*.07
+				centers.append(woods_micro_point(at,.085,low,width,depth,heights))
+			woods_micro_tube(st,centers,PackedFloat32Array([.105,.13,.12,.10,.075]),Color("#624733"),Color("#72814a"),13)
+			log_count+=1
+		elif family==1 and root_count<32:
+			var centers:=PackedVector3Array()
+			for j in range(5):
+				var t:float=float(j)/4.0
+				var at:Vector2=origin+axis*lerpf(-.44,.44,t)+cross_axis*sin(t*PI)*.11
+				centers.append(woods_micro_point(at,lerpf(.025,-.015,t),low,width,depth,heights))
+			woods_micro_tube(st,centers,PackedFloat32Array([.095,.073,.052,.032,.012]),Color("#6c4b32"),Color("#637747"),10)
+			root_count+=1
+		elif family in [2,3] and fungus_count<84:
+			var count:int=mini(3,84-fungus_count)
+			for j in range(count):
+				var offset:=Vector2(cos(float(j)*2.4+angle),sin(float(j)*2.4+angle))*.19
+				var tint:Color=Color("#a5683b").lerp(Color("#d1a35c"),rng.randf())
+				woods_micro_fungus(st,origin+offset,rng.randf_range(.16,.27),tint,low,width,depth,heights)
+				fungus_count+=1
+		else:
+			for j in range(5):
+				var a:float=rng.randf_range(0.0,TAU)
+				var at:Vector2=origin+Vector2(rng.randf_range(-.39,.39),rng.randf_range(-.39,.39))
+				var tint:Color=Color("#956035").lerp(Color("#c2a15d"),rng.randf())
+				woods_micro_leaf(st,at,Vector2(cos(a),sin(a)),rng.randf_range(.14,.29),tint,low,width,depth,heights)
+				leaf_count+=1
+		used[q]=true
+		accepted+=1
+	if accepted==0:return
+	var detail:=MeshInstance3D.new()
+	detail.name="WoodsMicrodetails"
+	detail.mesh=st.commit()
+	var material:=StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo=true
+	material.roughness=.87
+	material.cull_mode=BaseMaterial3D.CULL_DISABLED
+	detail.material_override=material
+	geometry.add_child(detail)
+	print("KINDRIA_A40_4_MICRODETAILS cells=",accepted," logs=",log_count," roots=",root_count," fungi=",fungus_count," leaves=",leaf_count)
 
 func build_astral_cloud_banks():
 	astral_cloud_bounds.clear()
