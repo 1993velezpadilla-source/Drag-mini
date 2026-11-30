@@ -125,6 +125,8 @@ func capture() -> void:
 	metadata["import_gpu_compression"]=ProjectSettings.get_setting("rendering/textures/vram_compression/compress_with_gpu",true)
 	metadata["confirmed_material_site_samples"]=0
 	metadata["woods_fire_light_samples"]=0
+	metadata["woods_fire_travel_samples"]=0
+	metadata["woods_fire_contact_samples"]=0
 	metadata["biome"]=capture_biome;metadata["direction"]=capture_direction_name;metadata["source_cell"]=[source.x,source.y]
 	var index: int=0
 	for id in move_ids:
@@ -154,6 +156,8 @@ func capture() -> void:
 		var review_duration: float=duration+0.48 if realtime else duration
 		var samples: int=2 if gallery else 4 if stills else ceili(review_duration*24.0/speed)
 		var move_light_samples: int=0
+		var move_travel_samples: int=0
+		var move_contact_samples: int=0
 		var previous: float=0.0
 		for i in range(samples):
 			var normalized: float=[peak*0.65,peak+0.05][i] if gallery else [0.15,maxf(0.16,peak-0.03),peak+0.05,0.90][i] if stills else minf(review_duration/duration if realtime else 0.999,float(i+1)*speed/24.0/duration)
@@ -164,6 +168,12 @@ func capture() -> void:
 				if light.visible and light.light_energy>0.0:
 					move_light_samples+=1
 					metadata["woods_fire_light_samples"]+=1
+					if normalized<peak:
+						move_travel_samples+=1
+						metadata["woods_fire_travel_samples"]+=1
+					elif not view.confirmed_material_sites().is_empty():
+						move_contact_samples+=1
+						metadata["woods_fire_contact_samples"]+=1
 			if detail:
 				view.camera.size=6.4
 				var focus: Vector3=view.pos(source).lerp(view.pos(target),0.45)
@@ -176,7 +186,7 @@ func capture() -> void:
 				push_error("VFX capture write failed: "+str(error));quit(2);return
 			if not gallery and ((stills and i==2) or (not stills and i==clampi(roundi(peak*duration*24.0/speed)+2,0,samples-1))):shot.save_png(output.path_join(id+".png"))
 			index+=1
-		metadata.moves.append({"id":id,"name":record.name,"design":VFX.art_design_for_move(id),"family":record.type,"category":record.category,"duration":duration,"impact_fraction":peak,"first_frame":first,"frames":samples,"woods_fire_light_samples":move_light_samples})
+		metadata.moves.append({"id":id,"name":record.name,"design":VFX.art_design_for_move(id),"family":record.type,"category":record.category,"duration":duration,"impact_fraction":peak,"first_frame":first,"frames":samples,"woods_fire_light_samples":move_light_samples,"woods_fire_travel_samples":move_travel_samples,"woods_fire_contact_samples":move_contact_samples})
 		for i in range(6):view._process(0.1)
 		if metadata.moves.size()%24==0:print("KINDRIA_VFX_CAPTURE_PROGRESS moves=",metadata.moves.size()," total=",move_ids.size())
 	var file:=FileAccess.open(output.path_join("capture.json"),FileAccess.WRITE)
