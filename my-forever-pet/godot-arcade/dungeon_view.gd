@@ -2147,6 +2147,9 @@ func build_exterior_world(wall_cells:Dictionary):
 	var placements:Array[Transform3D]=[]
 	var vista_parts=rock_parts(prefix+"_vista.glb")
 	var vista_placements:Array[Transform3D]=[]
+	var secondary_parts:Array=rock_parts(prefix+"_secondary_vista.glb") if region==0 else []
+	var secondary_placements:Array[Transform3D]=[]
+	var cascade_placements:Array[Transform3D]=[]
 	# Score each possible scenic anchor in the actual orthographic camera
 	# plane, rather than blindly choosing a side outside the narrow viewport.
 	# The placement remains deterministic and independent of gameplay RNG.
@@ -2174,6 +2177,8 @@ func build_exterior_world(wall_cells:Dictionary):
 			choices.append(Vector2i(middle.x+offset,room.position.y-2))
 			choices.append(Vector2i(room.position.x-2,middle.y+offset))
 			choices.append(Vector2i(room.end.x+1,middle.y+offset))
+		var use_secondary:bool=region==0 and not secondary_parts.is_empty() and not exterior_vistas.is_empty()
+		var selected_vista:Array=secondary_parts if use_secondary else vista_parts
 		var best_score=-INF
 		var best_cell=Vector2i.ZERO
 		var best_transform=Transform3D.IDENTITY
@@ -2186,22 +2191,26 @@ func build_exterior_world(wall_cells:Dictionary):
 			var large=habitat_wide_clearance(q)
 			var vista_scale=Vector3(1.42,1.58,1.35) if large else Vector3(.89,1.12,.89)
 			var placement=Transform3D(Basis(Vector3.UP,angle).scaled(vista_scale),center)
-			var bounds=measure_scenery(vista_parts,placement)
+			var bounds=measure_scenery(selected_vista,placement)
 			if not scenery_clear_of_floor(bounds):
 				large=false
 				placement=Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(.89,1.12,.89)),center)
-				bounds=measure_scenery(vista_parts,placement)
+				bounds=measure_scenery(selected_vista,placement)
 			if not scenery_clear_of_floor(bounds):continue
 			var score=score_vista(bounds,pos(middle))
 			if score>best_score:
 				best_score=score;best_cell=q;best_transform=placement;best_bounds=bounds;best_large=large
 		if best_score>-INF:
-			vista_placements.append(best_transform);scenic_bounds.append(best_bounds)
+			if use_secondary:secondary_placements.append(best_transform)
+			else:vista_placements.append(best_transform)
+			cascade_placements.append(best_transform);scenic_bounds.append(best_bounds)
 			exterior_vistas.append(best_cell);exterior_groups.append(best_cell)
 			vista_focus_points.append(best_bounds.position+best_bounds.size*Vector3(.5,.65,.5))
 			if best_large:vista_large.append(best_cell)
 	batch_exterior_parts(vista_parts,vista_placements)
-	build_cascade_ambience(vista_placements)
+	batch_exterior_parts(secondary_parts,secondary_placements)
+	build_cascade_ambience(cascade_placements)
+	if region==0:print("KINDRIA_A37_VISTA_VARIANTS hero=",vista_placements.size()," secondary=",secondary_placements.size())
 	# Reserve the large scenic silhouettes before medium and low vegetation.
 	build_habitat_layers(prefix,queue,wall_cells)
 	# Interleave the sides of each room instead of filling far-away rooms first.
@@ -2414,6 +2423,8 @@ func fill_habitat_understory(wall_cells:Dictionary):
 	var low_placements:Array[Transform3D]=[]
 	var fern_placements:Array[Transform3D]=[]
 	var moss_placements:Array[Transform3D]=[]
+	var carpet_placements:Array[Transform3D]=[]
+	var carpet_parts:Array=rock_parts(prefix+"_carpet.glb") if region==0 else []
 	var fern_parts:Array=rock_parts(prefix+"_fern_understory.glb") if region==0 else []
 	var moss_parts:Array=rock_parts(prefix+"_moss_understory.glb") if region==0 else []
 	var prop_parts:Dictionary={}
@@ -2460,6 +2471,8 @@ func fill_habitat_understory(wall_cells:Dictionary):
 			if variant==1 and fern_parts.is_empty():variant=0
 			if variant==2 and moss_parts.is_empty():variant=0
 			var selected_parts:Array=fern_parts if variant==1 else moss_parts if variant==2 else low_parts
+			var carpet:bool=region==0 and not carpet_parts.is_empty() and posmod(q.x*19+q.y*31+landscape_seed(),5)<2
+			if carpet:selected_parts=carpet_parts
 			var center:Vector3=pos(q)+Vector3(0,-.51,0)
 			var shape:Vector3=Vector3.ONE*scale_value
 			if region==0:
@@ -2494,6 +2507,7 @@ func fill_habitat_understory(wall_cells:Dictionary):
 				prop_placements[prop_id].append(placement)
 				prop_count+=1
 				woods_imported_prop_counts[prop_id]=int(woods_imported_prop_counts.get(prop_id,0))+1
+			elif carpet:carpet_placements.append(placement)
 			elif variant==1:fern_placements.append(placement)
 			elif variant==2:moss_placements.append(placement)
 			else:low_placements.append(placement)
@@ -2502,6 +2516,8 @@ func fill_habitat_understory(wall_cells:Dictionary):
 	batch_exterior_parts(low_parts,low_placements)
 	batch_exterior_parts(fern_parts,fern_placements)
 	batch_exterior_parts(moss_parts,moss_placements)
+	batch_exterior_parts(carpet_parts,carpet_placements)
+	if region==0:print("KINDRIA_A37_FOREST_CARPET count=",carpet_placements.size())
 	for id in prop_parts:
 		var placements:Array[Transform3D]=[]
 		placements.assign(prop_placements[id])

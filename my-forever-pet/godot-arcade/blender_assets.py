@@ -1859,6 +1859,31 @@ for i in range(12):
   woods_ivy(x,y,z,.34,8460+i)
 export('dungeon_forest_vista',20000)
 clear()
+# A37.3: independent smaller woodland spring, a sloping rock grotto
+# with a single broad spillway and the same lower splash anchor.
+for k in range(7):
+ x=(k%4-1.5)*.39;y=.28+(k//4)*.45;z=-.42-.13*(k//4)
+ natural_rock((x,y,z),(.65,.62,.65),foreststone if k%3 else forestedge,8800+k)
+for side in [-1,1]:
+ natural_rock((side*.70,.26,.27),(.65,.46,.86),forestedge,8810+side)
+ natural_rock((side*.66,.47,.15),(.48,.18,.53),moss,8820+side)
+spring_pool('small grotto spring source',0,1.02,-.43,.49,.28,8830)
+spring_pool('small irregular plunge pool',.10,.31,.55,.84,.62,8831)
+spring_sheet('sloping grotto spillway',.10,1.04,.32,-.28,.65,.44,8)
+for k in range(9):
+ a=k*2.399963;r=.12+k*.06;verts=[];faces=[]
+ for j in range(7):
+  t=j/6;ang=a+(t-.5)*.9
+  for side in [-1,1]:
+   rr=r+side*(.004+.013*math.sin(t*pi))
+   verts.append((.10+rr*math.cos(ang),.326,.65+rr*.55*math.sin(ang)))
+ for j in range(6):faces.append((j*2,j*2+1,j*2+3,j*2+2))
+ architectural_mesh('grotto ripples',verts,faces,foam)
+for k in range(5):
+ a=k*2.39
+ leaf_rosette((.68*math.cos(a),.31,.20+.48*math.sin(a)),8840+k,leafdark,leafbright,.28,fronds=4,pairs=3)
+export('dungeon_forest_secondary_vista',10000)
+clear()
 # Hollow sponge tubes, layered plate coral and shell bed; no solid cylinders.
 natural_rock((0,.17,0),(2.75,.40,2.20),reefstone,2900)
 natural_rock((-.72,.56,-.49),(1.12,1.10,1.04),reefedge,2902)
@@ -2047,6 +2072,21 @@ for i in range(6):
 woodland_crown((.12,1.78,-.06),(1.24,.77,1.15),8710,leafdark)
 woods_shrub((-.37,.03,.43),8720,.31,2)
 export('dungeon_forest_spreading_habitat',10000)
+# Interconnected low forest carpet: wide ferns, curved fallen limbs, moss
+# pillows, broadleaf layers and occasional blossoms, with no tall silhouette.
+clear()
+for i in range(7):
+ a=i*2.399963;x=.53*math.cos(a);z=.46*math.sin(a)
+ leaf_rosette((x,.035,z),8900+i,leafdark,leafbright,.36+.04*(i%3),fronds=4,pairs=4)
+ if i%2==0:woods_shrub((x*.63,.025,z*.63),8920+i,.28,2)
+for i in range(4):
+ a=i*2.39
+ natural_rock((.48*math.cos(a),.055,.39*math.sin(a)),(.40,.16,.31),moss,8930+i)
+tube([(-.62,.07,-.27),(-.27,.12,-.10),(.13,.075,.06),(.53,.04,.21)],[.085,.077,.054,.015],bark,8)
+for i in range(2):
+ woods_bloom((-.27+i*.43,.04,.33),8950+i,.10,woods_cream)
+export('dungeon_forest_carpet',6500)
+clear()
 
 clear()
 # Lower fern-and-flower glade: no repeated blue mushrooms in every patch.
