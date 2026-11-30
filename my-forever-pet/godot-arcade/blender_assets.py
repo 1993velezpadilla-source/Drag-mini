@@ -2168,6 +2168,31 @@ for k in range(4):
  leaf_rosette((.48*math.cos(a),.02,.41*math.sin(a)),9260+k,leafdark,leafbright,.25,fronds=3,pairs=3)
 export('dungeon_forest_young_grove',12000)
 clear()
+# A37.10: two dedicated distant-canopy silhouettes. Full 3D foliage, not
+# billboards or a replacement for the detailed close-range tree library.
+clear()
+for i,(x,z,h) in enumerate([(-.48,.03,2.38),(.42,-.19,2.89)]):
+ lean=(-.17,.14)[i]
+ tube([(x,0,z),(x+lean*.38,h*.36,z),(x+lean*.75,h*.73,z+.02),(x+lean,h,z)],[.15,.12,.065,.012],bark,9)
+ for j in range(3):
+  a=j*2.399963+i;reach=.34+.11*(j%2);y=h*(.72+.09*j)
+  dx,dz=math.cos(a),math.sin(a)
+  tube([(x+lean*.5,y-.25,z),(x+reach*.57*dx,y-.06,z+reach*.57*dz),(x+reach*dx,y+.08,z+reach*dz)],[.055,.031,.008],bark,6)
+  woodland_crown((x+reach*dx,y+.10,z+reach*dz),(.86,.65,.78),9500+i*9+j,leafdark)
+ woodland_crown((x+lean,h,.02+z),(.86,.68,.76),9530+i,leafdark)
+export('dungeon_forest_distant_grove',8000)
+clear()
+# Wide spreading silhouette offsets the narrow double-trunk grove.
+tube([(0,0,0),(-.17,.48,.04),(.02,.94,.07),(.14,1.52,-.04)],[.23,.18,.13,.043],bark,12)
+for j in range(5):
+ a=j*2.399963;reach=.57+.12*math.sin(j*2.1);y=1.50+.25*math.cos(j*1.7)
+ dx,dz=math.cos(a),math.sin(a)
+ tube([(.02,.85,.04),(.32*dx,y-.29,.32*dz),(reach*dx,y,reach*dz)],[.085,.043,.012],bark,7)
+ woodland_crown((reach*dx,y+.14,reach*dz),(1.12,.70,1.03),9550+j,leafdark)
+woodland_crown((.13,1.98,-.04),(1.18,.64,1.05),9560,leafdark)
+export('dungeon_forest_distant_spreading',6500)
+clear()
+
 
 
 

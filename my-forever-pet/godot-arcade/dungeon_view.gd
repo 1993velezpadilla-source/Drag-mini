@@ -424,6 +424,8 @@ const WOODS_CANOPY_SHADOW_CAP:int=12
 var woods_canopy_shadow_count:int=0
 var woods_young_grove_count:int=0
 var woods_groundcover_count:int=0
+var woods_distant_grove_count:int=0
+const WOODS_DISTANT_GROVE_CAP:int=36
 var woods_carpet_count:int=0
 var woods_hero_vista_count:int=0
 var woods_secondary_vista_count:int=0
@@ -2225,7 +2227,7 @@ func build_exterior_world(wall_cells:Dictionary):
 	# No decoration is added to the gameplay graph.
 	exterior_static_batches=0;exterior_motion_batches=0;exterior_motion_materials.clear()
 	exterior_groups.clear();exterior_vistas.clear();habitat_tall.clear();habitat_large.clear();vista_large.clear();scenic_bounds.clear();vista_focus_points.clear();habitat_variant_counts.assign([0,0,0]);habitat_low.clear();habitat_ground_candidates.clear();exterior_distances.clear();exterior_life.clear();exterior_life_parts.clear();exterior_life_centers.clear();exterior_clock=0.0
-	woods_actual_species.clear();woods_canopy_shadow_count=0;woods_young_grove_count=0;woods_groundcover_count=0;woods_carpet_count=0;woods_hero_vista_count=0;woods_secondary_vista_count=0
+	woods_actual_species.clear();woods_canopy_shadow_count=0;woods_young_grove_count=0;woods_groundcover_count=0;woods_distant_grove_count=0;woods_carpet_count=0;woods_hero_vista_count=0;woods_secondary_vista_count=0
 	var queue:Array[Vector2i]=[]
 	for q in run.cells:
 		exterior_distances[q]=0;queue.append(q)
@@ -3389,8 +3391,66 @@ func build_exterior_surface():
 	geometry.add_child(exterior_surface)
 	exterior_surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	exterior_vertex_count=vertices.size()
-	if region==0:build_woods_groundcover(low,width,depth,heights)
+	if region==0:
+		build_woods_groundcover(low,width,depth,heights)
+		build_woods_distant_canopy(low,width,depth,heights)
 	print("DUNGEON_LANDSCAPE_CONNECTIONS region=",region," links=",landscape_links.size()," ridge_vertices=",landscape_ridge_weights.size())
+func build_woods_distant_canopy(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
+	# Interleave room-relative candidates so the cap cannot be spent at one
+	# end of a large map. The new layer lives in genuine exterior gaps.
+	var narrow:Array=rock_parts("res://assets/dungeon_forest_distant_grove.glb")
+	var broad:Array=rock_parts("res://assets/dungeon_forest_distant_spreading.glb")
+	if narrow.is_empty() or broad.is_empty():return
+	var narrow_placements:Array[Transform3D]=[]
+	var broad_placements:Array[Transform3D]=[]
+	var selected_cells:Array[Vector2i]=[]
+	var visited:Dictionary={}
+	var candidates:Array[Vector2i]=[]
+	for distance in [6,8,10,7,9,12]:
+		for room in run.rooms:
+			var middle:Vector2i=room.get_center()
+			for side in [-1,1]:
+				for offset in [-2,2,0]:
+					candidates.append(Vector2i(middle.x+offset,room.position.y-distance))
+					candidates.append(Vector2i(middle.x+side*(floori(float(room.size.x)*.5)+distance),middle.y+offset))
+	# Lower priority continuous background strip, behind the camera's focus.
+	for y in range(2,depth-2,3):
+		for x in range(2,width-2,3):
+			var q:=low+Vector2i(x,y)
+			if exterior_distances.get(q,10)>=6:candidates.append(q)
+	for q in candidates:
+		if selected_cells.size()>=WOODS_DISTANT_GROVE_CAP:break
+		if visited.has(q):continue
+		visited[q]=true
+		var distance:int=int(exterior_distances.get(q,10))
+		if distance<5:continue
+		var local:Vector2i=q-low
+		if local.x<2 or local.y<2 or local.x>=width-2 or local.y>=depth-2:continue
+		var safe:bool=true
+		for old in habitat_tall:
+			if Vector2(old-q).length_squared()<5.2:safe=false;break
+		if not safe:continue
+		for old in exterior_groups:
+			if Vector2(old-q).length_squared()<5.2:safe=false;break
+		if not safe:continue
+		for old in selected_cells:
+			if Vector2(old-q).length_squared()<6.2:safe=false;break
+		if not safe:continue
+		var is_broad:bool=posmod(q.x*17+q.y*29+landscape_seed(),5)<2
+		var parts:Array=broad if is_broad else narrow
+		var scale_value:float=1.10+.20*float(posmod(q.x*7+q.y*11,7))/6.0
+		var center:=Vector3(float(q.x)*1.4,heights[local.y*width+local.x]-.06,float(q.y)*1.4)
+		var placement:=Transform3D(Basis(Vector3.UP,float(posmod(q.x*13+q.y*19,20))*TAU/20.0).scaled(Vector3(scale_value,scale_value*1.12,scale_value)),center)
+		var bounds:=measure_scenery(parts,placement)
+		if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+		if is_broad:broad_placements.append(placement)
+		else:narrow_placements.append(placement)
+		selected_cells.append(q)
+	batch_exterior_parts(narrow,narrow_placements)
+	batch_exterior_parts(broad,broad_placements)
+	woods_distant_grove_count=selected_cells.size()
+	print("KINDRIA_A37_DISTANT_CANOPY count=",woods_distant_grove_count," narrow=",narrow_placements.size()," broad=",broad_placements.size()," cap=",WOODS_DISTANT_GROVE_CAP)
+
 func build_woods_groundcover(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
 	# Root the fine groundcover on the actual terrain mesh, rather than
 	# scattering disconnected props at one arbitrary elevation.
