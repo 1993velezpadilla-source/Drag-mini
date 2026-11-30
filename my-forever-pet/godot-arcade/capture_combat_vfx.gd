@@ -96,6 +96,10 @@ func capture_daylight(view, source:Vector2i, has_biome_meshes:bool)->void:
 	if OS.get_environment("KINDRIA_A35_TREE_REVIEW")=="1":
 		if view.woods_imported_tree_count<=0 or view.woods_imported_tree_count>view.WOODS_IMPORTED_TREE_CAP or view.woods_imported_tree_counts.size()<2:
 			push_error("A35 imported tree placement coverage failed");quit(2);return
+	if OS.get_environment("KINDRIA_A35_PROP_REVIEW")=="1":
+		var props:Dictionary=view.woods_imported_prop_counts
+		if props.size()!=2 or int(props.get("root_cluster_01",0))+int(props.get("tree_stump_02",0))>view.WOODS_IMPORTED_PROP_CAP:
+			push_error("A35 imported prop placement coverage failed");quit(2);return
 	var camera_start:Transform3D=view.camera.global_transform
 	var old_hour:String=OS.get_environment("KINDRIA_TEST_LOCAL_HOUR")
 	var records:Array[Dictionary]=[]
@@ -119,7 +123,7 @@ func capture_daylight(view, source:Vector2i, has_biome_meshes:bool)->void:
 	var manifest:=FileAccess.open(output.path_join("daylight.json"),FileAccess.WRITE)
 	if manifest==null:
 		push_error("Daylight manifest write failed");quit(2);return
-	manifest.store_string(JSON.stringify({"source_commit":OS.get_environment("GITHUB_SHA"),"engine":Engine.get_version_info().string,"renderer":"gl_compatibility","seed":943,"source_cell":[source.x,source.y],"camera_position":[camera_start.origin.x,camera_start.origin.y,camera_start.origin.z],"authored_biome_meshes":has_biome_meshes,"physical_android":false,"art_approved":false,"atmosphere_shafts":shafts,"atmosphere_mist":mist,"imported_tree_count":view.woods_imported_tree_count,"imported_tree_variants":view.woods_imported_tree_counts,"phases":records},"\t"))
+	manifest.store_string(JSON.stringify({"source_commit":OS.get_environment("GITHUB_SHA"),"engine":Engine.get_version_info().string,"renderer":"gl_compatibility","seed":943,"source_cell":[source.x,source.y],"camera_position":[camera_start.origin.x,camera_start.origin.y,camera_start.origin.z],"authored_biome_meshes":has_biome_meshes,"physical_android":false,"art_approved":false,"atmosphere_shafts":shafts,"atmosphere_mist":mist,"imported_tree_count":view.woods_imported_tree_count,"imported_tree_variants":view.woods_imported_tree_counts,"imported_prop_variants":view.woods_imported_prop_counts,"phases":records},"\t"))
 	manifest.close()
 	print("KINDRIA_DAYLIGHT_CAPTURE_PASS phases=",records.size()," fixed_camera=true physical_android=false")
 	view.queue_free()
