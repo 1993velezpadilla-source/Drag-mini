@@ -21,7 +21,11 @@ jobs:
           python3 my-forever-pet/godot-arcade/import_whisperwood_cc0.py --output /tmp/woods-source 2>&1 | tee /tmp/woods-intake.log
           grep -F KINDRIA_CC0_INTAKE_PASS /tmp/woods-intake.log
       - name: Install Blender
-        run: sudo apt-get update -qq && sudo apt-get install -y blender
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y blender python3-numpy
+          blender -b --python-exit-code 1 --python-expr "import numpy; print(numpy.__version__)"
       - name: Normalize and optimize actual downloaded tree models
         run: |
           set -euo pipefail
