@@ -56,6 +56,25 @@ jobs:
           variants=['dungeon_forest_oak_habitat','dungeon_forest_fern_understory','dungeon_forest_moss_understory']
           assert all(d[n]['technical_pass'] for n in variants)
           assert len({d[n]['sha256'] for n in variants})==3
+          # Every authored forest mesh must be present, distinct and inside
+          # its own mobile geometry ceiling, not just a representative sample.
+          caps={'cluster':5500,'shrine':5000,'landmark':26000,'detail':7500,
+                'corner':6000,'terrace':9500,'floor_detail':3000,'threshold':3500,
+                'exterior':25000,'life':2500,'vista':20000,'secondary_vista':10000,
+                'habitat':22000,'understory':2600,'oak_habitat':15500,
+                'tall_habitat':12000,'spreading_habitat':13500,'carpet':6500,
+                'groundcover':1400,'young_grove':12000,'distant_grove':8000,
+                'distant_spreading':6500,'fern_understory':2600,'moss_understory':2600}
+          forest={key:d['dungeon_forest_'+key] for key in caps}
+          assert len({row['sha256'] for row in forest.values()})==len(caps)
+          for key,row in forest.items():
+              assert row['technical_pass'] and 0<row['triangles']<=caps[key],(key,row)
+              assert row['materials']>0 and not row['art_approved'] and not row['android_approved'],key
+          for key in ['groundcover','carpet','young_grove','tall_habitat','spreading_habitat','vista','secondary_vista']:
+              assert forest[key]['materials']>=2,key
+          Path('/tmp/whisperwood-asset-gate.json').write_text(json.dumps({'assets':forest,'technical_pass':True,'art_approved':False,'physical_android':False},indent=2))
+          print('KINDRIA_A38_FOREST_ASSET_GATE_PASS models='+str(len(forest)))
+
           PY
       - name: Download pinned engine and import authored models
         run: |
@@ -92,6 +111,15 @@ jobs:
           rows=data['phases']
           assert [r['hour'] for r in rows]==[4,6,8,12,16,18.5,21]
           assert len(list(root.glob('*.png')))==7
+          import re
+          log=pathlib.Path('/tmp/biome-daylight.log').read_text()
+          coverage=re.findall(r'KINDRIA_A38_GROUNDCOVER count=(\d+) sectors=(\d+) cap=420',log)
+          assert coverage and all(0<int(n)<=420 and int(sectors)>=2 for n,sectors in coverage),coverage
+          population=data['forest_population']
+          assert population['groundcover']>0 and population['understory']>0 and population['tall']>0
+          assert population['distant_groves']<=population['distant_grove_cap']
+          (root/'coverage-gate.json').write_text(json.dumps({'groundcover':coverage,'population':population,'art_approved':False},indent=2))
+
           hashes={}
           for row in rows:
               p=root/row['file']
@@ -170,6 +198,7 @@ jobs:
             /tmp/biome-vulkan.log
             /tmp/biome-export.log
             /tmp/biome-audit.log
+            /tmp/whisperwood-asset-gate.json
             /tmp/biome-import.log
             /tmp/biome-visible.log
             /tmp/biome-import-settings.patch
