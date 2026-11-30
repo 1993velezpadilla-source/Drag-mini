@@ -745,6 +745,15 @@ def tube(points,radii,m,sides=8):
  from mathutils import Vector
  import bmesh
  path=[Vector(v(p)) for p in points]
+ woody=m.name=='weathered roots'
+ # Densify only thick woody branches; all other biomes retain their mesh budgets.
+ if woody and max(radii)>=.12:
+  old_path=path;old_radii=radii;path=[];radii=[]
+  for i in range(len(old_path)-1):
+   path.extend([old_path[i],old_path[i].lerp(old_path[i+1],.5)])
+   radii.extend([old_radii[i],(old_radii[i]+old_radii[i+1])*.5])
+  path.append(old_path[-1]);radii.append(old_radii[-1])
+  sides=max(sides,18 if max(radii)>=.22 else 12)
  verts=[];faces=[];frame=None
  for i,(p,r) in enumerate(zip(path,radii)):
   tangent=(path[min(i+1,len(path)-1)]-path[max(i-1,0)]).normalized()
@@ -760,6 +769,10 @@ def tube(points,radii,m,sides=8):
    ang=j*2*pi/sides
    # Subtle longitudinal ridges; tapered organic sections, not straight cones.
    rad=r*(1+.045*math.sin(j*3*2*pi/sides+i*.6))
+   if woody:
+    # Longitudinal ribs and split buttresses, not perfectly round poles.
+    foot=max(0.0,1.0-i/max(1,len(path)-1)*3.0)
+    rad=r*(1+.10*math.sin(3*ang+i*.18)+.065*math.cos(5*ang-i*.14)+.035*math.sin(7*ang+i*.31)+.12*foot*math.cos(4*ang))
    verts.append(tuple(p+rad*(frame*math.cos(ang)+cross*math.sin(ang))))
  for i in range(len(path)-1):
   for j in range(sides):
@@ -834,7 +847,7 @@ def dungeon_surface(m,tint,seed,kind):
  import numpy as np
  rng=np.random.default_rng(seed)
  woods=kind in ('woods_bark','woods_stone','woods_moss')
- size=256
+ size=1024 if kind=='woods_bark' else 256
  yy,xx=np.mgrid[0:size,0:size].astype(np.float32)*(2*pi/size)
  def waves(freq,count):
   field=np.zeros_like(xx)
@@ -851,8 +864,9 @@ def dungeon_surface(m,tint,seed,kind):
   fissure=np.power(ridge,12)
   fibre=.5+.5*np.sin(37*xx+warp*1.8+1.1*np.sin(3*yy))
   plate=.5+.5*np.sin(5*xx+np.sin(yy)*.9)
-  height=.48+.24*plate-.35*fissure+.08*fibre+.075*medium
-  tone=.76+.20*plate-.28*fissure+.10*fibre+.13*broad
+  cross_break=np.power(.5+.5*np.sin(9*yy+2.1*np.sin(3*xx)+medium*5),15)*(.35+.65*plate)
+  height=.48+.27*plate-.36*fissure+.08*fibre+.10*medium-.10*cross_break
+  tone=.72+.22*plate-.29*fissure+.08*fibre+.18*broad-.13*cross_break
   roughness=np.clip(.79+.12*fissure-.08*plate,.61,.96)
  elif kind=='woods_stone':
   # Periodic irregular mineral plates, fractured seams, pitted weathering.
@@ -899,11 +913,14 @@ def dungeon_surface(m,tint,seed,kind):
  elif kind=='woods_moss':
   rgba[:,:,0]*=.88+.20*cushion;rgba[:,:,1]*=.94+.10*tuft
  elif kind=='woods_bark':
-  rgba[:,:,0]*=1+.10*plate;rgba[:,:,2]*=1-.08*plate
+  lichen=np.clip((broad*.70+medium*.30-.10)*3.5,0,.42)
+  rgba[:,:,0]*=1+.06*plate;rgba[:,:,2]*=1-.03*plate
+  for channel,value in enumerate((.19,.23,.135)):
+   rgba[:,:,channel]=rgba[:,:,channel]*(1-lichen)+value*lichen
  # Tangent-space normals, sampled periodically for seamless tiling.
  dx=np.roll(height,-1,axis=1)-np.roll(height,1,axis=1)
  dy=np.roll(height,-1,axis=0)-np.roll(height,1,axis=0)
- normal_scale=5.2 if woods else 3.6
+ normal_scale=(12.0 if kind=='woods_bark' else 5.2) if woods else 3.6
  vec=np.stack((-dx*normal_scale,-dy*normal_scale,np.ones_like(height)),axis=-1)
  vec/=np.linalg.norm(vec,axis=-1,keepdims=True)
  normal=np.ones_like(rgba);normal[:,:,:3]=vec*.5+.5
@@ -925,7 +942,7 @@ def dungeon_surface(m,tint,seed,kind):
   rough_node=image_node('packed surface roughness',packed,'Non-Color')
   separate=nodes.new('ShaderNodeSeparateColor');separate.mode='RGB'
   links.new(rough_node.outputs['Color'],separate.inputs[0]);links.new(separate.outputs['Green'],bs.inputs['Roughness'])
-for m,c,seed,kind in [(foreststone,(.29,.34,.27),431,'woods_stone'),(forestedge,(.35,.39,.30),432,'woods_stone'),(reefstone,(.14,.30,.36),433,'reef'),(reefedge,(.22,.43,.47),434,'reef'),(astralstone,(.25,.20,.34),435,'stone'),(astraledge,(.35,.30,.47),436,'stone'),(bark,(.40,.23,.12),437,'woods_bark'),(moss,(.15,.32,.11),438,'woods_moss'),(coral,(.70,.29,.24),439,'coral'),(coral2,(.44,.20,.43),440,'coral')]:
+for m,c,seed,kind in [(foreststone,(.29,.34,.27),431,'woods_stone'),(forestedge,(.35,.39,.30),432,'woods_stone'),(reefstone,(.14,.30,.36),433,'reef'),(reefedge,(.22,.43,.47),434,'reef'),(astralstone,(.25,.20,.34),435,'stone'),(astraledge,(.35,.30,.47),436,'stone'),(bark,(.265,.185,.115),437,'woods_bark'),(moss,(.15,.32,.11),438,'woods_moss'),(coral,(.70,.29,.24),439,'coral'),(coral2,(.44,.20,.43),440,'coral')]:
  dungeon_surface(m,c,seed,kind)
 # Organic rock silhouette: irregular profiles, rounded bevels and outward normals.
 def natural_rock(p,size,m,seed):
@@ -1394,6 +1411,20 @@ def woodland_crown(p,dimensions,seed,m):
    for loop in ob.data.loops:
     uv.data[loop.index].uv=leaf_uv[loop.vertex_index%7]
 
+def woodland_buttresses(cx,cz,r,seed):
+ rng=random.Random(seed)
+ for k in range(5):
+  a=k*2*pi/5+rng.uniform(-.23,.23);dx,dz=math.cos(a),math.sin(a)
+  reach=r*rng.uniform(2.3,3.0)
+  tube([(cx+.10*r*dx,.67*r*2,cz+.10*r*dz),(cx+.75*r*dx,.83*r,cz+.75*r*dz),
+   (cx+1.45*r*dx,.33*r,cz+1.45*r*dz),(cx+reach*dx,.025,cz+reach*dz)],
+   [r*.53,r*.46,r*.28,r*.045],bark,9)
+  if k%2==0:
+   b=a+.31
+   tube([(cx+1.2*r*dx,.34*r,cz+1.2*r*dz),(cx+reach*.79*math.cos(b),.075,cz+reach*.79*math.sin(b)),
+    (cx+reach*1.06*math.cos(b),.02,cz+reach*1.06*math.sin(b))],[r*.23,r*.13,r*.025],bark,7)
+   woods_leaf((cx+reach*.61*dx,.035,cz+reach*.61*dz),b,.19,.065,leafdark)
+
 # Large backdrop silhouettes. These are placed ONLY beyond the walkable boundary.
 # Forest: branching ancient trunk, root flares and layered leaf canopy.
 clear()
@@ -1415,7 +1446,8 @@ for i in range(7):
 for i in range(5):
  a=i*2*pi/5
  tube([(.31*math.cos(a),.16,.31*math.sin(a)),(.23*math.cos(a)-.07,.67,.23*math.sin(a)),(.19*math.cos(a)+.04,1.12,.19*math.sin(a))],[.045,.035,.016],forestedge)
-export('dungeon_forest_landmark',22000)
+woodland_buttresses(0,0,.30,9400)
+export('dungeon_forest_landmark',26000)
 # Reef: tall coral fans and tiered reef outcrop, not a forest asset recolored.
 clear()
 natural_rock((0,.30,0),(1.65,.65,1.34),reefstone,385)
@@ -1708,7 +1740,7 @@ for i in range(4):
 tube([(-.80,.09,.65),(-.35,.11,.55),(.20,.07,.78)],[.09,.075,.025],bark,8)
 for x in [-.65,-.36]:
  cyl((x,.13,.68),.045,.035,.19,cream);ball((x,.25,.68),(.24,.12,.23),cap)
-export('dungeon_forest_exterior',22000)
+export('dungeon_forest_exterior',25000)
 clear()
 # Reef garden: continuous limestone base, tall ribbon kelp and broad sea fans.
 profile_wall('submerged limestone ridge',2.5,[(0,.52),(.28,.48),(.46,.22),(.51,-.15),(.35,-.51),(0,-.52)],reefstone,2501,.15)
@@ -2012,7 +2044,8 @@ for i in range(4):
 for i in range(4):
  ang=i*2*pi/4+.27
  leaf_rosette((.57*math.cos(ang),.06,.57*math.sin(ang)),3030+i,leafdark,leafbright,.46,fronds=4,pairs=3)
-export('dungeon_forest_habitat',18000)
+woodland_buttresses(0,0,.25,9410)
+export('dungeon_forest_habitat',22000)
 clear()
 # Woodland ground cover: no pedestal or raised square. Leaf litter and
 # low flowering plants join the spaces between mature trees.
@@ -2060,7 +2093,8 @@ for i,(x,y,z,w,h,d) in enumerate([(-.55,1.82,.12,.88,.40,.73),(.47,2.10,-.32,.78
 woods_shrub((-.55,.03,.31),4110,.39,3)
 woods_shrub((.42,.04,-.43),4111,.35,2)
 woods_bloom((-.48,.04,.48),4112,.14)
-export('dungeon_forest_oak_habitat',12000)
+woodland_buttresses(0,0,.29,9420)
+export('dungeon_forest_oak_habitat',15500)
 # A37 original additional species: tall tiered birch-like woodland and
 # wide low spreading hornbeam. Each has independently authored branch topology.
 clear()
@@ -2086,7 +2120,8 @@ for i in range(6):
  tube([(0,.25,0),(.39*dx,.08,.39*dz),(.74*dx,.015,.74*dz)],[.13,.072,.014],bark,8)
 woodland_crown((.12,1.78,-.06),(1.24,.77,1.15),8710,leafdark)
 woods_shrub((-.37,.03,.43),8720,.31,2)
-export('dungeon_forest_spreading_habitat',10000)
+woodland_buttresses(0,0,.23,9430)
+export('dungeon_forest_spreading_habitat',13500)
 # Interconnected low forest carpet: wide ferns, curved fallen limbs, moss
 # pillows, broadleaf layers and occasional blossoms, with no tall silhouette.
 clear()
