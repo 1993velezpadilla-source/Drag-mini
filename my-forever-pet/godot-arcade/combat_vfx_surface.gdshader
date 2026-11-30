@@ -62,7 +62,24 @@ void fragment() {
 	} else if (family == 17) {
 		base=COLOR.rgb+vec3(0.15,0.07,0.14)*rim;
 	}
-	if (UV2.y > 1.5) {
+	if (family == 14 && UV2.y > 3.5 && UV2.y < 4.5) {
+		// Twister sheets: coherent advected density, dark interior and lit folds.
+		// Vertex deformation supplies volume; the material breaks up the sheets.
+		float density=turbulence(local_position*1.8+vec3(phase*0.8,-phase*3.8,phase*0.5));
+		float fold=max(0.0,dot(normalize(NORMAL),normalize(vec3(-0.45,0.85,0.3))));
+		base=mix(vec3(0.39,0.43,0.42),COLOR.rgb,0.48+fold*0.36);
+		base+=vec3(0.08,0.10,0.10)*rim;
+		opacity*=smoothstep(0.14,0.54,density)*(0.60+fold*0.40);
+	} else if (family == 17 && UV2.y > 4.5) {
+		// Moonstone cut faces retain their plane normals and pearlescent body.
+		vec3 n=normalize(NORMAL);
+		float light=max(0.0,dot(n,normalize(vec3(-0.4,0.9,0.5))));
+		float spec=pow(max(0.0,dot(reflect(-normalize(VIEW),n),normalize(vec3(-0.3,0.8,0.6)))),28.0);
+		float pearl=0.5+0.5*sin(n.x*3.8+n.z*2.6+phase*1.8);
+		base=COLOR.rgb*(0.46+light*0.57);
+		base+=mix(vec3(0.06,0.11,0.16),vec3(0.16,0.05,0.13),pearl)*rim;
+		base+=vec3(0.95,0.94,0.85)*spec*0.46;
+	} else if (UV2.y > 1.5) {
 		// Matte smoke/dust and solid ember streaks keep their own values.
 		base = COLOR.rgb;
 	}

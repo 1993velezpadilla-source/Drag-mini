@@ -160,62 +160,88 @@ func wave_normal(u: float, v: float, center: Vector3, swell: float) -> Vector3:
 	var vertical: Vector3 = wave_point(u,v+0.006,center,swell)-wave_point(u,v-0.006,center,swell)
 	return lateral.cross(vertical).normalized()
 
-func surf() -> void:
-	if not impact_only:
-		var center: Vector3 = r._point(points,head)
-		center.y = 0.055
-		var swell: float = (0.18+smoothstep(0.0,0.38,head)*0.82)*maxf(0.1,tail)
-		var across: int = maxi(7,roundi(14.0*r.active_quality_scale))
-		var rows: int = maxi(9,roundi(18.0*r.active_quality_scale))
-		# Evaluate each shared grid vertex/normal once, rather than repeating all
-		# Bezier/finite-difference work for every face touching that vertex.
-		var grid: Array[Array] = []
-		var normal_grid: Array[Array] = []
-		var inner_grid: Array[Array] = []
+func wave_inner_point(u: float, v: float, center: Vector3, swell: float, outer: Vector3, normal: Vector3) -> Vector3:
+	if v>=0.65:
+		return outer-normal*0.035*swell
+	# A filled lower wedge supports the thin curling lip; the previous whole
+	# wave was just two nearly parallel skins, so its side silhouette read flat.
+	var section: Vector3 = bezier(Vector3(-0.80,0.015,0),Vector3(0.15,0.015,0),Vector3(0.11,0.73,0),Vector3(0.12,0.94,0),v/0.65)
+	var edge: float = 0.76+0.24*cos(u*PI*0.5)
+	var ripple: float = sin(u*11.0+v*7.0-t*18.0)*0.025*sin(v*PI)
+	var filled: Vector3 = center+side*u*0.57+axis*(section.x*0.70+ripple)+Vector3.UP*(section.y*swell*edge+ripple)
+	return filled.lerp(outer-normal*0.035*swell,smoothstep(0.58,0.65,v))
+
+func surf_body(center: Vector3, swell: float, opacity: float) -> void:
+	var across: int = maxi(7,roundi(14.0*r.active_quality_scale))
+	var rows: int = maxi(9,roundi(18.0*r.active_quality_scale))
+	# Evaluate each shared grid vertex/normal once, rather than repeating all
+	# Bezier/finite-difference work for every face touching that vertex.
+	var grid: Array[Array] = []
+	var normal_grid: Array[Array] = []
+	var inner_grid: Array[Array] = []
+	for x in range(across+1):
+		var u: float = -1.0+2.0*float(x)/float(across)
+		var column: Array[Vector3] = []
+		var normal_column: Array[Vector3] = []
+		var inner_column: Array[Vector3] = []
+		for y in range(rows+1):
+			var v: float = float(y)/float(rows)
+			var point: Vector3 = wave_point(u,v,center,swell)
+			var normal: Vector3 = wave_normal(u,v,center,swell)
+			column.append(point);normal_column.append(normal)
+			inner_column.append(wave_inner_point(u,v,center,swell,point,normal))
+		grid.append(column);normal_grid.append(normal_column);inner_grid.append(inner_column)
+	var inner_normals: Array[Array]=[]
+	for x in range(across+1):
+		var column: Array[Vector3]=[]
+		for y in range(rows+1):
+			var dx: Vector3=inner_grid[mini(x+1,across)][y]-inner_grid[maxi(x-1,0)][y]
+			var dy: Vector3=inner_grid[x][mini(y+1,rows)]-inner_grid[x][maxi(y-1,0)]
+			var normal: Vector3=-dx.cross(dy).normalized()
+			column.append(normal if normal.length_squared()>0.5 else -normal_grid[x][y])
+		inner_normals.append(column)
+	r.cast_layer = 1.0
+	for x in range(across):
+		var u: float = -1.0+2.0*float(x)/float(across)
+		var w: float = -1.0+2.0*float(x+1)/float(across)
+		for y in range(rows):
+			var v: float = float(y)/float(rows)
+			var z: float = float(y+1)/float(rows)
+			r._smooth_quad(grid[x][y],grid[x+1][y],grid[x+1][y+1],grid[x][y+1],normal_grid[x][y],normal_grid[x+1][y],normal_grid[x+1][y+1],normal_grid[x][y+1],tint("#168fbb" if v<0.60 else "#67dfed",opacity*0.91),v,z)
+			# Inner liquid skin and end caps give the curl actual thickness.
+			var na: Vector3 = inner_normals[x][y]
+			var nb: Vector3 = inner_normals[x+1][y]
+			var nc: Vector3 = inner_normals[x+1][y+1]
+			var nd: Vector3 = inner_normals[x][y+1]
+			var pa: Vector3 = inner_grid[x][y]
+			var pb: Vector3 = inner_grid[x+1][y]
+			var pc: Vector3 = inner_grid[x+1][y+1]
+			var pd: Vector3 = inner_grid[x][y+1]
+			r._smooth_quad(pd,pc,pb,pa,nd,nc,nb,na,tint("#238eb3",opacity*0.66),z,v)
+			if x==0:r._quad(grid[x][y],pa,pd,grid[x][y+1],tint("#69dce4",opacity*0.78))
+			if x==across-1:r._quad(pb,grid[x+1][y],grid[x+1][y+1],pc,tint("#46c4dc",opacity*0.78))
+	# Several broken foam lips follow the curled surface instead of a hard rim.
+	r.cast_layer = 2.0
+	for strand in range(3):
+		var foam: Array[Vector3] = []
 		for x in range(across+1):
 			var u: float = -1.0+2.0*float(x)/float(across)
-			var column: Array[Vector3] = []
-			var normal_column: Array[Vector3] = []
-			var inner_column: Array[Vector3] = []
-			for y in range(rows+1):
-				var v: float = float(y)/float(rows)
-				var point: Vector3 = wave_point(u,v,center,swell)
-				var normal: Vector3 = wave_normal(u,v,center,swell)
-				column.append(point);normal_column.append(normal)
-				inner_column.append(point-normal*(0.025+0.10*(1.0-v))*swell)
-			grid.append(column);normal_grid.append(normal_column);inner_grid.append(inner_column)
-		r.cast_layer = 1.0
-		for x in range(across):
-			var u: float = -1.0+2.0*float(x)/float(across)
-			var w: float = -1.0+2.0*float(x+1)/float(across)
-			for y in range(rows):
-				var v: float = float(y)/float(rows)
-				var z: float = float(y+1)/float(rows)
-				r._smooth_quad(grid[x][y],grid[x+1][y],grid[x+1][y+1],grid[x][y+1],normal_grid[x][y],normal_grid[x+1][y],normal_grid[x+1][y+1],normal_grid[x][y+1],tint("#168fbb" if v<0.60 else "#67dfed",tail*0.91),v,z)
-				# Inner liquid skin and end caps give the curl actual thickness.
-				var na: Vector3 = normal_grid[x][y]
-				var nb: Vector3 = normal_grid[x+1][y]
-				var nc: Vector3 = normal_grid[x+1][y+1]
-				var nd: Vector3 = normal_grid[x][y+1]
-				var pa: Vector3 = inner_grid[x][y]
-				var pb: Vector3 = inner_grid[x+1][y]
-				var pc: Vector3 = inner_grid[x+1][y+1]
-				var pd: Vector3 = inner_grid[x][y+1]
-				r._smooth_quad(pd,pc,pb,pa,-nd,-nc,-nb,-na,tint("#238eb3",tail*0.66),z,v)
-				if x==0:r._quad(grid[x][y],pa,pd,grid[x][y+1],tint("#69dce4",tail*0.78))
-				if x==across-1:r._quad(pb,grid[x+1][y],grid[x+1][y+1],pc,tint("#46c4dc",tail*0.78))
-		# Several broken foam lips follow the curled surface instead of a hard rim.
-		r.cast_layer = 2.0
-		for strand in range(3):
-			var foam: Array[Vector3] = []
-			for x in range(across+1):
-				var u: float = -1.0+2.0*float(x)/float(across)
-				foam.append(wave_point(u,0.77+float(strand)*0.07+sin(u*9.0-t*15.0)*0.025,center,swell)+Vector3.UP*0.007)
-			tube(foam,0.018-float(strand)*0.004,tint("#e6ffff",tail*0.83),4)
-		ground_ring(center,0.36,0.035,tint("#64dce7",tail*0.38))
-	if t >= impact:
+			foam.append(wave_point(u,0.77+float(strand)*0.07+sin(u*9.0-t*15.0)*0.025,center,swell)+Vector3.UP*0.007)
+		tube(foam,0.018-float(strand)*0.004,tint("#e6ffff",opacity*0.83),4)
+	ground_ring(center,0.36,0.035,tint("#64dce7",opacity*0.38))
+
+func surf() -> void:
+	if not impact_only and t<impact:
+		var center: Vector3 = r._point(points,head)
+		center.y = 0.055
+		surf_body(center,0.18+smoothstep(0.0,0.38,head)*0.82,tail)
+	if t>=impact:
+		# The crest folds down into the confirmed tile rather than blinking out.
+		for target in targets.slice(0,1):
+			var center: Vector3 = Vector3(target.x,0.055,target.z)+axis*after*0.12
+			surf_body(center,maxf(0.015,pow(1.0-after,1.6)),1.0-after)
 		for target in targets.slice(0,4): water_impact(target,1.0)
-	r.cast_layer = 1.0
+	r.cast_layer=1.0
 
 func water_impact(target: Vector3, strength: float) -> void:
 	var opacity: float = 1.0-after
@@ -252,7 +278,7 @@ func tornado(burning: bool) -> void:
 		# Broken helicoidal sheets make gaps into the interior, so the funnel reads
 		# as a layered volume rather than a solid rotating cylinder.
 		for layer in range(2):
-			r.cast_layer = 0.5 if burning else 1.0
+			r.cast_layer = 0.5 if burning else 4.0
 			for y in range(rows):
 				var u: float = float(y)/float(rows)
 				var v: float = float(y+1)/float(rows)
@@ -266,7 +292,7 @@ func tornado(burning: bool) -> void:
 					var cb: Vector3 = funnel_point(u,b,center,growth,layer)
 					var cc: Vector3 = funnel_point(v,c,center,growth,layer)
 					var cd: Vector3 = funnel_point(v,d,center,growth,layer)
-					var color: Color = tint("#ff732d" if burning else "#bbd7de",tail*(0.66 if burning else 0.23)*(0.55+sin(u*PI)*0.45))
+					var color: Color = tint("#ff732d" if burning else "#bbd7de",tail*(0.66 if burning else 0.44)*(0.55+sin(u*PI)*0.45))
 					r._smooth_quad(ca,cb,cc,cd,Vector3(cos(a),0.2,sin(a)).normalized(),Vector3(cos(b),0.2,sin(b)).normalized(),Vector3(cos(c),0.2,sin(c)).normalized(),Vector3(cos(d),0.2,sin(d)).normalized(),color,u,v)
 		# Curved streaks orbit at several heights with independently shifting widths.
 		for band in range(4):

@@ -340,20 +340,66 @@ func gyro_ball() -> void:
 				tube([p-d*0.10,p+d*0.07],0.012,tint("#fff0ca",1.0-after),3)
 			ground_ring(target,0.15+after*0.32,0.022,tint("#c3d3dc",1.0-after))
 
+func moonstone(center: Vector3, forward: Vector3, length_value: float, width: float, spin: float, opacity: float) -> void:
+	var direction: Vector3=forward.normalized()
+	var tangent: Vector3=r._side(direction).rotated(direction,spin)
+	var up: Vector3=direction.cross(tangent)
+	var levels: Array[float]=[-0.50,-0.25,0.16,0.40,0.48]
+	var radii: Array[float]=[0.06,0.82,1.0,0.62,0.18]
+	r.cast_layer=5.0
+	for row in range(levels.size()-1):
+		for i in range(8):
+			var a: float=TAU*float(i)/8.0
+			var b: float=TAU*float(i+1)/8.0
+			var da: Vector3=tangent*cos(a)+up*sin(a)
+			var db: Vector3=tangent*cos(b)+up*sin(b)
+			var p: Vector3=center+direction*levels[row]*length_value
+			var q: Vector3=center+direction*levels[row+1]*length_value
+			var facet: Color=tint("#c0b2e6" if i%3==0 else "#f3cce2" if i%3==1 else "#bce3ed",opacity)
+			r._quad(p+da*radii[row]*width,p+db*radii[row]*width,q+db*radii[row+1]*width,q+da*radii[row+1]*width,facet)
+	# Tiny table facets close the two ends; this is a bevelled cut jewel,
+	# with broad belt faces, rather than the generic pointed crystal helper.
+	for cap in [0,levels.size()-1]:
+		var p: Vector3=center+direction*levels[cap]*length_value
+		for i in range(8):
+			var a: float=TAU*float(i)/8.0
+			var b: float=TAU*float(i+1)/8.0
+			r._tri(p,p+(tangent*cos(a)+up*sin(a))*radii[cap]*width,p+(tangent*cos(b)+up*sin(b))*radii[cap]*width,tint("#f4e6eb",opacity))
+	r.cast_layer=1.0
+
+func prism_ray(center: Vector3, radial: Vector3, length_value: float, opacity: float) -> void:
+	var side_axis: Vector3=Vector3.UP.cross(radial).normalized()
+	var tip: Vector3=center+radial*length_value+Vector3.UP*0.05
+	var ridge: Vector3=center+radial*length_value*0.46+Vector3.UP*0.10
+	var left: Vector3=center+radial*length_value*0.30-side_axis*0.055
+	var right: Vector3=center+radial*length_value*0.30+side_axis*0.055
+	r.cast_layer=5.0
+	r._tri(center,left,ridge,tint("#b6dcea",opacity*0.80))
+	r._tri(left,tip,ridge,tint("#f2d8e4",opacity*0.95))
+	r._tri(center,ridge,right,tint("#a8b0dc",opacity*0.76))
+	r._tri(ridge,tip,right,tint("#f0e6bc",opacity))
+	r.cast_layer=1.0
+
 func moon_prism() -> void:
 	if not impact_only:
 		var center: Vector3 = r._point(points,head)+Vector3.UP*sin(head*PI)*0.16
 		var direction: Vector3 = Vector3(sin(t*6.0)*0.3,1.0,cos(t*6.0)*0.3).normalized()
-		crystal(center,direction,0.51,0.15,tail,"#e6c4e8")
+		moonstone(center,direction,0.53,0.16,t*2.3,tail)
 		for i in range(3):
 			var normal: Vector3 = Vector3(cos(float(i)*2.1),0.8,sin(float(i)*2.1)).normalized()
 			r._arc(center,0.22+float(i)*0.04,0.011,normal,t*4.0+float(i),PI*1.45,tint("#fce7b1",tail*0.8),24)
 	if t>=impact:
 		for target in targets.slice(0,4):
-			for i in range(5):
-				var a: float = float(i)*TAU/5.0+after*1.4
-				var d: Vector3 = Vector3(cos(a),0.45,sin(a)).normalized()
-				var p: Vector3 = target+d*(0.20+after*0.28)
-				crystal(p,d,0.14,0.03,1.0-after,"#f4d6e9")
-				r._thought_glint(p,0.04,a,1.0-after)
-			ground_ring(target,0.16+after*0.35,0.014,tint("#f2dcae",1.0-after))
+			var envelope: float=1.0-smoothstep(0.48,1.0,after)
+			var unfold: float=smoothstep(0.0,0.24,after)
+			# A small camera-facing bias keeps the cut faces in front of the pixel
+			# actor, while the radial formation stays anchored to the actual tile.
+			var center: Vector3=target+r.readable_axis(target,axis)*0.18+Vector3.UP*0.08
+			moonstone(center+Vector3.UP*after*0.10,Vector3.UP,0.32*(1.0-after*0.65),0.12*(1.0-after*0.70),after*2.0,envelope)
+			for i in range(6):
+				var a: float=float(i)*TAU/6.0+0.26
+				var radial: Vector3=Vector3(cos(a),0,sin(a))
+				var p: Vector3=center+radial*(0.13+unfold*0.20+after*0.10)+Vector3.UP*sin(after*PI)*0.18
+				moonstone(p,(radial+Vector3.UP*0.7).normalized(),0.22*(1.0-after*0.6),0.065,after*3.0+a,envelope)
+				prism_ray(Vector3(target.x,0.075,target.z),radial,0.27+unfold*0.20,envelope*0.70)
+				r._thought_glint(p+Vector3.UP*0.09,0.045,a,envelope*0.7)

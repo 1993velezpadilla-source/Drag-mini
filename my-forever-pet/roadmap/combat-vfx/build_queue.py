@@ -52,7 +52,7 @@ queue = {
     'meaning': 'All IDs route to real-time 3D geometry: six reference choreographies, twelve additional hero effects and move-specific semantic recipes. Implementation and geometry tests are not artistic acceptance or physical Android certification.',
     'moves': [dict(id=key, name=m['name'], family=m['type'], category=m['category'], pattern=m['pattern'],
                    source_mode=m.get('mode'), design=recipes[key]['design'], form=recipes[key]['form'],
-                   status='revision_'+str(revision if key in authored else 5)+'_implemented_review_pending',
+                   status='revision_'+str(int(authored[key].get('visual_revision',6)) if key in authored else 5)+'_implemented_review_pending',
                    aaa=art_status(key))
               for key,m in sorted(moves.items(), key=lambda pair:(pair[1]['type'],pair[1]['name'],pair[0]))]
 }

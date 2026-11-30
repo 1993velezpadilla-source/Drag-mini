@@ -6,11 +6,13 @@ Branch: `feature/kindria-v27-1-validation`
 PR #17: open, draft. No merge or release.
 Latest verified implementation SHA: `d43005470500898d2ae04b4ae1cf4ca4d7ca628d` — A05, confirmed on the remote branch.
 Previous implementation checkpoints: A02 `9614246`, A03 `5402027`, A04 `ea53d2f`.
-This checkpoint: VFX-A05 / revision 6. Source, capture evidence and test logs are published. PR #17 remains open and draft. The current documentation commit may follow the implementation SHA above.
+This checkpoint: VFX-A06 / visual revision 7. Implementation, 18 staged captures and test logs are being published. The previous baseline above remains the latest remotely verified source until this checkpoint is pushed and verified. PR #17 remains open and draft.
 
 ## Current phase
 
-A04 preserves the 20-move motion proof and CPU observations, and removes repeated Surf grid calculations. The renderer output matches A03 bit for bit in 128 checked cases (all five attributes). Twenty moves have individual new art iterations across all 18 families; 40 cast/contact JPGs and a 988-frame MP4 are now preserved in the repository. The inspected results still fall short of the requested AAA target; no attack is artistically approved.
+A06 refines three existing individual iterations: Surf, Twister and Moon Prism. Surf has a filled lower volume, independently sampled inner normals and a folding contact crest. Twister has an advected-density wind material with interior shading. Moon Prism now uses bevel/table/belt facets, a pearlescent material, six fragments and folded ground rays. Their cosmetic contact tails are 0.24 / 0.20 / 0.24 seconds; actual ledger dispatch, actor pose and gameplay turn/input clocks remain unchanged and were checked separately.
+
+The capture tool now accepts all eight directions and three biome IDs. It chooses existing open floor tiles and checks the staged target, correcting a wall-occlusion error found during review. E/NW/S captures for these three moves are saved with this checkpoint. The source still has only 20 individual iterations across 18 families; 569 await individual redesign. No artistic approvals.
 
 ## A05 presentation correction
 
@@ -50,6 +52,14 @@ All geometry reads the existing cast clock and result ledger. Existing stats, tu
 
 Surf also has an inner liquid skin and side closures. Flamethrower's grid was reduced to keep the richer pass below the family cap. Burrow Strike's first spikes were replaced with continuous mounds after visual rejection.
 
+## Revision 7 review
+
+- Surf: lower volume improved, but the silhouette still needs richer breaking foam.
+- Twister: shaded density added; the lower funnel can still lose floor contrast.
+- Moon Prism: readable bevelled fragments, but still crown-like and too slight for final impact art.
+- All three were inspected in E/NW/S staged views; approval remains false.
+- `catalog.json` now preserves per-move visual revisions: these three are R7, the other 17 individual iterations remain R6.
+
 ## Status ledger
 
 `my-forever-pet/roadmap/combat-vfx/catalog.json` now contains separate AAA fields for every one of the 589 moves. `aaa-art-direction.json` is the editable record of the 20 current individual iterations; `build_queue.py` carries those statuses into the complete catalog.
@@ -59,7 +69,7 @@ Surf also has an inner liquid skin and side closures. Flamethrower's grid was re
 | Existing original implementation preserved | 589/589 |
 | Shared living-world runtime path | 589 eligible routes; shared foundation, not individual art |
 | Individual new surface iterations integrated | 20/589 |
-| New cast/contact evidence | 20 moves / 40 current staged JPGs; A02 evidence retained |
+| New cast/contact evidence | R7: 3 moves / 3 directions / 18 JPGs; prior R6 evidence retained |
 | New individual iterations visually inspected | 20/589; all require revision |
 | Artistically approved for this remaster | 0/589 |
 | Physical Android performance validation | 0/589 |
@@ -79,26 +89,31 @@ Surf also has an inner liquid skin and side closures. Flamethrower's grid was re
 - `roadmap/combat-vfx/review-a04-r6/`: MP4, metadata, frame-sequence images, before/after CPU reports, cache-equivalence log and SHA256 manifest.
 - `godot-arcade/dungeon_view.gd` and `test_combat_vfx_3d.gd`: remove obsolete opaque ring from 3D casts and cover the 589-move startup path.
 - `roadmap/combat-vfx/review-a05-r6/`: 12 additional current source-tree captures plus metadata, logs and hashes.
+- R7: `combat_vfx_phenomena.gd`, `combat_vfx_sculpted.gd`, `combat_vfx_surface.gdshader`, renderer revision, capture direction/biome/open-floor tooling, timeline coverage, workflows and per-move catalog revisions.
+- `roadmap/combat-vfx/review-a06-r7/`: 18 original JPGs, contact sheet, metadata, logs and SHA256 manifest.
 - This progress file, `roadmap/combat-vfx/README.md` and `AAA_HANDOFF.md`.
 
 All relative paths above are within `my-forever-pet` unless they name a workflow.
 
 ## Validation results
 
-Local Godot 4.7.2:
+Local Godot 4.7.2 on A06:
 - Full catalog: 589 moves / 18 families / 8 directions / 47,120 samples and checks, zero failures.
 - Reference-six geometry/lifecycle: PASS.
-- World-reaction scheduler: 18 families / 3 biomes / wave and tile caps / cleanup: PASS.
-- Existing cast timeline: four scenarios, six attempts, expected confirmed meshes 2, reactions 2, zero failures.
-- Visible GL Compatibility (Mesa llvmpipe): 20 moves / 40 staged JPGs, no script/shader errors.
-- A02 revision 6: [VFX review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46336352062). A03 on `5402027`: [VFX review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46337353697). A04 geometry/timing/cache/CPU step passed on Godot 4.4.1; the full render workflow is still running. A05 CI started on `d43005470500898d2ae04b4ae1cf4ca4d7ca628d`: VFX review run [46338543619](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46338543619); not yet certified at this checkpoint.
+- World-reaction scheduler: prior PASS (18 families / 3 biomes / caps / cleanup); unchanged, not rerun in A06.
+- Existing cast timeline: seven scenarios, nine attempts, expected confirmed meshes 5, reactions 2, zero failures.
+- Visible GL Compatibility (Mesa llvmpipe): three R7 moves / E,NW,S / 18 staged JPGs; no script/shader errors. Some teardown runs warn about 8 ObjectDB instances; inspect this cleanup warning before device certification.
+- A05 on `d430054`: [VFX review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46338543619), plus smoke, integration and presentation regression passed. Android export was still running at the start of this session.
+- Historical A04 cache regression: 128 cases / five attributes, zero differences. Both R6 sources are now pinned; this check is not R7 art equivalence.
+- A06 CI Godot 4.4.1: pending after push.
+
 
 VFX-A01 CI on `7a8a313`: [review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46333571812). It produced 589 move / 1,178 image captures and an 18-family staged showcase. Artifact `15339346539`, expires 2027-02-28. It was downloaded and 18 contact stills plus three full-size stills inspected; those are baseline evidence, not new AAA art approvals. Their capture metadata says no authored biome meshes and no physical Android capture.
 
 ## A04 source and motion checks
 
 - Rendered source: `54020274511982ecdc38290b54e4190a7679cf48`; actual staged Godot motion, 20 moves / 18 families / 988 frames / 41.17 seconds at 24 fps, 0.25x playback. Video and capture metadata are in `review-a04-r6/`.
-- Cache comparison: 128 cases across eight directions, phases and hit/miss outcomes; exact hashes of vertex, normal, color, UV and phase buffers; zero differences.
+- Historical R6 cache comparison (not R7 geometry): 128 cases across eight directions, phases and hit/miss outcomes; exact hashes of vertex, normal, color, UV and phase buffers; zero differences.
 - Cached phenomena blob: `941344fcc62ed5f5c187b53e5dc4a821d783b57f`.
 
 ## Performance measurements
@@ -114,9 +129,9 @@ CPU observations (Godot 4.7.2 headless, Xeon 8573C, 96 samples after 16 warmups)
 - The staged dungeon has no authored biome meshes; terrain/vegetation response and shader lighting need a separate real-biome capture.
 - Custom sounds are pending. Existing timing and sounds are preserved.
 - No Blender-authored attack asset has been added in this batch. Current surfaces are editable procedural meshes in the live game renderer.
-- A05 Android workflow is queued; A04 was cancelled while queued. An earlier baseline failed before export. Check actual run/artifact results before claiming a new APK. No physical device tests were performed.
+- Android export status needs a fresh run/artifact check before claiming an APK; no physical device tests were performed.
 - Prior full-catalog Actions artifacts expire; the new 20-move evidence in this commit is durable source-tree content.
 
 ## Exact next development task
 
-VFX-A06: verify the A05 remote source and CI, record its exact SHA, and refine the current 20 before expanding more IDs. Priorities: Surf water mass/foam and natural collapse; Twister floor contrast; repeated ground seams; recognizable metal/prism detail; and stronger individually composed secondary-family impacts now that the opaque ring is gone. Capture A05+ motion and real-biome vegetation/surface responses. Add individually authored audio, measure physical Android performance, and continue the remaining 569 in coherent committed batches. No attack is artistically approved yet.
+A06-QA: verify the remote checkpoint SHA and CI, then record current-source motion and the remaining five directional views plus biome variants for Surf/Twister/Moon Prism. Inspect the 8-ObjectDB teardown warning. Prioritize breaking foam, grounded funnel contrast and a stronger non-crown prism formation, with truthful visual reviews. Continue the other 17 individual iterations and remaining 569 only after improving these foundations. Real biome vegetation/surface binding, custom per-attack audio and physical Android measurements remain pending.

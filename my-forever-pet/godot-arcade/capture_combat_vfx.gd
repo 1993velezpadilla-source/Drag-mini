@@ -14,6 +14,10 @@ var output: String = "user://vfx-review"
 var detail: bool = false
 var stills: bool = false
 var gallery: bool=false
+const CAPTURE_DIRECTIONS: Dictionary={"N":Vector2i(0,-1),"NE":Vector2i(1,-1),"E":Vector2i(1,0),"SE":Vector2i(1,1),"S":Vector2i(0,1),"SW":Vector2i(-1,1),"W":Vector2i(-1,0),"NW":Vector2i(-1,-1)}
+var capture_direction_name: String="E"
+var capture_direction: Vector2i=Vector2i.RIGHT
+var capture_biome: int=0
 var move_ids: Array[String]=IDS.duplicate()
 
 func _initialize() -> void:
@@ -23,9 +27,14 @@ func _initialize() -> void:
 		if arg=="--stills": stills=true
 		if arg=="--gallery":gallery=true
 		if arg=="--catalog":move_ids.assign(VFX.MOVE_STYLE.keys())
+		if arg.begins_with("--direction="):capture_direction_name=arg.trim_prefix("--direction=").to_upper()
+		if arg.begins_with("--biome="):capture_biome=int(arg.trim_prefix("--biome="))
 		if arg.begins_with("--moves="):
 			move_ids.clear()
 			for id in arg.trim_prefix("--moves=").split(",",false):move_ids.append(id)
+	if not CAPTURE_DIRECTIONS.has(capture_direction_name) or capture_biome<0 or capture_biome>2:
+		push_error("Invalid capture direction or biome");quit(2);return
+	capture_direction=CAPTURE_DIRECTIONS[capture_direction_name]
 	for id in move_ids:
 		if not VFX.is_remastered(id):push_error("Unmigrated capture ID: "+id);quit(2);return
 	call_deferred("capture")
@@ -34,6 +43,25 @@ func frames() -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 
+func source_on_open_tiles(view, preferred: Vector2i) -> Vector2i:
+	var reach: int=3 if capture_direction==Vector2i.RIGHT and "eos_053" in move_ids else 1
+	var best: Vector2i=Vector2i(-999,-999)
+	var best_score: float=-INF
+	for candidate in view.run.room_spawn_tiles():
+		var clear: bool=true
+		for step in range(1,reach+1):
+			if not view.run.cells.has(candidate+capture_direction*step):clear=false;break
+		if not clear:continue
+		if capture_direction.x!=0 and capture_direction.y!=0:
+			if not view.run.cells.has(candidate+Vector2i(capture_direction.x,0)) or not view.run.cells.has(candidate+Vector2i(0,capture_direction.y)):continue
+		var open_count: int=0
+		for y in range(-2,3):
+			for x in range(-2,3):
+				if view.run.cells.has(candidate+Vector2i(x,y)):open_count+=1
+		var score: float=float(open_count)*100.0-Vector2(candidate).distance_to(Vector2(preferred))
+		if score>best_score:best=candidate;best_score=score
+	return best
+
 func capture() -> void:
 	DisplayServer.window_set_size(Vector2i(540,960))
 	root.size=Vector2i(540,960)
@@ -41,7 +69,7 @@ func capture() -> void:
 	var view= ReviewDungeon.new()
 	root.add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	view.setup(0,1,0,false,true,943,0)
+	view.setup(capture_biome,1,0,false,true,943,0)
 	view.set_process(false)
 	view.run.enable_dev_sandbox()
 	# Arrange a reproducible test encounter; game data and combat timing remain unchanged.
@@ -49,11 +77,14 @@ func capture() -> void:
 	for candidate in view.run.rooms:
 		if candidate.get_area()>room.get_area():room=candidate
 	var source: Vector2i=room.position+Vector2i(1,room.size.y/2)
+	if capture_direction!=Vector2i.RIGHT:source=room.position+Vector2i(room.size.x/2,room.size.y/2)
+	source=source_on_open_tiles(view,source)
+	if source==Vector2i(-999,-999):push_error("No existing floor tiles support the capture fixture");quit(2);return
 	view.run.player=source
 	view.run.enemies.clear()
 	view.run.reveal()
 	view.sync()
-	view.facing=Vector2i.RIGHT
+	view.facing=capture_direction
 	for i in range(3):
 		view._process(0.016)
 		await frames()
@@ -74,6 +105,7 @@ func capture() -> void:
 	label.add_theme_font_size_override("font_size",18)
 	panel.add_child(label)
 	var metadata: Dictionary={"engine":Engine.get_version_info().string,"renderer":"gl_compatibility","visual_revision":VFX.VISUAL_REVISION,"gallery_crops":gallery,"staged_confirmed_hits":true,"physical_android":false,"detail_camera":detail,"authored_biome_meshes":ResourceLoader.exists("res://assets/dungeon_forest_understory.glb"),"playback":"0.25x","moves":[]}
+	metadata["biome"]=capture_biome;metadata["direction"]=capture_direction_name;metadata["source_cell"]=[source.x,source.y]
 	var index: int=0
 	for id in move_ids:
 		view.combat_bursts.clear()
@@ -82,12 +114,13 @@ func capture() -> void:
 		view.run.enemies.clear()
 		view.combat_vfx_3d.impact_visuals.clear()
 		view.combat_vfx_world.clear()
-		view.set_combat_facing(Vector2i.RIGHT)
+		view.set_combat_facing(capture_direction)
 		var profile: Dictionary=view.combat_profile(id)
 		var record: Dictionary=Rules.dev_move_record(id)
 		var self_cast: bool=str(profile.pattern)=="self"
-		var target: Vector2i=source if self_cast else source+Vector2i.RIGHT*(3 if id=="eos_053" and room.size.x>=5 else 1)
-		view.run.enemies.append(view.run.make_enemy(source+Vector2i.RIGHT if self_cast else target,100,0,20001))
+		var target: Vector2i=source if self_cast else source+capture_direction*(3 if capture_direction==Vector2i.RIGHT and id=="eos_053" and room.size.x>=5 else 1)
+		if not view.run.cells.has(target):push_error("Capture fixture targeted a wall: "+id);quit(2);return
+		view.run.enemies.append(view.run.make_enemy(source+capture_direction if self_cast else target,100,0,20001))
 		view.sync()
 		label.text=str(record.name)+"  /  "+VFX.art_design_for_move(id).replace("_"," ").to_upper()+"\n"+("DETAIL CAMERA" if detail else "GAME CAMERA")+" · STAGED "+("EFFECT" if str(record.category)=="status" else "HIT")+" · 0.25× REVIEW"
 		var results: Dictionary={} if id=="eos_254" else {target:{"damage":0 if str(record.category)=="status" else 8,"hits":0 if str(record.category)=="status" else 1,"effects":1 if str(record.category)=="status" else 0,"heal":0}}

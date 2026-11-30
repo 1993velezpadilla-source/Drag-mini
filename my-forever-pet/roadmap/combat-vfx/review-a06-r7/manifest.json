@@ -1,0 +1,168 @@
+{
+  "source_parent_commit": "145885f8183bf392d5af227f6c7eb257c4247ea6",
+  "source_identity": "Implementation commit containing this manifest; exact remote SHA recorded at the next checkpoint.",
+  "visual_revision": 7,
+  "staged": true,
+  "physical_android": false,
+  "authored_biome_meshes": false,
+  "engine": "Godot 4.7.2 GL Compatibility Mesa llvmpipe",
+  "move_ids": [
+    "eos_219",
+    "eos_162",
+    "lib_fairy_3"
+  ],
+  "directions": [
+    "E",
+    "NW",
+    "S"
+  ],
+  "capture_count": 18,
+  "artistically_approved": 0,
+  "files": [
+    {
+      "file": "E/capture.json",
+      "bytes": 991,
+      "sha256": "6528a9930dc8d560ed6fe5affdd03a66711088dc35237230cfb89de96d9048e2"
+    },
+    {
+      "file": "E/eos_162-cast.jpg",
+      "bytes": 42175,
+      "sha256": "186b0c2f9cec2f111615cb0f0aed321e37efac57a04cff94841ee9c6a5d5f709"
+    },
+    {
+      "file": "E/eos_162-contact.jpg",
+      "bytes": 41163,
+      "sha256": "42c78f30cd8ab835e7e72e97dfd7c20949a24e062b6ccd801a5329c3c6707a3c"
+    },
+    {
+      "file": "E/eos_219-cast.jpg",
+      "bytes": 41136,
+      "sha256": "76a5ddbca6dbd337d6d25c8801d052e21a71ff17d459500cd2b00d4d7f1b47ff"
+    },
+    {
+      "file": "E/eos_219-contact.jpg",
+      "bytes": 41105,
+      "sha256": "2abc9cbd001efc5d1407e19725f56892c7848a32456acb795e6392d951041240"
+    },
+    {
+      "file": "E/lib_fairy_3-cast.jpg",
+      "bytes": 39844,
+      "sha256": "9d8eb9fc675ab43d05c9617cd4e56b061011791c08f2f97707ef441eee7e4d96"
+    },
+    {
+      "file": "E/lib_fairy_3-contact.jpg",
+      "bytes": 40301,
+      "sha256": "66005eef9fc1b8e64e6f5eb15716cfc082100a32cc8228d91e9bd2391e6f2b73"
+    },
+    {
+      "file": "E-visible.log",
+      "bytes": 878,
+      "sha256": "1aec0713bcf3e11071b2e98d426f324d66dac84633daa06a2862c0d7aba4988b"
+    },
+    {
+      "file": "NW/capture.json",
+      "bytes": 992,
+      "sha256": "28dfecc6c43e63c96ebb4396bf710f58b06f3257658cb7086955df875a42f74f"
+    },
+    {
+      "file": "NW/eos_162-cast.jpg",
+      "bytes": 41137,
+      "sha256": "5d00e81979f47ae2a1e4f3c180b650ea5712e784239063bdf1aeb80ff4276c86"
+    },
+    {
+      "file": "NW/eos_162-contact.jpg",
+      "bytes": 41583,
+      "sha256": "f2d674e1e450e3f7616057368fa77c3cb63571eb9e208783e979b0070d5d360b"
+    },
+    {
+      "file": "NW/eos_219-cast.jpg",
+      "bytes": 39518,
+      "sha256": "de555c5867bc280ceebd589eb0a609e4b1be04a4924e0ace57ba3ddfb1472977"
+    },
+    {
+      "file": "NW/eos_219-contact.jpg",
+      "bytes": 39915,
+      "sha256": "8ddbc82e67ba0cb5f52bfb2dc7d5259848d677b9cdb47ded1e9d5f51c0215193"
+    },
+    {
+      "file": "NW/lib_fairy_3-cast.jpg",
+      "bytes": 39378,
+      "sha256": "7d2635933203e15177ed0814bde8890bc5cee94d8e27053573048da66c3861d8"
+    },
+    {
+      "file": "NW/lib_fairy_3-contact.jpg",
+      "bytes": 39989,
+      "sha256": "88a70d04b0d2935b72ba4d9ded05ce8542566d7c722b1f65158445300d08c185"
+    },
+    {
+      "file": "NW-visible.log",
+      "bytes": 878,
+      "sha256": "3de781da1a97f91878c258dff5b7964fa8f5d97f6446b4bf6a1a0b4eb625a2b9"
+    },
+    {
+      "file": "S/capture.json",
+      "bytes": 991,
+      "sha256": "8b1f8ec5eeae0f224623deb3bba4a33dae40aeb6c25258ff733e76d3fb5f5e41"
+    },
+    {
+      "file": "S/eos_162-cast.jpg",
+      "bytes": 41131,
+      "sha256": "3e97855a25cd438d9541e96cdd809095869ca26e0c38676887f539f03b62c3e1"
+    },
+    {
+      "file": "S/eos_162-contact.jpg",
+      "bytes": 41814,
+      "sha256": "7f546ef0902e8ef27c5084999a9edc1987d1c4717b2dc94e28d5a3862b1ea492"
+    },
+    {
+      "file": "S/eos_219-cast.jpg",
+      "bytes": 43843,
+      "sha256": "485dfa698d12575be10ac31d33fb1be4f596c995a6bae05535fa09a10211c69d"
+    },
+    {
+      "file": "S/eos_219-contact.jpg",
+      "bytes": 42826,
+      "sha256": "f8a822ed4e9d3728d2e67322af5e21e96f61a7755c372309c900c806f48015ee"
+    },
+    {
+      "file": "S/lib_fairy_3-cast.jpg",
+      "bytes": 41222,
+      "sha256": "72166d3fbe343970e1ab6ea171b7560b2fd8f3c8d0792a8e3971bf2b5ebdcb52"
+    },
+    {
+      "file": "S/lib_fairy_3-contact.jpg",
+      "bytes": 41601,
+      "sha256": "6cddd3dce0e992f20a0e52c7d2cc59faa38e4d123fc8da10ca1e19cdb1a419d3"
+    },
+    {
+      "file": "S-visible.log",
+      "bytes": 1009,
+      "sha256": "5ab8469cf5e56d77e87f55fe6605d5d3127244ea23182a7c0a7fabebf2c4c8b1"
+    },
+    {
+      "file": "catalog.log",
+      "bytes": 637,
+      "sha256": "4579875d1c24c2ec7edd1df30c9ac08db6ace984eb018ada69ebebaa1617503d"
+    },
+    {
+      "file": "contact-sheet.jpg",
+      "bytes": 195573,
+      "sha256": "14be8fca370b4c50c7942b9d3f1d3767b3fb3c4e376c4865343ffbf8a608c38a"
+    },
+    {
+      "file": "historical-r6-cache.log",
+      "bytes": 189,
+      "sha256": "88a893dc5dbd6fb552093c03e9634d0a1bf1930b877b595271028fdcfe54e57a"
+    },
+    {
+      "file": "reference.log",
+      "bytes": 165,
+      "sha256": "1e2bed0323c2c9353438aae2b9c3eb740b867f5a5aad22933ffdbc98ccde4244"
+    },
+    {
+      "file": "timeline.log",
+      "bytes": 600,
+      "sha256": "3be6cab4e361d4c1a4c83ef712aa86b323590affce279b6a923508c036b3a0a7"
+    }
+  ]
+}

@@ -49,6 +49,7 @@ jobs:
           grep -F 'KINDRIA_VFX_WORLD_REACTIONS_PASS families=18 biomes=3 cap=32 tile_cap=24 vertex_budget=2400 failures=0' /tmp/vfx-world-reactions.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-world-reactions.log
           git fetch --no-tags --depth=1 origin 54020274511982ecdc38290b54e4190a7679cf48
+          git fetch --no-tags --depth=1 origin ea53d2f602dbdb275e1f6a39dd8e3b3d3b02b820
           GODOT="$G" python3 my-forever-pet/roadmap/combat-vfx/tools/check_wave_surface_cache.py 2>&1 | tee /tmp/vfx-wave-cache.log
           grep -F 'KINDRIA_WAVE_CACHE_EQUIVALENCE checks=128 attributes=5 baseline=54020274511982ecdc38290b54e4190a7679cf48 failures=0' /tmp/vfx-wave-cache.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-wave-cache.log
@@ -77,7 +78,7 @@ jobs:
           import json, pathlib
           root=pathlib.Path('/tmp/kindria-vfx-review/video')
           data=json.loads((root/'capture.json').read_text())
-          assert data['visual_revision']==6
+          assert data['visual_revision']==7
           assert len(data['moves'])==20 and len({m['family'] for m in data['moves']})==18 and not data['physical_android'] and data['staged_confirmed_hits']
           assert len(list(root.glob('frame_*.png')))==sum(m['frames'] for m in data['moves'])
           assert all((root/(m['id']+'.png')).stat().st_size>1000 for m in data['moves'])

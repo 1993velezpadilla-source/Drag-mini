@@ -54,8 +54,25 @@ func audit()->void:
 		if not is_equal_approx(float(view.combat_vfx_3d.impact_visuals[0].duration),life):failures.append("reaction lifetime changed")
 		view.combat_fx_update(1.0)
 		if view.combat_vfx_3d.has_pending_impacts():failures.append("reaction did not expire")
+	# R7 dissipation tails may outlive the actor pose, but never move the actual
+	# confirmed result time or replay an attempt when the renderer advances.
+	for id in ["eos_219","eos_162","lib_fairy_3"]:
+		view.combat_bursts.clear();view.retired_impacts.clear();view.combat_vfx_3d.impact_visuals.clear()
+		var authored: Dictionary={"fx":id,"from":view.run.player,"to":tile,"path":[tile],"tiles":[tile],"results":{tile:{"damage":7,"hits":1}}}
+		view.combat_fx_spawn(authored)
+		var burst: Dictionary=view.combat_bursts[-1]
+		var contact: float=float(burst.impact_times[0])
+		view.combat_fx_update(maxf(0.0,contact-0.0001))
+		if view.combat_vfx_3d.has_pending_impacts():failures.append("authored dissipation arrived before the real hit: "+id)
+		view.combat_fx_update(0.0001001)
+		if view.combat_vfx_3d.impact_visuals.size()!=1:failures.append("authored dissipation lost or duplicated its hit: "+id)
+		else:
+			var expected: float=float(view.combat_vfx_3d.AUTHORED_IMPACT_LIFETIMES[id])
+			if not is_equal_approx(float(view.combat_vfx_3d.impact_visuals[0].duration),expected):failures.append("authored dissipation lifetime drift: "+id)
+		view.combat_fx_update(1.0)
+		if view.combat_vfx_3d.has_pending_impacts():failures.append("authored dissipation did not expire: "+id)
 	if gameplay!=[view.run.turns,view.run.hp,view.run.attack_serial,view.run.player]:failures.append("visual clock changed gameplay state")
-	print("KINDRIA_VFX_TIMELINE_RESULT scenarios=4 attempts=6 expected_confirmed_meshes=2 reactions=2 failures=",failures.size())
+	print("KINDRIA_VFX_TIMELINE_RESULT scenarios=7 attempts=9 expected_confirmed_meshes=5 reactions=2 failures=",failures.size())
 	for failure in failures:push_error(failure)
 	view.queue_free();await process_frame
 	quit(0 if failures.is_empty() else 1)

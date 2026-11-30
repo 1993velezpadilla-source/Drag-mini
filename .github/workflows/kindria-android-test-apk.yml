@@ -255,7 +255,7 @@ jobs:
               'architecture': 'arm64-v8a',
               'combat_gauntlet': 'passed',
               'candidate': 'Kindria Combat VFX V30.11',
-              'vfx_visual_revision': 6,
+              'vfx_visual_revision': 7,
               'vfx_3d_moves': 589,
               'vfx_families': 18,
               'vfx_catalog_geometry_audit': 'passed',

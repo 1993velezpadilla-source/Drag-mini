@@ -1,7 +1,7 @@
 extends Node3D
 # Authored combat geometry. Only reads the existing cast clock and confirmed results.
 # Meshes are batched by material family; no effect nodes are spawned during a cast.
-const VISUAL_REVISION: int = 6
+const VISUAL_REVISION: int = 7
 const Catalog = preload("res://combat_vfx_catalog.gd")
 const Phenomena = preload("res://combat_vfx_phenomena.gd")
 const Sculpted = preload("res://combat_vfx_sculpted.gd")
@@ -18,6 +18,7 @@ const MAX_VERTICES_PER_FAMILY: int = 7200
 const MAX_VERTICES_PER_FRAME: int = 24000
 const REFERENCE_IDS: Array[String]=["eos_053","eos_308","eos_129","eos_182","eos_028","eos_234"]
 const IMPACT_VISUAL_LIFETIME: float=0.14
+const AUTHORED_IMPACT_LIFETIMES: Dictionary={"eos_219":0.24,"eos_162":0.20,"lib_fairy_3":0.24}
 const MAX_WORLD_REACTION_VERTICES: int = 2400
 const MAX_IMPACT_VISUALS: int=32
 var impact_visuals: Array[Dictionary]=[]
@@ -69,11 +70,14 @@ func advance_impacts(dt: float) -> void:
 		if float(impact_visuals[i].age)>=float(impact_visuals[i].duration):impact_visuals.remove_at(i)
 
 func queue_confirmed_impact(burst: Dictionary, targets: Array, elapsed: float, wave_index: int = 0, critical: bool = false) -> void:
-	if targets.is_empty() or elapsed>=IMPACT_VISUAL_LIFETIME or str(MOVE_STYLE.get(str(burst.id),{}).get("form",""))=="splash":return
+	# Cosmetic dissipation only: the actual ledger dispatch, actor clock and
+	# turn/input clocks are unchanged. Keep waves visible long enough to fold.
+	var life: float=float(AUTHORED_IMPACT_LIFETIMES.get(str(burst.id),IMPACT_VISUAL_LIFETIME))
+	if targets.is_empty() or elapsed>=life or str(MOVE_STYLE.get(str(burst.id),{}).get("form",""))=="splash":return
 	if impact_visuals.size()>=MAX_IMPACT_VISUALS:
 		impact_visuals.pop_front();dropped_impact_visuals+=1
 	queued_impact_visuals+=1
-	impact_visuals.append({"id":burst.id,"age":maxf(0.0,elapsed),"duration":IMPACT_VISUAL_LIFETIME,
+	impact_visuals.append({"id":burst.id,"age":maxf(0.0,elapsed),"duration":life,
 		"profile":burst.profile,"points":burst.points,"confirmed_targets":targets.duplicate(),"mesh_impact_only":true,"mesh_wave_index":wave_index,"mesh_critical":critical})
 
 func queue_reaction(at: Vector3, direction: Vector3, terminal: bool, elapsed: float) -> void:

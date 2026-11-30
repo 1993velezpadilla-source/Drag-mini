@@ -1,6 +1,6 @@
 # Kindria Combat VFX Remaster
 
-Current phase: AAA Living World / visual revision 6. The existing 589-move runtime catalog is preserved. **20 moves currently have new individual geometry iterations across all 18 families. None is artistically approved.** The remaining 569 require individual redesign, and all 589 require final art review and physical Android validation.
+Current phase: AAA Living World / visual revision 7. The existing 589-move runtime catalog is preserved. **20 moves currently have new individual geometry iterations across all 18 families. None is artistically approved.** The remaining 569 require individual redesign, and all 589 require final art review and physical Android validation.
 
 ## Resume actual development
 
@@ -12,6 +12,8 @@ Current phase: AAA Living World / visual revision 6. The existing 589-move runti
 Read the actual branch HEAD and these files before continuing. Source, evidence, measurements and handoffs must be committed and pushed to `feature/kindria-v27-1-validation`; PR #17 stays open as draft. No merge or release.
 
 ## Current source and evidence
+
+[A06 R7 directional review](review-a06-r7/) contains 18 staged images of Surf, Twister and Moon Prism in E/NW/S. Only these three move iterations were upgraded to R7; the other 17 individual iterations remain R6. R7 source adds filled wave volume/collapse, density-shaded wind and bevelled prism fragments. All still require artistic revision. The capture tool now checks open-floor target placement and supports `--direction=N,NE,E,SE,S,SW,W,NW` (one value per run) and `--biome=0,1,2` (one value per run).
 
 - `combat_vfx_phenomena.gd`: continuous flame and water jets, 3D branching lightning, curling Surf, turbulent Twister and Fire Spin.
 - `combat_vfx_sculpted.gd`: 14 additional individual compositions (leaves, stones, ward canopy, blizzard crystals, soil furrow, acid, air helices, pressure bells, folded aura, insect membranes, spectral ribbons, dark pulse, articulated metal and moon prism).
@@ -43,7 +45,7 @@ GODOT="$G" python3 my-forever-pet/roadmap/combat-vfx/tools/check_wave_surface_ca
 "$G" --headless --path "$P" --script res://benchmark_combat_vfx.gd -- --source=YOUR_SOURCE_SHA --output=/tmp/vfx-cpu.json
 ```
 
-The cache comparison requires the published A03 commit `54020274511982ecdc38290b54e4190a7679cf48` in local Git history. It checks 128 hit/miss/direction/phase cases and hashes all five mesh attributes. CPU timings measure mesh construction/submission in synthetic fixtures only. They exclude GPU, device FPS, thermals and battery.
+The cache comparison requires the published A03 commit `54020274511982ecdc38290b54e4190a7679cf48` in local Git history. It pins both R6 sources (A03 and A04), checks 128 hit/miss/direction/phase cases and hashes all five mesh attributes. It is a historical cache regression; R7 deliberately changes geometry. CPU timings measure mesh construction/submission in synthetic fixtures only. They exclude GPU, device FPS, thermals and battery.
 
 ## Historical revision 5
 
