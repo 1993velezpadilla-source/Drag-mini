@@ -1,0 +1,9 @@
+A11 source: 3309d783420d972d8f017d27f4c6a96c9e24a101
+Run 46414262539 / artifact 15375943245
+	import: step 2: Running Custom Script...
+	import: step 104: Saving...
+ERROR: Parameter "t" is null.
+   at: texture_2d_get (servers/rendering/dummy/storage/texture_storage.h:107)
+import: end
+	reimport: step 1: dungeon_star_wall.glb
+import: begin: Import Scene steps: 104

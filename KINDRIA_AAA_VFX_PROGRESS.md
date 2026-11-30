@@ -4,7 +4,7 @@ Updated: 2026-11-30 (America/Puerto_Rico)
 Repository: `1993velezpadilla-source/Drag-mini`
 Branch: `feature/kindria-v27-1-validation`
 PR #17: open, draft. No merge or release.
-Latest verified implementation SHA: `e2753f5663bd14af0b46fd3769d1c5f68d7bd6a9` — A09 export repair, including A07 material bindings and A08 auxiliary pack repair; confirmed on remote branch.
+Latest verified implementation SHA: `3309d783420d972d8f017d27f4c6a96c9e24a101` — A11 authored-biome capture gate, including A10 runtime/error-gate repairs; confirmed remotely. This A12 fixes the import display path; its commit SHA is available in Git history.
 Previous implementation checkpoints: A02 `9614246`, A03 `5402027`, A04 `ea53d2f`.
 This checkpoint: A09 source, with R7 attack art unchanged. A07/A08/A09 source and local validation records are published. Review and Android CI remain pending as listed below. PR #17 remains open and draft.
 
@@ -194,3 +194,9 @@ A10 source is remotely published at `a0bb71dc603fda64f187d222a52e0d9dcd792997`. 
 Added a separate three-biome visible review job. It regenerates original GLBs with the repaired Blender source, audits them, imports them with pinned Godot 4.4.1, and captures Surf/Twister/Moon Prism on the actual game camera. `--require-biome-assets` rejects absent/uninstantiated scenery and missing forest/reef animated materials. Metadata records biome-specific model presence, batch count, bound material names, confirmed response-site samples and exact CI source. Six images per biome plus SHA256 manifest and logs are uploaded as 90-day Actions artifacts; these still require inspection and durable selected-image backup after completion. No visual acceptance is inferred from image counts or bindings.
 
 Local validation: pinned 4.4.1 capture parser check PASS; workflow YAML parses and all three biome asset paths exist in the generator. The new remote capture job has not yet run at this source-preparation checkpoint. Next: inspect A10 strict CI, then A11 authored-biome captures/logs and preserve reviewed original images before continuing individual art changes. Full art remains 20 individually iterated / 569 pending / 0 approved. Physical Android remains unvalidated.
+
+## A12 — use actual GL texture storage during authored model import
+
+A11 biome run 46414262539 stopped before capture. Original artifact 15375943245 was downloaded and its import log inspected: `texture_2d_get` in `servers/rendering/dummy/storage/texture_storage.h:107` reports null texture handles during headless editor import. The model generator/audit completed successfully. The review job now imports under Xvfb with the same real GL Compatibility renderer used for capture; strict error rejection remains enabled. This is a renderer-path correction, pending remote confirmation, not a claim that the captures passed.
+
+Original failure evidence: https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46414262539/artifacts/15375943245 (expires 2027-02-28). Small diagnostic excerpt retained in `review-a12-import/`. Next: inspect A12 import and capture jobs, download/review/save originals if they complete, and address any genuine shader or scene errors. A10 strict VFX review and Android queue also need fresh checks.

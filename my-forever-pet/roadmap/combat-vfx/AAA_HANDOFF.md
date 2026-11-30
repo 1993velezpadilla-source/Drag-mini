@@ -1,3 +1,9 @@
+# A12 current handoff — visible model import
+
+A11 source is `3309d783420d972d8f017d27f4c6a96c9e24a101`. Its authored-biome review 46414262539 generated/audited models, but headless import hit null texture handles in Godot dummy texture storage (`texture_2d_get`, texture_storage.h:107). Artifact 15375943245 was downloaded and inspected. This A12 changes import to Xvfb/GL Compatibility while retaining strict failure guards. Pending remote confirmation.
+
+Next: check A12 matrix import/capture; download and inspect original biome JPGs and preserve selected originals durably. Check strict VFX review and Android status as well. No new artwork, screenshot acceptance or APK success is claimed. Source count remains 20 individual iterations / 569 pending / 0 approved. Prior A08 falsely-green captures are invalid evidence because they contained runtime errors; A10 fixed that path and error gates.
+
 # A11 resume checkpoint — authored biome captures
 
 A10 source: `a0bb71dc603fda64f187d222a52e0d9dcd792997`. Smoke, integration, presentation PASS; strict VFX review still running. A10 corrected the previously hidden capture error and made log errors fail CI.
