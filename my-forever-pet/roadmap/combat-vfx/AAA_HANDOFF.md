@@ -1,3 +1,9 @@
+# A18 current handoff — R8 real-biome originals preserved
+
+R8 implementation source: `d53edd5f79a2239c99207929d6d6081475df1fc4`. Three-biome run 46418607493 passed 3/3 jobs. Preserved 18 original JPGs and verified source/byte counts/SHA256 in `review-a17-r8/`. Six changed-move contact views inspected against R7: full Twister impact funnel reads better but remains translucent; Moon Prism is wider/multi-height but still crown-like; star floor pattern competes. Both remain revision-required, 0 approved. Art count remains 20 individual iterations / 569 pending.
+
+Next: inspect the full strict R8 VFX review and its 20-move motion proof; refine wind density/crystal material and star floor readability. Nearby authored foliage/water motion remains unverified. Check R8 APK run 46418607602. The available R7 V30.11 ARM64 APK is run 46413992515 / artifact 15377687294 (expires 2027-02-28); no physical-device test claimed.
+
 # A17 / R8 current handoff — Twister and Moon Prism presence
 
 Resumed `508621e28d783f2946ea6cbb271c5480e81e1865`. This commit retains Twister's full funnel through confirmed impact dissipation (formerly only small lines), raises wind contrast, and gives Moon Prism a larger core, vertically offset outward fragments and inclined lunar traces. Cosmetic lifetimes and gameplay clocks remain unchanged. Only those two move records advance to R8; total 20 individual iterations / 569 pending / 0 approved.

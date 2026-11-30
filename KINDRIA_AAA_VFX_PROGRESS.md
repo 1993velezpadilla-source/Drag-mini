@@ -4,7 +4,7 @@ Updated: 2026-11-30 (America/Puerto_Rico)
 Repository: `1993velezpadilla-source/Drag-mini`
 Branch: `feature/kindria-v27-1-validation`
 PR #17: open, draft. No merge or release.
-Latest verified implementation SHA: `1fef185111c3129e057f1dbab90942e679ca3242` — A15 editor import settings repair; all three authored-biome capture jobs passed. This evidence checkpoint preserves the downloaded originals.
+Latest verified implementation SHA: `d53edd5f79a2239c99207929d6d6081475df1fc4` — A17 / R8 Twister and Moon Prism impact-presence revision; all three authored-biome jobs passed. This evidence checkpoint preserves the original R8 captures.
 Previous implementation checkpoints: A02 `9614246`, A03 `5402027`, A04 `ea53d2f`.
 This checkpoint: A09 source, with R7 attack art unchanged. A07/A08/A09 source and local validation records are published. Review and Android CI remain pending as listed below. PR #17 remains open and draft.
 
@@ -234,3 +234,9 @@ Twister previously rendered its complete funnel only during launch; confirmed im
 Moon Prism now has a larger faceted core, alternating raised/outward fragments and three inclined lunar traces. Its existing confirmed outcome, actor, input and 0.24-second cosmetic clocks remain unchanged. Its pearl faces are brighter. Only Twister and Moon Prism are marked individual R8 iterations; Surf remains R7 and the other 17 retain their own revisions. Total remains 20 individually iterated and 0 approved.
 
 Local pinned Godot 4.4.1: catalog 589 moves / 47,120 samples/checks / 6,600 sampled peak vertices / zero failures; timeline seven scenarios PASS; targeted midlife presence/expiry check PASS for both confirmed impacts. The full-catalog sample covers geometry, not artistic acceptance or phone FPS. New shader/real-biome comparisons are pending CI, using A15's source-preserved R7 originals as the before images. Next: download R8 biome evidence, inspect cast/contact plus motion, retain originals and record whether further revision is needed. Nearby foliage response motion remains pending.
+
+## A18 — R8 originals inspected and preserved
+
+Source `d53edd5f79a2239c99207929d6d6081475df1fc4`; run 46418607493 passed all three biomes. Downloaded and verified 18 original images, source stamps and SHA256 manifests; preserved them under `review-a17-r8/`. Six Twister/Moon Prism contact views were inspected against R7. Twister's complete impact funnel now reads clearly, but remains translucent. Moon Prism has broader multi-height fragments/core, but still needs stronger material identity and motion review; star floor decoration competes. Both remain revision-required and unapproved. Source count stays 20 individual iterations, 569 pending, 0 approved.
+
+Next: obtain/review the R8 twenty-move motion artifact when strict VFX CI finishes, then refine density/facets and the competing star floor presentation. Nearby foliage/water response motion is also pending. R7 APK V30.11 remains available from run 46413992515, artifact 15377687294; R8 APK run 46418607602 is separate and still requires a fresh completion/provenance check.
