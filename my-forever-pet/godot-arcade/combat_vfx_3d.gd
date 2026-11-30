@@ -156,7 +156,7 @@ func _ensure_renderers() -> void:
 
 # Pick the strongest confirmed, unexpired fire sites. Coalesce coincident
 # targets and reuse the same four nodes. No lighting for misses or other biomes.
-func _update_woods_fire_lights(events: Array) -> int:
+func _update_woods_fire_lights(events: Array, casts: Array = [], biome: int = -1) -> int:
 	var sites: Array[Dictionary] = []
 	for value in events:
 		if not value is Dictionary:continue
@@ -179,19 +179,38 @@ func _update_woods_fire_lights(events: Array) -> int:
 			if not value_at is Vector3:continue
 			var at: Vector3 = value_at
 			var candidate: Dictionary = {"at":at,"energy":energy,"range":profile.y,"height":profile.z,"tint":tint}
-			var duplicate: int = -1
-			for i in range(sites.size()):
-				var old_at: Vector3 = sites[i].at
-				if old_at.distance_squared_to(at)<0.36:duplicate=i;break
-			if duplicate>=0:
-				if energy>float(sites[duplicate].energy):sites[duplicate]=candidate
-			elif sites.size()<WOODS_FIRE_LIGHT_CAP:
-				sites.append(candidate)
-			else:
-				var weakest: int = 0
-				for i in range(1,sites.size()):
-					if float(sites[i].energy)<float(sites[weakest].energy):weakest=i
-				if energy>float(sites[weakest].energy):sites[weakest]=candidate
+			_offer_woods_light(sites,candidate)
+	# A travelling flame illuminates the scenery even if the eventual attack
+	# misses. It cannot create a confirmed impact light or ground reaction.
+	if biome==0:
+		for burst in casts:
+			if not burst is Dictionary or bool(burst.get("mesh_impact_only",false)):continue
+			var id: String = str(burst.get("id",""))
+			if not WOODS_FIRE_LIGHT_PROFILES.has(id):continue
+			var duration: float = float(burst.get("duration",0.0))
+			var age: float = float(burst.get("age",0.0))
+			var path: Array = burst.get("points",[])
+			if duration<=0.0 or age<=0.0 or path.size()<2:continue
+			var peak: float = clampf(float(burst.get("profile",{}).get("impact",0.55)),0.01,0.98)
+			var phase: float = float(burst.get("mesh_visual_phase",age/duration))
+			if phase>=peak or phase<=0.0:continue
+			var progress: float = phase/peak
+			var profile: Vector3 = WOODS_FIRE_LIGHT_PROFILES[id]
+			var envelope: float = smoothstep(0.0,0.12,progress)*(1.0-smoothstep(0.76,1.0,progress))
+			var energy: float = profile.x*0.48*envelope*(0.94+0.06*sin(age*44.0))
+			if energy<=0.01:continue
+			var tint: Color = Color("#ff9d4e")
+			if id in ["eos_041","eos_149","eos_223","nova_bolt"]:tint=Color("#ffdc9a")
+			var head: Vector3 = _point(path,progress)
+			var radius: float = profile.y*0.78
+			if id in ["eos_272","eos_041","eos_519","alt_nova_wisp","lib_fire_3","eos_223"]:
+				head=path[0]
+				radius*=0.65+0.35*progress
+				if id=="eos_223":head+=Vector3.UP*(0.15+progress*0.85)
+			_offer_woods_light(sites,{"at":head,"energy":energy,"range":radius,"height":0.0,"tint":tint})
+			if id in ["eos_053","lib_fire_2"] and progress>0.32:
+				var mid: Vector3 = _point(path,progress*0.45)
+				_offer_woods_light(sites,{"at":mid,"energy":energy*0.65,"range":radius*0.80,"height":0.0,"tint":tint})
 	for i in range(woods_fire_lights.size()):
 		var light: OmniLight3D = woods_fire_lights[i]
 		if i>=sites.size():
@@ -206,7 +225,23 @@ func _update_woods_fire_lights(events: Array) -> int:
 		light.show()
 	return sites.size()
 
-func render_casts(casts: Array, world_reactions: Array = []) -> Dictionary:
+func _offer_woods_light(sites: Array[Dictionary], candidate: Dictionary) -> void:
+	var energy: float = float(candidate.energy)
+	var at: Vector3 = candidate.at
+	for i in range(sites.size()):
+		var old_at: Vector3 = sites[i].at
+		if old_at.distance_squared_to(at)<0.36:
+			if energy>float(sites[i].energy):sites[i]=candidate
+			return
+	if sites.size()<WOODS_FIRE_LIGHT_CAP:
+		sites.append(candidate)
+		return
+	var weakest: int = 0
+	for i in range(1,sites.size()):
+		if float(sites[i].energy)<float(sites[weakest].energy):weakest=i
+	if energy>float(sites[weakest].energy):sites[weakest]=candidate
+
+func render_casts(casts: Array, world_reactions: Array = [], biome: int = -1) -> Dictionary:
 	_ensure_renderers()
 	var camera: Camera3D=get_viewport().get_camera_3d() if is_inside_tree() else null
 	icon_camera_valid=is_instance_valid(camera)
@@ -299,7 +334,7 @@ func render_casts(casts: Array, world_reactions: Array = []) -> Dictionary:
 		frame_vertex_count += vertices.size()
 		max_family = maxi(max_family, vertices.size())
 		surfaces += 1
-	var woods_lights: int = _update_woods_fire_lights(world_reactions)
+	var woods_lights: int = _update_woods_fire_lights(world_reactions, grouped["fire"], biome)
 	var world_vertices: int = _render_world_reactions(world_reactions)
 	frame_vertex_count += world_vertices
 	return {"cast_count":count, "family_count":surfaces, "surface_count":surfaces,
