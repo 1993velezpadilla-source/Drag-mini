@@ -106,7 +106,11 @@ jobs:
         with:
           name: Kindria-VFX-Review-${{ github.sha }}
           path: |
-            /tmp/kindria-vfx-review/video/*.png
+            /tmp/kindria-vfx-review/video/eos_*.png
+            /tmp/kindria-vfx-review/video/lib_fairy_3.png
+            /tmp/kindria-vfx-review/video/lib_fire_*.png
+            /tmp/kindria-vfx-review/video/alt_nova_wisp.png
+            /tmp/kindria-vfx-review/video/nova_bolt.png
             /tmp/kindria-vfx-review/review.mp4
             /tmp/kindria-vfx-review/video/capture.json
             /tmp/kindria-vfx-review/catalog/
