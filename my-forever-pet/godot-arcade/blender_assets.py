@@ -1985,17 +1985,31 @@ for j,(x,z) in enumerate([(-.48,-.18),(-.35,-.24)]):
  woods_glow_mushroom(x,.025,z,.16+.055*j,3130+j)
 export('dungeon_forest_understory',2600)
 clear()
-# A32: a distinct single leaning oak silhouette, not a rotated copy of the pair.
-tube([(0,0,0),(-.20,.60,.08),(-.14,1.16,.13),(.13,1.79,.03),(.39,2.26,-.09)],[.35,.27,.20,.13,.045],bark,12)
-for i in range(5):
- a=i*2*pi/5+.4
- tube([(0,.32,0),(.38*math.cos(a),.15,.38*math.sin(a)),(.81*math.cos(a),.025,.81*math.sin(a))],[.17,.095,.018],bark,8)
-for i,(x,y,z) in enumerate([(-.55,1.82,.12),(.47,2.10,-.32),(.67,2.35,.22),(-.12,2.52,-.24),(.38,2.67,-.08)]):
- tube([(-.12,1.15+i*.12,.06),(x*.65,y-.24,z*.65),(x,y,z)],[.105,.065,.018],bark,8)
- woodland_crown((x,y+.12,z),(.92,.48,.79),4100+i,leafdark if i%2 else spring_leaf)
+# A33: weathered leaning oak with irregular buttresses and open canopy windows.
+# Keep the A32 asset name, footprint, material family and triangle cap.
+tube([(0,0,0),(-.13,.28,.04),(-.20,.60,.08),(-.17,.91,.12),(-.14,1.16,.13),(.02,1.48,.09),(.13,1.79,.03),(.39,2.26,-.09)],[.35,.32,.27,.23,.20,.16,.13,.045],bark,12)
+for i,(a,reach,shoulder,bend) in enumerate([(.36,.81,.40,.12),(1.54,.68,.31,-.13),(2.89,.80,.37,.10),(4.08,.59,.25,-.12),(5.53,.75,.34,.11)]):
+ dx,dz=math.cos(a),math.sin(a)
+ tx,tz=math.cos(a+bend),math.sin(a+bend)
+ tube([(-.08,.36,.025),(.23*dx,.23,.23*dz),(shoulder*dx,.11,shoulder*dz),(reach*.76*tx,.045,reach*.76*tz),(reach*tx,.025,reach*tz)],[.17,.13,.083,.046,.018],bark,8)
+ if i in (0,2,4):
+  b=a+(.42 if i!=2 else -.39)
+  tube([(shoulder*dx,.11,shoulder*dz),(reach*.62*math.cos(b),.055,reach*.62*math.sin(b)),(reach*.91*math.cos(b),.023,reach*.91*math.sin(b))],[.057,.034,.012],bark,6)
+# Crown masses have different widths, heights and branch forks, not five identical spheres.
+for i,(x,y,z,w,h,d) in enumerate([(-.55,1.82,.12,.88,.40,.73),(.47,2.10,-.32,.78,.48,.85),(.67,2.35,.22,.90,.43,.69),(-.12,2.52,-.24,.82,.49,.78),(.38,2.67,-.08,.94,.43,.81)]):
+ joint=(x*.65,y-.24,z*.65)
+ tube([(-.12,1.15+i*.12,.06),joint,(x,y,z)],[.105,.065,.018],bark,8)
+ if i<3:
+  side=-1 if i%2 else 1
+  tip=(x-side*.13,y-.06,z+side*.19)
+  tube([joint,(x*.83,y-.15,z+side*.10),tip],[.049,.032,.012],bark,6)
+  for j in range(3):
+   a=i*1.8+j*1.4
+   woods_leaf((tip[0],tip[1]+.025,tip[2]),a,.19,.066,leafdark if j else spring_leaf,.055)
+ woodland_crown((x,y+.12,z),(w,h,d),4100+i,leafdark if i%2 else spring_leaf)
  for j in range(5):
   a=j*2*pi/5+i*.4
-  woods_leaf((x+.25*math.cos(a),y+.22,z+.24*math.sin(a)),a,.23,.072,leafbright if j==0 else leafdark,.045)
+  woods_leaf((x+w*.26*math.cos(a),y+.16+.045*math.sin(j*2+i),z+d*.29*math.sin(a)),a,.20+.025*(j%3),.072,leafbright if j==0 else leafdark,.035+.015*(j%2))
 woods_shrub((-.55,.03,.31),4110,.39,3)
 woods_shrub((.42,.04,-.43),4111,.35,2)
 woods_bloom((-.48,.04,.48),4112,.14)
