@@ -2179,6 +2179,12 @@ func woods_patch_variant(q:Vector2i,seed:int)->int:
 	var patch:int=posmod(band.x*37+band.y*61+seed*13,7)
 	return 0 if patch<2 else 1 if patch<5 else 2
 
+# A33.3: near ground cover stays low; distant layers retain taller silhouettes.
+# Pure and clamped so the same layout always produces the same depth profile.
+func woods_depth_profile(distance:int)->Vector2:
+	var depth:float=clampf(float(distance-2)/7.0,0.0,1.0)
+	return Vector2(lerpf(.86,1.0,depth),lerpf(.82,1.12,depth))
+
 func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Dictionary):
 	var tall_parts=rock_parts(prefix+"_habitat.glb")
 	var low_parts=rock_parts(prefix+"_understory.glb")
@@ -2200,10 +2206,25 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 			candidates.append(Vector2i(room.end.x+2,m.y+offset))
 			# Tall foreground silhouettes are set back to protect the pet's camera view.
 			candidates.append(Vector2i(m.x+offset,room.end.y+3))
-	# Interleave wider landscape bands so distant rooms are not starved by BFS order.
-	for band in [4,5,6,7,8,9]:
-		for q in queue:
-			if exterior_distances[q]==band:candidates.append(q)
+	# A33.3: interleave actual Woods bands rather than exhausting an entire
+	# near band before considering the distant canopy. Other biomes are unchanged.
+	if region==0:
+		var depth_bands:Dictionary={}
+		var longest:int=0
+		for band in [4,7,5,8,6,9]:
+			var band_cells:Array[Vector2i]=[]
+			for q in queue:
+				if exterior_distances[q]==band:band_cells.append(q)
+			depth_bands[band]=band_cells
+			longest=maxi(longest,band_cells.size())
+		for index in range(longest):
+			for band in [4,7,5,8,6,9]:
+				var band_cells:Array=depth_bands[band]
+				if index<band_cells.size():candidates.append(band_cells[index])
+	else:
+		for band in [4,5,6,7,8,9]:
+			for q in queue:
+				if exterior_distances[q]==band:candidates.append(q)
 	for q in candidates:
 		if habitat_tall.size()>=36:break
 		if exterior_distances.get(q,99)<3 or exterior_distances.get(q,99)>9:continue
@@ -2232,6 +2253,7 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 		if run.starter_woods:
 			height_factor*=1.02
 		if not large:height_factor=minf(height_factor,1.28)
+		if region==0:height_factor*=woods_depth_profile(int(exterior_distances[q])).x
 		# A suspended star garden may be elevated only in a wide safe exterior
 		# footprint. Keep the authored model inside the same GLB audit limits.
 		var elevation=(.52 if large else -.12) if region==2 else -.42
@@ -2296,7 +2318,7 @@ func fill_habitat_understory(wall_cells:Dictionary):
 			if region==0:
 				center.x+=float(posmod(q.x*13+q.y*19,7)-3)*.045
 				center.z+=float(posmod(q.x*29+q.y*11,7)-3)*.045
-				shape.y*=.80+.32*float(posmod(q.x*17+q.y*29,9))/8.0
+				shape.y*=(.80+.32*float(posmod(q.x*17+q.y*29,9))/8.0)*woods_depth_profile(distance).y
 			var placement=Transform3D(Basis(Vector3.UP,angle).scaled(shape),center)
 			var bounds=measure_scenery(selected_parts,placement)
 			if not scenery_clear_of_floor(bounds):continue
