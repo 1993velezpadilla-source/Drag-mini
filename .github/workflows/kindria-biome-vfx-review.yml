@@ -12,13 +12,14 @@ on:
       - 'my-forever-pet/godot-arcade/local_daylight.gd'
       - 'my-forever-pet/godot-arcade/woods_soundscape.gd'
       - 'my-forever-pet/godot-arcade/capture_combat_vfx.gd'
+      - 'my-forever-pet/godot-arcade/capture_woods_composition.gd'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   authored-biome:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     # Only CI captures are pinned; release Android always follows its local clock.
     env:
       KINDRIA_TEST_LOCAL_HOUR: '12.0'
@@ -131,6 +132,32 @@ jobs:
           assert rows[-1]['night_life']>rows[3]['night_life']
           (root/'sha256.json').write_text(json.dumps(hashes,indent=2))
           PY
+      - name: Capture normal-camera forest composition across three layouts
+        run: |
+          set -euo pipefail
+          out=/tmp/woods-composition
+          mkdir -p "$out"
+          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_woods_composition.gd -- --output="$out" > /tmp/woods-composition.log 2>&1
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/woods-composition.log; then exit 1; fi
+          grep -F KINDRIA_A39_COMPOSITION_PASS /tmp/woods-composition.log
+          python3 - <<'PY'
+          import json,hashlib,os
+          from pathlib import Path
+          root=Path('/tmp/woods-composition')
+          data=json.loads((root/'composition.json').read_text())
+          assert data['source_commit']==os.environ['GITHUB_SHA']
+          assert data['normal_camera'] and not data['art_approved']
+          rows=data['captures']
+          assert len(rows)>=27 and {r['seed'] for r in rows}=={943,1837,4093}
+          assert {r['hour'] for r in rows}=={6,12,21}
+          assert all(r['camera_width']==10.4 or abs(r['camera_width']-10.4)<.001 for r in rows)
+          assert len({r['file'] for r in rows})==len(rows)
+          for row in rows:
+              p=root/row['file']
+              assert p.stat().st_size>1000
+              row['sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
+          (root/'composition.json').write_text(json.dumps(data,indent=2))
+          PY
       - name: Capture all 23 Fire moves on authored Whisperwood geometry
         env:
           BIOME: ${{ matrix.biome }}
@@ -192,6 +219,8 @@ jobs:
             /tmp/biome-review/
             /tmp/biome-daylight/
             /tmp/biome-daylight.log
+            /tmp/woods-composition/
+            /tmp/woods-composition.log
             /tmp/biome-motion/whisperwood-fire.mp4
             /tmp/biome-motion/capture.json
             /tmp/biome-motion.log
