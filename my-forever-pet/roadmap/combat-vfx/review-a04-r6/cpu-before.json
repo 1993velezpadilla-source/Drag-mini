@@ -1,0 +1,46 @@
+{
+	"cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+	"display_driver": "headless",
+	"engine": "4.7.2-stable (official)",
+	"failures": 0,
+	"gpu_measured": false,
+	"physical_android": false,
+	"render_source_commit": "54020274511982ecdc38290b54e4190a7679cf48",
+	"results": [
+		{
+			"case": "single_surf",
+			"casts": 1,
+			"cpu_submit_max_ms": 15.697,
+			"cpu_submit_median_ms": 13.358,
+			"cpu_submit_p95_ms": 15.133,
+			"ground_waves": 0,
+			"peak_vertices": 6600,
+			"samples": 96,
+			"warmups": 16
+		},
+		{
+			"case": "eighteen_family_20_casts",
+			"casts": 20,
+			"cpu_submit_max_ms": 42.656,
+			"cpu_submit_median_ms": 20.338,
+			"cpu_submit_p95_ms": 23.11,
+			"ground_waves": 0,
+			"peak_vertices": 16875,
+			"samples": 96,
+			"warmups": 16
+		},
+		{
+			"case": "synthetic_32_casts_with_ground_feedback",
+			"casts": 32,
+			"cpu_submit_max_ms": 34.474,
+			"cpu_submit_median_ms": 30.258,
+			"cpu_submit_p95_ms": 33.615,
+			"ground_waves": 32,
+			"peak_vertices": 18396,
+			"samples": 96,
+			"warmups": 16
+		}
+	],
+	"scope": "CPU procedural mesh assembly and submission only; synthetic fixtures",
+	"sustained_thermal_test": false
+}

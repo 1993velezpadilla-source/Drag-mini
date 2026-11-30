@@ -1,0 +1,191 @@
+{
+  "capture_render_source_commit": "54020274511982ecdc38290b54e4190a7679cf48",
+  "cache_optimized_phenomena_blob": "941344fcc62ed5f5c187b53e5dc4a821d783b57f",
+  "implementation_commit": "The Git commit containing this manifest; recorded by SHA in the following handoff checkpoint.",
+  "engine": "Godot 4.7.2",
+  "staged": true,
+  "physical_android": false,
+  "authored_biome_meshes": false,
+  "playback": "0.25x",
+  "video": {
+    "file": "motion-20.mp4",
+    "frames": 988,
+    "fps": 24,
+    "width": 540,
+    "height": 960,
+    "seconds": 41.166666666666664
+  },
+  "moves": [
+    {
+      "id": "eos_053",
+      "family": "fire",
+      "first_frame": 0,
+      "frames": 58
+    },
+    {
+      "id": "eos_308",
+      "family": "water",
+      "first_frame": 58,
+      "frames": 41
+    },
+    {
+      "id": "eos_129",
+      "family": "electric",
+      "first_frame": 99,
+      "frames": 41
+    },
+    {
+      "id": "eos_219",
+      "family": "water",
+      "first_frame": 140,
+      "frames": 41
+    },
+    {
+      "id": "eos_162",
+      "family": "dragon",
+      "first_frame": 181,
+      "frames": 41
+    },
+    {
+      "id": "eos_291",
+      "family": "fire",
+      "first_frame": 222,
+      "frames": 41
+    },
+    {
+      "id": "eos_537",
+      "family": "grass",
+      "first_frame": 263,
+      "frames": 58
+    },
+    {
+      "id": "eos_093",
+      "family": "rock",
+      "first_frame": 321,
+      "frames": 41
+    },
+    {
+      "id": "eos_259",
+      "family": "psychic",
+      "first_frame": 362,
+      "frames": 63
+    },
+    {
+      "id": "eos_270",
+      "family": "ice",
+      "first_frame": 425,
+      "frames": 70
+    },
+    {
+      "id": "eos_008",
+      "family": "ground",
+      "first_frame": 495,
+      "frames": 41
+    },
+    {
+      "id": "eos_332",
+      "family": "poison",
+      "first_frame": 536,
+      "frames": 41
+    },
+    {
+      "id": "eos_353",
+      "family": "flying",
+      "first_frame": 577,
+      "frames": 58
+    },
+    {
+      "id": "eos_241",
+      "family": "normal",
+      "first_frame": 635,
+      "frames": 41
+    },
+    {
+      "id": "eos_508",
+      "family": "fighting",
+      "first_frame": 676,
+      "frames": 58
+    },
+    {
+      "id": "eos_530",
+      "family": "bug",
+      "first_frame": 734,
+      "frames": 41
+    },
+    {
+      "id": "eos_216",
+      "family": "ghost",
+      "first_frame": 775,
+      "frames": 63
+    },
+    {
+      "id": "eos_436",
+      "family": "dark",
+      "first_frame": 838,
+      "frames": 41
+    },
+    {
+      "id": "eos_475",
+      "family": "steel",
+      "first_frame": 879,
+      "frames": 41
+    },
+    {
+      "id": "lib_fairy_3",
+      "family": "fairy",
+      "first_frame": 920,
+      "frames": 68
+    }
+  ],
+  "art_approved": 0,
+  "cpu_scope": "CPU mesh construction/submission only; measured while a separate software-rendered capture was active. Runs are observations, not a controlled causal benchmark or Android FPS result.",
+  "cpu_before_source_commit": "54020274511982ecdc38290b54e4190a7679cf48",
+  "cpu_after_source_identity": "same renderer plus the exact phenomena blob recorded above",
+  "files": [
+    {
+      "file": "README.md",
+      "bytes": 1877,
+      "sha256": "57448a6bb350289be5361a242e2ebb2bff0e4ce3227fe0b444fe2a6c27b51308"
+    },
+    {
+      "file": "cache-equivalence.log",
+      "bytes": 189,
+      "sha256": "88a893dc5dbd6fb552093c03e9634d0a1bf1930b877b595271028fdcfe54e57a"
+    },
+    {
+      "file": "capture.json",
+      "bytes": 4740,
+      "sha256": "0bda2081964ec957e902a01cf6b2833979aceb7ed6fa99e985d4ce125ef9be00"
+    },
+    {
+      "file": "cpu-after.json",
+      "bytes": 1107,
+      "sha256": "9f9933558a9734f3f289d4c1ae7f743f361bc84b7bec9bc024a098dd3105bd9b"
+    },
+    {
+      "file": "cpu-before.json",
+      "bytes": 1125,
+      "sha256": "582cbd0c6bcad06a98cf19fd48b4c42076162ae610eaa41a18b704d1662f1ce5"
+    },
+    {
+      "file": "motion-20.mp4",
+      "bytes": 2936536,
+      "sha256": "d615c34b0d8c7c0fb8990577e915a65f1cc1c39edea4d31dbabdc4ff4321b7de"
+    },
+    {
+      "file": "motion-capture.log",
+      "bytes": 881,
+      "sha256": "7a63f14b8eeda973e18032f03a4ef709e08f41b44e105659a9497b2fa520dd6d"
+    },
+    {
+      "file": "motion-sample.jpg",
+      "bytes": 236977,
+      "sha256": "8dc4e1c979c14e33dd92ba6458ef07eb2cee39f1c2088970e3f209ed89f0530b"
+    },
+    {
+      "file": "motion-sequences.jpg",
+      "bytes": 567517,
+      "sha256": "fb09c1e185a4eecd9e8d8f130507b8162ee1d08f5a40bcaa95e24030bfa8b8ca"
+    }
+  ]
+}

@@ -48,6 +48,13 @@ jobs:
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_world_reactions.gd 2>&1 | tee /tmp/vfx-world-reactions.log
           grep -F 'KINDRIA_VFX_WORLD_REACTIONS_PASS families=18 biomes=3 cap=32 tile_cap=24 vertex_budget=2400 failures=0' /tmp/vfx-world-reactions.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-world-reactions.log
+          git fetch --no-tags --depth=1 origin 54020274511982ecdc38290b54e4190a7679cf48
+          GODOT="$G" python3 my-forever-pet/roadmap/combat-vfx/tools/check_wave_surface_cache.py 2>&1 | tee /tmp/vfx-wave-cache.log
+          grep -F 'KINDRIA_WAVE_CACHE_EQUIVALENCE checks=128 attributes=5 baseline=54020274511982ecdc38290b54e4190a7679cf48 failures=0' /tmp/vfx-wave-cache.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-wave-cache.log
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://benchmark_combat_vfx.gd -- --source=${{ github.sha }} --output=/tmp/vfx-cpu.json 2>&1 | tee /tmp/vfx-cpu.log
+          grep -F 'KINDRIA_VFX_CPU_MEASURE cases=3 samples_per_case=96 physical_android=false failures=0' /tmp/vfx-cpu.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-cpu.log
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_timeline.gd 2>&1 | tee /tmp/vfx-timeline-audit.log
           grep -E 'KINDRIA_VFX_TIMELINE_RESULT .* failures=0$' /tmp/vfx-timeline-audit.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-timeline-audit.log
@@ -89,6 +96,9 @@ jobs:
             /tmp/vfx-catalog-audit.log
             /tmp/vfx-timeline-audit.log
             /tmp/vfx-world-reactions.log
+            /tmp/vfx-wave-cache.log
+            /tmp/vfx-cpu.json
+            /tmp/vfx-cpu.log
             /tmp/vfx-profiles.log
             /tmp/vfx-visible.log
             /tmp/vfx-video.log

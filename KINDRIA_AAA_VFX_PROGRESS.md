@@ -4,12 +4,12 @@ Updated: 2026-11-29 (America/Puerto_Rico)
 Repository: `1993velezpadilla-source/Drag-mini`
 Branch: `feature/kindria-v27-1-validation`
 PR #17: open, draft. No merge or release.
-Latest verified implementation SHA before this batch: `9614246879048f467f41d5ec01dd8badb8954c42`.
-This checkpoint: VFX-A03 / revision 6; resolve the implementation SHA from the commit containing this file. The next checkpoint must record the remote-confirmed SHA.
+Latest verified implementation SHA before this batch: `54020274511982ecdc38290b54e4190a7679cf48`.
+This checkpoint: VFX-A04 / revision 6; resolve the implementation SHA from the commit containing this file. The next checkpoint must record the remote-confirmed SHA.
 
 ## Current phase
 
-Individual 3D surface iteration is underway. A01 and A02 passed GitHub VFX review CI. A03 adds 14 individually composed effects, so 20 moves now have new art iterations across all 18 families. Forty current staged cast/contact JPGs, source and logs are committed with this record. The inspected results still fall short of the requested AAA target; no attack is artistically approved.
+A04 preserves the 20-move motion proof and CPU observations, and removes repeated Surf grid calculations. The renderer output matches A03 bit for bit in 128 checked cases (all five attributes). Twenty moves have individual new art iterations across all 18 families; 40 cast/contact JPGs and a 988-frame MP4 are now preserved in the repository. The inspected results still fall short of the requested AAA target; no attack is artistically approved.
 
 ## Completed improvements and implemented attacks
 
@@ -69,7 +69,10 @@ Surf also has an inner liquid skin and side closures. Flamethrower's grid was re
 - Both VFX-review and Android workflows: accept measured geometry peaks instead of pinning an old value; verify revision 6.
 - `roadmap/combat-vfx/review-a03-r6/`: 40 current original JPGs, contact sheet, capture metadata, logs and SHA256 inventory; A02 evidence retained.
 - Review workflow now records the 20 new iterations across 18 families.
-- This progress file and `roadmap/combat-vfx/AAA_HANDOFF.md`.
+- `godot-arcade/benchmark_combat_vfx.gd`: reproducible synthetic CPU submission probe.
+- `roadmap/combat-vfx/tools/check_wave_surface_cache.py`: exact buffer comparison with the published A03 source.
+- `roadmap/combat-vfx/review-a04-r6/`: MP4, metadata, frame-sequence images, before/after CPU reports, cache-equivalence log and SHA256 manifest.
+- This progress file, `roadmap/combat-vfx/README.md` and `AAA_HANDOFF.md`.
 
 All relative paths above are within `my-forever-pet` unless they name a workflow.
 
@@ -85,9 +88,17 @@ Local Godot 4.7.2:
 
 VFX-A01 CI on `7a8a313`: [review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46333571812). It produced 589 move / 1,178 image captures and an 18-family staged showcase. Artifact `15339346539`, expires 2027-02-28. It was downloaded and 18 contact stills plus three full-size stills inspected; those are baseline evidence, not new AAA art approvals. Their capture metadata says no authored biome meshes and no physical Android capture.
 
+## A04 source and motion checks
+
+- Rendered source: `54020274511982ecdc38290b54e4190a7679cf48`; actual staged Godot motion, 20 moves / 18 families / 988 frames / 41.17 seconds at 24 fps, 0.25x playback. Video and capture metadata are in `review-a04-r6/`.
+- Cache comparison: 128 cases across eight directions, phases and hit/miss outcomes; exact hashes of vertex, normal, color, UV and phase buffers; zero differences.
+- Cached phenomena blob: `941344fcc62ed5f5c187b53e5dc4a821d783b57f`.
+
 ## Performance measurements
 
 Local catalog sampled peak: **6,600 vertices**, below the 7,200 per-family cap in this sample. This is geometry, not an FPS measurement. Combined cap remains 24,000/frame, with 2,400 reserved when world reactions exist. No real-time device FPS, frame-pacing, memory, battery or thermal measurement has been made. Software-rendered captures are not an Android benchmark.
+
+CPU observations (Godot 4.7.2 headless, Xeon 8573C, 96 samples after 16 warmups): Surf median 13.358 ms before and 6.966 ms after caching; 20-cast median 20.338 / 19.335 ms; synthetic 32-cast plus 32 ground waves median 30.258 / 28.262 ms. Another software-rendered capture was active, so these are not controlled causal comparisons. Raw results are committed. The cost is still material, and no mobile performance pass is claimed.
 
 ## Pending attacks and known issues
 
@@ -101,4 +112,4 @@ Local catalog sampled peak: **6,600 vertices**, below the 7,200 per-family cap i
 
 ## Exact next development task
 
-VFX-A03-QA: verify this pushed source and CI, record its exact SHA and capture an actual motion showcase for the 20 iterations. Inspect silhouettes and weak impacts in motion. Next quality pass should correct Surf mass/foam, Twister contrast, repeating ground seams and secondary-family visibility before expanding more IDs. Build biome vegetation/surface bindings (currently only confirmed-tile ground feedback exists), add individually authored audio, and continue remaining 569 IDs in coherent committed batches. Never count a technical pass as artistic approval.
+VFX-A05: check the A04 remote source and CI, record its exact SHA, then correct weak silhouettes and impacts in the current 20. Priorities: Surf mass/foam and collapse, Twister floor contrast, repeated ground seams, metal/prism detail, and secondary-family contact visibility around the existing gold marker. Review new motion evidence before expanding more IDs. Build biome vegetation/surface bindings (currently only confirmed-tile ground feedback exists), add individually authored audio, and continue remaining 569 IDs in coherent committed batches. Never count a technical pass as artistic approval.
