@@ -1,5 +1,5 @@
 {
-  "revision": 7,
+  "revision": 8,
   "source_module": "godot-arcade/combat_vfx_phenomena.gd",
   "meaning": "Implemented art iteration; every artistic approval remains false. None is claimed to have met final AAA quality.",
   "moves": {
@@ -95,7 +95,7 @@
       "foundation_upgraded": true,
       "individual_redesign_implemented": true,
       "runtime_integrated": true,
-      "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+      "technical_validation": "r8_local_and_ci_pending",
       "visual_evidence": [
         "review-a06-r7/E/eos_162-cast.jpg",
         "review-a06-r7/E/eos_162-contact.jpg",
@@ -105,11 +105,11 @@
         "review-a06-r7/S/eos_162-contact.jpg"
       ],
       "artistic_review": "revision_required",
-      "review_notes": "R7 has a density-shaded wind material and darker interior folds. E/NW/S stills inspected. The lower funnel can still lose contrast; motion and real-biome review remain pending.",
+      "review_notes": "R8 restores the full funnel during confirmed impact dissipation and increases sheet/filament contrast. Await new real-biome comparison.",
       "artistically_approved": false,
       "performance_validation": "physical_android_pending",
       "sound_identity": "existing_audio_preserved_new_authored_sound_pending",
-      "visual_revision": 7
+      "visual_revision": 8
     },
     "eos_291": {
       "name": "Fire Spin",
@@ -399,7 +399,7 @@
       "foundation_upgraded": true,
       "individual_redesign_implemented": true,
       "runtime_integrated": true,
-      "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+      "technical_validation": "r8_local_and_ci_pending",
       "visual_evidence": [
         "review-a06-r7/E/lib_fairy_3-cast.jpg",
         "review-a06-r7/E/lib_fairy_3-contact.jpg",
@@ -409,11 +409,11 @@
         "review-a06-r7/S/lib_fairy_3-contact.jpg"
       ],
       "artistic_review": "revision_required",
-      "review_notes": "R7 has bevel-cut pearlescent stones and six refracted fragments with a longer cosmetic tail. E/NW/S stills inspected. The formation still resembles a small crown; needs a stronger composed magical impact before approval.",
+      "review_notes": "R8 separates fragments vertically and radially, enlarges the pearl body and adds tilted lunar traces. Await new real-biome comparison.",
       "artistically_approved": false,
       "performance_validation": "physical_android_pending",
       "sound_identity": "existing_audio_preserved_new_authored_sound_pending",
-      "visual_revision": 7
+      "visual_revision": 8
     }
   },
   "source_modules": [

@@ -269,10 +269,11 @@ func funnel_point(u: float, a: float, center: Vector3, growth: float, layer: int
 	return center+sway+Vector3(cos(a),0,sin(a))*radius*(1.0+turbulence)*growth+Vector3.UP*u*1.55*growth
 
 func tornado(burning: bool) -> void:
-	if not impact_only:
-		var center: Vector3 = r._point(points,head*0.88)
+	if not impact_only or (not burning and not targets.is_empty()):
+		var center: Vector3 = targets[0] if impact_only else r._point(points,head*0.88)
 		center.y = 0.06
-		var growth: float = (0.12+smoothstep(0.0,0.32,head)*0.88)*maxf(0.06,tail)
+		var fade: float = 1.0-smoothstep(0.15,1.0,after) if impact_only else tail
+		var growth: float = 0.96*(1.0-after*0.55) if impact_only else (0.12+smoothstep(0.0,0.32,head)*0.88)*maxf(0.06,tail)
 		var rows: int = maxi(7,roundi(17.0*r.active_quality_scale))
 		var sides: int = maxi(9,roundi(22.0*r.active_quality_scale))
 		# Broken helicoidal sheets make gaps into the interior, so the funnel reads
@@ -292,7 +293,7 @@ func tornado(burning: bool) -> void:
 					var cb: Vector3 = funnel_point(u,b,center,growth,layer)
 					var cc: Vector3 = funnel_point(v,c,center,growth,layer)
 					var cd: Vector3 = funnel_point(v,d,center,growth,layer)
-					var color: Color = tint("#ff732d" if burning else "#bbd7de",tail*(0.66 if burning else 0.44)*(0.55+sin(u*PI)*0.45))
+					var color: Color = tint("#ff732d" if burning else "#d0e4e7",fade*(0.66 if burning else 0.80)*(0.55+sin(u*PI)*0.45))
 					r._smooth_quad(ca,cb,cc,cd,Vector3(cos(a),0.2,sin(a)).normalized(),Vector3(cos(b),0.2,sin(b)).normalized(),Vector3(cos(c),0.2,sin(c)).normalized(),Vector3(cos(d),0.2,sin(d)).normalized(),color,u,v)
 		# Curved streaks orbit at several heights with independently shifting widths.
 		for band in range(4):
@@ -303,15 +304,15 @@ func tornado(burning: bool) -> void:
 				var angle: float = f*TAU*0.82+float(band)*1.8-t*15.0
 				path.append(funnel_point(u,angle,center,growth,1))
 			r.cast_layer = 1.0 if burning else 2.0
-			tube(path,0.024 if burning else 0.009,tint("#ffe3a1" if burning else "#e0eff1",tail*0.77),4)
+			tube(path,0.024 if burning else 0.015,tint("#ffe3a1" if burning else "#e0eff1",fade*(0.77 if burning else 0.86)),4)
 		r.cast_layer = 2.0
-		ground_ring(center,0.25+growth*0.27,0.035,tint("#dba27a" if burning else "#b6b99b",tail*0.48))
+		ground_ring(center,0.25+growth*0.27,0.035,tint("#dba27a" if burning else "#b6b99b",fade*0.48))
 		for i in range(7):
 			var f: float = fposmod(float(i)*0.17+t*0.9,1.0)
 			var a: float = t*21.0+float(i)*2.4
 			var p: Vector3 = funnel_point(f,a,center,growth,1)
 			var tangent: Vector3 = Vector3(-sin(a),0.25,cos(a))*0.07
-			r._tri(p-tangent,p+tangent,p+Vector3.UP*0.045,tint("#ffc463" if burning else "#a7be78",tail*0.9))
+			r._tri(p-tangent,p+tangent,p+Vector3.UP*0.045,tint("#ffc463" if burning else "#a7be78",fade*0.9))
 	if t >= impact:
 		for target in targets.slice(0,4):
 			ground_ring(target,0.18+after*0.40,0.04,tint("#ffbf63" if burning else "#b7dae2",1.0-after))

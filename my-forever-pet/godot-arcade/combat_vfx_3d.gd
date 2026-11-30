@@ -1,7 +1,7 @@
 extends Node3D
 # Authored combat geometry. Only reads the existing cast clock and confirmed results.
 # Meshes are batched by material family; no effect nodes are spawned during a cast.
-const VISUAL_REVISION: int = 7
+const VISUAL_REVISION: int = 8
 const Catalog = preload("res://combat_vfx_catalog.gd")
 const Phenomena = preload("res://combat_vfx_phenomena.gd")
 const Sculpted = preload("res://combat_vfx_sculpted.gd")

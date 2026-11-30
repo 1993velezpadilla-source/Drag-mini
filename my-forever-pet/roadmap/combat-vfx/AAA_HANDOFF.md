@@ -1,3 +1,11 @@
+# A17 / R8 current handoff — Twister and Moon Prism presence
+
+Resumed `508621e28d783f2946ea6cbb271c5480e81e1865`. This commit retains Twister's full funnel through confirmed impact dissipation (formerly only small lines), raises wind contrast, and gives Moon Prism a larger core, vertically offset outward fragments and inclined lunar traces. Cosmetic lifetimes and gameplay clocks remain unchanged. Only those two move records advance to R8; total 20 individual iterations / 569 pending / 0 approved.
+
+Local pinned Godot 4.4.1: full catalog 47,120 checks / 6,600 sampled peak vertices / zero failures; timeline PASS; new midlife volume/footprint and expiry regression PASS. Source-tree logs are in `review-a17-r8/`. Strict review, three-biome comparisons and updated APK are pending CI. Next: inspect/download and preserve the R8 captures against `review-a15-biomes/` R7 originals; review motion and foliage response before approving or expanding catalog.
+
+R7 APK build succeeded: source `a0bb71dc603fda64f187d222a52e0d9dcd792997`, [run 46413992515](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46413992515), [artifact 15377687294](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46413992515/artifacts/15377687294), ARM64 V30.11, expires 2027-02-28. This is R7, not this R8 source; no physical Android testing claim.
+
 # A16 current handoff — three-biome originals preserved
 
 Verified A15 source: `1fef185111c3129e057f1dbab90942e679ca3242`. All three jobs in [run 46416667983](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46416667983) passed. Downloaded 18 original JPGs and verified exact source and SHA256 manifests. They are preserved in `review-a15-biomes/` with capture metadata and visible logs. Nine contact stills were inspected: Surf curl readable; Twister too faint; Moon Prism small/crown-like; star gold floor pattern competes. No new artistic approval.

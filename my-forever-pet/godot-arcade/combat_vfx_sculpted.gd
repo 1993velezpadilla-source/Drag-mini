@@ -384,7 +384,7 @@ func moon_prism() -> void:
 	if not impact_only:
 		var center: Vector3 = r._point(points,head)+Vector3.UP*sin(head*PI)*0.16
 		var direction: Vector3 = Vector3(sin(t*6.0)*0.3,1.0,cos(t*6.0)*0.3).normalized()
-		moonstone(center,direction,0.53,0.16,t*2.3,tail)
+		moonstone(center,direction,0.64,0.19,t*2.3,tail)
 		for i in range(3):
 			var normal: Vector3 = Vector3(cos(float(i)*2.1),0.8,sin(float(i)*2.1)).normalized()
 			r._arc(center,0.22+float(i)*0.04,0.011,normal,t*4.0+float(i),PI*1.45,tint("#fce7b1",tail*0.8),24)
@@ -395,11 +395,15 @@ func moon_prism() -> void:
 			# A small camera-facing bias keeps the cut faces in front of the pixel
 			# actor, while the radial formation stays anchored to the actual tile.
 			var center: Vector3=target+r.readable_axis(target,axis)*0.18+Vector3.UP*0.08
-			moonstone(center+Vector3.UP*after*0.10,Vector3.UP,0.32*(1.0-after*0.65),0.12*(1.0-after*0.70),after*2.0,envelope)
+			moonstone(center+Vector3.UP*after*0.10,Vector3.UP,0.56*(1.0-after*0.55),0.19*(1.0-after*0.65),after*2.0,envelope)
 			for i in range(6):
 				var a: float=float(i)*TAU/6.0+0.26
 				var radial: Vector3=Vector3(cos(a),0,sin(a))
-				var p: Vector3=center+radial*(0.13+unfold*0.20+after*0.10)+Vector3.UP*sin(after*PI)*0.18
-				moonstone(p,(radial+Vector3.UP*0.7).normalized(),0.22*(1.0-after*0.6),0.065,after*3.0+a,envelope)
-				prism_ray(Vector3(target.x,0.075,target.z),radial,0.27+unfold*0.20,envelope*0.70)
-				r._thought_glint(p+Vector3.UP*0.09,0.045,a,envelope*0.7)
+				var p: Vector3=center+radial*(0.20+unfold*0.34+after*0.16)+Vector3.UP*(0.12+float(i%2)*0.20+sin(after*PI)*0.26)
+				moonstone(p,(radial+Vector3.UP*(0.45 if i%2==0 else -0.25)).normalized(),0.34*(1.0-after*0.6),0.09,after*3.0+a,envelope)
+				prism_ray(Vector3(target.x,0.075,target.z),radial,0.34+unfold*0.34,envelope*0.86)
+				r._thought_glint(p+Vector3.UP*0.09,0.065,a,envelope*0.85)
+			# Tilted lunar traces connect the offset fragments in depth as they unfold.
+			for band in range(3):
+				var normal:Vector3=Vector3(cos(float(band)*2.1),0.65,sin(float(band)*2.1)).normalized()
+				r._arc(center,0.28+unfold*0.24+float(band)*0.035,0.014,normal,after*3.0+float(band),PI*1.35,tint("#f8e5c4",envelope*0.72),18)

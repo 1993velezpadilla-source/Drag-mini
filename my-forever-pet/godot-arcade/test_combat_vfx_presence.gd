@@ -1,0 +1,30 @@
+extends SceneTree
+# Regression for the confirmed impact phase which previously lost the funnel.
+const VFX=preload("res://combat_vfx_3d.gd")
+func _initialize()->void:call_deferred("audit")
+func audit()->void:
+	var renderer=VFX.new();root.add_child(renderer)
+	await process_frame
+	var failures:Array[String]=[]
+	for id in ["eos_162","lib_fairy_3"]:
+		renderer.impact_visuals.clear()
+		var target=Vector3(1.4,0.58,0)
+		var burst:Dictionary={"id":id,"profile":{"impact":0.48},"points":[Vector3(0,0.58,0),target]}
+		var life:float=VFX.AUTHORED_IMPACT_LIFETIMES[id]
+		renderer.queue_confirmed_impact(burst,[target],life*0.5)
+		var stats:Dictionary=renderer.render_casts([])
+		var mesh:ArrayMesh=renderer.render_meshes[VFX.family_for_move(id)]
+		if mesh.get_surface_count()!=1:failures.append("confirmed impact disappeared: "+id);continue
+		var vertices:PackedVector3Array=mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var lo=Vector3(INF,INF,INF);var hi=Vector3(-INF,-INF,-INF)
+		for v in vertices:lo=lo.min(v);hi=hi.max(v)
+		if id=="eos_162" and hi.y<0.95:failures.append("midlife confirmed funnel lost its vertical volume")
+		if id=="lib_fairy_3" and maxf(hi.x-lo.x,hi.z-lo.z)<1.0:failures.append("lunar fragments collapsed into the old small crown")
+		if int(stats.vertex_count)>VFX.MAX_VERTICES_PER_FAMILY:failures.append("impact exceeded its family budget")
+		renderer.advance_impacts(life)
+		renderer.render_casts([])
+		if renderer.has_pending_impacts() or mesh.get_surface_count()!=0:failures.append("impact geometry survived expiry")
+	print("KINDRIA_VFX_PRESENCE impacts=2 midlife=true failures=",failures.size())
+	for failure in failures:push_error(failure)
+	renderer.queue_free();await process_frame
+	quit(0 if failures.is_empty() else 1)

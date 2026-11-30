@@ -59,6 +59,9 @@ jobs:
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_auxiliary_bake.gd 2>&1 | tee /tmp/vfx-auxiliary-bake.log
           grep -E 'KINDRIA_AUXILIARY_BAKE palettes=13 charged_moves=9 phases=4 textures=[1-9][0-9]* sprite_attacks=0 failures=0$' /tmp/vfx-auxiliary-bake.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-auxiliary-bake.log; then exit 1; fi
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_presence.gd 2>&1 | tee /tmp/vfx-presence.log
+          grep -F 'KINDRIA_VFX_PRESENCE impacts=2 midlife=true failures=0' /tmp/vfx-presence.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-presence.log; then exit 1; fi
           git fetch --no-tags --depth=1 origin 54020274511982ecdc38290b54e4190a7679cf48
           git fetch --no-tags --depth=1 origin ea53d2f602dbdb275e1f6a39dd8e3b3d3b02b820
           GODOT="$G" python3 my-forever-pet/roadmap/combat-vfx/tools/check_wave_surface_cache.py 2>&1 | tee /tmp/vfx-wave-cache.log
@@ -92,7 +95,7 @@ jobs:
           import json, pathlib
           root=pathlib.Path('/tmp/kindria-vfx-review/video')
           data=json.loads((root/'capture.json').read_text())
-          assert data['visual_revision']==7
+          assert data['visual_revision']==8
           assert len(data['moves'])==20 and len({m['family'] for m in data['moves']})==18 and not data['physical_android'] and data['staged_confirmed_hits']
           assert len(list(root.glob('frame_*.png')))==sum(m['frames'] for m in data['moves'])
           assert all((root/(m['id']+'.png')).stat().st_size>1000 for m in data['moves'])
@@ -110,6 +113,7 @@ jobs:
             /tmp/vfx-material-visible.log
             /tmp/vfx-auxiliary-bake.log
             /tmp/vfx-material-reactions.log
+            /tmp/vfx-presence.log
             /tmp/vfx-audit.log
             /tmp/vfx-catalog-audit.log
             /tmp/vfx-timeline-audit.log
