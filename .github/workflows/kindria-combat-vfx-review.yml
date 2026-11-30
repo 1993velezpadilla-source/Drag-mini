@@ -51,6 +51,9 @@ jobs:
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_world_reactions.gd 2>&1 | tee /tmp/vfx-world-reactions.log
           grep -F 'KINDRIA_VFX_WORLD_REACTIONS_PASS families=18 biomes=3 cap=32 tile_cap=24 vertex_budget=2400 failures=0' /tmp/vfx-world-reactions.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-world-reactions.log
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_material_reactions.gd 2>&1 | tee /tmp/vfx-material-reactions.log
+          grep -F 'KINDRIA_VFX_MATERIAL_REACTIONS materials=6 sites=4 failures=0' /tmp/vfx-material-reactions.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-material-reactions.log
           git fetch --no-tags --depth=1 origin 54020274511982ecdc38290b54e4190a7679cf48
           git fetch --no-tags --depth=1 origin ea53d2f602dbdb275e1f6a39dd8e3b3d3b02b820
           GODOT="$G" python3 my-forever-pet/roadmap/combat-vfx/tools/check_wave_surface_cache.py 2>&1 | tee /tmp/vfx-wave-cache.log
@@ -96,6 +99,7 @@ jobs:
             /tmp/kindria-vfx-review/video/capture.json
             /tmp/kindria-vfx-review/catalog/
             /tmp/kindria-vfx-crops/
+            /tmp/vfx-material-reactions.log
             /tmp/vfx-audit.log
             /tmp/vfx-catalog-audit.log
             /tmp/vfx-timeline-audit.log

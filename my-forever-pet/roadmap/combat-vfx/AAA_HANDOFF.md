@@ -1,3 +1,17 @@
+# AAA combat handoff — A07 / revision 7
+
+2026-11-30, branch `feature/kindria-v27-1-validation`, open draft PR #17.
+A07 resumes verified remote `56f27815a47e8ecbc28d9cc742b5cc9188a95922`.
+The commit containing this handoff is the A07 source checkpoint; obtain its exact SHA from Git.
+
+Confirmed world events now bind four independent local response slots to six existing foliage/water material kinds. Overlapping cells coalesce, selection favors strong nearby confirmed cells, radius 0.68 stays inside each cell, and slots clear on expiry and biome mismatch. Legacy input remains available. No gameplay mutation.
+
+Local Godot 4.7.2: targeted material binding regression, prior world scheduler and seven-scenario timeline PASS. Visible authored-biome rendering is pending. No new art approval or Android performance claim. 20 individual iterations / 569 individually pending / 0 artistically approved.
+
+A06 review, smoke and integration completed successfully. Android run 46340770316 failed at secondary sprite baking with zero textures, before APK export. Next: fix that obsolete requirement while keeping pack verification, generate original biome meshes from `blender_assets.py`, compile and inspect material responses visibly, then continue art revisions. A07 CI pending; check actual remote Actions before certifying.
+
+Earlier R7 evidence: `review-a06-r7/` and `extended/`, exact render source `22b86a44c293ff53b813ae74a4ab1ba5d6aa024e`. These staged captures lack authored biome meshes. Intermittent teardown warning remains unresolved.
+
 # AAA combat handoff — A06 / revision 7
 
 Branch `feature/kindria-v27-1-validation`, open draft PR #17. Exact remote implementation: `22b86a44c293ff53b813ae74a4ab1ba5d6aa024e` (A06/R7). A05 `d430054` passed review. A06 smoke and integration passed; review run 46340770345 and Android export were still running at this QA checkpoint.

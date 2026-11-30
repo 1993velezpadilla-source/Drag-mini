@@ -28,7 +28,7 @@ The current surfaces are editable GDScript procedural meshes in the actual game 
 
 The new geometry is an iteration toward the requested stylized cartoon realism. The current images still fall short of the final target. Several secondary-family effects are too small/faint; A05 removes the obsolete solid gold marker from 3D casts, revealing weak secondary impact compositions; Surf's side silhouette needs a more convincing water mass and foam; Twister needs better floor contrast; soil seams remain repetitive. Review in motion and fix these issues before copying them across more IDs. Sound identity, vegetation response, real-biome captures and Android performance remain pending.
 
-The world reaction scheduler follows confirmed damage/status/healing result tiles with family/biome variations. Its current visible output is ground feedback. It does not yet bend real biome vegetation or establish full range/path surface interactions. It does not alter damage or terrain topology.
+The world reaction scheduler follows confirmed damage/status/healing result tiles with family/biome variations. A07 also binds four cell-contained response sites into the existing foliage, kelp and water shaders. This has material/expiry regression coverage; visible authored-biome captures remain pending. Full range/path surface interactions remain pending. It does not alter damage or terrain topology.
 
 ## Reproduce validation
 

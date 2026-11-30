@@ -138,6 +138,16 @@ VFX CI source filters now exclude generated review folders and documentation; so
 
 `review-a06-r7/extended/` contains 42 additional JPGs, per-run metadata/logs, a 150-frame / 6.25-second / 0.25x staged motion proof, verbose teardown log and SHA256 manifest. Exact render source: `22b86a44c293ff53b813ae74a4ab1ba5d6aa024e`. The model/material art review is still open.
 
-## Exact next development task
+## Prior A06 next task
 
 A07: verify A06 CI completion, then connect the confirmed world-reaction scheduler to the existing forest/kelp/water shader response inputs. Inspection found they still read only legacy `fx_residues`, bypassed by remastered casts. Keep response sites inside confirmed cells, bounded for simultaneous effects, and gameplay-neutral. Add a targeted material binding regression. Generate/review existing authored biome assets through the project's Blender source before claiming observed vegetation reactions. Continue current art corrections and investigate the intermittent teardown warning; no artistic or Android performance approval yet.
+
+## A07 — confirmed biome material bindings (2026-11-30)
+
+Resumed from remote `56f27815a47e8ecbc28d9cc742b5cc9188a95922`. A06 review 46340770345, smoke and integration all completed successfully. Android run 46340770316 failed before export: `KINDRIA_SECONDARY_PACK textures=0 bytes=0 failures=1`. The baker assumes legacy attack sprites still exist; investigate independently rather than claiming an APK.
+
+The existing forest foliage, kelp, stream, pool foam, falling water and falling foam shaders now receive up to four confirmed-cell responses from `combat_vfx_world`. Sites coalesce repeated contacts, prefer strong nearby cells, expire with scheduler time and are isolated by biome. A 0.68-unit radius remains inside each confirmed 1.4-unit cell. Existing legacy response inputs coexist. Shared family/biome colors come from the renderer. All changes are cosmetic.
+
+Local Godot 4.7.2: material binding regression PASS (six material types, four slots, confirmed-cell restriction, miss/blocked, duplicate cells, expiry, biome isolation and gameplay state); existing world-reaction regression PASS; existing timeline seven scenarios PASS. Shader parser check PASS. Visible authored-biome response has not yet been captured; no new visual or physical Android approval. CI checks are pending for this source commit.
+
+Next: correct the obsolete nonempty secondary sprite pack assumption, retain packaging integrity checks, then generate authored biome GLBs and inspect shader response in visible rendering. Art remains 20 individually iterated / 569 individually pending / 0 approved.

@@ -1,0 +1,52 @@
+extends SceneTree
+const Dungeon=preload("res://dungeon_view.gd")
+const World=preload("res://combat_vfx_world_reactions.gd")
+func _initialize()->void:call_deferred("audit")
+func audit()->void:
+	var view=Dungeon.new()
+	view.combat_vfx_world=World.new()
+	var failures:Array[String]=[]
+	var materials:Array[ShaderMaterial]=[]
+	for material_name in ["forest leaf shadow","sea grass","woodland turquoise stream","cascade pale highlights","woodland falling sheet","woodland falling foam"]:
+		var original=StandardMaterial3D.new()
+		original.resource_name=material_name
+		materials.append(view.exterior_motion_material(original))
+	var before:Array=[view.run.turns,view.run.hp,view.run.attack_serial,view.run.player]
+	var missed:Dictionary={Vector2i.ZERO:{"misses":1},Vector2i.RIGHT:{"blocked":1}}
+	view.combat_vfx_world.queue_wave("eos_219","water",0,missed)
+	if not view.confirmed_material_sites().is_empty():failures.append("miss/blocked reached materials")
+	var results:Dictionary={}
+	for i in range(12):results[Vector2i(i,0)]={"damage":7}
+	var ledger:Dictionary=results.duplicate(true)
+	view.combat_vfx_world.queue_wave("eos_219","water",0,results)
+	view.combat_vfx_world.queue_wave("eos_053","fire",0,results)
+	view.update_exterior_world(0.0)
+	var sites:Array=view.confirmed_material_sites()
+	if sites.size()!=4:failures.append("site cap or overlapping-wave coalescing failed")
+	var occupied:Dictionary={}
+	for site in sites:
+		var at:Vector3=site.at
+		var cell:Vector2i=Vector2i(roundi(at.x/1.4),roundi(at.z/1.4))
+		if not results.has(cell) or occupied.has(cell):failures.append("unconfirmed or duplicate cell")
+		occupied[cell]=true
+		if site.response.x>0.7:failures.append("response escaped confirmed cell")
+	for material in materials:
+		var pulses=material.get_shader_parameter("world_pulses")
+		if pulses.size()!=4 or pulses[0]!=sites[0].pulse:failures.append("material missing confirmed bindings")
+		if material.get_shader_parameter("world_responses")[0]!=sites[0].response:failures.append("material response mismatch")
+	view.combat_vfx_world.advance(0.12)
+	view.update_exterior_world(0.0)
+	if not is_equal_approx(float(view.confirmed_material_sites()[0].pulse.z),0.25):failures.append("material clock drift")
+	view.region=2
+	if not view.confirmed_material_sites().is_empty():failures.append("old biome events leaked")
+	view.region=0
+	view.combat_vfx_world.advance(1.0)
+	view.update_exterior_world(0.0)
+	for material in materials:
+		for pulse in material.get_shader_parameter("world_pulses"):
+			if pulse!=Vector4.ZERO:failures.append("expired material retained a pulse")
+	if ledger!=results or before!=[view.run.turns,view.run.hp,view.run.attack_serial,view.run.player]:failures.append("visual binding mutated gameplay")
+	view.free()
+	print("KINDRIA_VFX_MATERIAL_REACTIONS materials=6 sites=4 failures=",failures.size())
+	for failure in failures:push_error(failure)
+	quit(0 if failures.is_empty() else 1)

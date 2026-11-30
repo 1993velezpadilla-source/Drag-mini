@@ -1870,9 +1870,13 @@ uniform vec2 player_center=vec2(-999.0);
 uniform vec4 combat_pulse=vec4(0.0);
 uniform vec4 combat_response=vec4(0.0);
 uniform vec4 combat_tint:source_color=vec4(1.0);
+uniform vec4 world_pulses[4];
+uniform vec4 world_responses[4];
+uniform vec4 world_tints[4];
 varying float leaf_tip;
 varying float air_depth;
 varying float response_strength;
+varying vec3 response_tint;
 void vertex(){
  leaf_tip=smoothstep(0.04,0.65,VERTEX.y);
  vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
@@ -1881,7 +1885,14 @@ void vertex(){
  vec2 delta=wp.xz-combat_pulse.xy;
  float radius=max(combat_response.x,0.01);
  response_strength=combat_pulse.w*(1.0-smoothstep(0.0,radius,length(delta)));
- VERTEX.x+=leaf_tip*(breeze*0.035+flutter*0.012+response_strength*combat_response.y*0.025);
+ response_tint=vec3(0.0);
+ float impulse=response_strength*combat_response.y;
+ for(int i=0;i<4;i++){
+  float hit=world_pulses[i].w*(1.0-smoothstep(0.0,max(world_responses[i].x,0.01),length(wp.xz-world_pulses[i].xy)));
+  impulse+=hit*world_responses[i].y;
+  response_tint+=world_tints[i].rgb*hit*world_responses[i].w;
+ }
+ VERTEX.x+=leaf_tip*(breeze*0.035+flutter*0.012+clamp(impulse,-1.0,1.0)*0.025);
  VERTEX.z+=leaf_tip*flutter*0.023;
  // Low foliage bends away from nearby actors, while tall crowns remain unaffected.
  vec2 away=wp.xz-player_center;
@@ -1893,6 +1904,7 @@ void vertex(){
 void fragment(){
  vec3 pigment=base_color.rgb*forest_profile.rgb*(0.96+leaf_tip*0.09);
  pigment=mix(pigment,combat_tint.rgb,clamp(response_strength*combat_response.w*0.30,0.0,0.20));
+ pigment=mix(pigment,response_tint/max(length(response_tint),0.001),clamp(length(response_tint)*0.30,0.0,0.20));
  // A low-opacity atmospheric color grade on distant foliage only.
  ALBEDO=mix(pigment,vec3(0.32,0.42,0.31),air_depth*0.12);
  ROUGHNESS=leaf_roughness;
@@ -1926,8 +1938,12 @@ uniform vec4 base_color:source_color=vec4(0.1,0.35,0.2,1.0);
 uniform vec4 combat_pulse=vec4(0.0);
 uniform vec4 combat_response=vec4(0.0);
 uniform vec4 combat_tint:source_color=vec4(1.0);
+uniform vec4 world_pulses[4];
+uniform vec4 world_responses[4];
+uniform vec4 world_tints[4];
 varying float leaf_height;
 varying float local_reaction;
+varying vec3 response_tint;
 void vertex(){
  leaf_height=clamp((VERTEX.y-0.26)/1.7,0.0,1.0);
  vec3 world_pos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
@@ -1941,9 +1957,18 @@ void vertex(){
  // Convert the world-space impulse back into each instance's local axes.
  vec3 local_push=inverse(mat3(MODEL_MATRIX))*vec3(delta.x,0.0,delta.y);
  VERTEX+=local_push*(push*0.30/max(length(delta),0.2));
+ response_tint=vec3(0.0);
+ for(int i=0;i<4;i++){
+  vec2 away=world_pos.xz-world_pulses[i].xy;
+  float hit=world_pulses[i].w*(1.0-smoothstep(0.0,max(world_responses[i].x,0.01),length(away)));
+  vec3 local_away=inverse(mat3(MODEL_MATRIX))*vec3(away.x,0.0,away.y);
+  VERTEX+=local_away*(hit*world_responses[i].y*sway*0.30/max(length(away),0.2));
+  response_tint+=world_tints[i].rgb*hit*world_responses[i].w;
+ }
 }
 void fragment(){
  ALBEDO=mix(base_color.rgb*(0.85+leaf_height*0.55),combat_tint.rgb,clamp(local_reaction*combat_response.w*0.55,0.0,0.35));
+ ALBEDO=mix(ALBEDO,response_tint/max(length(response_tint),0.001),clamp(length(response_tint)*0.55,0.0,0.35));
  ROUGHNESS=0.73;
 }"""
 	else:
@@ -1956,6 +1981,9 @@ uniform bool is_falling=false;
 uniform vec4 combat_pulse=vec4(0.0);
 uniform vec4 combat_response=vec4(0.0);
 uniform vec4 combat_tint:source_color=vec4(1.0);
+uniform vec4 world_pulses[4];
+uniform vec4 world_responses[4];
+uniform vec4 world_tints[4];
 varying vec3 local_p;
 varying vec2 world_xz;
 void vertex(){local_p=VERTEX;world_xz=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;}
@@ -1979,7 +2007,17 @@ void fragment(){
  float local_hit=combat_pulse.w*(1.0-smoothstep(reach*0.72,reach,distance_to_hit));
  float ring=1.0-smoothstep(0.07,0.26,abs(distance_to_hit-combat_pulse.z*reach));
  shimmer+=ring*local_hit*combat_response.z*0.6;
+ vec3 response_tint=vec3(0.0);
+ for(int i=0;i<4;i++){
+  float distance_to_site=length(world_xz-world_pulses[i].xy);
+  float reach_site=max(world_responses[i].x,0.01);
+  float hit=world_pulses[i].w*(1.0-smoothstep(reach_site*0.72,reach_site,distance_to_site));
+  float ring_site=1.0-smoothstep(0.07,0.26,abs(distance_to_site-world_pulses[i].z*reach_site));
+  shimmer+=ring_site*hit*world_responses[i].z*0.6;
+  response_tint+=world_tints[i].rgb*hit*world_responses[i].w;
+ }
  ALBEDO=mix(base_color.rgb*(0.76+shimmer*0.37),combat_tint.rgb,clamp(local_hit*combat_response.w*0.60,0.0,0.40));
+ ALBEDO=mix(ALBEDO,response_tint/max(length(response_tint),0.001),clamp(length(response_tint)*0.60,0.0,0.40));
  ROUGHNESS=0.24+0.20*(1.0-ripple);
  vec3 glint=mix(base_color.rgb,vec3(0.88,0.98,0.91),is_foam?0.52:0.23);
  EMISSION=glint*clamp(shimmer,0.0,1.5)*(is_foam?0.36:0.16);
@@ -2327,6 +2365,36 @@ func exterior_response_pick(residues:Array)->Dictionary:
 	if score<=0.0:return {}
 	return {"pulse":best_pulse,"response":best_response,"tint":best_tint}
 
+# Fixed shader cost: four confirmed cells, each contained within its 1.4-unit tile.
+# Prefer strong nearby sites; coalesce overlapping waves without changing their clocks.
+const WORLD_MATERIAL_SITES:int=4
+const WORLD_MATERIAL_RADIUS:float=0.68
+func confirmed_material_sites()->Array[Dictionary]:
+	var selected:Array[Dictionary]=[]
+	if not is_instance_valid(combat_vfx_world):return selected
+	var focus:Vector3=pet.position if is_instance_valid(pet) else pos(run.player)
+	for event in combat_vfx_world.active_events():
+		var phase:float=clampf(float(event.age)/maxf(0.001,float(event.duration)),0.0,1.0)
+		if phase>=1.0 or int(event.biome)!=region:continue
+		var response:Vector4=environmental_response_sample(str(event.family),phase)
+		response.x=WORLD_MATERIAL_RADIUS
+		var strength:float=maxf(absf(response.y),maxf(response.z,response.w))
+		var tint:Color=CombatVFX3D._world_reaction_color(str(event.family),region)
+		for center in event.centers:
+			var score:float=strength/(1.0+focus.distance_squared_to(center)*0.04)
+			var duplicate:int=-1
+			for i in range(selected.size()):
+				if selected[i].at==center:duplicate=i;break
+			if duplicate>=0:
+				if float(selected[duplicate].score)>=score:continue
+				selected.remove_at(duplicate)
+			var site:Dictionary={"at":center,"score":score,"pulse":Vector4(center.x,center.z,phase,1.0),"response":response,"tint":tint}
+			var slot:int=0
+			while slot<selected.size() and float(selected[slot].score)>=score:slot+=1
+			if slot<WORLD_MATERIAL_SITES:selected.insert(slot,site)
+			if selected.size()>WORLD_MATERIAL_SITES:selected.pop_back()
+	return selected
+
 # Matches the original Blender pool and apron coordinates, including instance yaw/scale.
 func cascade_landing(placement:Transform3D)->Vector3:
 	return placement*Vector3(0.0,.40,.64)
@@ -2449,6 +2517,16 @@ func update_exterior_world(dt:float):
 	var pulse:Vector4=reaction.get("pulse",Vector4.ZERO)
 	var response:Vector4=reaction.get("response",Vector4.ZERO)
 	var tint:Color=reaction.get("tint",Color.WHITE)
+	var sites:Array[Dictionary]=confirmed_material_sites() if not exterior_motion_materials.is_empty() else []
+	var world_pulses:Array[Vector4]=[]
+	var world_responses:Array[Vector4]=[]
+	var world_tints:Array[Vector4]=[]
+	for i in range(WORLD_MATERIAL_SITES):
+		var site:Dictionary=sites[i] if i<sites.size() else {}
+		world_pulses.append(site.get("pulse",Vector4.ZERO))
+		world_responses.append(site.get("response",Vector4.ZERO))
+		var site_tint:Color=site.get("tint",Color.BLACK)
+		world_tints.append(Vector4(site_tint.r,site_tint.g,site_tint.b,site_tint.a))
 	for kind in exterior_motion_materials:
 		var material:ShaderMaterial=exterior_motion_materials[kind]
 		var uniform_cache:Dictionary=fx_uniform_cache(material)
@@ -2456,6 +2534,9 @@ func update_exterior_world(dt:float):
 		set_fx_uniform_cached(material,uniform_cache,"combat_pulse",pulse)
 		set_fx_uniform_cached(material,uniform_cache,"combat_response",response)
 		set_fx_uniform_cached(material,uniform_cache,"combat_tint",tint)
+		set_fx_uniform_cached(material,uniform_cache,"world_pulses",world_pulses)
+		set_fx_uniform_cached(material,uniform_cache,"world_responses",world_responses)
+		set_fx_uniform_cached(material,uniform_cache,"world_tints",world_tints)
 		if run.starter_woods and str(kind).begins_with("forest_wind:"):
 			var center:Vector3=pet.position if is_instance_valid(pet) else pos(run.player)
 			set_fx_uniform_cached(material,uniform_cache,&"player_center",Vector2(center.x,center.z))

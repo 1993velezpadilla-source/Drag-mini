@@ -339,7 +339,7 @@ func _draw_world_reaction_at(event: Dictionary, family: String, source: Vector3,
 			_world_ribbon(center + Vector3(-radius * 0.45, 0.012, -radius * 0.45), center + Vector3(radius * 0.45, 0.012, radius * 0.45), 0.022, _world_alpha(color, 0.62))
 	_world_biome_echo(center, radius, rotation, int(event.get("biome", 0)), color)
 
-func _world_reaction_color(family: String, biome: int) -> Color:
+static func _world_reaction_color(family: String, biome: int) -> Color:
 	var color: Color = Color("#f2d67a")
 	match family:
 		"fire": color = Color("#ff824d")
