@@ -8,13 +8,15 @@ on:
       - 'my-forever-pet/godot-arcade/prepare_whisperwood_trees.py'
       - 'my-forever-pet/godot-arcade/review_whisperwood_trees.py'
       - 'my-forever-pet/godot-arcade/optimize_whisperwood_glb.py'
+      - 'my-forever-pet/godot-arcade/dungeon_view.gd'
+      - 'my-forever-pet/godot-arcade/capture_combat_vfx.gd'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   tree-candidates:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Retrieve and verify free Standard source assets
@@ -62,6 +64,50 @@ jobs:
           d=json.loads((root/'trees.json').read_text())
           assert all((root/'previews'/(r['id']+'.png')).stat().st_size>1000 for r in d['candidates'])
           PY
+      - name: Build original forest plus imported candidate trees
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y xvfb
+          game=my-forever-pet/godot-arcade
+          blender -b -t 4 --python-exit-code 1 -P "$game/blender_assets.py" -- "$game/assets" > /tmp/a35-original-export.log 2>&1
+          mkdir -p "$game/assets/a35_candidates"
+          for id in commontree1 commontree2 commontree3 commontree4 commontree5 pine1 pine5; do
+            cp "/tmp/woods-mobile/a35_$id.glb" "$game/assets/a35_candidates/"
+          done
+          curl -fL --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('my-forever-pet/godot-arcade/project.godot')
+          s=p.read_text()
+          assert 'textures/vram_compression/compress_with_gpu=' not in s
+          p.write_text(s.replace('[rendering]','[rendering]\ntextures/vram_compression/compress_with_gpu=false',1))
+          PY
+          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path "$game" --rendering-method gl_compatibility --audio-driver Dummy --editor --import --quit > /tmp/a35-import.log 2>&1
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/a35-import.log; then exit 1; fi
+      - name: Compare actual dungeon baseline with imported trees at seven local hours
+        run: |
+          set -euo pipefail
+          game=my-forever-pet/godot-arcade
+          for mode in 0 1; do
+            out=/tmp/a35-dungeon-$mode
+            mkdir -p "$out"
+            KINDRIA_A35_TREE_REVIEW=$mode KINDRIA_TEST_LOCAL_HOUR=12.0 xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path "$game" --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output="$out" --require-biome-assets --biome=0 --daylight-cycle > "/tmp/a35-dungeon-$mode.log" 2>&1
+            if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' "/tmp/a35-dungeon-$mode.log"; then exit 1; fi
+            grep -F 'KINDRIA_DAYLIGHT_CAPTURE_PASS phases=7 fixed_camera=true' "/tmp/a35-dungeon-$mode.log"
+          done
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          roots=[pathlib.Path('/tmp/a35-dungeon-'+str(i)) for i in range(2)]
+          old,new=[json.loads((r/'daylight.json').read_text()) for r in roots]
+          assert old['imported_tree_count']==0
+          assert 0<new['imported_tree_count']<=12 and len(new['imported_tree_variants'])>=2
+          assert old['seed']==new['seed'] and old['source_cell']==new['source_cell'] and old['camera_position']==new['camera_position']
+          assert len(old['phases'])==len(new['phases'])==7
+          assert all(a['hour']==b['hour'] for a,b in zip(old['phases'],new['phases']))
+          assert any(hashlib.sha256((roots[0]/a['file']).read_bytes()).digest()!=hashlib.sha256((roots[1]/b['file']).read_bytes()).digest() for a,b in zip(old['phases'],new['phases']))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -75,3 +121,8 @@ jobs:
             /tmp/woods-trees.log
             /tmp/woods-review.log
             /tmp/woods-textures.log
+            /tmp/a35-original-export.log
+            /tmp/a35-import.log
+            /tmp/a35-dungeon-0/
+            /tmp/a35-dungeon-1/
+            /tmp/a35-dungeon-*.log
