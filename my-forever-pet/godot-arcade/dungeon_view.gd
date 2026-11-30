@@ -2111,7 +2111,7 @@ void fragment(){
  ALBEDO=mix(ALBEDO,vec3(0.80,0.66,0.45),clamp(thermal*0.16+thermal_rim*0.14,0.0,0.27));
  ROUGHNESS=clamp(0.24+0.20*(1.0-ripple)+disturbance*0.26,0.24,0.72);
  vec3 glint=mix(base_color.rgb,vec3(0.88,0.98,0.91),is_foam?0.52:0.23);
- EMISSION=glint*clamp(shimmer,0.0,1.5)*(is_foam?0.36:0.16)+vec3(1.0,0.42,0.14)*clamp(thermal_rim*0.18+disturbance*0.08,0.0,0.25);
+ EMISSION=glint*clamp(shimmer,0.0,1.5)*(is_foam?0.15:0.045)+vec3(1.0,0.42,0.14)*clamp(thermal_rim*0.18+disturbance*0.08,0.0,0.25);
 }"""
 	var material=ShaderMaterial.new();material.shader=shader
 	material.set_shader_parameter("base_color",original.albedo_color)
@@ -2218,7 +2218,7 @@ func build_exterior_world(wall_cells:Dictionary):
 	for q in queue:
 		if exterior_distances[q] in [2,3,4] and posmod(q.x*11+q.y*7,3)==0:candidates.append(q)
 	for q in candidates:
-		if exterior_groups.size()>=40:break
+		if exterior_groups.size()>=(50 if region==0 else 40):break
 		if not exterior_clearance(q):continue
 		var angle=float(posmod(q.x*11+q.y*17,12))*TAU/12.0
 		# The reef fans and astral arches are front-facing compositions.
@@ -2267,6 +2267,14 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 	var ruin_placements:Array[Transform3D]=[]
 	var crystal_parts:Array=rock_parts(prefix+"_crystal_habitat.glb") if region==2 else rock_parts(prefix+"_oak_habitat.glb") if region==0 else []
 	var ruin_parts:Array=rock_parts(prefix+"_ruin_habitat.glb") if region==2 else []
+	var woods_species:Dictionary={}
+	var woods_species_placements:Dictionary={}
+	if region==0:
+		for species in ["tall","spreading"]:
+			var parts:Array=rock_parts(prefix+"_"+species+"_habitat.glb")
+			if not parts.is_empty():
+				woods_species[species]=parts
+				woods_species_placements[species]=[]
 	var imported_parts:Dictionary={}
 	var imported_placements:Dictionary={}
 	woods_imported_tree_count=0
@@ -2309,7 +2317,7 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 			for q in queue:
 				if exterior_distances[q]==band:candidates.append(q)
 	for q in candidates:
-		if habitat_tall.size()>=36:break
+		if habitat_tall.size()>=(48 if region==0 else 36):break
 		if exterior_distances.get(q,99)<3 or exterior_distances.get(q,99)>9:continue
 		var safe=true
 		for dy in range(-1,2):
@@ -2320,7 +2328,8 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 		for old in landmark_cells:
 			if Vector2(old-q).length_squared()<5.0:safe=false;break
 		for old in habitat_tall:
-			if Vector2(old-q).length_squared()<(12.0 if habitat_large.has(old) else 6.0):safe=false;break
+			var spacing:float=(9.0 if habitat_large.has(old) else 4.5) if region==0 else (12.0 if habitat_large.has(old) else 6.0)
+			if Vector2(old-q).length_squared()<spacing:safe=false;break
 		if not safe:continue
 		var angle=float(posmod(q.x*7+q.y*11,7)-3)*.15
 		# Cycle actual silhouette families; spatial scale still comes from seed.
@@ -2328,6 +2337,13 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 		if region==0 and not crystal_parts.is_empty():
 			variant=1 if woods_patch_variant(q,landscape_seed())!=0 else 0
 		var selected_parts:Array=crystal_parts if variant==1 else ruin_parts if variant==2 else tall_parts
+		var woods_species_id:String=""
+		if region==0 and not woods_species.is_empty():
+			var pick:int=posmod(q.x*37+q.y*71+landscape_seed(),7)
+			var key:String="tall" if pick in [1,3] else "spreading" if pick in [4,6] else ""
+			if woods_species.has(key):
+				woods_species_id=key
+				selected_parts=woods_species[key]
 		# Preserve original canopy and wind-reactive models between candidates.
 		var imported_id:String=""
 		if not imported_parts.is_empty() and woods_imported_tree_count<WOODS_IMPORTED_TREE_CAP and habitat_tall.size()%3==1:
@@ -2366,6 +2382,7 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 			imported_placements[imported_id].append(placement)
 			woods_imported_tree_count+=1
 			woods_imported_tree_counts[imported_id]=int(woods_imported_tree_counts.get(imported_id,0))+1
+		elif not woods_species_id.is_empty():woods_species_placements[woods_species_id].append(placement)
 		elif variant==1:crystal_placements.append(placement)
 		elif variant==2:ruin_placements.append(placement)
 		else:tall_placements.append(placement)
@@ -2376,6 +2393,11 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 	batch_exterior_parts(tall_parts,tall_placements)
 	batch_exterior_parts(crystal_parts,crystal_placements)
 	batch_exterior_parts(ruin_parts,ruin_placements)
+	for id in woods_species:
+		var placements:Array[Transform3D]=[]
+		placements.assign(woods_species_placements[id])
+		batch_exterior_parts(woods_species[id],placements)
+		print("KINDRIA_A37_TREE_SPECIES ",id," count=",placements.size())
 	for id in imported_parts:
 		var placements:Array[Transform3D]=[]
 		placements.assign(imported_placements[id])
@@ -2420,7 +2442,7 @@ func fill_habitat_understory(wall_cells:Dictionary):
 	# Fill the actual remaining terrain, after reserving large models and terraces.
 	for distance in [2,3,4,5,6,7,8,9]:
 		for q in habitat_ground_candidates:
-			if habitat_low.size()>=150:break
+			if habitat_low.size()>=(240 if region==0 else 150):break
 			if exterior_distances[q]!=distance or wall_cells.has(q) or terrace_cells.has(q):continue
 			var safe=true
 			for old in exterior_groups:
@@ -2430,7 +2452,7 @@ func fill_habitat_understory(wall_cells:Dictionary):
 			for old in landmark_cells:
 				if Vector2(old-q).length_squared()<2.0:safe=false;break
 			for old in habitat_low:
-				if Vector2(old-q).length_squared()<2.0:safe=false;break
+				if Vector2(old-q).length_squared()<(1.5 if region==0 else 2.0):safe=false;break
 			if not safe:continue
 			var angle=float(posmod(q.x*11+q.y*17,12))*TAU/12.0
 			var scale_value=.76+.34*float(posmod(q.x*7+q.y*13,9))/8.0
