@@ -1,6 +1,7 @@
 extends Control
 const PixelArt=preload("res://pixel_pet_art.gd")
 const LocalDaylight=preload("res://local_daylight.gd")
+const WoodsSoundscape=preload("res://woods_soundscape.gd")
 const Rules=preload("res://dungeon_rules.gd")
 const Data=preload("res://research_data.gd")
 const CombatVFX3D=preload("res://combat_vfx_3d.gd")
@@ -64,6 +65,7 @@ var daylight_fill:DirectionalLight3D
 var daylight_poll:float=0.0
 var daylight_last_sample:float=-1.0
 var woods_atmosphere:Vector4=Vector4(0.0,1.0,0.0,1.0)
+var woods_soundscape:Node
 var geometry:Node3D
 var actors:Node3D
 var pet:Node3D
@@ -935,6 +937,7 @@ func refresh_daylight(force:bool=false)->void:
 	if not force and is_equal_approx(hour,daylight_last_sample):return
 	daylight_last_sample=hour
 	woods_atmosphere=LocalDaylight.atmosphere(hour)
+	if is_instance_valid(woods_soundscape):woods_soundscape.set_hour(hour)
 	var profile:Dictionary=daylight_profile(hour)
 	var energy:Vector4=profile.energy
 	var sun_base:Color=[Color("#ffe5ac"),Color("#a6e5ff"),Color("#dccbff")][region]
@@ -991,6 +994,10 @@ func build_ui():
 	daylight_environment=env.environment;daylight_sun=sun;daylight_fill=fill
 	daylight_poll=10.0
 	refresh_daylight(true)
+	if region==0:
+		woods_soundscape=WoodsSoundscape.new()
+		add_child(woods_soundscape)
+		woods_soundscape.setup(landscape_seed(),daylight_last_sample)
 	camera=Camera3D.new();camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.keep_aspect=Camera3D.KEEP_WIDTH;camera.size=DUNGEON_CAMERA_WIDTH;world.add_child(camera);camera.current=true
 	# SubViewport audio is disabled by default. Listen near the tactical focus, not the distant camera.
 	var listener:=AudioListener3D.new();camera.add_child(listener);listener.position=Vector3(0,0,-10.0);listener.make_current()
@@ -1563,6 +1570,7 @@ func bag_replace_move(id:String,old:String)->void:
 	refresh_bag()
 func leave():
 	if notified:return
+	if is_instance_valid(woods_soundscape):woods_soundscape.set_active(false)
 	strike_pending=false
 	notified=true
 	call_deferred("emit_cancel")
@@ -20572,6 +20580,7 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_RESUMED or what==NOTIFICATION_APPLICATION_FOCUS_IN:
 		daylight_poll=0.0
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT or what==NOTIFICATION_APPLICATION_PAUSED:
+		if is_instance_valid(woods_soundscape):woods_soundscape.set_active(false)
 		path.clear();strike_pending=false;reset_joystick();cancel_native_combat()
 		touch_feedback(strike_touch_button,false);strike_touch_button=null
 		strike_pointer=-2;field_pointer=-2;field_aiming=false;utility_drag_kind=""
@@ -21123,7 +21132,11 @@ func update_actor_frame(dt:float)->void:
 	actor_frame_stale_keys.clear()
 
 func _process(dt:float):
+	if is_instance_valid(woods_soundscape):
+		woods_soundscape.set_active(not notified and is_visible_in_tree())
 	if notified or not is_instance_valid(pet):return
+	if is_instance_valid(woods_soundscape):
+		woods_soundscape.advance(dt,attack_time>0.0 or not combat_bursts.is_empty() or not delayed_combat_fx.is_empty())
 	var process_start:int=Time.get_ticks_usec() if fx_diag_enabled else 0
 	if OS.has_feature("mobile"):
 		var active_fx:bool=not combat_bursts.is_empty() or not retired_impacts.is_empty() or not delayed_combat_fx.is_empty() or attack_time>0.0
