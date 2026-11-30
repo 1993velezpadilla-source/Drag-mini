@@ -10,6 +10,7 @@ on:
       - 'my-forever-pet/godot-arcade/combat_vfx*'
       - 'my-forever-pet/godot-arcade/dungeon_view.gd'
       - 'my-forever-pet/godot-arcade/local_daylight.gd'
+      - 'my-forever-pet/godot-arcade/woods_soundscape.gd'
       - 'my-forever-pet/godot-arcade/capture_combat_vfx.gd'
   workflow_dispatch:
 permissions:
