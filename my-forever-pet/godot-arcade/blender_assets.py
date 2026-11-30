@@ -1985,6 +1985,40 @@ for j,(x,z) in enumerate([(-.48,-.18),(-.35,-.24)]):
  woods_glow_mushroom(x,.025,z,.16+.055*j,3130+j)
 export('dungeon_forest_understory',2600)
 clear()
+# A32: a distinct single leaning oak silhouette, not a rotated copy of the pair.
+tube([(0,0,0),(-.20,.60,.08),(-.14,1.16,.13),(.13,1.79,.03),(.39,2.26,-.09)],[.35,.27,.20,.13,.045],bark,12)
+for i in range(5):
+ a=i*2*pi/5+.4
+ tube([(0,.32,0),(.38*math.cos(a),.15,.38*math.sin(a)),(.81*math.cos(a),.025,.81*math.sin(a))],[.17,.095,.018],bark,8)
+for i,(x,y,z) in enumerate([(-.55,1.82,.12),(.47,2.10,-.32),(.67,2.35,.22),(-.12,2.52,-.24),(.38,2.67,-.08)]):
+ tube([(-.12,1.15+i*.12,.06),(x*.65,y-.24,z*.65),(x,y,z)],[.105,.065,.018],bark,8)
+ woodland_crown((x,y+.12,z),(.92,.48,.79),4100+i,leafdark if i%2 else spring_leaf)
+ for j in range(5):
+  a=j*2*pi/5+i*.4
+  woods_leaf((x+.25*math.cos(a),y+.22,z+.24*math.sin(a)),a,.23,.072,leafbright if j==0 else leafdark,.045)
+woods_shrub((-.55,.03,.31),4110,.39,3)
+woods_shrub((.42,.04,-.43),4111,.35,2)
+woods_bloom((-.48,.04,.48),4112,.14)
+export('dungeon_forest_oak_habitat',6500)
+clear()
+# Lower fern-and-flower glade: no repeated blue mushrooms in every patch.
+for i,(x,z) in enumerate([(-.32,-.12),(.29,-.23),(.04,.34)]):
+ leaf_rosette((x,.025,z),4200+i,leafdark,leafbright,.38+.04*(i%2),fronds=4,pairs=3)
+for i,(x,z) in enumerate([(-.27,.22),(.24,.17),(.06,-.27),(.42,-.04)]):
+ woods_bloom((x,.02,z),4210+i,.10+.025*(i%2))
+for i in range(5):
+ a=i*2.39
+ woods_leaf((.25*math.cos(a),.025,.25*math.sin(a)),a,.18,.052,autumn,.008)
+export('dungeon_forest_fern_understory',2600)
+clear()
+# Low broadleaf and moss patch, a darker visual resting point.
+for i,(x,z) in enumerate([(-.26,-.15),(.23,.14)]):
+ woods_shrub((x,.035,z),4300+i,.30,3)
+natural_rock((-.12,.08,.29),(.30,.15,.24),moss,4303)
+natural_rock((.30,.045,-.28),(.22,.11,.18),foreststone,4304)
+woods_bloom((-.30,.03,.17),4305,.10,woods_cream)
+export('dungeon_forest_moss_understory',2600)
+clear()
 # Broad sloping limestone shelves, with coral colonies rooted on real ledges.
 # Layered irregular profiles replace the isolated upright dark stone towers.
 coral_salmon=mat('reef salmon branching coral',(.94,.26,.20),0,.72)
