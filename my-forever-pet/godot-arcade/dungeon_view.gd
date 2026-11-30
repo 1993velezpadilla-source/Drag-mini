@@ -3032,26 +3032,45 @@ func build_woods_ambient(anchors:Array[Vector3])->void:
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 uniform float scene_time=0.0;
 uniform float daylight_life=1.0;
+uniform float night_life=0.0;
 varying float mote_kind;
 varying float life;
+varying float seed_value;
 void vertex(){
  mote_kind=INSTANCE_CUSTOM.y;
- life=fract(scene_time*mix(0.16,0.11,mote_kind)+INSTANCE_CUSTOM.x);
- float turn=life*6.283+INSTANCE_CUSTOM.z*6.283;
- float scale=mix(0.40,1.0,mote_kind);
- VERTEX.xy*=scale;
- VERTEX.x*=mix(0.55,1.0,abs(cos(turn)));
- VERTEX.x+=sin(turn)*0.28;
- VERTEX.y+=mix(0.20*sin(turn),0.40-life*0.85,mote_kind);
+ seed_value=INSTANCE_CUSTOM.z;
+ bool is_leaf=mote_kind>.75;
+ bool is_firefly=mote_kind>.25 && !is_leaf;
+ life=fract(scene_time*(is_leaf?.11:is_firefly?.13:.16)+INSTANCE_CUSTOM.x);
+ float turn=life*6.283+seed_value*6.283;
+ VERTEX.xy*=is_leaf?1.0:is_firefly?.65:.34;
+ if(is_leaf){
+  VERTEX.x*=mix(.40,1.0,abs(cos(turn*1.6)));
+  VERTEX.x+=sin(turn)*.28+.18*sin(scene_time*.7+seed_value*6.28);
+  VERTEX.y+=.40-life*.85;
+ }else{
+  VERTEX.x+=sin(turn)*.24+sin(turn*2.0)*.07;
+  VERTEX.y+=.17*sin(turn*1.5)+.08*cos(turn*2.0);
+ }
 }
 void fragment(){
  vec2 p=UV*2.0-1.0;
- float glow=1.0-smoothstep(0.03,0.92,length(p));
- float leaf=1.0-smoothstep(0.78,1.0,abs(p.x)*1.10+abs(p.y)*0.67);
- float vein=1.0-smoothstep(0.03,0.12,abs(p.x+0.10*p.y));
- float fade=smoothstep(0.0,0.14,life)*(1.0-smoothstep(0.76,1.0,life));
- ALBEDO=mix(vec3(0.92,0.84,0.47),mix(vec3(0.48,0.36,0.12),vec3(0.76,0.57,0.21),vein),mote_kind);
- ALPHA=fade*mix(glow*0.52*mix(0.12,1.0,daylight_life),leaf*0.72,mote_kind);
+ float glow=1.0-smoothstep(.03,.92,length(p));
+ float leaf=1.0-smoothstep(.78,1.0,abs(p.x)*1.10+abs(p.y)*.67);
+ float vein=1.0-smoothstep(.03,.12,abs(p.x+.10*p.y));
+ float fade=smoothstep(0.0,.14,life)*(1.0-smoothstep(.76,1.0,life));
+ if(mote_kind>.75){
+  ALBEDO=mix(vec3(.48,.36,.12),vec3(.76,.57,.21),vein);
+  ALPHA=fade*leaf*.72;
+ }else if(mote_kind>.25){
+  float flash=pow(.5+.5*sin(scene_time*2.7+seed_value*19.0),5.0);
+  float core=1.0-smoothstep(.0,.23,length(p));
+  ALBEDO=mix(vec3(.54,.80,.25),vec3(1.0,.96,.53),core);
+  ALPHA=fade*(glow*.25+core*.70)*flash*night_life;
+ }else{
+  ALBEDO=vec3(.92,.84,.47);
+  ALPHA=fade*glow*.48*daylight_life;
+ }
 }"""
 	woods_ambient_material=ShaderMaterial.new()
 	woods_ambient_material.shader=shader
@@ -3069,7 +3088,9 @@ void fragment(){
 		var a:float=float(i)*2.399
 		var offset:=Vector3(cos(a)*0.42,0.90+float(j)*0.24,sin(a)*0.42)
 		mm.set_instance_transform(i,Transform3D(facing_basis,anchor+offset))
-		mm.set_instance_custom_data(i,Color(float(posmod(i*37,97))/97.0,1.0 if j==4 else 0.0,float(posmod(i*13,31))/31.0,1.0))
+		# Distinct pollen, nocturnal fireflies, and falling leaves.
+		var kind:float=1.0 if j==4 else .5 if j>=2 else 0.0
+		mm.set_instance_custom_data(i,Color(float(posmod(i*37,97))/97.0,kind,float(posmod(i*13,31))/31.0,1.0))
 	woods_ambient=MultiMeshInstance3D.new()
 	woods_ambient.name="WhisperwoodAirborneLife"
 	woods_ambient.multimesh=mm
@@ -3162,6 +3183,7 @@ func update_exterior_world(dt:float):
 	if is_instance_valid(woods_ambient) and woods_ambient_material!=null:
 		set_fx_uniform(woods_ambient_material,&"scene_time",exterior_clock)
 		set_fx_uniform(woods_ambient_material,&"daylight_life",woods_atmosphere.y)
+		set_fx_uniform(woods_ambient_material,&"night_life",woods_atmosphere.x)
 	if is_instance_valid(cascade_fx) and cascade_fx_material!=null:
 		set_fx_uniform(cascade_fx_material,&"scene_time",exterior_clock)
 		set_fx_uniform(cascade_fx_material,&"dawn_mist",woods_atmosphere.z)
@@ -3214,7 +3236,19 @@ func update_exterior_world(dt:float):
 		var height=1.1+.26*sin(phase*1.6) if region==0 else .83+.18*sin(phase) if region==1 else 1.25+.23*sin(phase)
 		var point=center+Vector3(cos(phase)*radius,height,sin(phase)*radius)
 		var basis=Basis(Vector3.UP,-phase-PI*.5)
-		if region==0:basis=(basis*Basis(Vector3.RIGHT,sin(exterior_clock*8.0+i)*.26)).scaled(Vector3.ONE*lerpf(.01,1.0,woods_atmosphere.y))
+		if region==0:
+			# Individual figure-eight foraging routes and slow flower visits.
+			# Purely visual; no gameplay RNG, collision or AI changes.
+			var local_phase:float=phase+.23*sin(phase*1.7+float(i))
+			var hover:float=smoothstep(.55,.96,sin(phase*.47+float(i)*1.31))
+			var flight_radius:float=radius*lerpf(1.0,.32,hover)
+			var dx:float=cos(local_phase)*flight_radius
+			var dz:float=sin(local_phase*2.0)*flight_radius*.64
+			var flight_y:float=lerpf(1.14+.23*sin(local_phase*1.6),.66+.035*sin(exterior_clock*3.0+i),hover)
+			point=center+Vector3(dx,flight_y,dz)
+			var heading:float=atan2(-sin(local_phase),1.28*cos(local_phase*2.0))
+			var bank:float=.22*sin(local_phase*2.0)*(1.0-hover)
+			basis=(Basis(Vector3.UP,heading)*Basis(Vector3.BACK,bank)*Basis(Vector3.RIGHT,sin(exterior_clock*9.0+i)*.12)).scaled(Vector3.ONE*lerpf(.01,1.0,woods_atmosphere.y))
 		var life_transform:=Transform3D(basis,point)
 		for k in range(exterior_life.size()):
 			exterior_life[k].multimesh.set_instance_transform(i,life_transform*exterior_life_parts[k].transform)
@@ -4038,7 +4072,9 @@ func update_living_ambient(dt:float):
 			# Individual leaves drift with spatially coherent wind, not a shared rotation.
 			var breeze:float=sin(ambient_clock*.39+ambient_origins[i].z*.36)
 			offset.x+=breeze*phase*.55
-			basis=Basis.from_euler(Vector3(age*.8+seed,age*.6,seed+sin(age)*.6+breeze*.22)).scaled(Vector3.ONE*size*1.7)
+			offset.z+=sin(age*1.1+seed)*.19*phase
+			var tumble:float=age*(.65+.12*float(i%5))+seed
+			basis=Basis.from_euler(Vector3(tumble,age*.6,seed+sin(age)*.6+breeze*.22)).scaled(Vector3.ONE*size*1.7)
 		elif region==1:
 			offset.y=.10+phase*3.0
 			basis=reef_basis.scaled(Vector3.ONE*size*(.75+phase*.6))
