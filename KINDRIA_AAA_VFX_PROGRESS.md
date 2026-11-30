@@ -5,7 +5,7 @@ Repository: `1993velezpadilla-source/Drag-mini`
 Branch: `feature/kindria-v27-1-validation`  
 PR: [#17](https://github.com/1993velezpadilla-source/Drag-mini/pull/17) — open, draft  
 Latest verified source baseline before this milestone: `af484a4decbf771991047a4758081123d8e40e9f`  
-Milestone source SHA: pending push verification
+Milestone source SHA: `7a8a313e6ccc75a3c15b40a00bf69664713a5b0b` (published; Actions running)
 
 ## Current phase
 
@@ -78,7 +78,7 @@ No new in-engine gameplay capture has been visually reviewed in this milestone. 
 
 ## Latest relevant commit SHA
 
-`af484a4decbf771991047a4758081123d8e40e9f` — verified branch baseline before VFX-A01. Replace this with the pushed milestone SHA after GitHub confirms it.
+`7a8a313e6ccc75a3c15b40a00bf69664713a5b0b` — VFX-A01 implementation commit, confirmed on the remote branch and attached to open draft PR #17. Relevant validation workflows are running.
 
 ## Exact next development task
 
