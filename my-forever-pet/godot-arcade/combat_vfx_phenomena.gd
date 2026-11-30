@@ -1,8 +1,8 @@
 extends RefCounted
 # Editable, deterministic surfaces evaluated from the existing cast clock.
 # No physics, gameplay RNG, actor transforms, lights or child nodes are created.
-const IDS: Array[String] = ["eos_053", "eos_308", "eos_129", "eos_219", "eos_162", "eos_291"]
-const ART_DESIGNS: Dictionary = {"eos_053":"furnace_jet", "eos_308":"pressure_jet", "eos_129":"lightning_tree", "eos_219":"curling_surf", "eos_162":"turbulent_funnel", "eos_291":"burning_funnel"}
+const IDS: Array[String] = ["eos_053", "eos_308", "eos_129", "eos_219", "eos_162", "eos_291", "eos_262", "eos_157", "eos_278", "eos_230"]
+const ART_DESIGNS: Dictionary = {"eos_053":"furnace_jet", "eos_308":"pressure_jet", "eos_129":"lightning_tree", "eos_219":"curling_surf", "eos_162":"turbulent_funnel", "eos_291":"burning_funnel", "eos_262":"sparking_ember_comet", "eos_157":"five_lobed_fireburst", "eos_278":"fractured_vent_columns", "eos_230":"rolling_heat_front"}
 var r
 var points: Array
 var targets: Array
@@ -33,6 +33,10 @@ func draw(owner, burst: Dictionary, clock: float, peak: float, confirmed: Array)
 		"eos_219": surf()
 		"eos_162": tornado(false)
 		"eos_291": tornado(true)
+		"eos_262": ember_comet()
+		"eos_157": fireburst()
+		"eos_278": eruption_vents()
+		"eos_230": heat_front()
 
 func tint(hex: String, opacity: float) -> Color:
 	return r._fade(Color(hex), opacity)
@@ -379,3 +383,103 @@ func lightning_tree() -> void:
 func ground_ring(target: Vector3, radius: float, width: float, color: Color) -> void:
 	var center: Vector3 = Vector3(target.x,0.065,target.z)
 	r._arc(center,radius,width,Vector3.UP,t*0.8,TAU,color,24)
+
+
+# Four distinct fire silhouettes. All contacts use only confirmed targets.
+func ember_comet() -> void:
+	if not impact_only:
+		var center: Vector3 = r._point(points,head)+Vector3.UP*sin(head*PI)*0.15
+		r.cast_layer = 1.25
+		r._globe(center,Vector3(0.095,0.095,0.095),tint("#fff1a4",tail),0.0,8)
+		r.cast_layer = 1.0
+		var trail: Array[Vector3] = [center-axis*0.28,center-axis*0.13,center]
+		plume(trail,0.14,tint("#ff6921",tail),1.3,4.0)
+		r.cast_layer = 2.0
+		for i in range(5):
+			var q: float = float(i)/5.0
+			var p: Vector3 = center-axis*(0.14+q*0.28)+side*sin(q*15.0+t*5.0)*0.09
+			tube([p-axis*0.05,p],0.009,tint("#ffd17b",tail*(1.0-q)),3)
+	if t >= impact:
+		for target in targets.slice(0,3):
+			r.cast_layer = 2.0
+			for i in range(8):
+				var a: float = float(i)*TAU/8.0
+				var radial: Vector3 = Vector3(cos(a),0,sin(a))
+				var p: Vector3 = target+radial*(0.08+after*0.34)+Vector3.UP*sin(after*PI)*0.28
+				tube([p-radial*0.08,p],0.01,tint("#ffbd58",1.0-after),3)
+	r.cast_layer = 1.0
+
+func fireburst() -> void:
+	if not impact_only:
+		var center: Vector3 = r._point(points,head)
+		var forward: Vector3 = r.readable_axis(center,axis)
+		var lateral: Vector3 = r._side(forward)
+		var vertical: Vector3 = forward.cross(lateral).normalized()
+		r.cast_layer = 1.25
+		r._globe(center,Vector3.ONE*0.15,tint("#fff2a0",tail),0.0,8)
+		r.cast_layer = 1.0
+		for i in range(5):
+			var a: float = float(i)*TAU/5.0+t*0.7
+			var radial: Vector3 = lateral*cos(a)+vertical*sin(a)
+			var path: Array[Vector3] = [center-forward*0.07,center+radial*0.25,center+radial*(0.38+0.14*head)-forward*0.14]
+			plume(path,0.19,tint("#ff8d24",tail),a,3.0)
+	if t >= impact:
+		for target in targets.slice(0,3):
+			r.cast_layer = 1.0
+			for i in range(5):
+				var a: float = float(i)*TAU/5.0
+				var radial: Vector3 = Vector3(cos(a),0,sin(a))
+				var path: Array[Vector3] = [target,target+radial*(0.24+after*0.22)+Vector3.UP*0.22,target+radial*(0.55+after*0.35)+Vector3.UP*0.48]
+				plume(path,0.24*(1.0-after),tint("#ff7020",1.0-after),a,4.0)
+			r.cast_layer = 2.0
+			ground_ring(target,0.28+after*0.68,0.045,tint("#ffda7c",1.0-after))
+	r.cast_layer = 1.0
+
+func eruption_vents() -> void:
+	if not impact_only:
+		r.cast_layer = 2.0
+		for i in range(5):
+			var p: Vector3 = r._point(points,head*float(i+1)/5.0)
+			p.y = 0.07
+			var crack: Vector3 = side*(0.16+0.07*sin(float(i)*3.0))
+			tube([p-crack-axis*0.08,p,p+crack+axis*0.08],0.026,tint("#ff8b26",tail),4)
+	if t >= impact:
+		for target in targets.slice(0,2):
+			var ground: Vector3 = Vector3(target.x,0.08,target.z)
+			var fade: float = 1.0-smoothstep(0.25,1.0,after)
+			r.cast_layer = 1.0
+			for i in range(3):
+				var a: float = float(i)*TAU/3.0
+				var radial: Vector3 = Vector3(cos(a),0,sin(a))
+				var base: Vector3 = ground+radial*0.20
+				var height: float = (0.85+float(i%2)*0.35)*sin(PI*(0.24+after*0.71))
+				var path: Array[Vector3] = [base,base+Vector3.UP*height*0.55,base+radial*0.22+Vector3.UP*height]
+				plume(path,0.24*fade,tint("#ffab3c",fade),a,5.0)
+			r.cast_layer = 2.0
+			for i in range(7):
+				var a: float = float(i)*TAU/7.0
+				var radial: Vector3 = Vector3(cos(a),0,sin(a))
+				var p: Vector3 = ground+radial*(0.15+after*0.65)+Vector3.UP*(0.25+sin(after*PI)*0.72)
+				r._boulder(p,0.045+0.025*float(i%2),a+after*4.0,fade)
+	r.cast_layer = 1.0
+
+func heat_front() -> void:
+	if not impact_only:
+		var center: Vector3 = r._point(points,head)
+		# Broad bowed curtain, not a jet or a circular projectile.
+		for row in range(2):
+			r.cast_layer = 0.5 if row==0 else 1.0
+			for i in range(7):
+				var u: float = float(i)/6.0*2.0-1.0
+				var base: Vector3 = center+side*u*(0.40+head*0.45)-axis*u*u*0.22-Vector3.UP*0.25
+				var path: Array[Vector3] = [base,base+axis*0.11+Vector3.UP*0.25,base+axis*0.26+Vector3.UP*(0.36+0.26*(1.0-absf(u)))]
+				plume(path,0.14 if row==0 else 0.09,tint("#f35b19" if row==0 else "#ffd081",tail*0.72),float(i)+float(row)*1.4)
+	if t >= impact:
+		for target in targets.slice(0,3):
+			r.cast_layer = 0.0
+			r._globe(target+Vector3.UP*0.12,Vector3(0.42,0.38,0.42)*(1.0+after*0.7),tint("#ffffff",(1.0-after)*0.55),0.0,8)
+			r.cast_layer = 2.0
+			for i in range(5):
+				var p: Vector3 = target+side*(float(i)-2.0)*0.19+axis*after*0.42+Vector3.UP*(0.10+after*0.4)
+				tube([p-axis*0.16,p],0.012,tint("#ffbe73",1.0-after),3)
+	r.cast_layer = 1.0
