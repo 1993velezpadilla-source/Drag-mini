@@ -67,7 +67,12 @@ jobs:
       - name: Build original forest plus imported candidate trees
         run: |
           set -euo pipefail
-          sudo apt-get install -y xvfb
+          sudo apt-get install -y xvfb mesa-vulkan-drivers vulkan-tools
+          icd=$(find /usr/share/vulkan/icd.d -maxdepth 1 -iname '*lvp*.json' -print -quit)
+          test -n "$icd"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\n' "$icd" "$icd" >> "$GITHUB_ENV"
+          xvfb-run -a vulkaninfo --summary > /tmp/a35-vulkan.log 2>&1 || cat /tmp/a35-vulkan.log
           game=my-forever-pet/godot-arcade
           blender -b -t 4 --python-exit-code 1 -P "$game/blender_assets.py" -- "$game/assets" > /tmp/a35-original-export.log 2>&1
           mkdir -p "$game/assets/a35_candidates"
@@ -123,6 +128,7 @@ jobs:
             /tmp/woods-textures.log
             /tmp/a35-original-export.log
             /tmp/a35-import.log
+            /tmp/a35-vulkan.log
             /tmp/a35-dungeon-0/
             /tmp/a35-dungeon-1/
             /tmp/a35-dungeon-*.log
