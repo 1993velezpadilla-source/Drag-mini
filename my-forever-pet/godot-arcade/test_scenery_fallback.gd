@@ -142,6 +142,42 @@ func verify_scenery()->void:
 		failures.append("atmosphere midnight seam")
 	atmosphere_checks+=1
 	print("KINDRIA_LOCAL_ATMOSPHERE checks=",atmosphere_checks," failures=",failures.size())
+	# A34.2: audio mix follows local time, with three short bounded PCM clips.
+	var soundscape=preload("res://woods_soundscape.gd")
+	var sound_checks:int=0
+	for minute in range(1440):
+		var hour:float=float(minute)/60.0
+		var mix_value:Vector3=soundscape.mix_for_hour(hour)
+		if mix_value.x<.0899 or mix_value.x>.1151 or mix_value.y<0.0 or mix_value.y>.1201 or mix_value.z<0.0 or mix_value.z>.0801:
+			failures.append("nature mix outside budget")
+		sound_checks+=1
+		if not mix_value.is_equal_approx(soundscape.mix_for_hour(hour+24.0)):
+			failures.append("nature mix midnight discontinuity")
+		sound_checks+=1
+	var noon_mix:Vector3=soundscape.mix_for_hour(12.0)
+	var night_mix:Vector3=soundscape.mix_for_hour(21.0)
+	if noon_mix.y<=night_mix.y or noon_mix.z>=night_mix.z:
+		failures.append("nature mix missing day/night difference")
+	sound_checks+=1
+	for kind in range(3):
+		var clip:AudioStreamWAV=soundscape.make_clip(kind)
+		var samples:PackedByteArray=clip.data
+		if clip.mix_rate!=16000 or samples.size()<=0 or samples.size()>64000:
+			failures.append("nature clip budget")
+		sound_checks+=1
+		if samples.decode_s16(0)!=0 or abs(samples.decode_s16(samples.size()-2))>4:
+			failures.append("nature clip seam")
+		sound_checks+=1
+		var peak:int=0
+		for i in range(0,samples.size(),2):
+			peak=maxi(peak,abs(samples.decode_s16(i)))
+		if peak<=0 or peak>27854:
+			failures.append("nature clip silence or clipping")
+		sound_checks+=1
+		if (clip.loop_mode==AudioStreamWAV.LOOP_FORWARD)!=(kind==0):
+			failures.append("nature loop mode")
+		sound_checks+=1
+	print("KINDRIA_NATURE_AUDIO checks=",sound_checks," failures=",failures.size())
 	print("KINDRIA_SCENERY_FALLBACK layouts=384 candidates=",candidates," clusters=",selected," checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)
 	view.free()
