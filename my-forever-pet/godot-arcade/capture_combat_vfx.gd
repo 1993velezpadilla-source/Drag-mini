@@ -16,6 +16,7 @@ var stills: bool = false
 var gallery: bool=false
 var realtime: bool=false
 var require_biome_assets: bool=false
+var daylight_cycle:bool=false
 const CAPTURE_DIRECTIONS: Dictionary={"N":Vector2i(0,-1),"NE":Vector2i(1,-1),"E":Vector2i(1,0),"SE":Vector2i(1,1),"S":Vector2i(0,1),"SW":Vector2i(-1,1),"W":Vector2i(-1,0),"NW":Vector2i(-1,-1)}
 var capture_direction_name: String="E"
 var capture_direction: Vector2i=Vector2i.RIGHT
@@ -29,6 +30,7 @@ func _initialize() -> void:
 		if arg=="--stills": stills=true
 		if arg=="--gallery":gallery=true
 		if arg=="--realtime":realtime=true
+		if arg=="--daylight-cycle":daylight_cycle=true
 		if arg=="--fire-family":
 			move_ids.clear()
 			for id in VFX.MOVE_STYLE:
@@ -70,6 +72,43 @@ func source_on_open_tiles(view, preferred: Vector2i) -> Vector2i:
 		if score>best_score:best=candidate;best_score=score
 	return best
 
+# Capture the actual authored dungeon at seven local times, on the same
+# layout, same camera and same ambient animation instant. Debug review only.
+func capture_daylight(view, source:Vector2i, has_biome_meshes:bool)->void:
+	if not OS.is_debug_build() or not has_biome_meshes or capture_biome!=0:
+		push_error("Daylight review requires debug Godot and authored Whisperwood");quit(2);return
+	var phases:Array[String]=["predawn","sunrise","morning","midday","afternoon","sunset","night"]
+	var hours:Array[float]=[4.0,6.0,8.0,12.0,16.0,18.5,21.0]
+	var camera_start:Transform3D=view.camera.global_transform
+	var old_hour:String=OS.get_environment("KINDRIA_TEST_LOCAL_HOUR")
+	var records:Array[Dictionary]=[]
+	for i in range(hours.size()):
+		OS.set_environment("KINDRIA_TEST_LOCAL_HOUR",str(hours[i]))
+		view.refresh_daylight(true)
+		view.update_exterior_world(0.0)
+		view.update_living_ambient(0.0)
+		await frames()
+		await frames()
+		if not is_equal_approx(view.daylight_last_sample,hours[i]) or view.camera.global_transform!=camera_start or view.run.player!=source:
+			push_error("Daylight fixture drift or clock mismatch");quit(2);return
+		var shot:Image=root.get_texture().get_image()
+		var name:String="%02d-%s.png"%[i,phases[i]]
+		if shot.save_png(output.path_join(name))!=OK:
+			push_error("Daylight screenshot write failed");quit(2);return
+		var air:Vector4=view.woods_atmosphere
+		records.append({"phase":phases[i],"hour":hours[i],"file":name,"sun_energy":view.daylight_sun.light_energy,"ambient_energy":view.daylight_environment.ambient_light_energy,"night_life":air.x,"day_life":air.y,"dawn_mist":air.z,"canopy_daylight":air.w})
+	if old_hour.is_empty():OS.unset_environment("KINDRIA_TEST_LOCAL_HOUR")
+	else:OS.set_environment("KINDRIA_TEST_LOCAL_HOUR",old_hour)
+	var manifest:=FileAccess.open(output.path_join("daylight.json"),FileAccess.WRITE)
+	if manifest==null:
+		push_error("Daylight manifest write failed");quit(2);return
+	manifest.store_string(JSON.stringify({"source_commit":OS.get_environment("GITHUB_SHA"),"engine":Engine.get_version_info().string,"renderer":"gl_compatibility","seed":943,"source_cell":[source.x,source.y],"camera_position":[camera_start.origin.x,camera_start.origin.y,camera_start.origin.z],"authored_biome_meshes":has_biome_meshes,"physical_android":false,"art_approved":false,"phases":records},"\t"))
+	manifest.close()
+	print("KINDRIA_DAYLIGHT_CAPTURE_PASS phases=",records.size()," fixed_camera=true physical_android=false")
+	view.queue_free()
+	await process_frame
+	quit(0)
+
 func capture() -> void:
 	DisplayServer.window_set_size(Vector2i(540,960))
 	root.size=Vector2i(540,960)
@@ -102,6 +141,9 @@ func capture() -> void:
 	for i in range(3):
 		view._process(0.016)
 		await frames()
+	if daylight_cycle:
+		await capture_daylight(view,source,has_biome_meshes)
+		return
 	var overlay:=CanvasLayer.new()
 	root.add_child(overlay)
 	var panel:=PanelContainer.new()
