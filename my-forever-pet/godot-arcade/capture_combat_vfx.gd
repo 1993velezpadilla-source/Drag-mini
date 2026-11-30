@@ -53,14 +53,19 @@ func frames() -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 
+func review_tile_clear(view, tile:Vector2i)->bool:
+	return view.run.cells.has(tile) and not view.run.loot.has(tile) and not view.run.traps.has(tile) and not view.run.player_traps.has(tile) and tile!=view.run.stairs
+
 func source_on_open_tiles(view, preferred: Vector2i) -> Vector2i:
 	var reach: int=3 if capture_direction==Vector2i.RIGHT and "eos_053" in move_ids else 1
 	var best: Vector2i=Vector2i(-999,-999)
 	var best_score: float=-INF
 	for candidate in view.run.room_spawn_tiles():
 		var clear: bool=true
-		for step in range(1,reach+1):
-			if not view.run.cells.has(candidate+capture_direction*step):clear=false;break
+		for step in range(0,reach+1):
+			var tile:Vector2i=candidate+capture_direction*step
+			if not view.run.cells.has(tile) or (not daylight_cycle and (not review_tile_clear(view,tile) or Vector2(tile-view.run.stairs).length_squared()<4.0)):
+				clear=false;break
 		if not clear:continue
 		if capture_direction.x!=0 and capture_direction.y!=0:
 			if not view.run.cells.has(candidate+Vector2i(capture_direction.x,0)) or not view.run.cells.has(candidate+Vector2i(0,capture_direction.y)):continue
@@ -155,8 +160,20 @@ func capture() -> void:
 		push_error("Authored biome meshes were required but not instantiated: "+biome_mesh_path);quit(2);return
 	if require_biome_assets and capture_biome<2 and view.exterior_motion_materials.is_empty():
 		push_error("Authored foliage/water materials were required but not bound");quit(2);return
-	view.run.enable_dev_sandbox()
-	# Arrange a reproducible test encounter; game data and combat timing remain unchanged.
+	if not view.run.enable_dev_sandbox():push_error("VFX review requires developer sandbox");quit(2);return
+	# Strip unrelated floor props exclusively from the staged combat review.
+	# Leave real gameplay and seven-phase environment reviews untouched.
+	var removed_loot:int=0
+	var removed_traps:int=0
+	if not daylight_cycle:
+		removed_loot=view.run.loot.size()
+		removed_traps=view.run.traps.size()+view.run.player_traps.size()
+		view.run.loot.clear()
+		view.run.traps.clear()
+		view.run.player_traps.clear()
+		view.run.revealed_player_traps.clear()
+		view.run.allies.clear()
+	# Arrange a reproducible test encounter on existing playable terrain.
 	var room: Rect2i=view.run.rooms[0]
 	for candidate in view.run.rooms:
 		if candidate.get_area()>room.get_area():room=candidate
@@ -195,6 +212,10 @@ func capture() -> void:
 	metadata["exterior_static_batches"]=view.exterior_static_batches
 	metadata["material_kinds"]=view.exterior_motion_materials.keys()
 	metadata["source_commit"]=OS.get_environment("GITHUB_SHA")
+	metadata["clean_combat_stage"]=true
+	metadata["removed_loot_props"]=removed_loot
+	metadata["removed_trap_props"]=removed_traps
+	metadata["verified_clear_encounters"]=0
 	metadata["import_gpu_compression"]=ProjectSettings.get_setting("rendering/textures/vram_compression/compress_with_gpu",true)
 	metadata["confirmed_material_site_samples"]=0
 	metadata["woods_fire_light_samples"]=0
@@ -214,9 +235,18 @@ func capture() -> void:
 		var record: Dictionary=Rules.dev_move_record(id)
 		var self_cast: bool=str(profile.pattern)=="self"
 		var target: Vector2i=source if self_cast else source+capture_direction*(3 if capture_direction==Vector2i.RIGHT and id=="eos_053" and room.size.x>=5 else 1)
-		if not view.run.cells.has(target):push_error("Capture fixture targeted a wall: "+id);quit(2);return
-		view.run.enemies.append(view.run.make_enemy(source+capture_direction if self_cast else target,100,0,20001))
+		var enemy_cell:Vector2i=source+capture_direction if self_cast else target
+		if not review_tile_clear(view,source) or not review_tile_clear(view,target) or not review_tile_clear(view,enemy_cell) or enemy_cell==source:
+			push_error("Capture fixture intersects floor prop or invalid tile: "+id);quit(2);return
+		view.run.enemies.append(view.run.make_enemy(enemy_cell,100,0,20001))
 		view.sync()
+		# Verify the actual scene graph as well as the logical cell occupancy.
+		for actor_key in view.actor_nodes:
+			if str(actor_key).begins_with("loot:") or str(actor_key).begins_with("trap:") or str(actor_key).begins_with("owntrap:"):
+				push_error("Unrelated prop remained in combat review: "+str(actor_key));quit(2);return
+		if not view.actor_nodes.has("enemy:20001"):
+			push_error("Missing staged enemy actor: "+id);quit(2);return
+		metadata["verified_clear_encounters"]+=1
 		label.text=str(record.name)+"  /  "+VFX.art_design_for_move(id).replace("_"," ").to_upper()+"\n"+("DETAIL CAMERA" if detail else "GAME CAMERA")+" · STAGED "+("EFFECT" if str(record.category)=="status" else "HIT")+(" · 1× REVIEW" if realtime else " · 0.25× REVIEW")
 		var results: Dictionary={} if id=="eos_254" else {target:{"damage":0 if str(record.category)=="status" else 8,"hits":0 if str(record.category)=="status" else 1,"effects":1 if str(record.category)=="status" else 0,"heal":0}}
 		var event: Dictionary={"fx":id,"from":source,"to":target,"tiles":[target],"path":[target],"results":results}
@@ -259,9 +289,12 @@ func capture() -> void:
 				push_error("VFX capture write failed: "+str(error));quit(2);return
 			if not gallery and ((stills and i==2) or (not stills and i==clampi(roundi(peak*duration*24.0/speed)+2,0,samples-1))):shot.save_png(output.path_join(id+".png"))
 			index+=1
-		metadata.moves.append({"id":id,"name":record.name,"design":VFX.art_design_for_move(id),"family":record.type,"category":record.category,"duration":duration,"impact_fraction":peak,"first_frame":first,"frames":samples,"woods_fire_light_samples":move_light_samples,"woods_fire_travel_samples":move_travel_samples,"woods_fire_contact_samples":move_contact_samples})
+		metadata.moves.append({"id":id,"name":record.name,"design":VFX.art_design_for_move(id),"family":record.type,"category":record.category,"duration":duration,"impact_fraction":peak,"first_frame":first,"frames":samples,"target_cell":[target.x,target.y],"enemy_cell":[enemy_cell.x,enemy_cell.y],"prop_overlap":false,"woods_fire_light_samples":move_light_samples,"woods_fire_travel_samples":move_travel_samples,"woods_fire_contact_samples":move_contact_samples})
 		for i in range(6):view._process(0.1)
 		if metadata.moves.size()%24==0:print("KINDRIA_VFX_CAPTURE_PROGRESS moves=",metadata.moves.size()," total=",move_ids.size())
+	if int(metadata.verified_clear_encounters)!=move_ids.size():
+		push_error("Clean combat encounter coverage incomplete");quit(2);return
+	print("KINDRIA_CLEAN_COMBAT_STAGE_PASS moves=",metadata.verified_clear_encounters," removed_loot=",removed_loot," removed_traps=",removed_traps)
 	var file:=FileAccess.open(output.path_join("capture.json"),FileAccess.WRITE)
 	file.store_string(JSON.stringify(metadata,"\t"));file.close()
 	view.queue_free()
