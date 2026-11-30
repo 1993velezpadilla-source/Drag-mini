@@ -1229,8 +1229,8 @@ func refresh():
 	for i in range(4):
 		stats[i].value=[s.hunger*20,s.happy*10,s.energy,s.bond][i]
 		status_values[i].text="%d%%"%int(stats[i].value)
-	var hour=int(Time.get_datetime_dict_from_system().hour)
-	var night=hour<5 or hour>=19
+	var hour:float=preload("res://local_daylight.gd").local_hour()
+	var night=hour<5.0 or hour>=19.5
 	var path="res://assets/home_night.jpg" if night else "res://assets/home_day.jpg"
 	room_tag.text=current_room if not current_room.is_empty() else "Your home"
 	for name in room_tiles:
@@ -1260,7 +1260,7 @@ func refresh():
 	sync_wearables()
 	live_stage.set_room(str(ROOMS.get(current_room,"room_bedroom")))
 	live_stage.set_pet(store.species(),int(s.stage))
-	live_stage.set_night(night)
+	live_stage.refresh_room_daylight()
 	live_stage.set_sleeping(store.asleep(store.now()))
 	live_stage.set_mood(PixelArt.Parts.mood(float(s.happy),float(s.energy),float(s.hunger),int(s.germs)))
 	pet_status.text="Tap to hatch Ponoko" if s.stage==0 else room_hint()
