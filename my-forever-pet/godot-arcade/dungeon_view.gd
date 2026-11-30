@@ -3816,6 +3816,7 @@ func build_exterior_surface():
 		build_woods_canopy_links(low,width,depth,heights)
 		# Give specialized wet-bank flora priority over generic litter.
 		build_woods_water_ecosystem(low,width,depth,heights)
+		build_woods_rock_formations(low,width,depth,heights,ecology)
 		build_woods_botanical_architecture(low,width,depth,heights,ecology)
 		build_woods_gap_gardens(low,width,depth,heights)
 		build_woods_microdetails(low,width,depth,heights,ecology)
@@ -4169,6 +4170,150 @@ func woods_micro_fungus(st:SurfaceTool,at:Vector2,size_value:float,tint:Color,lo
 	woods_micro_tube(st,PackedVector3Array([base,stem]),PackedFloat32Array([size_value*.12,size_value*.08]),Color("#b9a47c"),Color("#b9a47c"),9)
 	# Sculpted cap with rolled edge and a pale underside.
 	woods_micro_tube(st,PackedVector3Array([stem-Vector3.UP*size_value*.08,stem+Vector3.UP*size_value*.02,stem+Vector3.UP*size_value*.20,stem+Vector3.UP*size_value*.35]),PackedFloat32Array([size_value*.22,size_value*.54,size_value*.44,size_value*.055]),tint,tint.lightened(.18),14)
+
+# A40.16: sealed, asymmetric stone meshes with embedded bases, mineral
+# strata and discontinuous moss on upward-facing surfaces.
+func woods_rock_triangle(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,inside:Vector3,stone:Color,moss:Color,patch:float)->void:
+	var normal:Vector3=(c-a).cross(b-a).normalized()
+	var second:Vector3=b
+	var third:Vector3=c
+	if normal.dot((a+b+c)/3.0-inside)<0.0:
+		normal=-normal
+		second=c
+		third=b
+	var green:float=smoothstep(.12,.86,normal.y)*patch
+	var tint:Color=stone.lerp(moss,green)
+	for point in [a,second,third]:
+		woods_micro_vertex(st,point,normal,tint)
+
+func woods_sculpt_rock(st:SurfaceTool,at:Vector2,radius:Vector2,rise:float,yaw:float,seed_value:int,low:Vector2i,width:int,depth:int,heights:PackedFloat32Array,moisture:float)->void:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=seed_value
+	var sides:int=11
+	var axis:=Vector2(cos(yaw),sin(yaw))
+	var side:=Vector2(-axis.y,axis.x)
+	var offsets:=PackedVector2Array()
+	var minimum:float=woods_micro_height(at,low,width,depth,heights)
+	for k in range(sides):
+		var angle:float=float(k)*TAU/float(sides)
+		var irregular:float=rng.randf_range(.79,1.0)
+		var offset:Vector2=(axis*cos(angle)*radius.x+side*sin(angle)*radius.y)*irregular
+		offsets.append(offset)
+		minimum=minf(minimum,woods_micro_height(at+offset,low,width,depth,heights))
+	var center_y:float=woods_micro_height(at,low,width,depth,heights)
+	var base_y:float=minimum-.14
+	var top_y:float=center_y+rise
+	var rings:Array[PackedVector3Array]=[]
+	var stone:Color=Color("#66665b").lerp(Color("#817463"),rng.randf())
+	var moss:Color=Color("#53643a").lerp(Color("#829354"),moisture*.65+rng.randf()*.25)
+	var drift:Vector2=axis*radius.x*rng.randf_range(-.16,.16)
+	for j in range(4):
+		var ring:=PackedVector3Array()
+		var fraction:float=[0.0,.30,.70,.91][j]
+		var breadth:float=[.78,1.0,.80,.46][j]
+		for k in range(sides):
+			var offset:Vector2=offsets[k]*breadth+drift*fraction
+			var py:float=lerpf(base_y,top_y,fraction)
+			if j>0:py+=rng.randf_range(-.045,.045)*rise
+			ring.append(Vector3(at.x+offset.x,py,at.y+offset.y))
+		rings.append(ring)
+	var core:=Vector3(at.x,(base_y+top_y)*.5,at.y)
+	for j in range(3):
+		for k in range(sides):
+			var next:int=(k+1)%sides
+			var band:Color=stone.darkened(.17) if j==1 else stone.lightened(.05)
+			band=band.lerp(stone,rng.randf_range(.05,.45))
+			var patch:float=clampf(rng.randf_range(.12,.92)+moisture*.28,0.0,1.0)
+			woods_rock_triangle(st,rings[j][k],rings[j+1][k],rings[j+1][next],core,band,moss,patch)
+			woods_rock_triangle(st,rings[j][k],rings[j+1][next],rings[j][next],core,band,moss,patch*.85)
+	var top:=Vector3(at.x+drift.x,top_y,at.y+drift.y)
+	var bottom:=Vector3(at.x,base_y,at.y)
+	for k in range(sides):
+		var next:int=(k+1)%sides
+		woods_rock_triangle(st,rings[3][k],top,rings[3][next],core,stone.lightened(.07),moss,rng.randf_range(.45,.98))
+		woods_rock_triangle(st,rings[0][k],bottom,rings[0][next],core,stone.darkened(.24),moss,0.0)
+
+func build_woods_rock_formations(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array,ecology:Dictionary)->void:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var candidates:Array[Vector2i]=woods_balanced_cells(habitat_ground_candidates,[2,3,4,5,6,7,8])
+	var accepted:Array[Vector2i]=[]
+	var stones:int=0
+	var banks:int=0
+	var roots:int=0
+	var seed_value:int=landscape_seed()
+	# First prioritize sloping banks, then cover isolated flat gaps.
+	for pass_index in range(2):
+		for q in candidates:
+			if accepted.size()>=36 or (pass_index==0 and banks>=20):break
+			if run.cells.has(q) or habitat_tall.has(q) or habitat_low.has(q) or terrace_cells.has(q) or exterior_groups.has(q) or landmark_cells.has(q) or woods_botanical_cells.has(q):continue
+			var local:Vector2i=q-low
+			if local.x<1 or local.y<1 or local.x>=width-1 or local.y>=depth-1:continue
+			var origin:=Vector2(q)*1.4
+			var center_y:float=woods_micro_height(origin,low,width,depth,heights)
+			var gx:float=woods_micro_height(origin+Vector2(.54,0),low,width,depth,heights)-woods_micro_height(origin-Vector2(.54,0),low,width,depth,heights)
+			var gz:float=woods_micro_height(origin+Vector2(0,.54),low,width,depth,heights)-woods_micro_height(origin-Vector2(0,.54),low,width,depth,heights)
+			var slope:=Vector2(gx,gz)
+			var bank:bool=slope.length()>.16
+			if (pass_index==0)!=bank:continue
+			var safe:bool=true
+			for old in accepted:
+				if Vector2(q-old).length_squared()<4.0:safe=false;break
+			if not safe:continue
+			var weights:Vector4=ecology.get(q,Vector4.ZERO)
+			if weights.z>.34:continue
+			var rng:=RandomNumberGenerator.new()
+			rng.seed=seed_value*71341+q.x*181+q.y*379+24029
+			var yaw:float=rng.randf_range(0.0,TAU)
+			if bank:yaw=atan2(slope.y,slope.x)+PI*.5
+			var axis:=Vector2(cos(yaw),sin(yaw))
+			var flank:=Vector2(-axis.y,axis.x)
+			var rise:float=rng.randf_range(.38,.67) if bank else rng.randf_range(.19,.38)
+			# Include terrain extremes and companion stone/root envelopes in
+			# the conservative clearance box, not just the center height.
+			var minimum:float=center_y
+			var maximum:float=center_y
+			for dx in [-.65,0.0,.65]:
+				for dz in [-.65,0.0,.65]:
+					var sample:float=woods_micro_height(origin+Vector2(dx,dz),low,width,depth,heights)
+					minimum=minf(minimum,sample)
+					maximum=maxf(maximum,sample)
+			var bounds:=AABB(Vector3(origin.x-.66,minimum-.22,origin.y-.66),Vector3(1.32,maximum-minimum+rise+.27,1.32))
+			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+			for scenic in scenic_bounds:
+				if scenic.grow(.04).intersects(bounds):safe=false;break
+			if not safe:continue
+			for vista in exterior_vistas:
+				if Vector2(q-vista).length_squared()<(9.0 if vista_large.has(vista) else 5.0):safe=false;break
+			if not safe:continue
+			var stone_origin:Vector2=origin-axis*.14
+			woods_sculpt_rock(st,stone_origin,Vector2(.41,.28),rise,yaw,rng.randi(),low,width,depth,heights,weights.z)
+			woods_sculpt_rock(st,origin+axis*.39,Vector2(.20,.15),rise*.48,yaw+.55,rng.randi(),low,width,depth,heights,weights.z)
+			stones+=2
+			if bank and roots<18:
+				var centers:=PackedVector3Array()
+				for j in range(5):
+					var t:float=float(j)/4.0
+					var at:Vector2=origin+axis*lerpf(-.48,.41,t)+flank*(.31+sin(t*PI)*.11)
+					centers.append(woods_micro_point(at,lerpf(.025,-.012,t),low,width,depth,heights))
+				woods_micro_tube(st,centers,PackedFloat32Array([.075,.060,.046,.026,.012]),Color("#62482f"),Color("#697a42"),10)
+				roots+=1
+			accepted.append(q)
+			scenic_bounds.append(bounds)
+			woods_botanical_cells[q]=true
+			if bank:banks+=1
+	if accepted.is_empty():
+		print("KINDRIA_A40_16_ROCKS groups=0 stones=0 banks=0 roots=0")
+		return
+	var detail:=MeshInstance3D.new()
+	detail.name="WoodsSculptedRockFormations"
+	detail.mesh=st.commit()
+	var material:=StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo=true
+	material.roughness=.92
+	detail.material_override=material
+	geometry.add_child(detail)
+	print("KINDRIA_A40_16_ROCKS groups=",accepted.size()," stones=",stones," banks=",banks," roots=",roots)
 
 func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array,ecology:Dictionary)->void:
 	var st:=SurfaceTool.new()
