@@ -1548,13 +1548,16 @@ func build_terrain_textures():
 			var relief=0.0
 			if region==0:
 				# Mossy woodland soil: broad irregular patches, flecks of leaf litter, no brick grid.
-				var patch=smoothstep(-.52,.52,h)
+				var patch=smoothstep(-.38,.40,h)
 				var fine=float(posmod(x*73+y*137+x*y*19,101))/100.0
 				var grain=.5+.5*sin(u*TAU*19.0+sin(w*TAU*13.0)*2.0)
-				color=Color(.65,.59,.42).lerp(Color(.73,.77,.52),patch)
-				color=color.lerp(Color(.58,.65,.39),smoothstep(.26,.55,h)*.22)
-				color=color.darkened((grain*.035+fine*.045))
-				relief=h*.048+grain*.006+fine*.005
+				var moss_mask=smoothstep(.34,.68,patch+.13*sin(u*TAU*3.0+sin(w*TAU*2.0))*cos(w*TAU*4.0))
+				var pebbles=pow(.5+.5*sin(u*TAU*23.0+sin(w*TAU*17.0))*sin(w*TAU*21.0+sin(u*TAU*11.0)),9.0)
+				var dirt=Color(.59,.49,.36).lerp(Color(.72,.64,.47),patch)
+				color=dirt.lerp(Color(.43,.59,.34),moss_mask*.78)
+				color=color.lerp(Color(.68,.66,.54),pebbles*.20)
+				color=color.darkened(grain*.028+fine*.035)
+				relief=h*.059+grain*.006+fine*.004+moss_mask*.022+pebbles*.025
 			elif region==1:
 				# Seabed sandstone: crossing ripples and light caustics, no masonry.
 				var ripple=sin(w*TAU*8.0+sin(u*TAU*2.0)*1.45+sin((u+w)*TAU)*1.2)
