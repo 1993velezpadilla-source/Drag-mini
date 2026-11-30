@@ -41,6 +41,21 @@ static func atmosphere(hour:float)->Vector4:
 	var dawn:float=smoothstep(2.0,4.5,h)*(1.0-smoothstep(6.0,8.5,h))
 	return Vector4(night,day,dawn,day)
 
+# Whisperwood-specific continuous key direction and cinematic contrast.
+# Keep the public energy profile unchanged for the other two biomes.
+static func woods_lighting(hour:float)->Vector4:
+	var h:float=fposmod(hour,24.0)
+	var azimuth:float=0.0
+	if h>=5.0 and h<=19.0:
+		azimuth=lerpf(-78.0,43.0,smoothstep(5.0,19.0,h))
+	else:
+		var wrapped:float=h+24.0 if h<5.0 else h
+		azimuth=lerpf(43.0,-78.0,smoothstep(19.0,29.0,wrapped))
+	var daylight:float=atmosphere(h).w
+	var golden:float=maxf(1.0-smoothstep(6.0,9.0,h),smoothstep(15.0,18.0,h)) * daylight
+	# x azimuth; y key scale; z ambient scale; w soft canopy sun strength.
+	return Vector4(azimuth,lerpf(1.0,1.08,golden),lerpf(1.12,.94,daylight),clampf(daylight*(1.0+.13*golden),0.0,1.0))
+
 static func local_hour()->float:
 	if OS.is_debug_build():
 		var value:String=OS.get_environment("KINDRIA_TEST_LOCAL_HOUR")

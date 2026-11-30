@@ -978,13 +978,18 @@ func refresh_daylight(force:bool=false)->void:
 	daylight_sun.light_color=sun_base*profile.sun
 	daylight_sun.light_energy=float([1.14,.90,.95][region])*energy.x
 	daylight_sun.rotation_degrees=Vector3(energy.w,-35,0)
-	if region==0:
-		# The key follows local time; changing azimuth also moves tree shadows.
-		daylight_sun.rotation_degrees.y=lerpf(-78.0,43.0,clampf((hour-5.0)/14.0,0.0,1.0))
 	daylight_environment.ambient_light_color=ambient_base*profile.ambient
 	daylight_environment.ambient_light_energy=float([.25,.36,.32][region])*energy.y
 	daylight_environment.background_color=palette[2].darkened(.55)*profile.background
 	daylight_fill.light_energy=(.17 if region==0 else .23)*energy.z
+	if region==0:
+		var cinematic:Vector4=LocalDaylight.woods_lighting(hour)
+		daylight_sun.rotation_degrees.y=cinematic.x
+		daylight_sun.light_energy*=cinematic.y
+		daylight_environment.ambient_light_energy*=cinematic.z
+		woods_atmosphere.w=cinematic.w
+		# Warm path-side fill at night, cooler complementary daylight fill.
+		daylight_fill.light_color=Color("#b4c5ef").lerp(Color("#82b7bf"),woods_atmosphere.y)
 
 func update_daylight(dt:float)->void:
 	daylight_poll-=dt
@@ -3116,7 +3121,9 @@ void fragment(){
  float width=mix(0.20,0.92,UV.y);
  float shaft=(1.0-smoothstep(0.0,width,abs(p.x)))*
    smoothstep(0.0,0.16,UV.y)*(1.0-smoothstep(0.70,1.0,UV.y));
- float dust=0.85+0.15*sin(p.y*12.0+seed_value*6.28+scene_time*0.8);
+ float dust=0.86+0.14*sin(p.y*12.0+seed_value*6.28+scene_time*0.8);
+ float edge_detail=.76+.24*sin(p.x*9.1+p.y*3.3+seed_value*9.7);
+ shaft*=edge_detail;
  float haze=(1.0-smoothstep(0.16,1.0,length(vec2(p.x,p.y*1.25))))*
    (0.72+0.28*sin(p.x*6.0-p.y*2.0+scene_time*0.36+seed_value*6.28));
  vec3 shaft_color=mix(vec3(0.48,0.61,0.89),vec3(1.0,0.86,0.52),air.w);
@@ -3885,11 +3892,15 @@ void fragment(){
  // Two slow wind bands break up synchronized canopy motion without extra geometry.
  float wind=sin(p.y*0.36+scene_time*0.39);
  vec2 q=p+vec2(sin(scene_time*0.24)+wind*0.55,cos(scene_time*0.19))*0.22;
+ // A38.8: independent fine leaf silhouettes and soft canopy-scale
+ // patches; domain warp breaks the regular crossing sine pattern.
+ q+=vec2(sin(q.y*.64+sin(q.x*.47)),cos(q.x*.51+sin(q.y*.41)))*.38;
  float n=sin(q.x*1.57+q.y*0.71)+sin(q.y*2.13-q.x*0.84)+0.48*sin(q.x*4.12+q.y*3.41);
+ float leaf=sin(q.x*6.7+q.y*3.2)*cos(q.y*5.9-q.x*2.1);
  float shafts=smoothstep(0.15,1.25,sin(q.x*0.46+q.y*0.81)+0.32*sin(q.x*1.24-q.y*0.6));
- float sun=smoothstep(0.36,1.37,n)*shafts;
- float shadow=(1.0-smoothstep(-1.36,-0.13,n))*0.24;
- float penumbra=smoothstep(0.15,1.0,n)*shafts;
+ float sun=smoothstep(0.40,1.43,n+leaf*.24)*shafts;
+ float shadow=(1.0-smoothstep(-1.36,-0.13,n))*0.19;
+ float penumbra=smoothstep(0.12,1.0,n)*shafts;
  ALBEDO=mix(vec3(0.08,0.17,0.12),mix(vec3(0.32,0.46,0.73),vec3(1.0,0.91,0.57),canopy_daylight),max(sun,penumbra*0.42));
  ALPHA=max(shadow*mix(0.45,1.0,canopy_daylight),min(0.34,sun*0.27+penumbra*0.07)*mix(0.18,1.0,canopy_daylight));
 }""")
