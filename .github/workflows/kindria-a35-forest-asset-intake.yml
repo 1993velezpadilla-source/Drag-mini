@@ -6,6 +6,7 @@ on:
       - '.github/workflows/kindria-a35-forest-asset-intake.yml'
       - 'my-forever-pet/godot-arcade/import_whisperwood_cc0.py'
       - 'my-forever-pet/godot-arcade/prepare_whisperwood_trees.py'
+      - 'my-forever-pet/godot-arcade/review_whisperwood_trees.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,6 +45,17 @@ jobs:
               assert hashlib.sha256(p.read_bytes()).hexdigest()==row['sha256']
           assert len({x['sha256'] for x in d['candidates']})==len(d['candidates'])
           PY
+      - name: Render actual imported trees for art selection
+        run: |
+          set -euo pipefail
+          blender -b -t 4 --python-exit-code 1 -P my-forever-pet/godot-arcade/review_whisperwood_trees.py -- /tmp/woods-candidates 2>&1 | tee /tmp/woods-review.log
+          grep -F KINDRIA_A35_REVIEW_PASS /tmp/woods-review.log
+          python3 - <<'PY'
+          import json,pathlib
+          root=pathlib.Path('/tmp/woods-candidates')
+          d=json.loads((root/'trees.json').read_text())
+          assert all((root/'previews'/(r['id']+'.png')).stat().st_size>1000 for r in d['candidates'])
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -55,3 +67,4 @@ jobs:
             /tmp/woods-source/data/**/License_Standard.txt
             /tmp/woods-intake.log
             /tmp/woods-trees.log
+            /tmp/woods-review.log
