@@ -61,10 +61,10 @@ jobs:
           caps={'cluster':5500,'shrine':5000,'landmark':42000,'detail':7500,
                 'corner':6000,'terrace':9500,'floor_detail':3000,'threshold':3500,
                 'exterior':42000,'life':2500,'vista':85000,'secondary_vista':30000,
-                'habitat':42000,'understory':2600,'oak_habitat':28000,
-                'tall_habitat':24000,'spreading_habitat':26000,'carpet':6500,
+                'habitat':42000,'understory':6500,'oak_habitat':28000,
+                'tall_habitat':24000,'spreading_habitat':26000,'carpet':14000,
                 'groundcover':1400,'young_grove':12000,'distant_grove':8000,
-                'distant_spreading':6500,'fern_understory':2600,'moss_understory':2600}
+                'distant_spreading':6500,'fern_understory':6500,'moss_understory':5500}
           forest={key:d['dungeon_forest_'+key] for key in caps}
           assert len({row['sha256'] for row in forest.values()})==len(caps)
           for key,row in forest.items():

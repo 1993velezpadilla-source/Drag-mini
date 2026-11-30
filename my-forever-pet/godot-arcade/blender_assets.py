@@ -1124,6 +1124,56 @@ def woods_leaf(p,a,length,width,m,drop=0.0):
  verts=[q(0,0,0),q(.28,.72,.08),q(.48,1,.07),q(.72,.66,.035),q(1,0,-.03),
         q(.72,-.66,.035),q(.48,-1,.07),q(.28,-.72,.08),q(.46,0,.19)]
  return architectural_mesh('folded woodland broadleaf',verts,[(i,(i+1)%8,8) for i in range(8)],m)
+# A39.5: independently modeled tropical plant silhouettes, with
+# continuous folded blades, deep lobes and raised central veins.
+def woods_tropical(p,seed,span,kind='lobed'):
+ rng=random.Random(seed)
+ assert kind in ('lobed','lance','heart')
+ x,y,z=p
+ for k in range(5 if kind=='lobed' else 6):
+  a=k*2.399963+rng.uniform(-.16,.16)
+  dx,dz=math.cos(a),math.sin(a);sx,sz=-dz,dx
+  length=span*rng.uniform(.69,1.04)
+  rise=length*rng.uniform(.36,.68)
+  width=length*{'lobed':.29,'lance':.13,'heart':.32}[kind]
+  start=(x+.05*dx,y+.035,z+.05*dz)
+  joint=(x+.16*length*dx,y+rise*.64,z+.16*length*dz)
+  tube([start,(x+.09*length*dx,y+rise*.31,z+.09*length*dz),joint],[.014,.010,.006],leafdark,7)
+  vs=[];fs=[];rows=17;cols=5
+  for i in range(rows):
+   t=i/(rows-1)
+   silhouette=max(.018,math.sin(pi*t)**(.67 if kind=='lance' else .48))
+   if kind=='lobed':silhouette*=.69+.31*math.cos(t*8*pi)
+   if kind=='heart':silhouette*=1.35-.65*t
+   for j in range(cols):
+    u=j/(cols-1)*2-1
+    dist=width*silhouette*u
+    h=joint[1]+rise*(.52*math.sin(t*pi*.84)-.52*t*t)-abs(u)**1.6*width*.24*silhouette
+    vs.append((joint[0]+dx*length*t*.84+sx*dist,h,joint[2]+dz*length*t*.84+sz*dist))
+  for i in range(rows-1):
+   for j in range(cols-1):
+    q=i*cols+j;fs.append((q,q+1,q+cols+1,q+cols))
+  material=leafbright if k%3==0 else leafdark
+  material.use_backface_culling=False
+  architectural_mesh('woodland '+kind+' curved blade',vs,fs,material)
+  # Midrib follows the actual curved surface.
+  path=[(vs[i*cols+2][0],vs[i*cols+2][1]+.003,vs[i*cols+2][2]) for i in range(0,rows,4)]
+  tube(path,[.006,.005,.004,.003,.0015],leafbright,5)
+
+def woods_orchid(p,seed,scale):
+ rng=random.Random(seed)
+ x,y,z=p
+ h=scale*rng.uniform(1.25,1.65)
+ tube([(x,y,z),(x+.03,y+h*.58,z),(x+.06,y+h,z+.025)],[.012,.008,.004],leafdark,7)
+ for j in range(3):
+  cy=y+h-j*scale*.26;cx=x+.06-j*.017;cz=z+.025
+  a=seed*.19+j*2.39
+  for k in range(5):
+   angle=a+k*2*pi/5
+   woods_leaf((cx,cy,cz),angle,scale*(.49 if k==0 else .65),scale*(.31 if k==0 else .20),woods_lilac if j%2==0 else woods_pink,-scale*.09)
+  ball((cx,cy+.012,cz),(scale*.29,scale*.16,scale*.25),woods_cream)
+  woods_leaf((cx,cy-.009,cz),a,scale*.53,scale*.18,woods_pink,scale*.11)
+
 def woods_shrub(p,seed,spread=.38,layers=3):
  rng=random.Random(seed)
  for j in range(layers):
@@ -2149,7 +2199,9 @@ tube([(-.59,.04,-.33),(-.16,.07,-.21),(.18,.05,-.36)],[.053,.039,.012],bark,6)
 # Small forest-floor fungi: curved stems, wide caps, distinct heights and colors.
 for j,(x,z) in enumerate([(-.48,-.18),(-.35,-.24)]):
  woods_glow_mushroom(x,.025,z,.16+.055*j,3130+j)
-export('dungeon_forest_understory',2600)
+woods_tropical((.12,.025,-.20),3140,.37,'lobed')
+woods_orchid((-.21,.025,.13),3141,.12)
+export('dungeon_forest_understory',6500)
 clear()
 # A33: weathered leaning oak with irregular buttresses and open canopy windows.
 # Keep the A32 asset name, footprint, material family and triangle cap.
@@ -2227,7 +2279,10 @@ for i in range(2):
 for i in range(6):
  a=i*2.399963
  woods_leaf((.22*math.cos(a),.024,.22*math.sin(a)),a,.20,.052,autumn,.012)
-export('dungeon_forest_carpet',6500)
+woods_tropical((-.24,.03,.04),8960,.42,'lobed')
+woods_tropical((.24,.03,-.08),8961,.34,'lance')
+woods_orchid((.12,.03,.27),8962,.115)
+export('dungeon_forest_carpet',14000)
 clear()
 # A37.4: compact continuous grass/fern carpet for the exterior terrain.
 # Separate from hero plants: inexpensive layered leaf blades, rooted at zero.
@@ -2306,7 +2361,9 @@ for i,(x,z) in enumerate([(-.28,.20),(-.15,.26),(-.02,.20),(.37,-.04)]):
 for i in range(8):
  a=i*2.399963;r=.18+.13*(i%3)/2
  woods_leaf((r*math.cos(a),.021,r*math.sin(a)),a,.18+.02*(i%3),.049,autumn if i%3==0 else leafdark,.008)
-export('dungeon_forest_fern_understory',2600)
+woods_tropical((-.12,.025,-.17),4220,.34,'lance')
+woods_orchid((.18,.025,.18),4221,.105)
+export('dungeon_forest_fern_understory',6500)
 clear()
 # Low broadleaf and moss patch, a darker visual resting point.
 # Shade-loving broadleaf vegetation around a moss-covered rock and roots.
@@ -2319,7 +2376,8 @@ for i in range(5):
  a=i*2.399963
  woods_leaf((.12*math.cos(a),.022,.12*math.sin(a)),a,.17,.062,leafdark if i%2 else leafbright,.012)
 woods_bloom((-.30,.03,.17),4305,.085,woods_cream)
-export('dungeon_forest_moss_understory',2600)
+woods_tropical((.01,.025,-.13),4310,.39,'heart')
+export('dungeon_forest_moss_understory',5500)
 clear()
 # Broad sloping limestone shelves, with coral colonies rooted on real ledges.
 # Layered irregular profiles replace the isolated upright dark stone towers.
