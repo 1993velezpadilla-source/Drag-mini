@@ -833,6 +833,7 @@ violetglow=emit_mat('violet magic',(.45,.25,.85),.45)
 def dungeon_surface(m,tint,seed,kind):
  import numpy as np
  rng=np.random.default_rng(seed)
+ woods=kind in ('woods_bark','woods_stone','woods_moss')
  size=256
  yy,xx=np.mgrid[0:size,0:size].astype(np.float32)*(2*pi/size)
  def waves(freq,count):
@@ -843,7 +844,33 @@ def dungeon_surface(m,tint,seed,kind):
    field+=np.sin(kx*xx+ky*yy+rng.uniform(0,2*pi))
   return field/count
  broad=waves(3,10);medium=waves(12,12);fine=waves(32,16)
- if kind=='bark':
+ if kind=='woods_bark':
+  # Nested winding bark plates, dark fissures, and fine longitudinal ridges.
+  warp=1.4*np.sin(2*yy)+.52*np.sin(5*yy+xx)+.36*np.sin(3*xx+yy)
+  ridge=.5+.5*np.sin(13*xx+warp)
+  fissure=np.power(ridge,12)
+  fibre=.5+.5*np.sin(37*xx+warp*1.8+1.1*np.sin(3*yy))
+  plate=.5+.5*np.sin(5*xx+np.sin(yy)*.9)
+  height=.48+.24*plate-.35*fissure+.08*fibre+.075*medium
+  tone=.76+.20*plate-.28*fissure+.10*fibre+.13*broad
+  roughness=np.clip(.79+.12*fissure-.08*plate,.61,.96)
+ elif kind=='woods_stone':
+  # Periodic irregular mineral plates, fractured seams, pitted weathering.
+  strata=.5+.5*np.sin(5*yy+3*xx+2.0*np.sin(2*xx)+medium*5)
+  fracture=np.power(strata,14)
+  pores=np.power(.5+.5*np.sin(23*xx+3*np.sin(8*yy))*np.sin(19*yy+2*np.sin(7*xx)),9)
+  damp=np.clip(.48+1.7*broad+.65*medium,0,1)
+  height=.50+.22*broad+.18*medium-.22*fracture-.09*pores+.04*fine
+  tone=.83+.24*broad+.12*medium-.24*fracture-.12*damp
+  roughness=np.clip(.85-.29*damp+.08*fracture,.48,.96)
+ elif kind=='woods_moss':
+  # Overlapping small moss cushions, cool hollows and lime tips.
+  tuft=np.power(.5+.5*np.sin(21*xx+2*np.sin(7*yy))*np.sin(19*yy+2*np.sin(5*xx)),3)
+  cushion=np.clip(.5+1.6*broad+1.2*medium,0,1)
+  height=.38+.30*cushion+.11*tuft+.06*fine
+  tone=.69+.34*cushion+.17*tuft+.09*medium
+  roughness=np.clip(.89+.06*tuft-.10*cushion,.70,.98)
+ elif kind=='bark':
   grain=np.sin(14*xx+1.25*np.sin(2*yy)+.45*np.sin(5*yy+xx))
   split=np.power(.5+.5*grain,8)
   height=.42+.19*broad+.12*medium-.28*split+.025*fine
@@ -867,10 +894,17 @@ def dungeon_surface(m,tint,seed,kind):
  rgba=np.ones((size,size,4),dtype=np.float32)
  for channel in range(3):
   rgba[:,:,channel]=np.clip(tint[channel]*tone,0,1)
+ if kind=='woods_stone':
+  rgba[:,:,0]*=1-.10*damp;rgba[:,:,2]*=1+.12*damp
+ elif kind=='woods_moss':
+  rgba[:,:,0]*=.88+.20*cushion;rgba[:,:,1]*=.94+.10*tuft
+ elif kind=='woods_bark':
+  rgba[:,:,0]*=1+.10*plate;rgba[:,:,2]*=1-.08*plate
  # Tangent-space normals, sampled periodically for seamless tiling.
  dx=np.roll(height,-1,axis=1)-np.roll(height,1,axis=1)
  dy=np.roll(height,-1,axis=0)-np.roll(height,1,axis=0)
- vec=np.stack((-dx*3.6,-dy*3.6,np.ones_like(height)),axis=-1)
+ normal_scale=5.2 if woods else 3.6
+ vec=np.stack((-dx*normal_scale,-dy*normal_scale,np.ones_like(height)),axis=-1)
  vec/=np.linalg.norm(vec,axis=-1,keepdims=True)
  normal=np.ones_like(rgba);normal[:,:,:3]=vec*.5+.5
  nodes=m.node_tree.nodes;links=m.node_tree.links;bs=nodes.get('Principled BSDF')
@@ -882,10 +916,16 @@ def dungeon_surface(m,tint,seed,kind):
   node=nodes.new('ShaderNodeTexImage');node.image=im;return node
  albedo=image_node('baked albedo',rgba,'sRGB')
  normal_node=image_node('baked normal',normal,'Non-Color')
- nm=nodes.new('ShaderNodeNormalMap');nm.inputs['Strength'].default_value=.62
+ nm=nodes.new('ShaderNodeNormalMap');nm.inputs['Strength'].default_value=.82 if woods else .62
  links.new(albedo.outputs['Color'],bs.inputs['Base Color'])
  links.new(normal_node.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],bs.inputs['Normal'])
-for m,c,seed,kind in [(foreststone,(.32,.37,.24),431,'stone'),(forestedge,(.38,.41,.27),432,'stone'),(reefstone,(.14,.30,.36),433,'reef'),(reefedge,(.22,.43,.47),434,'reef'),(astralstone,(.25,.20,.34),435,'stone'),(astraledge,(.35,.30,.47),436,'stone'),(bark,(.40,.23,.12),437,'bark'),(moss,(.19,.34,.10),438,'moss'),(coral,(.70,.29,.24),439,'coral'),(coral2,(.44,.20,.43),440,'coral')]:
+ if woods:
+  # glTF-compatible packed roughness (G channel). No runtime texture synthesis.
+  packed=np.ones_like(rgba);packed[:,:,1]=roughness;packed[:,:,2]=0.0
+  rough_node=image_node('packed surface roughness',packed,'Non-Color')
+  separate=nodes.new('ShaderNodeSeparateColor');separate.mode='RGB'
+  links.new(rough_node.outputs['Color'],separate.inputs[0]);links.new(separate.outputs['Green'],bs.inputs['Roughness'])
+for m,c,seed,kind in [(foreststone,(.29,.34,.27),431,'woods_stone'),(forestedge,(.35,.39,.30),432,'woods_stone'),(reefstone,(.14,.30,.36),433,'reef'),(reefedge,(.22,.43,.47),434,'reef'),(astralstone,(.25,.20,.34),435,'stone'),(astraledge,(.35,.30,.47),436,'stone'),(bark,(.40,.23,.12),437,'woods_bark'),(moss,(.15,.32,.11),438,'woods_moss'),(coral,(.70,.29,.24),439,'coral'),(coral2,(.44,.20,.43),440,'coral')]:
  dungeon_surface(m,c,seed,kind)
 # Organic rock silhouette: irregular profiles, rounded bevels and outward normals.
 def natural_rock(p,size,m,seed):
