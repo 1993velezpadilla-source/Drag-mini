@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   authored-biome:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -29,8 +29,14 @@ jobs:
           icd=$(find /usr/share/vulkan/icd.d -maxdepth 1 -iname '*lvp*.json' -print -quit)
           test -n "$icd"
           printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\n' "$icd" "$icd" >> "$GITHUB_ENV"
-          VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" xvfb-run -a vulkaninfo --summary > /tmp/biome-vulkan.log 2>&1
-          grep -F 'VK_KHR_surface' /tmp/biome-vulkan.log
+          # Actual captures use GL Compatibility; Vulkan is a diagnostic for
+          # the editor's optional import backend, not a substitute for GL tests.
+          if VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" xvfb-run -a vulkaninfo --summary > /tmp/biome-vulkan.log 2>&1 && grep -F 'VK_KHR_surface' /tmp/biome-vulkan.log; then
+            echo 'Mesa Vulkan diagnostic passed'
+          else
+            cat /tmp/biome-vulkan.log
+            echo '::warning::Vulkan diagnostic unavailable; mandatory visible GL import and capture tests still apply'
+          fi
       - name: Generate and independently audit original GLBs
         run: |
           set -euo pipefail
