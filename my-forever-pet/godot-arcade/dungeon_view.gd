@@ -1645,6 +1645,12 @@ func mat(c:Color)->StandardMaterial3D:
 	if not mats.has(c):
 		var m=StandardMaterial3D.new();m.albedo_color=c;m.roughness=.8;mats[c]=m
 	return mats[c]
+# A40.11: seamless stochastic soil fields instead of periodic sine ridges.
+func woods_soil_noise(n:FastNoiseLite,x:float,y:float,u:float,v:float)->float:
+	var a:float=lerpf(n.get_noise_2d(x,y),n.get_noise_2d(x-128.0,y),u)
+	var b:float=lerpf(n.get_noise_2d(x,y-128.0),n.get_noise_2d(x-128.0,y-128.0),u)
+	return lerpf(a,b,v)
+
 func build_terrain_textures():
 	# Periodic hand-laid paving: irregular joints and regional surface accents.
 	# A40.1: the default authored Woods terrain also deserves premium
@@ -1655,6 +1661,8 @@ func build_terrain_textures():
 	var normals=Image.create(size_px,size_px,false,Image.FORMAT_RGBA8)
 	var noise=FastNoiseLite.new();noise.seed=146+region*97;noise.frequency=.045;noise.fractal_octaves=3
 	var heights:PackedFloat32Array=[];heights.resize(size_px*size_px)
+	var soil_grain:=FastNoiseLite.new();soil_grain.seed=9137;soil_grain.frequency=.31;soil_grain.fractal_octaves=3
+	var soil_patches:=FastNoiseLite.new();soil_patches.seed=19457;soil_patches.frequency=.091;soil_patches.fractal_octaves=3
 	for y in range(size_px):
 		for x in range(size_px):
 			var u=float(x)/size_px;var w=float(y)/size_px
@@ -1669,19 +1677,18 @@ func build_terrain_textures():
 				# Mossy woodland soil: broad irregular patches, flecks of leaf litter, no brick grid.
 				var patch=smoothstep(-.38,.40,h)
 				var fine=float(posmod(x*73+y*137+x*y*19,101))/100.0
-				var grain=.5+.5*sin(u*TAU*19.0+sin(w*TAU*13.0)*2.0)
-				var moss_mask=smoothstep(.34,.68,patch+.13*sin(u*TAU*3.0+sin(w*TAU*2.0))*cos(w*TAU*4.0))
-				var pebbles=pow(.5+.5*sin(u*TAU*23.0+sin(w*TAU*17.0))*sin(w*TAU*21.0+sin(u*TAU*11.0)),9.0)
-				var dirt=Color(.59,.49,.36).lerp(Color(.72,.64,.47),patch)
-				color=dirt.lerp(Color(.43,.59,.34),moss_mask*.78)
-				color=color.lerp(Color(.68,.66,.54),pebbles*.20)
-				# Fine humus, tiny moss tips and mineral grains, periodic
-				# at the same world scale as the original broad terrain.
-				var humus:float=.5+.5*sin(u*TAU*43.0+sin(w*TAU*31.0)*1.4)*cos(w*TAU*37.0+sin(u*TAU*17.0))
-				var tips:float=pow(.5+.5*sin(u*TAU*59.0+sin(w*TAU*19.0))*sin(w*TAU*53.0),5.0)*moss_mask
-				color=color.darkened(grain*.028+fine*.020+humus*.034)
-				color=color.lerp(Color(.58,.71,.38),tips*.19)
-				relief=h*.059+grain*.006+fine*.001+humus*.003+moss_mask*.022+pebbles*.025+tips*.004
+				var grain:float=clampf(.5+.85*woods_soil_noise(soil_grain,nx,ny,u,w),0.0,1.0)
+				var organic:float=woods_soil_noise(soil_patches,nx,ny,u,w)
+				var moss_mask:float=smoothstep(.30,.73,patch+organic*.37)
+				var pebbles:float=smoothstep(.74,.95,grain)
+				var dirt:Color=Color(.49,.39,.28).lerp(Color(.67,.57,.42),patch)
+				color=dirt.lerp(Color(.39,.49,.29),moss_mask*.52)
+				color=color.lerp(Color(.69,.65,.53),pebbles*.26)
+				var humus:float=smoothstep(.15,.82,.5+organic)
+				var tips:float=smoothstep(.54,.86,grain)*moss_mask
+				color=color.darkened(grain*.035+fine*.016+humus*.045)
+				color=color.lerp(Color(.57,.65,.36),tips*.22)
+				relief=h*.045+grain*.005+fine*.0005+humus*.003+moss_mask*.013+pebbles*.010+tips*.002
 			elif region==1:
 				# Seabed sandstone: crossing ripples and light caustics, no masonry.
 				var ripple=sin(w*TAU*8.0+sin(u*TAU*2.0)*1.45+sin((u+w)*TAU)*1.2)
@@ -4696,7 +4703,9 @@ void fragment() {
 	float sun_patch = sin(ground_uv.x*1.31+sin(ground_uv.y*0.82))*cos(ground_uv.y*1.17+sin(ground_uv.x*0.67));
 	float dapple = smoothstep(0.24,0.76,sun_patch);
 	float edge = 1.0-clamp(dot(COLOR.rgb,vec3(0.333333)),0.0,1.0);
-	float hatch = line*smoothstep(0.055,0.42,edge)*0.20;
+	// The real A40.8 capture revealed repeated diagonal stripes across
+	// Whisperwood. Keep illustrative hatching only in the other biomes.
+	float hatch = enchanted_woods ? 0.0 : line*smoothstep(0.055,0.42,edge)*0.20;
 	ALBEDO = mix(base*COLOR.rgb*(1.0+paper*0.018),ink.rgb,hatch);
 	ALBEDO *= mix(vec3(1.0),vec3(1.17,1.13,0.93),dapple*canopy_strength);
 	if (enchanted_woods) {
@@ -4706,11 +4715,11 @@ void fragment() {
 		float gaps = smoothstep(0.04,0.66,branch_mask*0.42+sun_patch*0.58);
 		float shade = 1.0-smoothstep(-0.54,0.23,sun_patch);
 		vec3 moss_tint = vec3(0.78,0.97,0.91);
-		ALBEDO *= mix(vec3(1.0),moss_tint,shade*0.36);
-		ALBEDO *= mix(vec3(1.0),vec3(1.20,1.11,0.83),gaps*0.62);
+		ALBEDO *= mix(vec3(1.0),moss_tint,shade*0.16);
+		ALBEDO *= mix(vec3(1.0),vec3(1.12,1.07,0.91),gaps*0.30);
 	}
 	NORMAL_MAP = texture(ground_normal,uv).rgb;
-	NORMAL_MAP_DEPTH = 0.32;
+	NORMAL_MAP_DEPTH = enchanted_woods ? 0.22 : 0.32;
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.22;
 }
