@@ -1,12 +1,13 @@
 extends SceneTree
 # Regression for the confirmed impact phase which previously lost the funnel.
 const VFX=preload("res://combat_vfx_3d.gd")
+const FireAudio=preload("res://combat_fire_audio.gd")
 func _initialize()->void:call_deferred("audit")
 func audit()->void:
 	var renderer=VFX.new();root.add_child(renderer)
 	await process_frame
 	var failures:Array[String]=[]
-	for id in ["eos_162","lib_fairy_3","eos_053","eos_291"]:
+	for id in ["eos_162","lib_fairy_3","eos_053","eos_291","eos_262","eos_157","eos_278","eos_230"]:
 		renderer.impact_visuals.clear()
 		var target=Vector3(1.4,0.58,0)
 		var burst:Dictionary={"id":id,"profile":{"impact":0.48},"points":[Vector3(0,0.58,0),target]}
@@ -25,7 +26,26 @@ func audit()->void:
 		renderer.advance_impacts(life)
 		renderer.render_casts([])
 		if renderer.has_pending_impacts() or mesh.get_surface_count()!=0:failures.append("impact geometry survived expiry")
-	print("KINDRIA_VFX_PRESENCE impacts=4 midlife=true failures=",failures.size())
+	var cue_hashes: Dictionary = {}
+	var design_names: Dictionary = {}
+	for id in FireAudio.CUE_DURATIONS:
+		var design: String = VFX.art_design_for_move(id)
+		if design.is_empty() or design_names.has(design):failures.append("missing/duplicate fire choreography: "+id)
+		design_names[design] = true
+		for phase in ["launch","impact"]:
+			for variant in range(3):
+				var pcm: PackedByteArray = FireAudio.render(id,phase,variant)
+				var key: String = id+":"+phase+":"+str(variant)
+				var h: int = hash(pcm)
+				if pcm.size()<4000 or pcm.decode_s16(0)!=0 or pcm.decode_s16(pcm.size()-2)!=0:failures.append("invalid fire PCM: "+key)
+				if cue_hashes.has(h):failures.append("duplicate fire waveform: "+key)
+				cue_hashes[h] = key
+				var peak: int = 0
+				for offset in range(0,pcm.size(),2):peak=maxi(peak,absi(pcm.decode_s16(offset)))
+				if peak<1000 or peak>32000:failures.append("silent or clipped fire cue: "+key)
+				if hash(FireAudio.render(id,phase,variant))!=h:failures.append("nondeterministic fire cue: "+key)
+	print("KINDRIA_FIRE_FOLEY cues=",cue_hashes.size()," designs=",design_names.size()," failures=",failures.size())
+	print("KINDRIA_VFX_PRESENCE impacts=8 midlife=true failures=",failures.size())
 	for failure in failures:push_error(failure)
 	renderer.queue_free();await process_frame
 	quit(0 if failures.is_empty() else 1)
