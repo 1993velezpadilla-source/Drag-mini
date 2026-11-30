@@ -12,6 +12,7 @@ on:
       - 'my-forever-pet/godot-arcade/dungeon_view.gd'
       - 'my-forever-pet/godot-arcade/capture_combat_vfx.gd'
       - 'my-forever-pet/godot-arcade/woods_pbr_floor.gdshader'
+      - 'my-forever-pet/godot-arcade/woods_exterior_ground.gdshader'
       - 'my-forever-pet/godot-arcade/import_whisperwood_terrain.py'
       - 'my-forever-pet/godot-arcade/pack_whisperwood_terrain.py'
   workflow_dispatch:
@@ -125,6 +126,7 @@ jobs:
             grep -F 'KINDRIA_DAYLIGHT_CAPTURE_PASS phases=7 fixed_camera=true' "/tmp/a35-dungeon-$mode.log"
             if [ "$mode" -eq 2 ]; then
               grep -F 'KINDRIA_A35_PBR_FLOOR_ACTIVE materials=3 samplers=9' "/tmp/a35-dungeon-$mode.log"
+              grep -F 'KINDRIA_A36_EXTERIOR_PBR_ACTIVE samplers=4' "/tmp/a35-dungeon-$mode.log"
             elif grep -F 'KINDRIA_A35_PBR_FLOOR_ACTIVE' "/tmp/a35-dungeon-$mode.log"; then exit 1; fi
           done
           python3 - <<'PY'

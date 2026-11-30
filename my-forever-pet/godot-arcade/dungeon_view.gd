@@ -3228,7 +3228,9 @@ func build_exterior_surface():
 		material.uv1_scale=Vector3.ONE*(.15 if region==0 else .21)
 		material.normal_scale=.30
 	if region==2:material.albedo_texture=null;material.normal_enabled=false
-	exterior_surface.material_override=star_cloud_material() if region==2 else material
+	# Use real forest-floor textures on the surrounding terrain as well.
+	var woods_material:=woods_exterior_pbr_material() if region==0 else null
+	exterior_surface.material_override=woods_material if woods_material!=null else star_cloud_material() if region==2 else material
 	geometry.add_child(exterior_surface)
 	exterior_surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	exterior_vertex_count=vertices.size()
@@ -3311,6 +3313,24 @@ func floor_vertex_color(point:Vector2)->Color:
 	var factor=smoothstep(0.0,.82,distance)
 	var edge:Color=[Color("#99937b"),Color("#82979f"),Color("#93879f")][region]
 	return edge.lerp(Color.WHITE,.28+.72*factor)
+func woods_exterior_pbr_material()->ShaderMaterial:
+	if region!=0 or not OS.is_debug_build():return null
+	var review_enabled:bool=OS.get_environment("KINDRIA_A35_TERRAIN_REVIEW")=="1"
+	var lab_enabled:bool=OS.get_name()=="Android" and OS.has_feature("kindria_dev")
+	if not review_enabled and not lab_enabled:return null
+	var material:=ShaderMaterial.new()
+	material.shader=preload("res://woods_exterior_ground.gdshader")
+	for family in ["moss","litter"]:
+		for channel in ["albedo","surface"]:
+			var extension:String="jpg" if channel=="albedo" else "png"
+			var path:String="res://assets/a35_terrain/"+family+"_"+channel+"."+extension
+			if not ResourceLoader.exists(path):return null
+			var tex:=ResourceLoader.load(path) as Texture2D
+			if tex==null:return null
+			material.set_shader_parameter(family+"_"+channel,tex)
+	print("KINDRIA_A36_EXTERIOR_PBR_ACTIVE samplers=4")
+	return material
+
 func woods_pbr_review_material()->ShaderMaterial:
 	# Debug desktop capture or explicitly tagged Android test export only.
 	# Missing resources retain the original procedural floor.
