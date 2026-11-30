@@ -21,6 +21,23 @@ const IMPACT_VISUAL_LIFETIME: float=0.14
 const AUTHORED_IMPACT_LIFETIMES: Dictionary={"eos_219":0.24,"eos_162":0.20,"lib_fairy_3":0.24,"eos_053":0.34,"eos_291":0.38,"eos_262":0.22,"eos_157":0.40,"eos_278":0.44,"eos_230":0.36,"eos_292":0.28,"eos_276":0.32,"eos_522":0.26,"eos_517":0.42,"eos_272":0.48,"eos_041":0.40,"eos_519":0.46,"eos_524":0.48,"lib_fire_2":0.43,"alt_nova_wisp":0.36,"lib_fire_3":0.44,"lib_fire_1":0.19,"nova_bolt":0.33,"eos_052":0.31,"eos_149":0.37,"eos_047":0.36,"eos_223":0.48}
 const MAX_WORLD_REACTION_VERTICES: int = 2400
 const MAX_IMPACT_VISUALS: int=32
+# Whisperwood only. Four pooled, shadowless lights; no per-hit node allocation.
+const WOODS_FIRE_LIGHT_CAP: int = 4
+const WOODS_FIRE_LIGHT_PROFILES: Dictionary = {
+	"eos_053":Vector3(1.35,2.65,0.62), "eos_291":Vector3(1.10,2.10,0.80),
+	"eos_262":Vector3(0.48,1.10,0.34), "eos_157":Vector3(1.70,2.75,0.62),
+	"eos_278":Vector3(1.65,2.80,0.35), "eos_230":Vector3(0.85,2.55,0.38),
+	"eos_292":Vector3(0.82,1.35,0.56), "eos_276":Vector3(0.95,1.70,0.64),
+	"eos_522":Vector3(0.65,1.25,0.56), "eos_517":Vector3(1.75,2.70,0.55),
+	"eos_272":Vector3(2.00,3.30,0.45), "eos_041":Vector3(1.85,2.90,0.85),
+	"eos_519":Vector3(1.15,2.25,0.25), "eos_524":Vector3(1.45,2.35,0.75),
+	"lib_fire_2":Vector3(1.30,2.40,0.57), "alt_nova_wisp":Vector3(0.75,1.80,0.70),
+	"lib_fire_3":Vector3(0.90,1.90,0.35), "lib_fire_1":Vector3(0.42,1.00,0.50),
+	"nova_bolt":Vector3(1.15,2.00,0.70), "eos_052":Vector3(0.95,1.65,0.44),
+	"eos_149":Vector3(1.10,2.00,0.90), "eos_047":Vector3(0.40,1.15,0.24),
+	"eos_223":Vector3(1.15,2.65,1.25)
+}
+var woods_fire_lights: Array[OmniLight3D] = []
 var impact_visuals: Array[Dictionary]=[]
 var dropped_impact_visuals: int=0
 var queued_impact_visuals: int=0
@@ -125,6 +142,69 @@ func _ensure_renderers() -> void:
 		world_reaction_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world_reaction_node.hide()
 		add_child(world_reaction_node)
+	if woods_fire_lights.is_empty():
+		for i in range(WOODS_FIRE_LIGHT_CAP):
+			var light := OmniLight3D.new()
+			light.name = "WhisperwoodFireLight_%d" % i
+			light.shadow_enabled = false
+			light.omni_attenuation = 1.65
+			light.light_specular = 0.28
+			light.light_energy = 0.0
+			light.hide()
+			add_child(light)
+			woods_fire_lights.append(light)
+
+# Pick the strongest confirmed, unexpired fire sites. Coalesce coincident
+# targets and reuse the same four nodes. No lighting for misses or other biomes.
+func _update_woods_fire_lights(events: Array) -> int:
+	var sites: Array[Dictionary] = []
+	for value in events:
+		if not value is Dictionary:continue
+		var event: Dictionary = value
+		if int(event.get("biome",-1))!=0 or str(event.get("family",""))!="fire":continue
+		var id: String = str(event.get("move_id",""))
+		if not WOODS_FIRE_LIGHT_PROFILES.has(id):continue
+		var duration: float = float(event.get("duration",0.0))
+		var age: float = float(event.get("age",0.0))
+		if duration<=0.0 or age<0.0 or age>=duration:continue
+		var p: float = age/duration
+		var profile: Vector3 = WOODS_FIRE_LIGHT_PROFILES[id]
+		var flicker: float = 0.92+0.08*sin(age*39.0+float(int(event.get("seed",0))%19))
+		var envelope: float = (0.70+0.30*smoothstep(0.0,0.10,p))*(1.0-smoothstep(0.18,1.0,p))
+		var energy: float = profile.x*envelope*flicker
+		var tint: Color = Color("#ff9d4e")
+		if id in ["eos_041","eos_149","eos_223","nova_bolt"]:tint=Color("#ffdc9a")
+		elif id in ["eos_519","eos_524","eos_047"]:tint=Color("#ff7638")
+		for value_at in event.get("centers",[]):
+			if not value_at is Vector3:continue
+			var at: Vector3 = value_at
+			var candidate: Dictionary = {"at":at,"energy":energy,"range":profile.y,"height":profile.z,"tint":tint}
+			var duplicate: int = -1
+			for i in range(sites.size()):
+				var old_at: Vector3 = sites[i].at
+				if old_at.distance_squared_to(at)<0.36:duplicate=i;break
+			if duplicate>=0:
+				if energy>float(sites[duplicate].energy):sites[duplicate]=candidate
+			elif sites.size()<WOODS_FIRE_LIGHT_CAP:
+				sites.append(candidate)
+			else:
+				var weakest: int = 0
+				for i in range(1,sites.size()):
+					if float(sites[i].energy)<float(sites[weakest].energy):weakest=i
+				if energy>float(sites[weakest].energy):sites[weakest]=candidate
+	for i in range(woods_fire_lights.size()):
+		var light: OmniLight3D = woods_fire_lights[i]
+		if i>=sites.size():
+			light.light_energy=0.0
+			light.hide()
+			continue
+		var site: Dictionary = sites[i]
+		light.position=Vector3(site.at)+Vector3.UP*float(site.height)
+		light.omni_range=float(site.range)
+		light.light_color=site.tint
+		light.light_energy=float(site.energy)
+		light.show()
+	return sites.size()
 
 func render_casts(casts: Array, world_reactions: Array = []) -> Dictionary:
 	_ensure_renderers()
@@ -219,11 +299,12 @@ func render_casts(casts: Array, world_reactions: Array = []) -> Dictionary:
 		frame_vertex_count += vertices.size()
 		max_family = maxi(max_family, vertices.size())
 		surfaces += 1
+	var woods_lights: int = _update_woods_fire_lights(world_reactions)
 	var world_vertices: int = _render_world_reactions(world_reactions)
 	frame_vertex_count += world_vertices
 	return {"cast_count":count, "family_count":surfaces, "surface_count":surfaces,
 		"vertex_count":frame_vertex_count, "maximum_family_vertices":max_family,
-		"confirmed_impacts":impacts, "dropped_casts":dropped, "world_reaction_vertices":world_vertices}
+		"confirmed_impacts":impacts, "dropped_casts":dropped, "world_reaction_vertices":world_vertices, "woods_fire_lights":woods_lights}
 
 func _render_world_reactions(events: Array) -> int:
 	if not is_instance_valid(world_reaction_mesh):
