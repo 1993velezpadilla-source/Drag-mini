@@ -987,31 +987,40 @@ def hollow_trunk(x,z,r,h,seed):
  # Use individual short arcs, not a closed sweep with duplicate endpoint.
  for i in range(0,n,4):tube(rim[i:i+5],[r*.075]*5,forestedge,6)
 def forest_architecture(width,seed,style=0):
- # Living forest edge: asymmetrical bank with ONE branching tree on long
- # segments. Short segments use exposed roots, not a row of identical stumps.
+ # A28: intertwined forest boundary, with root buttresses and broad layered
+ # undergrowth. Retain the tile envelope and clear walkable face (+Z).
  half=width*.5
- profile_wall('forest exposed earth',width,[(0,.56),(.20,.48),(.39,.29),(.53,.18),(.59,-.18),(.42,-.48),(0,-.49)],foreststone,seed,.15)
- profile_wall('overhanging moss lip',width,[(.43,.23),(.58,.33),(.65,.10),(.62,-.36),(.44,-.43)],moss,seed+1,.12)
- x=-width*.18 if width>2 else 0.0
- for side in [-1,1]:
-  end=side*(half-.09)
-  tube([(x,.53,-.16),(x+side*.12,.38,.16),((x+end)*.5,.15,.39),(end,.06,.50)],[.16,.13,.085,.029],bark,12)
- if width>2 or style==0:
-  h=1.27 if width>2 else 1.05
-  tube([(x,.28,-.14),(x-.07,.66,-.18),(x+.04,h-.21,-.17),(x+.12,h,-.15)],[.20,.17,.12,.065],bark,12)
+ profile_wall('eroded woodland earth bank',width,[(0,.53),(.14,.50),(.34,.32),(.49,.21),(.61,-.14),(.45,-.48),(0,-.49)],foreststone,seed,.13)
+ profile_wall('irregular living moss ledge',width,[(.42,.20),(.56,.30),(.67,.10),(.63,-.36),(.44,-.43)],moss,seed+1,.13)
+ x=-width*.16 if width>2 else (.09 if style==1 else -.08)
+ for k in range(4):
+  side=-1 if k%2==0 else 1
+  end=side*(half-.08-.06*(k//2))
+  z=.37+.10*(k//2)
+  tube([(x,.72,-.23),(x+side*.11,.40,-.02),((x+end)*.5,.18,.25),(end,.065,z)],[.13,.12,.075,.018],bark,9)
+ if style!=2 or width>2:
+  h=1.65 if width>2 else 1.24
+  tube([(x,.30,-.22),(x-.12,.69,-.24),(x+.04,h-.30,-.24),(x+.15,h,-.24)],[.24,.18,.12,.042],bark,12)
   for k in range(3):
-   a=k*2*pi/3+.40
-   rx=x+.29*math.cos(a);rz=-.14+.20*math.sin(a)
-   tube([(x,h-.27,-.16),(rx*.6+x*.4,h-.09,rz),(rx,h+.10,rz)],[.075,.052,.025],bark,8)
-   ball((rx,h+.13,rz),(.54,.36,.48),moss if k%2 else leafdark)
-   leaf_rosette((rx,h+.22,rz),seed+80+k,leafdark,leafbright,.27)
- for k in range(4 if width>2 else 2):
-  xx=(k/(3 if width>2 else 1)-.5)*width*.66
-  leaf_rosette((xx,.55,-.08),seed+40+k,leafdark,leafbright,.31)
+   a=k*2*pi/3+.53+style*.35
+   rx=x+.27*math.cos(a);rz=-.24+.17*math.sin(a)
+   y=h-.22+.11*k
+   tube([(x,h-.39,-.24),(rx*.65+x*.35,y-.10,rz),(rx,y+.19,rz)],[.08,.052,.018],bark,8)
+   leaf_rosette((rx,y+.17,rz),seed+80+k,leafdark,leafbright,.34,fronds=5,pairs=3)
+  for k in range(3):
+   a=k*2.4+.7
+   tube([(x+.15*math.cos(a),.54,-.24+.15*math.sin(a)),(x+.10*math.cos(a),.83,-.24+.11*math.sin(a)),(x+.09*math.cos(a),1.04,-.24+.10*math.sin(a))],[.026,.021,.008],forestedge,6)
+ for k in range(5 if width>2 else 3):
+  xx=(k/(4 if width>2 else 2)-.5)*width*.70
+  leaf_rosette((xx,.56,-.07),seed+40+k,leafdark,leafbright,.34+.05*(k%2),fronds=5,pairs=4)
+  for j in range(3):
+   a=j*2*pi/3+k*.7
+   blades((xx,.45,.22),a,.20+.04*(j%2),.055,leafbright if j%2 else leafdark)
  if style!=2:
-  xx=width*.19
-  cyl((xx,.26,.42),.035,.027,.16,cream)
-  ball((xx,.37,.42),(.22,.11,.20),cap)
+  for k in range(2):
+   xx=width*.18+k*.10;h=.14+.05*k
+   tube([(xx,.16,.40),(xx+.025,.16+h*.65,.40),(xx+.04,.16+h,.41)],[.025,.021,.014],cream,6)
+   ball((xx+.04,.16+h,.41),(.17+.05*k,.075,.16+.04*k),cap)
 def reef_architecture(width,seed,style=0):
  # A cavern face with carved concavity and three overhanging scalloped strata.
  profile_wall('undercut limestone cavern',width,[(0,.52),(.18,.47),(.38,.17),(.62,.12),(.84,.40),(1.07,.42),(1.18,-.06),(.8,-.47),(0,-.49)],reefstone,seed,.09)
@@ -1486,7 +1495,15 @@ for k,(x,z,h,r) in enumerate([(-.36,-.18,2.23,.24),(.65,.32,1.48,.14)]):
   a2=j*pi/4
   crown_leaf((x+.15+.22*math.cos(a2),h+.19,z+.22*math.sin(a2)),a2,.27 if k==0 else .19,.105 if k==0 else .075,leafbright)
 for i in range(5):
- a=i*2*pi/5;leaf_rosette((.80*math.cos(a),.06,.72*math.sin(a)),2450+i,leafdark,leafbright,.44)
+ a=i*2*pi/5;leaf_rosette((.80*math.cos(a),.06,.72*math.sin(a)),2450+i,leafdark,leafbright,.44,fronds=5,pairs=4)
+ for j in range(4):
+  ang=a+j*2.1
+  crown_leaf((.75*math.cos(a),.10,.68*math.sin(a)),ang,.27,.085,leafbright if j%2 else leafdark)
+for i in range(4):
+ a=i*pi/2+.4
+ x=-.36+.38*math.cos(a);z=-.18+.38*math.sin(a)
+ for j in range(4):
+  crown_leaf((x,.04+1.79-j*.13,z),a+j*.8,.22,.070,leafbright if j==0 else leafdark)
 tube([(-.80,.09,.65),(-.35,.11,.55),(.20,.07,.78)],[.09,.075,.025],bark,8)
 for x in [-.65,-.36]:
  cyl((x,.13,.68),.045,.035,.19,cream);ball((x,.25,.68),(.24,.12,.23),cap)
@@ -1571,76 +1588,92 @@ export('dungeon_star_life',1600)
 # Scenic focal points inspired by the approved visual brief. Built as actual
 # three-dimensional meshes, not reference-image billboards.
 clear()
-# Mossy brook with a sculpted cascade, layered rock ledges and flowering banks.
+# A28: replace the old single drop and ellipsoid pool. A connected two-tier
+# ravine with independent water sheets, split channels and irregular banks.
+# Keep the established lower landing (.40,.64) for mist and spatial ambience.
 stream=mat('woodland turquoise stream',(.055,.44,.48),.12,.27)
 foam=mat('cascade pale highlights',(.56,.87,.90),.05,.32)
 fall_stream=mat('woodland falling sheet',(.07,.48,.51),.12,.24)
 fall_foam=mat('woodland falling foam',(.69,.91,.91),.02,.30)
-natural_rock((0,.16,.08),(2.72,.32,2.38),foreststone,2800)
-# Tall fractured escarpment, connected ledges and a moss-covered upper lip.
-natural_rock((-.59,1.12,-.50),(1.30,2.25,1.25),forestedge,2801)
-natural_rock((.60,1.00,-.53),(1.23,2.02,1.28),foreststone,2802)
-natural_rock((0,1.89,-.68),(1.58,.55,.84),foreststone,2803)
-natural_rock((-.63,2.13,-.55),(1.10,.23,.91),moss,2804)
-natural_rock((.68,1.78,-.51),(1.02,.30,.88),moss,2805)
-natural_rock((-.99,.42,.20),(.54,.66,1.21),moss,2806)
-natural_rock((1.00,.38,.20),(.52,.56,1.18),moss,2807)
-# Keep the verified staging shoreline, widened to meet the taller waterfall.
-ball((0,.27,.46),(2.19,.12,1.65),forestedge)
-ball((0,.32,.46),(2.02,.11,1.52),stream)
-ball((0,2.20,-.64),(1.02,.07,.62),stream)
-# Continuous scalloped water sheet with a broad crest, curved drop and
-# widening splash apron. Thin surface geometry instead of four pipe meshes.
-def cascade_point(t,u):
- # The crest turns over the cliff, then drops vertically and flares into the pool.
- y=.34+1.88*(1-t**1.24)
- z=-.52+.46*(1-math.exp(-9*t))+.70*t**4
- width=.45+.32*t**3
- # Broad curved sheet with asymmetric channels and a flared impact apron.
- scallop=.012*math.sin(u*19+t*11)*math.sin(t*pi)
- return (u*width+.035*math.sin(t*pi),y+.012*math.sin(u*17+t*11),z+.014*math.cos(u*9+t*4)+scallop)
-verts=[];faces=[];rows=19;cols=13
-for j in range(rows):
- t=j/(rows-1)
- for i in range(cols):
-  u=i/(cols-1)*2-1
-  verts.append(cascade_point(t,u))
-for j in range(rows-1):
- for i in range(cols-1):
-  a=j*cols+i;faces.append((a,a+1,a+cols+1,a+cols))
-waterfall=architectural_mesh('continuous cascade sheet',verts,faces,fall_stream)
-waterfall.modifiers.new('water sheet depth','SOLIDIFY').thickness=.012
-# Long narrow foamy streaks conform to the falling sheet.
-for k in range(5):
- u=(k-2)*.30
- points=[]
- for j in range(7):
-  t=.04+j*.146
-  x,y,z=cascade_point(t,u);points.append((x,y+.006,z+.024))
- tube(points,[.012,.014,.012,.013,.011,.010,.007],fall_foam,6)
-for k in range(12):
- a=k*2*pi/12
- ball((.66*math.cos(a),.39,.64+.22*math.sin(a)),(.14+.035*(k%3),.045,.10),foam)
-# Fallen log with visible branching and richly planted bank, rather than bare rock.
-tube([(-1.01,.28,.18),(-.80,.34,.43),(-.58,.32,.65),(-.31,.25,.78)],[.13,.12,.10,.06],bark,10)
-tube([(-.80,.34,.43),(-.65,.48,.38),(-.54,.53,.33)],[.055,.037,.018],bark,8)
-for k in range(4):leaf_rosette((-.92+k*.16,.35,.51+k*.06),2820+k,leafdark,leafbright,.22,fronds=4,pairs=3)
-for x in [-.78,.78]:
- leaf_rosette((x,.27,.25),2810+int(x*10),leafdark,leafbright,.42,fronds=6,pairs=4)
+natural_rock((0,.14,.07),(2.70,.30,2.34),foreststone,2800)
+# Eroded cliff: tall side buttresses, staggered strata, and an inset ledge.
+for i,(p,size,m) in enumerate([
+ ((-.79,1.05,-.55),(.94,2.12,1.03),forestedge),
+ ((.82,.91,-.57),(.90,1.82,1.09),foreststone),
+ ((-.29,1.62,-.66),(1.24,1.05,.88),foreststone),
+ ((.31,1.20,-.36),(1.22,.40,.88),forestedge),
+ ((-.76,2.08,-.57),(.89,.23,.74),moss),
+ ((.82,1.77,-.55),(.79,.23,.76),moss),
+ ((-.96,.42,.15),(.49,.64,1.10),moss),
+ ((.96,.37,.20),(.49,.55,1.13),moss)]):
+ natural_rock(p,size,m,2801+i)
+# A shallow irregular meshed pool, with separate stone shoreline.
+def woodland_pool(name,cx,y,cz,rx,rz,seed,m):
+ verts=[(cx,y-.012,cz)];faces=[];n=24
+ for band in range(1,4):
+  for i in range(n):
+   a=i*2*pi/n
+   r=band/3*(1+.055*math.sin(a*5+seed)+.04*math.cos(a*3))
+   verts.append((cx+rx*r*math.cos(a),y+.006*math.sin(a*4+band),cz+rz*r*math.sin(a)))
+ for i in range(n):faces.append((0,1+i,1+(i+1)%n))
  for j in range(2):
-  xx=x+j*.12
-  cyl((xx,.23,.61),.035,.029,.15,cream)
-  ball((xx,.33,.61),(.21,.12,.20),cap)
-# Daisy petals have a raised curved midrib instead of 20 tiny spheres.
-# The flowers retain all five visible petals and golden centers.
-for x,z in [(-.71,-.51),(.79,-.44),(.52,.65),(-.49,.68)]:
+  for i in range(n):
+   q=1+j*n+i;qn=1+j*n+(i+1)%n;faces.append((q,qn,qn+n,q+n))
+ ob=architectural_mesh(name,verts,faces,m)
+ ob.modifiers.new('shallow surface depth','SOLIDIFY').thickness=.012
+ return ob
+woodland_pool('lower irregular turquoise basin',0,.345,.46,1.03,.74,2810,stream)
+woodland_pool('middle spill basin',.15,1.34,-.12,.59,.35,2811,stream)
+woodland_pool('high source basin',-.25,2.17,-.67,.52,.29,2812,stream)
+# Separate gravity-aligned channels flow around rock noses, not a single curtain.
+def woodland_fall(name,x0,x1,y0,y1,z0,z1,w0,w1,seed):
+ rows=15;cols=9;verts=[];faces=[]
+ def sample(t,u):
+  bend=1-math.exp(-7*t)
+  x=x0+(x1-x0)*t+u*(w0+(w1-w0)*t**3)+.018*math.sin(t*pi*2+seed)
+  y=y0+(y1-y0)*t**1.18+.009*math.sin(u*11+t*14)*math.sin(t*pi)
+  z=z0+(z1-z0)*(.55*bend+.45*t**3)+.014*math.sin(u*12+seed)*math.sin(t*pi)
+  return (x,y,z)
+ for j in range(rows):
+  for i in range(cols):verts.append(sample(j/(rows-1),i/(cols-1)*2-1))
+ for j in range(rows-1):
+  for i in range(cols-1):
+   q=j*cols+i;faces.append((q,q+1,q+cols+1,q+cols))
+ ob=architectural_mesh(name,verts,faces,fall_stream)
+ ob.modifiers.new('thin flowing membrane','SOLIDIFY').thickness=.009
+ for k in range(3):
+  path=[]
+  for j in range(8):
+   x,y,z=sample(.035+j*.132,(k-1)*.60)
+   path.append((x,y+.008,z+.022))
+  tube(path,[.010,.014,.012,.010,.014,.010,.009,.005],fall_foam,5)
+woodland_fall('upper angled ribbon',-.31,.12,2.19,1.35,-.59,.15,.30,.37,2)
+woodland_fall('main lower broad ribbon',.14,.18,1.38,.36,.05,.65,.36,.46,5)
+woodland_fall('left narrow spillway',-.47,-.58,1.36,.36,-.06,.63,.12,.18,7)
+# Flat broken foam crescents, not floating white spheres.
+for k in range(10):
+ a=k*2*pi/10;cx=.62*math.cos(a);cz=.64+.21*math.sin(a)
+ verts=[];faces=[]
+ for j in range(5):
+  ang=a-.35+j*.18
+  for r in [.065,.12+.018*(k%3)]:
+   verts.append((cx+r*math.cos(ang),.365+.004*math.sin(j),cz+r*math.sin(ang)))
+ for j in range(4):faces.append((2*j,2*j+1,2*j+3,2*j+2))
+ architectural_mesh('broken pool foam crest',verts,faces,foam)
+# Roots, ferns, hanging cliff vegetation and small flower clusters.
+tube([(-1.07,.23,.13),(-.89,.34,.38),(-.67,.31,.61),(-.37,.24,.81)],[.14,.12,.09,.025],bark,9)
+tube([(-.88,.33,.39),(-.74,.48,.37),(-.61,.54,.29)],[.05,.031,.012],bark,6)
+for i,(x,y,z) in enumerate([(-.89,.30,.26),(.86,.29,.38),(-.94,.36,.71),(.83,.31,.77),(-.78,1.10,-.13),(.84,1.28,-.18),(-.74,2.10,-.36),(.79,1.79,-.32)]):
+ leaf_rosette((x,y,z),2840+i,leafdark,leafbright,.34+.04*(i%3),fronds=4,pairs=3)
+ if i>=4:
+  for j in range(3):
+   a=j*2.2+i
+   crown_leaf((x+.07*math.cos(a),y-.06-j*.07,z+.06),a,.18,.058,leafbright if j==0 else leafdark)
+for x,z in [(-.73,.55),(.78,.49),(-.44,.91),(.55,.85)]:
  for k in range(5):
   ang=k*2*pi/5
-  crown_leaf((x+.022*math.cos(ang),.30,z+.022*math.sin(ang)),ang,.095,.039,white)
- ball((x,.34,z),(.075,.05,.075),gold)
-# Vegetation on the cliff itself, not merely on the flat floor below it.
-for i,(x,y,z) in enumerate([(-.88,1.02,-.22),(.80,1.34,-.30),(-.57,2.22,-.43),(.66,1.88,-.31)]):
- leaf_rosette((x,y,z),2840+i,leafdark,leafbright,.38,fronds=4,pairs=3)
+  crown_leaf((x,.32,z),ang,.095,.039,white)
+ ball((x,.35,z),(.07,.045,.07),gold)
 export('dungeon_forest_vista',9500)
 clear()
 # Hollow sponge tubes, layered plate coral and shell bed; no solid cylinders.
@@ -1762,7 +1795,10 @@ clear()
 # low flowering plants join the spaces between mature trees.
 for i in range(5):
  a=i*2*pi/5+.13*math.sin(i*1.7);x=(.39+.06*(i%2))*math.cos(a);z=(.36+.04*(i%3))*math.sin(a)
- leaf_rosette((x,.035,z),3100+i,leafdark,leafbright,.29+.07*(i%3),fronds=4,pairs=3)
+ leaf_rosette((x,.035,z),3100+i,leafdark,leafbright,.29+.07*(i%3),fronds=3,pairs=3)
+ for j in range(5):
+  ang=a+j*2*pi/5
+  crown_leaf((x,.045+.022*(j%2),z),ang,.22+.035*(j%3),.075,leafbright if j%3==0 else leafdark)
  for j in range(3):
   ang=a+j*1.7;crown_leaf((x+.20*math.cos(ang),.022,z+.20*math.sin(ang)),ang,.17,.055,autumn)
 for k,(x,z) in enumerate([(-.29,.19),(.32,-.12)]):
