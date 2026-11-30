@@ -4,15 +4,15 @@ Updated: 2026-11-29 (America/Puerto_Rico)
 Repository: `1993velezpadilla-source/Drag-mini`
 Branch: `feature/kindria-v27-1-validation`
 PR #17: open, draft. No merge or release.
-Latest verified implementation SHA: `d43005470500898d2ae04b4ae1cf4ca4d7ca628d` — A05, confirmed on the remote branch.
+Latest verified implementation SHA: `22b86a44c293ff53b813ae74a4ab1ba5d6aa024e` — A06 / R7, confirmed on the remote branch.
 Previous implementation checkpoints: A02 `9614246`, A03 `5402027`, A04 `ea53d2f`.
-This checkpoint: VFX-A06 / visual revision 7. Implementation, 18 staged captures and test logs are being published. The previous baseline above remains the latest remotely verified source until this checkpoint is pushed and verified. PR #17 remains open and draft.
+This checkpoint: VFX-A06 / visual revision 7. Implementation and original 18 captures are published. This QA checkpoint adds 42 views (remaining five directions and two biome variants) and a current-source 150-frame motion proof. PR #17 remains open and draft.
 
 ## Current phase
 
 A06 refines three existing individual iterations: Surf, Twister and Moon Prism. Surf has a filled lower volume, independently sampled inner normals and a folding contact crest. Twister has an advected-density wind material with interior shading. Moon Prism now uses bevel/table/belt facets, a pearlescent material, six fragments and folded ground rays. Their cosmetic contact tails are 0.24 / 0.20 / 0.24 seconds; actual ledger dispatch, actor pose and gameplay turn/input clocks remain unchanged and were checked separately.
 
-The capture tool now accepts all eight directions and three biome IDs. It chooses existing open floor tiles and checks the staged target, correcting a wall-occlusion error found during review. E/NW/S captures for these three moves are saved with this checkpoint. The source still has only 20 individual iterations across 18 families; 569 await individual redesign. No artistic approvals.
+The capture tool now accepts all eight directions and three biome IDs. It chooses existing open floor tiles and checks the staged target, correcting a wall-occlusion error found during review. The full eight-direction set and all three biome palette variants are now captured for these three moves: 60 staged JPGs total. These scenes still lack authored biome meshes and do not establish real-biome visual acceptance. The source still has only 20 individual iterations across 18 families; 569 await individual redesign. No artistic approvals.
 
 ## A05 presentation correction
 
@@ -102,10 +102,10 @@ Local Godot 4.7.2 on A06:
 - Reference-six geometry/lifecycle: PASS.
 - World-reaction scheduler: prior PASS (18 families / 3 biomes / caps / cleanup); unchanged, not rerun in A06.
 - Existing cast timeline: seven scenarios, nine attempts, expected confirmed meshes 5, reactions 2, zero failures.
-- Visible GL Compatibility (Mesa llvmpipe): three R7 moves / E,NW,S / 18 staged JPGs; no script/shader errors. Some teardown runs warn about 8 ObjectDB instances; inspect this cleanup warning before device certification.
+- Visible GL Compatibility (Mesa llvmpipe): three R7 moves / E,NW,S / 18 staged JPGs; no script/shader errors. Some teardown runs warned about ObjectDB instances; a repeated verbose three-move capture did not reproduce it. The warning is unresolved, not called fixed.
 - A05 on `d430054`: [VFX review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46338543619), plus smoke, integration and presentation regression passed. Android export was still running at the start of this session.
 - Historical A04 cache regression: 128 cases / five attributes, zero differences. Both R6 sources are now pinned; this check is not R7 art equivalence.
-- A06 CI Godot 4.4.1: pending after push.
+- A06 CI on `22b86a4`: smoke and integration PASS; [VFX review](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46340770345) and Android export still running at this QA checkpoint.
 
 
 VFX-A01 CI on `7a8a313`: [review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46333571812). It produced 589 move / 1,178 image captures and an 18-family staged showcase. Artifact `15339346539`, expires 2027-02-28. It was downloaded and 18 contact stills plus three full-size stills inspected; those are baseline evidence, not new AAA art approvals. Their capture metadata says no authored biome meshes and no physical Android capture.
@@ -132,6 +132,12 @@ CPU observations (Godot 4.7.2 headless, Xeon 8573C, 96 samples after 16 warmups)
 - Android export status needs a fresh run/artifact check before claiming an APK; no physical device tests were performed.
 - Prior full-catalog Actions artifacts expire; the new 20-move evidence in this commit is durable source-tree content.
 
+## A06 extended QA evidence
+
+VFX CI source filters now exclude generated review folders and documentation; source/shader/capture/tooling and root catalog JSON changes still trigger validation. This avoids repeating the full 589-move render for evidence-only uploads.
+
+`review-a06-r7/extended/` contains 42 additional JPGs, per-run metadata/logs, a 150-frame / 6.25-second / 0.25x staged motion proof, verbose teardown log and SHA256 manifest. Exact render source: `22b86a44c293ff53b813ae74a4ab1ba5d6aa024e`. The model/material art review is still open.
+
 ## Exact next development task
 
-A06-QA: verify the remote checkpoint SHA and CI, then record current-source motion and the remaining five directional views plus biome variants for Surf/Twister/Moon Prism. Inspect the 8-ObjectDB teardown warning. Prioritize breaking foam, grounded funnel contrast and a stronger non-crown prism formation, with truthful visual reviews. Continue the other 17 individual iterations and remaining 569 only after improving these foundations. Real biome vegetation/surface binding, custom per-attack audio and physical Android measurements remain pending.
+A07: verify A06 CI completion, then connect the confirmed world-reaction scheduler to the existing forest/kelp/water shader response inputs. Inspection found they still read only legacy `fx_residues`, bypassed by remastered casts. Keep response sites inside confirmed cells, bounded for simultaneous effects, and gameplay-neutral. Add a targeted material binding regression. Generate/review existing authored biome assets through the project's Blender source before claiming observed vegetation reactions. Continue current art corrections and investigate the intermittent teardown warning; no artistic or Android performance approval yet.

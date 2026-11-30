@@ -9,7 +9,10 @@ on:
       - 'my-forever-pet/godot-arcade/test_combat_vfx*.gd'
       - 'my-forever-pet/godot-arcade/export_combat_vfx_profiles.gd'
       - 'my-forever-pet/godot-arcade/dungeon_view.gd'
-      - 'my-forever-pet/roadmap/combat-vfx/**'
+      - 'my-forever-pet/godot-arcade/benchmark_combat_vfx.gd'
+      - 'my-forever-pet/roadmap/combat-vfx/*.py'
+      - 'my-forever-pet/roadmap/combat-vfx/*.json'
+      - 'my-forever-pet/roadmap/combat-vfx/tools/**'
   workflow_dispatch:
 permissions:
   contents: read

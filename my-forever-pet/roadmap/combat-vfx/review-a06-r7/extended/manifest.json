@@ -1,0 +1,333 @@
+{
+  "render_source_commit": "22b86a44c293ff53b813ae74a4ab1ba5d6aa024e",
+  "staged": true,
+  "physical_android": false,
+  "authored_biome_meshes": false,
+  "visual_revision": 7,
+  "new_directions": [
+    "N",
+    "NE",
+    "SE",
+    "SW",
+    "W"
+  ],
+  "existing_directions_in_parent_folder": [
+    "E",
+    "NW",
+    "S"
+  ],
+  "new_biomes": [
+    1,
+    2
+  ],
+  "additional_jpgs": 42,
+  "total_r7_directional_and_biome_jpgs": 60,
+  "video_frames": 150,
+  "fps": 24,
+  "playback": "0.25x",
+  "video_seconds": 6.25,
+  "artistically_approved": 0,
+  "cleanup_notes": "A repeated verbose three-move run did not reproduce the intermittent ObjectDB warning. This does not establish a fix.",
+  "files": [
+    {
+      "file": "N/capture.json",
+      "bytes": 991,
+      "sha256": "3917a76dd3cf92dbf8b79a75fbda7b64783c0bfd2894ef961d377790c54f87a6"
+    },
+    {
+      "file": "N/eos_162-cast.jpg",
+      "bytes": 37865,
+      "sha256": "1525063c871911ba99ec61c2410ac58ba06380cb7acbcec41113aa91b4b71c1c"
+    },
+    {
+      "file": "N/eos_162-contact.jpg",
+      "bytes": 38281,
+      "sha256": "d2a4ed6bc7e27e47fe2b6658d318e6117cc7386d0c558209461385acffc10a49"
+    },
+    {
+      "file": "N/eos_219-cast.jpg",
+      "bytes": 36250,
+      "sha256": "7a158091cb8873db7e29ac0b518c7e80d5122a7ea98dfe872f7f68dee6558c39"
+    },
+    {
+      "file": "N/eos_219-contact.jpg",
+      "bytes": 37360,
+      "sha256": "c379fc668778c0b557e95d03c0605ffc0e0ed7f778ff4d58ce6fc0aeb4acf9aa"
+    },
+    {
+      "file": "N/lib_fairy_3-cast.jpg",
+      "bytes": 36443,
+      "sha256": "3514619524ebdf5d7f6879c79b29f6cb48cf68fb2682fbf704c31bbc9b1f6eab"
+    },
+    {
+      "file": "N/lib_fairy_3-contact.jpg",
+      "bytes": 37271,
+      "sha256": "2cb2054d61002ac3ba97b161d463278d4d1d082c8c38512843407893ea5cf960"
+    },
+    {
+      "file": "N-visible.log",
+      "bytes": 878,
+      "sha256": "f9cb70d48616e3a842e20722dd2f23079406a13de6bd9a7b8a9db505c8e8a0bd"
+    },
+    {
+      "file": "NE/capture.json",
+      "bytes": 992,
+      "sha256": "957b0ac9ce48914a6b9c2643c8bcbfe3c3bb4f3a842806d713aff6560a1150d6"
+    },
+    {
+      "file": "NE/eos_162-cast.jpg",
+      "bytes": 41184,
+      "sha256": "b4cb0c65befdc320487ce80102de132f6baa3cfb6e238094861478dcf51935b0"
+    },
+    {
+      "file": "NE/eos_162-contact.jpg",
+      "bytes": 41178,
+      "sha256": "5ee22780ad32a46f79abef3f8d66d38acdefdbe13e3e72b1bd47b0724699cf12"
+    },
+    {
+      "file": "NE/eos_219-cast.jpg",
+      "bytes": 38697,
+      "sha256": "8726b380bf21eb2287fe8a37833690c30b45e98c7d0d512a1c1b575106e0295a"
+    },
+    {
+      "file": "NE/eos_219-contact.jpg",
+      "bytes": 40257,
+      "sha256": "f50058d16d2b2d93e594fa897453471ea34814866269d4c243b0724421df1206"
+    },
+    {
+      "file": "NE/lib_fairy_3-cast.jpg",
+      "bytes": 38920,
+      "sha256": "1feef8011a56742aaa7cba140dbba275c0efabf9f2663cb378e76baaf0c2f249"
+    },
+    {
+      "file": "NE/lib_fairy_3-contact.jpg",
+      "bytes": 39381,
+      "sha256": "aa6cee3bd102bdefef52891305d53fe14a3c4faec9b9372ff67a639c8e3413f1"
+    },
+    {
+      "file": "NE-visible.log",
+      "bytes": 878,
+      "sha256": "5885cd7e2b4917d4eeefbe82e35c11f83c5b63a99c9bc6d1a06091776b5bf1c9"
+    },
+    {
+      "file": "SE/capture.json",
+      "bytes": 992,
+      "sha256": "da3e14e9dbd68c2cf43f85da517a105f588c0b558462b60aade84c7866a4ce3c"
+    },
+    {
+      "file": "SE/eos_162-cast.jpg",
+      "bytes": 42762,
+      "sha256": "8e586863ff5877ea14f5604be99f1f8f8048ac021ef21993c122f1b63d486212"
+    },
+    {
+      "file": "SE/eos_162-contact.jpg",
+      "bytes": 41863,
+      "sha256": "3f009c91e930eb447cbbb2e9fbab73c265702b23e6782038cc119ccdcc319ce6"
+    },
+    {
+      "file": "SE/eos_219-cast.jpg",
+      "bytes": 43376,
+      "sha256": "ffc25e8cdda956e61afa4287a09cf269d7a5d18b25b283906e5019ef68d483d0"
+    },
+    {
+      "file": "SE/eos_219-contact.jpg",
+      "bytes": 43095,
+      "sha256": "334913feac836cc481cc5d8ae0c96eae93dbd19e5c7b57c4cca5fb7c830b0fb6"
+    },
+    {
+      "file": "SE/lib_fairy_3-cast.jpg",
+      "bytes": 41107,
+      "sha256": "defdbdeba103d85e34dacd572ce76fb03f548c3a09fce490da12f2ae949d3d98"
+    },
+    {
+      "file": "SE/lib_fairy_3-contact.jpg",
+      "bytes": 41421,
+      "sha256": "a21c165a4bed96b0b2048369a55d995be548ee4c2b04da96b535c2e7c7dd39c8"
+    },
+    {
+      "file": "SE-visible.log",
+      "bytes": 1009,
+      "sha256": "75b3dc2d66893c6d6b4396aa4092b59cba64fa385d6f0e8fd0f08d4761118519"
+    },
+    {
+      "file": "SW/capture.json",
+      "bytes": 992,
+      "sha256": "adf3d5eb158505047dc688dad9cc46ab249b92a598dfadf455a023579fde15bc"
+    },
+    {
+      "file": "SW/eos_162-cast.jpg",
+      "bytes": 43333,
+      "sha256": "86fa38db8b29e7190c7da0b022341988e60bb3ac35f7fcef971d544a658b15f4"
+    },
+    {
+      "file": "SW/eos_162-contact.jpg",
+      "bytes": 43482,
+      "sha256": "213694605badcdff4a6f323727f8c4033d2c2977de66a760360d8b975c671374"
+    },
+    {
+      "file": "SW/eos_219-cast.jpg",
+      "bytes": 43787,
+      "sha256": "556d8da5fd9d9eb3d14eeebe84bbb86b14f360e55ffb3f8653652f838a03f203"
+    },
+    {
+      "file": "SW/eos_219-contact.jpg",
+      "bytes": 43190,
+      "sha256": "c522f3b985a1b1c143003f4e846f77dfd62344db18ec4c76270aa69d36f4c771"
+    },
+    {
+      "file": "SW/lib_fairy_3-cast.jpg",
+      "bytes": 41722,
+      "sha256": "d5c874e04bcbcc74ef640976f8d601a779710d20188e33d991b9321d3118fdba"
+    },
+    {
+      "file": "SW/lib_fairy_3-contact.jpg",
+      "bytes": 41971,
+      "sha256": "d5bf13b1ea1197579b97ab505a03255496791399791913b799daba15ebe22b3d"
+    },
+    {
+      "file": "SW-visible.log",
+      "bytes": 878,
+      "sha256": "43d2b5cd8e90ac4d4dd50352aee3f149519809f0c3d76e306f9170760ee3e65f"
+    },
+    {
+      "file": "W/capture.json",
+      "bytes": 991,
+      "sha256": "5bb1d1155bfef6a0b31c8bcabc3a3f899d2791c165537613ac68f7f2ca43d6af"
+    },
+    {
+      "file": "W/eos_162-cast.jpg",
+      "bytes": 41738,
+      "sha256": "6f0a81f7210600cb21d72ff05f65f559afd2fe5c51af79463de1ce525607a585"
+    },
+    {
+      "file": "W/eos_162-contact.jpg",
+      "bytes": 41669,
+      "sha256": "81058481f555ad53ba893f2eb52d59375aee721bc70b0fbba55f035c685806cf"
+    },
+    {
+      "file": "W/eos_219-cast.jpg",
+      "bytes": 40818,
+      "sha256": "abd82e67b2d79803c6c7247b8f806e2d4092615f64683a7f7cb07612ef6c071a"
+    },
+    {
+      "file": "W/eos_219-contact.jpg",
+      "bytes": 41171,
+      "sha256": "a4400191bca27865babb1cab71dc5427b48e3a8f772e6a5f734aa8d1cb493cbc"
+    },
+    {
+      "file": "W/lib_fairy_3-cast.jpg",
+      "bytes": 40143,
+      "sha256": "ea86e0e958395a82a2b355de892a1ae91343149f16996aeffd4fcb06db530a7e"
+    },
+    {
+      "file": "W/lib_fairy_3-contact.jpg",
+      "bytes": 40561,
+      "sha256": "bd661130d67de7a1f7f17da86d1911c92a7ae7ba995e20d3d42db187d81d272d"
+    },
+    {
+      "file": "W-visible.log",
+      "bytes": 878,
+      "sha256": "efddf1af798d4a67f981d6cd97815846607bcf0071dee7baa4113a75747e856c"
+    },
+    {
+      "file": "biome-1/capture.json",
+      "bytes": 990,
+      "sha256": "e3aeefe0922c0efef382953ad11029a12144f72d8a62de77388bdeb431d40f8a"
+    },
+    {
+      "file": "biome-1/eos_162-cast.jpg",
+      "bytes": 48180,
+      "sha256": "54864362811a1fe64961db6db9ddf231118b9139a78de9afc0a3fb0edef55fb3"
+    },
+    {
+      "file": "biome-1/eos_162-contact.jpg",
+      "bytes": 47789,
+      "sha256": "896fe9d69c439c9c5986544702a003b5b7b606e93e9b83f63a5c9a7447661ccb"
+    },
+    {
+      "file": "biome-1/eos_219-cast.jpg",
+      "bytes": 46620,
+      "sha256": "cb2cfa44b208a2c8e9a478ed66beb0bce54bba67f400c1502bc1b205e7762e8d"
+    },
+    {
+      "file": "biome-1/eos_219-contact.jpg",
+      "bytes": 47200,
+      "sha256": "7bb445f810415dbf607aaa3391b38396944ff33497b63a3dca17fa645ea7be5d"
+    },
+    {
+      "file": "biome-1/lib_fairy_3-cast.jpg",
+      "bytes": 46564,
+      "sha256": "b9320f476b633a7fd5278bf3152b17dd12dacc910a69c9a2c31d571f7e9ed956"
+    },
+    {
+      "file": "biome-1/lib_fairy_3-contact.jpg",
+      "bytes": 47463,
+      "sha256": "e260377067bbd4c8da22c3210ef959344a78da7dd2928da1a5671f42596e4d1d"
+    },
+    {
+      "file": "biome-1-visible.log",
+      "bytes": 878,
+      "sha256": "8f31e6b727fec7a6e61dd4a4e3c45d736fcac1e22b907ac3d78d13a6a0db4349"
+    },
+    {
+      "file": "biome-2/capture.json",
+      "bytes": 991,
+      "sha256": "7492d444364ff1c795c71af50db2913d9111941715c93c2b5876204b0cf62fbb"
+    },
+    {
+      "file": "biome-2/eos_162-cast.jpg",
+      "bytes": 56441,
+      "sha256": "4ee17ae621d47086ef92ea03a088e17dc6ca43c6808f2ce8c208a8c2cfae88f3"
+    },
+    {
+      "file": "biome-2/eos_162-contact.jpg",
+      "bytes": 56214,
+      "sha256": "7e1db79706faefc7a65d682dc346f79edf5904c6cc1d1909e60635f05544bfba"
+    },
+    {
+      "file": "biome-2/eos_219-cast.jpg",
+      "bytes": 54196,
+      "sha256": "5b10464257be17a41e79779a81c725f5e3805cba9018d683aa708b054207daac"
+    },
+    {
+      "file": "biome-2/eos_219-contact.jpg",
+      "bytes": 55735,
+      "sha256": "bbae1e6bb126322f08dd275bdc1fd97a50a254c7f05a7592d7cf54886b9aa081"
+    },
+    {
+      "file": "biome-2/lib_fairy_3-cast.jpg",
+      "bytes": 54331,
+      "sha256": "2080e8391e710af85f1463dbb3c4bb7e941f6ee46733353df1cf9dfa8225b8cb"
+    },
+    {
+      "file": "biome-2/lib_fairy_3-contact.jpg",
+      "bytes": 55509,
+      "sha256": "3813143d190112de0d975fb21bae3500749eec7b08c33333f2c4166914e03bd2"
+    },
+    {
+      "file": "biome-2-visible.log",
+      "bytes": 878,
+      "sha256": "6a088c6066ac4971c9c697679bdd7125eb33ac06a516c7f923f91823ef700ef8"
+    },
+    {
+      "file": "motion-capture.json",
+      "bytes": 997,
+      "sha256": "5f5caffe9351c79165736784ebae0466c916159a50ed33fcd247497a1e2f4741"
+    },
+    {
+      "file": "motion-r7.mp4",
+      "bytes": 479872,
+      "sha256": "e3e20c5612ef35715a9e0a105675aa72adc673edb62884b60c00e3c34972b5d1"
+    },
+    {
+      "file": "motion.log",
+      "bytes": 880,
+      "sha256": "02ec2d10239dd4357e7d7758e845be512e3e689eeeeb6c131678b18002a6a950"
+    },
+    {
+      "file": "teardown-verbose.log",
+      "bytes": 4920,
+      "sha256": "7ec63039f505f0fd077d166071ea00f75251fb28b56a2965c1d1d145fbf5d04a"
+    }
+  ]
+}
