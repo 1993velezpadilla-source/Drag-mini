@@ -2,7 +2,7 @@ name: Kindria Android test APK
 on:
   push:
     branches: [feature/kindria-v27-1-validation]
-    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/combat_vfx*', 'my-forever-pet/godot-arcade/combat_fire_audio.gd', 'my-forever-pet/godot-arcade/test_combat_vfx*.gd', 'my-forever-pet/godot-arcade/cinematic_gauntlet.gd', 'my-forever-pet/godot-arcade/blender_assets.py', 'my-forever-pet/godot-arcade/bake_combat_frames.gd', 'my-forever-pet/godot-arcade/test_combat_auxiliary_bake.gd']
+    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/combat_vfx*', 'my-forever-pet/godot-arcade/combat_fire_audio.gd', 'my-forever-pet/godot-arcade/test_combat_vfx*.gd', 'my-forever-pet/godot-arcade/cinematic_gauntlet.gd', 'my-forever-pet/godot-arcade/blender_assets.py', 'my-forever-pet/godot-arcade/bake_combat_frames.gd', 'my-forever-pet/godot-arcade/bake_combat_audio.gd', 'my-forever-pet/godot-arcade/test_combat_auxiliary_bake.gd']
   workflow_dispatch:
 concurrency:
   group: kindria-android-test-${{ github.ref }}
