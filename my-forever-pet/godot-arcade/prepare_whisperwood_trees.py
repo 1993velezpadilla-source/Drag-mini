@@ -56,7 +56,9 @@ for key,rel in sorted(manifest["tree_candidates"].items()):
     lo,hi=bounds(objects)
     size=hi-lo
     assert min(size)>0.001,key
-    width,height,cap=GROUND_PROFILES.get(key,(2.05,2.80,TRI_CAP))
+    plant_profiles={"fern":(.84,.55,900),"flower":(.62,.48,700),"shrub":(1.08,.78,1300),"fungus":(.55,.36,650),"grass":(.70,.42,700)}
+    family=manifest.get("plant_families",{}).get(key)
+    width,height,cap=plant_profiles[family] if family else GROUND_PROFILES.get(key,(2.05,2.80,TRI_CAP))
     factor=min(width/max(size.x,size.y),height/size.z)
     pivot=Vector(((lo.x+hi.x)*.5,(lo.y+hi.y)*.5,lo.z))
     for obj in objects:
