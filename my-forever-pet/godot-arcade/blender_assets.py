@@ -739,7 +739,7 @@ def rock_slab(p,size,m,seed,bevel=.045):
    co=me.vertices[me.loops[li].vertex_index].co;uv.data[li].uv=(co[axes[0]]*.9+.5,co[axes[1]]*.9+.5)
  o=bpy.data.objects.new('weathered stone slab',me);bpy.context.collection.objects.link(o)
  return finish(o,m,bevel)
-def tube(points,radii,m,sides=8):
+def tube(points,radii,m,sides=8,premium=False):
  # Parallel-transported circular cross sections: horizontal roots and branching
  # coral retain their volume rather than collapsing into horizontal discs.
  from mathutils import Vector
@@ -747,7 +747,25 @@ def tube(points,radii,m,sides=8):
  path=[Vector(v(p)) for p in points]
  woody=m.name=='weathered roots'
  # Densify only thick woody branches; all other biomes retain their mesh budgets.
- if woody and max(radii)>=.12:
+ if woody and premium and max(radii)>=.06:
+  # A39.3: smoothly curved, tapered hero-tree branches. Keep the
+  # authored joints/endpoints; limit the tangent overshoot at sharp bends.
+  old_path=path;old_radii=radii;path=[];radii=[]
+  for i in range(len(old_path)-1):
+   a,b=old_path[i],old_path[i+1]
+   segment=b-a
+   ta=(b-old_path[max(0,i-1)])*.5
+   tb=(old_path[min(len(old_path)-1,i+2)]-a)*.5
+   limit=segment.length*.85
+   if ta.length>limit:ta=ta.normalized()*limit
+   if tb.length>limit:tb=tb.normalized()*limit
+   for j in range(4):
+    t=j/4;t2=t*t;t3=t2*t
+    path.append(a*(2*t3-3*t2+1)+ta*(t3-2*t2+t)+b*(-2*t3+3*t2)+tb*(t3-t2))
+    radii.append(old_radii[i]*(1-t)+old_radii[i+1]*t)
+  path.append(old_path[-1]);radii.append(old_radii[-1])
+  sides=max(sides,32 if max(radii)>=.22 else 24 if max(radii)>=.12 else 16)
+ elif woody and max(radii)>=.12:
   old_path=path;old_radii=radii;path=[];radii=[]
   for i in range(len(old_path)-1):
    path.extend([old_path[i],old_path[i].lerp(old_path[i+1],.5)])
@@ -773,6 +791,10 @@ def tube(points,radii,m,sides=8):
     # Longitudinal ribs and split buttresses, not perfectly round poles.
     foot=max(0.0,1.0-i/max(1,len(path)-1)*3.0)
     rad=r*(1+.10*math.sin(3*ang+i*.18)+.065*math.cos(5*ang-i*.14)+.035*math.sin(7*ang+i*.31)+.12*foot*math.cos(4*ang))
+    if premium and max(radii)>=.06:
+     t=i/max(1,len(path)-1)
+     # Real bark flutes, with a slowly twisting grain rather than uniform ribs.
+     rad=r*(1+.10*math.sin(3*ang+t*1.6)+.065*math.cos(5*ang-t*1.1)+.025*math.sin(11*ang+t*2.0)+.10*foot*math.cos(4*ang))
    verts.append(tuple(p+rad*(frame*math.cos(ang)+cross*math.sin(ang))))
  for i in range(len(path)-1):
   for j in range(sides):
@@ -1379,14 +1401,15 @@ crown_light=mat('woodland crown light',(.155,.305,.074),0,.76)
 crown_gold=mat('woodland crown gold',(.35,.19,.034),0,.79)
 for crown_material in [crown_shade,crown_green,crown_light,crown_gold]:
  crown_material.use_backface_culling=False
-def woodland_crown(p,dimensions,seed,m,form='broadleaf'):
+def woodland_crown(p,dimensions,seed,m,form='broadleaf',premium=False):
  rng=random.Random(seed)
  rx,ry,rz=[d*.5 for d in dimensions]
  warm=('amber' in m.name or 'golden' in m.name)
  palettes=[crown_shade,crown_gold if warm else crown_green,crown_light]
  batches=[([],[]) for _ in palettes]
  # A38.3: layered inner leaves and sculpted outer sprays, not a
- # uniform cloud of disconnected foliage. Preserve exactly 112 leaflets.
+ # uniform cloud of disconnected foliage. Premium crowns add real
+ # overlapping interior sprays and fine silhouette leaflets.
  assert form in ('broadleaf','tiered','spreading')
  phase=rng.uniform(0,2*pi)
  centers=[]
@@ -1402,9 +1425,9 @@ def woodland_crown(p,dimensions,seed,m,form='broadleaf'):
   else:
    height=.36*math.sin(j*1.73)
   centers.append((rx*radial*math.cos(a),ry*height,rz*radial*math.sin(a)))
- for j in range(112):
+ for j in range(176 if premium else 112):
   cx,cy,cz=centers[j%len(centers)]
-  inner=j<32
+  inner=j<32 or (premium and 112<=j<144)
   a=rng.uniform(0,2*pi)
   radial=math.sqrt(rng.random())*(.42 if inner else .36)
   factor=.42 if inner else 1.0
@@ -1415,6 +1438,9 @@ def woodland_crown(p,dimensions,seed,m,form='broadleaf'):
   dx,dz=math.cos(angle),math.sin(angle);sx,sz=-dz,dx
   length=min(rx,rz)*rng.uniform(.36,.53 if inner else .60)
   width=length*rng.uniform(.30,.43)
+  if premium and j>=144:
+   length*=.69
+   width*=.64
   if form=='tiered':
    width*=.77
    tilt=rng.uniform(-.34,.60)*length
@@ -1459,26 +1485,26 @@ def woodland_buttresses(cx,cz,r,seed):
 # Large backdrop silhouettes. These are placed ONLY beyond the walkable boundary.
 # Forest: branching ancient trunk, root flares and layered leaf canopy.
 clear()
-tube([(0,0,0),(-.12,.58,.06),(.08,1.20,.02),(.14,1.95,-.08)],[.37,.28,.23,.14],bark,12)
+tube([(0,0,0),(-.12,.58,.06),(.08,1.20,.02),(.14,1.95,-.08)],[.37,.28,.23,.14],bark,12,premium=True)
 for i in range(5):
  a=i*2*pi/5
- tube([(0,.34,0),(.36*math.cos(a),.14,.36*math.sin(a)),(.78*math.cos(a),.04,.78*math.sin(a))],[.18,.13,.035],bark)
+ tube([(0,.34,0),(.36*math.cos(a),.14,.36*math.sin(a)),(.78*math.cos(a),.04,.78*math.sin(a))],[.18,.13,.035],bark,premium=True)
 for i in range(4):
  a=i*pi/2+.3;x=.64*math.cos(a);z=.64*math.sin(a)
- tube([(.05,1.15,0),(x*.55,1.63,z*.55),(x,2.15,z)],[.15,.11,.045],bark)
- woodland_crown((x,2.13,z),(.97,.70,.98),7200+i,leafdark if i%2 else moss)
+ tube([(.05,1.15,0),(x*.55,1.63,z*.55),(x,2.15,z)],[.15,.11,.045],bark,premium=True)
+ woodland_crown((x,2.13,z),(.97,.70,.98),7200+i,leafdark if i%2 else moss,premium=True)
  leaf_rosette((x,2.16,z),70+i,leafdark,leafbright,.58)
-woodland_crown((.10,2.30,0),(1.05,.70,1.05),7210,moss)
+woodland_crown((.10,2.30,0),(1.05,.70,1.05),7210,moss,premium=True)
 for i in range(7):
  a=i*2*pi/7
  x=.77*math.cos(a);z=.77*math.sin(a)
- woodland_crown((x,1.97+.11*(i%3),z),(.72,.46,.73),7220+i,leafdark if i%3==0 else moss)
+ woodland_crown((x,1.97+.11*(i%3),z),(.72,.46,.73),7220+i,leafdark if i%3==0 else moss,premium=True)
  leaf_rosette((x,2.06+.10*(i%3),z),180+i,leafdark,leafbright,.38)
 for i in range(5):
  a=i*2*pi/5
- tube([(.31*math.cos(a),.16,.31*math.sin(a)),(.23*math.cos(a)-.07,.67,.23*math.sin(a)),(.19*math.cos(a)+.04,1.12,.19*math.sin(a))],[.045,.035,.016],forestedge)
+ tube([(.31*math.cos(a),.16,.31*math.sin(a)),(.23*math.cos(a)-.07,.67,.23*math.sin(a)),(.19*math.cos(a)+.04,1.12,.19*math.sin(a))],[.045,.035,.016],forestedge,premium=True)
 woodland_buttresses(0,0,.30,9400)
-export('dungeon_forest_landmark',26000)
+export('dungeon_forest_landmark',42000)
 # Reef: tall coral fans and tiered reef outcrop, not a forest asset recolored.
 clear()
 natural_rock((0,.30,0),(1.65,.65,1.34),reefstone,385)
@@ -1746,19 +1772,19 @@ def crown_leaf(p,a,length,width,m):
  return ob
 
 for k,(x,z,h,r) in enumerate([(-.36,-.18,2.23,.24),(.65,.32,1.48,.14)]):
- tube([(x,0,z),(x-.09,h*.32,z+.08),(x+.12,h*.68,z),(x+.20,h*.88,z-.10)],[r*1.35,r,r*.69,r*.25],bark,12)
+ tube([(x,0,z),(x-.09,h*.32,z+.08),(x+.12,h*.68,z),(x+.20,h*.88,z-.10)],[r*1.35,r,r*.69,r*.25],bark,12,premium=True)
  for i in range(4):
   ang=i*pi/2+k*.5
-  tube([(x,.24,z),(x+.36*math.cos(ang),.12,z+.36*math.sin(ang)),(x+.62*math.cos(ang),.02,z+.62*math.sin(ang))],[r*.65,r*.4,.025],bark,8)
+  tube([(x,.24,z),(x+.36*math.cos(ang),.12,z+.36*math.sin(ang)),(x+.62*math.cos(ang),.02,z+.62*math.sin(ang))],[r*.65,r*.4,.025],bark,8,premium=True)
   xx=x+.42*math.cos(ang);zz=z+.42*math.sin(ang)
-  tube([(x+.05,h*.58,z),(xx,h*.78,zz),(xx+.12,h*.91,zz)],[r*.45,r*.27,.025],bark,8)
+  tube([(x+.05,h*.58,z),(xx,h*.78,zz),(xx+.12,h*.91,zz)],[r*.45,r*.27,.025],bark,8,premium=True)
   dims=(1.03,.64,.96) if k==0 else (.69,.47,.65)
-  woodland_crown((xx,h*.89,zz),dims,2400+k*20+i,moss if i%2 else leafdark)
+  woodland_crown((xx,h*.89,zz),dims,2400+k*20+i,moss if i%2 else leafdark,premium=True)
   for j in range(7):
    a2=j*2*pi/7+i*.4
    reach=dims[0]*.26
    crown_leaf((xx+reach*math.cos(a2),h*.96,zz+reach*math.sin(a2)),a2,.24 if k==0 else .18,.09 if k==0 else .065,leafbright if j%3==0 else leafdark)
- woodland_crown((x+.15,h,z),(1.13,.57,1.07) if k==0 else (.72,.45,.68),2440+k,moss)
+ woodland_crown((x+.15,h,z),(1.13,.57,1.07) if k==0 else (.72,.45,.68),2440+k,moss,premium=True)
  for j in range(8):
   a2=j*pi/4
   crown_leaf((x+.15+.22*math.cos(a2),h+.19,z+.22*math.sin(a2)),a2,.27 if k==0 else .19,.105 if k==0 else .075,leafbright)
@@ -1772,10 +1798,10 @@ for i in range(4):
  x=-.36+.38*math.cos(a);z=-.18+.38*math.sin(a)
  for j in range(4):
   crown_leaf((x,.04+1.79-j*.13,z),a+j*.8,.22,.070,leafbright if j==0 else leafdark)
-tube([(-.80,.09,.65),(-.35,.11,.55),(.20,.07,.78)],[.09,.075,.025],bark,8)
+tube([(-.80,.09,.65),(-.35,.11,.55),(.20,.07,.78)],[.09,.075,.025],bark,8,premium=True)
 for x in [-.65,-.36]:
  cyl((x,.13,.68),.045,.035,.19,cream);ball((x,.25,.68),(.24,.12,.23),cap)
-export('dungeon_forest_exterior',25000)
+export('dungeon_forest_exterior',42000)
 clear()
 # Reef garden: continuous limestone base, tall ribbon kelp and broad sea fans.
 profile_wall('submerged limestone ridge',2.5,[(0,.52),(.28,.48),(.46,.22),(.51,-.15),(.35,-.51),(0,-.52)],reefstone,2501,.15)
@@ -2049,34 +2075,34 @@ autumn=mat('amber woodland canopy',(.46,.20,.045),0,.78)
 # silhouettes use visible leaf tips on outer edges, not only on the top.
 spring_leaf=mat('woodland spring leaf',(.095,.235,.055),0,.86)
 gold_leaf=mat('woodland golden leaf',(.54,.29,.045),0,.82)
-tube([(0,.02,0),(-.12,.58,.06),(-.07,1.18,-.07),(.10,1.78,-.11),(.22,2.23,.04)],[.29,.25,.19,.13,.045],bark,12)
+tube([(0,.02,0),(-.12,.58,.06),(-.07,1.18,-.07),(.10,1.78,-.11),(.22,2.23,.04)],[.29,.25,.19,.13,.045],bark,12,premium=True)
 for i in range(6):
  a=i*2*pi/6+.23;dx=math.cos(a);dz=math.sin(a)
- tube([(0,.39,0),(.31*dx,.23,.31*dz),(.59*dx,.09,.59*dz),(.99*dx,.02,.99*dz)],[.15,.12,.075,.018],bark,8)
+ tube([(0,.39,0),(.31*dx,.23,.31*dz),(.59*dx,.09,.59*dz),(.99*dx,.02,.99*dz)],[.15,.12,.075,.018],bark,8,premium=True)
  # Different branch elevations create open windows through the canopy.
  h=1.59+.19*(i%3)+.13*math.sin(i*2.2)
  reach=.58+.10*math.sin(i*1.73)
  x=reach*dx;z=reach*dz
- tube([(-.06,1.10,0),(.32*dx,h-.19,.30*dz),(x,h+.26,z)],[.12,.076,.024],bark,9)
- tube([(.32*dx,h-.19,.30*dz),(x-.18*dz,h+.04,z+.18*dx),(x-.27*dz,h+.13,z+.27*dx)],[.075,.045,.017],bark,7)
- woodland_crown((x,h+.30,z),(.86+.09*(i%3),.40+.07*(i%3),.83+.07*((i+1)%3)),3000+i,leafdark if i%2 else moss)
- woodland_crown((x-.25*dz,h+.13,z+.25*dx),(.54+.06*(i%2),.31+.06*(i%3),.50+.07*(i%2)),3040+i,spring_leaf)
+ tube([(-.06,1.10,0),(.32*dx,h-.19,.30*dz),(x,h+.26,z)],[.12,.076,.024],bark,9,premium=True)
+ tube([(.32*dx,h-.19,.30*dz),(x-.18*dz,h+.04,z+.18*dx),(x-.27*dz,h+.13,z+.27*dx)],[.075,.045,.017],bark,7,premium=True)
+ woodland_crown((x,h+.30,z),(.86+.09*(i%3),.40+.07*(i%3),.83+.07*((i+1)%3)),3000+i,leafdark if i%2 else moss,premium=True)
+ woodland_crown((x-.25*dz,h+.13,z+.25*dx),(.54+.06*(i%2),.31+.06*(i%3),.50+.07*(i%2)),3040+i,spring_leaf,premium=True)
  for j in range(11):
   ang=j*2*pi/11+i*.5
   reach=.31+.035*math.sin(j*3.1)
   y=h+.27+.13*math.sin(j*1.6)
   crown_leaf((x+reach*math.cos(ang),y,z+reach*math.sin(ang)),ang,.30+.04*(j%3),.10,leafbright if j%3==0 else spring_leaf)
-woodland_crown((.18,2.63,.02),(1.25,.58,1.15),3010,spring_leaf)
+woodland_crown((.18,2.63,.02),(1.25,.58,1.15),3010,spring_leaf,premium=True)
 for j in range(14):
  a=j*2*pi/14
  crown_leaf((.18+.40*math.cos(a),2.70+.06*math.sin(j*2),.02+.36*math.sin(a)),a,.31,.11,spring_leaf if j%2 else leafbright)
 # A different tree species: narrow fork, tiered hanging sprays, warm leaf edges.
-tube([(-.93,0,.39),(-1.00,.48,.39),(-.90,.92,.40),(-.77,1.55,.34)],[.15,.11,.075,.022],bark,9)
+tube([(-.93,0,.39),(-1.00,.48,.39),(-.90,.92,.40),(-.77,1.55,.34)],[.15,.11,.075,.022],bark,9,premium=True)
 for i in range(4):
  ang=i*2*pi/4+.35;dx=math.cos(ang);dz=math.sin(ang)
  x=-.84+.29*dx;z=.37+.29*dz;y=1.20+.13*i
- tube([(-.92,.78,.39),(x,y-.18,z),(x+.14*dx,y,z+.14*dz)],[.064,.045,.012],bark,7)
- woodland_crown((x,y,z),(.60+.05*(i%2),.32+.06*(i%3),.58),3020+i,autumn)
+ tube([(-.92,.78,.39),(x,y-.18,z),(x+.14*dx,y,z+.14*dz)],[.064,.045,.012],bark,7,premium=True)
+ woodland_crown((x,y,z),(.60+.05*(i%2),.32+.06*(i%3),.58),3020+i,autumn,premium=True)
  # Drooping leaf sprays create a second silhouette rather than a smaller oak.
  for k in range(3):
   a=ang+(k-1)*.45
@@ -2088,7 +2114,7 @@ for i in range(4):
  ang=i*2*pi/4+.27
  leaf_rosette((.57*math.cos(ang),.06,.57*math.sin(ang)),3030+i,leafdark,leafbright,.46,fronds=4,pairs=3)
 woodland_buttresses(0,0,.25,9410)
-export('dungeon_forest_habitat',22000)
+export('dungeon_forest_habitat',42000)
 clear()
 # Woodland ground cover: no pedestal or raised square. Leaf litter and
 # low flowering plants join the spaces between mature trees.
@@ -2110,26 +2136,26 @@ export('dungeon_forest_understory',2600)
 clear()
 # A33: weathered leaning oak with irregular buttresses and open canopy windows.
 # Keep the A32 asset name, footprint, material family and triangle cap.
-tube([(0,0,0),(-.13,.28,.04),(-.20,.60,.08),(-.17,.91,.12),(-.14,1.16,.13),(.02,1.48,.09),(.13,1.79,.03),(.39,2.26,-.09)],[.35,.32,.27,.23,.20,.16,.13,.045],bark,12)
+tube([(0,0,0),(-.13,.28,.04),(-.20,.60,.08),(-.17,.91,.12),(-.14,1.16,.13),(.02,1.48,.09),(.13,1.79,.03),(.39,2.26,-.09)],[.35,.32,.27,.23,.20,.16,.13,.045],bark,12,premium=True)
 for i,(a,reach,shoulder,bend) in enumerate([(.36,.81,.40,.12),(1.54,.68,.31,-.13),(2.89,.80,.37,.10),(4.08,.59,.25,-.12),(5.53,.75,.34,.11)]):
  dx,dz=math.cos(a),math.sin(a)
  tx,tz=math.cos(a+bend),math.sin(a+bend)
- tube([(-.08,.36,.025),(.23*dx,.23,.23*dz),(shoulder*dx,.11,shoulder*dz),(reach*.76*tx,.045,reach*.76*tz),(reach*tx,.025,reach*tz)],[.17,.13,.083,.046,.018],bark,8)
+ tube([(-.08,.36,.025),(.23*dx,.23,.23*dz),(shoulder*dx,.11,shoulder*dz),(reach*.76*tx,.045,reach*.76*tz),(reach*tx,.025,reach*tz)],[.17,.13,.083,.046,.018],bark,8,premium=True)
  if i in (0,2,4):
   b=a+(.42 if i!=2 else -.39)
-  tube([(shoulder*dx,.11,shoulder*dz),(reach*.62*math.cos(b),.055,reach*.62*math.sin(b)),(reach*.91*math.cos(b),.023,reach*.91*math.sin(b))],[.057,.034,.012],bark,6)
+  tube([(shoulder*dx,.11,shoulder*dz),(reach*.62*math.cos(b),.055,reach*.62*math.sin(b)),(reach*.91*math.cos(b),.023,reach*.91*math.sin(b))],[.057,.034,.012],bark,6,premium=True)
 # Crown masses have different widths, heights and branch forks, not five identical spheres.
 for i,(x,y,z,w,h,d) in enumerate([(-.55,1.82,.12,.88,.40,.73),(.47,2.10,-.32,.78,.48,.85),(.67,2.35,.22,.90,.43,.69),(-.12,2.52,-.24,.82,.49,.78),(.38,2.67,-.08,.94,.43,.81)]):
  joint=(x*.65,y-.24,z*.65)
- tube([(-.12,1.15+i*.12,.06),joint,(x,y,z)],[.105,.065,.018],bark,8)
+ tube([(-.12,1.15+i*.12,.06),joint,(x,y,z)],[.105,.065,.018],bark,8,premium=True)
  if i<3:
   side=-1 if i%2 else 1
   tip=(x-side*.13,y-.06,z+side*.19)
-  tube([joint,(x*.83,y-.15,z+side*.10),tip],[.049,.032,.012],bark,6)
+  tube([joint,(x*.83,y-.15,z+side*.10),tip],[.049,.032,.012],bark,6,premium=True)
   for j in range(3):
    a=i*1.8+j*1.4
    woods_leaf((tip[0],tip[1]+.025,tip[2]),a,.19,.066,leafdark if j else spring_leaf,.055)
- woodland_crown((x,y+.12,z),(w,h,d),4100+i,leafdark if i%2 else spring_leaf)
+ woodland_crown((x,y+.12,z),(w,h,d),4100+i,leafdark if i%2 else spring_leaf,premium=True)
  for j in range(5):
   a=j*2*pi/5+i*.4
   woods_leaf((x+w*.26*math.cos(a),y+.16+.045*math.sin(j*2+i),z+d*.29*math.sin(a)),a,.20+.025*(j%3),.072,leafbright if j==0 else leafdark,.035+.015*(j%2))
@@ -2137,34 +2163,34 @@ woods_shrub((-.55,.03,.31),4110,.39,3)
 woods_shrub((.42,.04,-.43),4111,.35,2)
 woods_bloom((-.48,.04,.48),4112,.14)
 woodland_buttresses(0,0,.29,9420)
-export('dungeon_forest_oak_habitat',15500)
+export('dungeon_forest_oak_habitat',28000)
 # A37 original additional species: tall tiered birch-like woodland and
 # wide low spreading hornbeam. Each has independently authored branch topology.
 clear()
 for i in range(2):
  x=-.24+i*.48;h=2.65-.37*i;lean=-.18 if i==0 else .22
- tube([(x,0,0),(x,.48,.02),(x+lean*.42,1.03,.06),(x+lean*.72,1.70,-.03),(x+lean,h,0)],[.17,.14,.105,.067,.016],bark,12)
+ tube([(x,0,0),(x,.48,.02),(x+lean*.42,1.03,.06),(x+lean*.72,1.70,-.03),(x+lean,h,0)],[.17,.14,.105,.067,.016],bark,12,premium=True)
  for j in range(4):
   ang=j*2.39+i;reach=.38+.10*(j%2);y=h*(.54+.115*j)
   dx,dz=math.cos(ang),math.sin(ang)
-  tube([(x+lean*.5,y-.38,0),(x+reach*.63*dx,y-.09,reach*.63*dz),(x+reach*dx,y+.14,reach*dz)],[.065,.037,.009],bark,7)
-  woodland_crown((x+reach*dx,y+.14,reach*dz),(.68,.64,.62),8600+i*11+j,leafdark,'tiered')
- woodland_crown((x+lean,h,.02),(.65,.69,.59),8620+i,leafdark,'tiered')
+  tube([(x+lean*.5,y-.38,0),(x+reach*.63*dx,y-.09,reach*.63*dz),(x+reach*dx,y+.14,reach*dz)],[.065,.037,.009],bark,7,premium=True)
+  woodland_crown((x+reach*dx,y+.14,reach*dz),(.68,.64,.62),8600+i*11+j,leafdark,'tiered',premium=True)
+ woodland_crown((x+lean,h,.02),(.65,.69,.59),8620+i,leafdark,'tiered',premium=True)
  for j in range(3):
   a=j*2.1+i;tube([(x,.18,0),(x+.28*math.cos(a),.05,.28*math.sin(a)),(x+.48*math.cos(a),.01,.48*math.sin(a))],[.08,.044,.009],bark,7)
-export('dungeon_forest_tall_habitat',12000)
+export('dungeon_forest_tall_habitat',24000)
 clear()
-tube([(0,0,0),(-.08,.43,.06),(.05,.86,.02),(.13,1.31,-.09)],[.28,.22,.16,.055],bark,13)
+tube([(0,0,0),(-.08,.43,.06),(.05,.86,.02),(.13,1.31,-.09)],[.28,.22,.16,.055],bark,13,premium=True)
 for i in range(6):
  a=i*2*pi/6+.2;dx,dz=math.cos(a),math.sin(a)
  reach=.65+.10*math.sin(i*2.1);y=1.30+.19*math.cos(i*1.7)
- tube([(.02,.58,0),(.35*dx,.96,.35*dz),(reach*dx,y,reach*dz)],[.13,.072,.018],bark,9)
- woodland_crown((reach*dx,y+.13,reach*dz),(1.00,.65,.91),8700+i,leafdark,'spreading')
- tube([(0,.25,0),(.39*dx,.08,.39*dz),(.74*dx,.015,.74*dz)],[.13,.072,.014],bark,8)
-woodland_crown((.12,1.78,-.06),(1.24,.77,1.15),8710,leafdark,'spreading')
+ tube([(.02,.58,0),(.35*dx,.96,.35*dz),(reach*dx,y,reach*dz)],[.13,.072,.018],bark,9,premium=True)
+ woodland_crown((reach*dx,y+.13,reach*dz),(1.00,.65,.91),8700+i,leafdark,'spreading',premium=True)
+ tube([(0,.25,0),(.39*dx,.08,.39*dz),(.74*dx,.015,.74*dz)],[.13,.072,.014],bark,8,premium=True)
+woodland_crown((.12,1.78,-.06),(1.24,.77,1.15),8710,leafdark,'spreading',premium=True)
 woods_shrub((-.37,.03,.43),8720,.31,2)
 woodland_buttresses(0,0,.23,9430)
-export('dungeon_forest_spreading_habitat',13500)
+export('dungeon_forest_spreading_habitat',26000)
 # Interconnected low forest carpet: wide ferns, curved fallen limbs, moss
 # pillows, broadleaf layers and occasional blossoms, with no tall silhouette.
 clear()
