@@ -2136,20 +2136,33 @@ uniform vec4 world_responses[4];
 uniform vec4 world_tints[4];
 varying vec3 local_p;
 varying vec2 world_xz;
+float water_hash(vec2 p){
+ p=fract(p*vec2(123.34,456.21));
+ p+=dot(p,p+45.32);
+ return fract(p.x*p.y);
+}
+float water_noise(vec2 p){
+ vec2 i=floor(p),f=fract(p);
+ f=f*f*(3.0-2.0*f);
+ return mix(mix(water_hash(i),water_hash(i+vec2(1.0,0.0)),f.x),
+            mix(water_hash(i+vec2(0.0,1.0)),water_hash(i+vec2(1.0,1.0)),f.x),f.y);
+}
 void vertex(){local_p=VERTEX;world_xz=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;}
 void fragment(){
- float flow=is_falling?(-local_p.y*18.0-scene_time*8.0):(local_p.z*17.0-scene_time*3.0);
- float ripple=0.5+0.5*sin(flow+0.65*sin(local_p.x*34.0));
- float filaments=pow(0.5+0.5*sin(local_p.x*37.0+sin(flow*0.36)),5.0);
- // Waterfall highlights descend in local space, with broad flow and narrow foam ribbons.
- float ribbon=0.5+0.5*sin(local_p.x*15.0+sin(local_p.y*3.1+scene_time*0.63));
- float cascade=smoothstep(0.55,0.94,ribbon)*smoothstep(0.28,0.85,ripple);
- float shimmer=0.30*ripple+0.55*filaments+0.15*cascade;
+ // Advect irregular multiscale turbulence downhill rather than drawing evenly spaced stripes.
+ vec2 uv=is_falling?vec2(local_p.x*11.0,local_p.y*3.8+scene_time*2.6):vec2(local_p.x*5.0,local_p.z*5.0-scene_time*.65);
+ float drift=water_noise(uv*.47+vec2(.2,scene_time*.16));
+ float broad=water_noise(uv+vec2(drift*.83,0.0));
+ float fine=water_noise(uv*vec2(2.3,1.7)+vec2(drift*.45,-scene_time*.7));
+ float ripple=mix(broad,fine,.35);
+ float filaments=smoothstep(.47,.81,broad)*smoothstep(.24,.76,fine);
+ float cascade=smoothstep(.60,.86,water_noise(uv*vec2(.6,2.2)));
+ float shimmer=.28*ripple+.48*filaments+.24*cascade;
  // Pool-only expanding, broken ripples around the cascade landing point.
  if(!is_falling){
-  vec2 pool_delta=vec2(local_p.x,local_p.z-0.64);
+  vec2 pool_delta=vec2(local_p.x-.10,local_p.z-.65);
   float radial=length(pool_delta);
-  float rings=pow(0.5+0.5*sin(radial*24.0-scene_time*4.6),9.0);
+  float rings=pow(0.5+0.5*sin(radial*24.0-scene_time*4.6+drift*1.4),7.0)*smoothstep(.13,.78,broad);
   shimmer=mix(shimmer,rings,0.40*(1.0-smoothstep(0.15,1.05,radial)));
  }
  float distance_to_hit=length(world_xz-combat_pulse.xy);
@@ -2171,12 +2184,15 @@ void fragment(){
   thermal_rim+=heat*ring_site;
   response_tint+=world_tints[i].rgb*hit*world_responses[i].w;
  }
- ALBEDO=mix(base_color.rgb*(0.76+shimmer*0.37),combat_tint.rgb,clamp(local_hit*combat_response.w*0.60,0.0,0.40));
+ vec3 water_color=mix(base_color.rgb*.66,base_color.rgb*1.12,ripple);
+ water_color=mix(water_color,vec3(.55,.77,.77),clamp(shimmer*(is_foam?.62:is_falling?.23:.11),0.0,.65));
+ ALBEDO=mix(water_color,combat_tint.rgb,clamp(local_hit*combat_response.w*0.60,0.0,0.40));
  ALBEDO=mix(ALBEDO,response_tint/max(length(response_tint),0.001),clamp(length(response_tint)*0.60,0.0,0.40));
  thermal=clamp(thermal,0.0,1.0);
  float disturbance=thermal*(0.55+0.45*sin(local_p.x*39.0+local_p.z*27.0-scene_time*19.0));
  ALBEDO=mix(ALBEDO,vec3(0.80,0.66,0.45),clamp(thermal*0.16+thermal_rim*0.14,0.0,0.27));
- ROUGHNESS=clamp(0.24+0.20*(1.0-ripple)+disturbance*0.26,0.24,0.72);
+ ROUGHNESS=clamp((is_foam?.64:.16)+.19*(1.0-ripple)+disturbance*.20,.16,.88);
+ SPECULAR=is_foam?.22:.48;
  vec3 glint=mix(base_color.rgb,vec3(0.88,0.98,0.91),is_foam?0.52:0.23);
  EMISSION=glint*clamp(shimmer,0.0,1.5)*(is_foam?0.15:0.045)+vec3(1.0,0.42,0.14)*clamp(thermal_rim*0.18+disturbance*0.08,0.0,0.25);
 }"""
@@ -2777,9 +2793,9 @@ func confirmed_material_sites()->Array[Dictionary]:
 			if selected.size()>WORLD_MATERIAL_SITES:selected.pop_back()
 	return selected
 
-# Matches the original Blender pool and apron coordinates, including instance yaw/scale.
+# Matches the A37 hero and secondary waterfall lower spillway coordinates.
 func cascade_landing(placement:Transform3D)->Vector3:
-	return placement*Vector3(0.0,.40,.64)
+	return placement*Vector3(.10,.325,.65)
 
 func cascade_slot_count(vistas:int)->int:
 	return clampi(vistas,0,CASCADE_VISTA_CAP)*(CASCADE_MIST_COUNT+CASCADE_FOAM_COUNT)
@@ -2861,11 +2877,13 @@ void fragment(){
  float r=length(p);
  float fade=smoothstep(0.0,0.15,phase)*(1.0-smoothstep(0.40,1.0,phase));
  float edge=1.0-smoothstep(0.18,1.0,r);
- float detail=0.8+0.2*sin(p.x*9.0+p.y*5.0+phase*5.0);
+ float lobes=0.57+0.43*sin(p.x*5.4+p.y*3.7+phase*4.0);
+ float detail=0.76+0.24*sin(p.x*12.0-p.y*8.0+phase*7.0);
+ edge*=mix(.70,1.0,lobes)*detail;
  float ring=(1.0-smoothstep(0.04,0.18,abs(r-0.76)))*(0.72+0.28*sin(p.x*8.0+p.y*5.0));
- ALBEDO=mix(vec3(0.78,0.93,0.91),vec3(0.92,1.0,0.98),foam);
+ ALBEDO=mix(vec3(0.65,0.77,0.73),vec3(0.86,0.95,0.91),foam);
  ALBEDO=mix(ALBEDO,vec3(1.0,0.87,0.73),thermal*0.12);
- ALPHA=fade*mix(edge*detail*(0.22+thermal*0.16+dawn_mist*0.13),ring*0.40,foam);
+ ALPHA=fade*mix(edge*(0.26+thermal*0.16+dawn_mist*0.13),ring*0.29,foam);
 }"""
 	cascade_fx_material=ShaderMaterial.new()
 	cascade_fx_material.shader=shader
