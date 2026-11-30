@@ -3,7 +3,7 @@
   "total_moves": 589,
   "art_approved_moves": 0,
   "current_visual_revision": 8,
-  "aaa_individual_iterations": 24,
+  "aaa_individual_iterations": 28,
   "aaa_artistically_approved": 0,
   "approved_reference_revision": 2,
   "approved_reference_moves": 6,
@@ -3230,15 +3230,21 @@
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
+        "technical_validation": "a21_source_published_strict_ci_pending",
         "visual_evidence": [],
-        "artistic_review": "pending",
+        "artistic_review": "revision_required",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "custom_launch_impact_pcm_integrated_listening_and_ci_pending",
+        "name": "Blaze Kick",
+        "family": "fire",
+        "concept": "Sweeping curved heel flame with elevated kick trail and rising impact arc; rushing air and low kick transient.",
+        "review_notes": "Requires real-speed motion and listening comparison, authored-biome response and physical Android validation.",
+        "visual_revision": 8,
+        "implementation_checkpoint": "A21"
       }
     },
     {
@@ -3455,15 +3461,21 @@
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
+        "technical_validation": "a21_source_published_strict_ci_pending",
         "visual_evidence": [],
-        "artistic_review": "pending",
+        "artistic_review": "revision_required",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "custom_launch_impact_pcm_integrated_listening_and_ci_pending",
+        "name": "Fire Fang",
+        "family": "fire",
+        "concept": "Two closing flame jaws with individual fangs and a double snap followed by crackle.",
+        "review_notes": "Requires real-speed motion and listening comparison, authored-biome response and physical Android validation.",
+        "visual_revision": 8,
+        "implementation_checkpoint": "A21"
       }
     },
     {
@@ -3478,15 +3490,21 @@
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
+        "technical_validation": "a21_source_published_strict_ci_pending",
         "visual_evidence": [],
-        "artistic_review": "pending",
+        "artistic_review": "revision_required",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "custom_launch_impact_pcm_integrated_listening_and_ci_pending",
+        "name": "Fire Punch",
+        "family": "fire",
+        "concept": "Four hot knuckles and a directional compact impact, with a hard contact thump and sparks.",
+        "review_notes": "Requires real-speed motion and listening comparison, authored-biome response and physical Android validation.",
+        "visual_revision": 8,
+        "implementation_checkpoint": "A21"
       }
     },
     {
@@ -3590,15 +3608,21 @@
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
+        "technical_validation": "a21_source_published_strict_ci_pending",
         "visual_evidence": [],
-        "artistic_review": "pending",
+        "artistic_review": "revision_required",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "custom_launch_impact_pcm_integrated_listening_and_ci_pending",
+        "name": "Flare Blitz",
+        "family": "fire",
+        "concept": "Full-body comet envelope with trailing flame mantle and wide collision blast; rising roar and heavy detonation.",
+        "review_notes": "Requires real-speed motion and listening comparison, authored-biome response and physical Android validation.",
+        "visual_revision": 8,
+        "implementation_checkpoint": "A21"
       }
     },
     {
