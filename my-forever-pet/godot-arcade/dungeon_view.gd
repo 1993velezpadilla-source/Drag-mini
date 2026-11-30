@@ -1808,6 +1808,10 @@ func batch_parts(parts:Array,placements:Array[Transform3D],shadows:bool=true,ani
 			var animated=exterior_motion_material(original)
 			if animated!=null:
 				instance.material_override=animated
+				# A39.1: shader-deformed foliage can extend past the static
+				# MultiMesh bounds. Preserve edge-of-view animation and shadows
+				# rather than shrinking the visible world for culling.
+				if region==0:instance.extra_cull_margin=1.0
 				exterior_motion_batches+=1
 func woods_boundary_foundation(points:Array[Vector3])->void:
 	# One irregular earthen bank mesh; no square platform below each rock.
