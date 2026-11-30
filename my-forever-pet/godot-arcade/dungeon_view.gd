@@ -2624,10 +2624,27 @@ func fill_habitat_understory(wall_cells:Dictionary):
 			var angle=float(posmod(q.x*11+q.y*17,12))*TAU/12.0
 			var scale_value=.76+.34*float(posmod(q.x*7+q.y*13,9))/8.0
 			var variant:int=woods_patch_variant(q,landscape_seed()) if region==0 else 0
+			if region==0:
+				# Moist ravine margins favor ferns; sheltered mature-tree
+				# banks favor moss and broadleaf growth. Keep seed variation
+				# so neighboring patches retain a diverse ground ecology.
+				var moisture:bool=false
+				for vista in exterior_vistas:
+					var dd:float=Vector2(vista-q).length_squared()
+					if dd>=3.5 and dd<=16.0:moisture=true;break
+				var shade:bool=false
+				for tree in habitat_tall:
+					var dd:float=Vector2(tree-q).length_squared()
+					if dd>=3.5 and dd<=12.0:shade=true;break
+				var ecology:int=posmod(q.x*31+q.y*17+landscape_seed(),5)
+				if moisture and ecology<3:variant=1
+				elif shade and ecology<3:variant=2
 			if variant==1 and fern_parts.is_empty():variant=0
 			if variant==2 and moss_parts.is_empty():variant=0
 			var selected_parts:Array=fern_parts if variant==1 else moss_parts if variant==2 else low_parts
-			var carpet:bool=region==0 and not carpet_parts.is_empty() and posmod(q.x*19+q.y*31+landscape_seed(),5)<2
+			# Use broad connecting carpets where space is available; keep
+			# low individual plants on the narrow near-path banks.
+			var carpet:bool=region==0 and not carpet_parts.is_empty() and local_depth>=3 and posmod(q.x*19+q.y*31+landscape_seed(),5)<2
 			if carpet:selected_parts=carpet_parts
 			var center:Vector3=pos(q)+Vector3(0,-.51,0)
 			var shape:Vector3=Vector3.ONE*scale_value
@@ -2637,7 +2654,7 @@ func fill_habitat_understory(wall_cells:Dictionary):
 				shape.y*=(.80+.32*float(posmod(q.x*17+q.y*29,9))/8.0)*woods_depth_profile(local_depth).y
 			var placement=Transform3D(Basis(Vector3.UP,angle).scaled(shape),center)
 			var bounds=measure_scenery(selected_parts,placement)
-			if not scenery_clear_of_floor(bounds):continue
+			if not scenery_clear_of_floor(bounds) or (region==0 and obscures_vista_or_room(bounds)):continue
 			# Replace an existing ground slot rather than increasing decoration
 			# count. Keep the original foliage whenever the new mesh is unsafe.
 			var prop_id:String=""

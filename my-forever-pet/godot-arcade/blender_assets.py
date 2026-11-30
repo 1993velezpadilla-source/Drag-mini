@@ -2168,16 +2168,22 @@ export('dungeon_forest_spreading_habitat',13500)
 # Interconnected low forest carpet: wide ferns, curved fallen limbs, moss
 # pillows, broadleaf layers and occasional blossoms, with no tall silhouette.
 clear()
+# A38.6: asymmetric woodland carpet with a branching fallen limb.
 for i in range(7):
- a=i*2.399963;x=.53*math.cos(a);z=.46*math.sin(a)
- leaf_rosette((x,.035,z),8900+i,leafdark,leafbright,.36+.04*(i%3),fronds=4,pairs=4)
- if i%2==0:woods_shrub((x*.63,.025,z*.63),8920+i,.28,2)
+ a=i*2.399963;r=.40+.13*(i%3)/2
+ x=r*math.cos(a);z=r*.86*math.sin(a)
+ leaf_rosette((x,.035,z),8900+i,leafdark,leafbright,.34+.065*(i%3),fronds=4,pairs=4)
+ if i%2==0:woods_shrub((x*.63,.025,z*.63),8920+i,.26+.035*(i%3),2)
 for i in range(4):
  a=i*2.39
- natural_rock((.48*math.cos(a),.055,.39*math.sin(a)),(.40,.16,.31),moss,8930+i)
+ natural_rock((.48*math.cos(a),.055,.39*math.sin(a)),(.31+.07*(i%3),.13+.035*(i%2),.28+.035*(i%3)),moss,8930+i)
 tube([(-.62,.07,-.27),(-.27,.12,-.10),(.13,.075,.06),(.53,.04,.21)],[.085,.077,.054,.015],bark,8)
+tube([(-.27,.12,-.10),(-.09,.09,-.29),(.08,.045,-.37)],[.044,.029,.009],bark,6)
 for i in range(2):
- woods_bloom((-.27+i*.43,.04,.33),8950+i,.10,woods_cream)
+ woods_bloom((-.27+i*.18,.04,.33),8950+i,.085+.025*i,woods_cream)
+for i in range(6):
+ a=i*2.399963
+ woods_leaf((.22*math.cos(a),.024,.22*math.sin(a)),a,.20,.052,autumn,.012)
 export('dungeon_forest_carpet',6500)
 clear()
 # A37.4: compact continuous grass/fern carpet for the exterior terrain.
@@ -2249,21 +2255,27 @@ clear()
 
 clear()
 # Lower fern-and-flower glade: no repeated blue mushrooms in every patch.
-for i,(x,z) in enumerate([(-.32,-.12),(.29,-.23),(.04,.34)]):
- leaf_rosette((x,.025,z),4200+i,leafdark,leafbright,.38+.04*(i%2),fronds=4,pairs=3)
-for i,(x,z) in enumerate([(-.27,.22),(.24,.17),(.06,-.27),(.42,-.04)]):
- woods_bloom((x,.02,z),4210+i,.10+.025*(i%2))
-for i in range(5):
- a=i*2.39
- woods_leaf((.25*math.cos(a),.025,.25*math.sin(a)),a,.18,.052,autumn,.008)
+# A38.6: one mature fern, offset juvenile fronds and a small bloom colony.
+for i,(x,z,size) in enumerate([(-.29,-.15,.49),(.29,-.20,.38),(.04,.31,.32)]):
+ leaf_rosette((x,.025,z),4200+i,leafdark,leafbright,size,fronds=4,pairs=3)
+for i,(x,z) in enumerate([(-.28,.20),(-.15,.26),(-.02,.20),(.37,-.04)]):
+ woods_bloom((x,.02,z),4210+i,.085+.024*(i%3))
+for i in range(8):
+ a=i*2.399963;r=.18+.13*(i%3)/2
+ woods_leaf((r*math.cos(a),.021,r*math.sin(a)),a,.18+.02*(i%3),.049,autumn if i%3==0 else leafdark,.008)
 export('dungeon_forest_fern_understory',2600)
 clear()
 # Low broadleaf and moss patch, a darker visual resting point.
-for i,(x,z) in enumerate([(-.26,-.15),(.23,.14)]):
- woods_shrub((x,.035,z),4300+i,.30,3)
-natural_rock((-.12,.08,.29),(.30,.15,.24),moss,4303)
-natural_rock((.30,.045,-.28),(.22,.11,.18),foreststone,4304)
-woods_bloom((-.30,.03,.17),4305,.10,woods_cream)
+# Shade-loving broadleaf vegetation around a moss-covered rock and roots.
+for i,(x,z,spread) in enumerate([(-.26,-.15,.35),(.23,.14,.27)]):
+ woods_shrub((x,.035,z),4300+i,spread,3)
+natural_rock((-.12,.08,.29),(.34,.16,.26),moss,4303)
+natural_rock((.30,.045,-.28),(.24,.11,.19),foreststone,4304)
+tube([(-.43,.026,.12),(-.12,.055,.06),(.14,.045,-.05),(.35,.014,-.18)],[.046,.038,.025,.008],bark,6)
+for i in range(5):
+ a=i*2.399963
+ woods_leaf((.12*math.cos(a),.022,.12*math.sin(a)),a,.17,.062,leafdark if i%2 else leafbright,.012)
+woods_bloom((-.30,.03,.17),4305,.085,woods_cream)
 export('dungeon_forest_moss_understory',2600)
 clear()
 # Broad sloping limestone shelves, with coral colonies rooted on real ledges.
