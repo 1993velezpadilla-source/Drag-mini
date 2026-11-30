@@ -6,6 +6,8 @@ func audit()->void:
 	var view=Dungeon.new()
 	view.combat_vfx_world=World.new()
 	var failures:Array[String]=[]
+	# The staged capture and asset-loading frames can have no exterior materials.
+	view.update_exterior_world(0.016)
 	var materials:Array[ShaderMaterial]=[]
 	for material_name in ["forest leaf shadow","sea grass","woodland turquoise stream","cascade pale highlights","woodland falling sheet","woodland falling foam"]:
 		var original=StandardMaterial3D.new()

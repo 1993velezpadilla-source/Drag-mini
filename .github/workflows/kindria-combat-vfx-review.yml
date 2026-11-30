@@ -36,7 +36,7 @@ jobs:
           set -euo pipefail
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path my-forever-pet/godot-arcade --script res://export_combat_vfx_profiles.gd -- --output=/tmp/vfx-profiles.json 2>&1 | tee /tmp/vfx-profiles.log
           grep -F 'KINDRIA_VFX_PROFILE_EXPORT moves=589' /tmp/vfx-profiles.log
-          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-profiles.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-profiles.log; then exit 1; fi
           python3 my-forever-pet/roadmap/combat-vfx/tools/build_recipes.py /tmp/vfx-profiles.json --all
           python3 my-forever-pet/roadmap/combat-vfx/build_queue.py
           git diff --exit-code -- my-forever-pet/godot-arcade/combat_vfx_recipes.gd my-forever-pet/roadmap/combat-vfx/planned-recipes.json my-forever-pet/roadmap/combat-vfx/catalog.json
@@ -46,47 +46,47 @@ jobs:
           G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_3d.gd 2>&1 | tee /tmp/vfx-audit.log
           grep -F 'KINDRIA_COMBAT_VFX_3D_PASS' /tmp/vfx-audit.log
-          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-audit.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-audit.log; then exit 1; fi
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_catalog.gd 2>&1 | tee /tmp/vfx-catalog-audit.log
           grep -E '^KINDRIA_VFX_CATALOG_RESULT moves=589 families=18 samples=47120 checks=47120 peak_vertices=[0-9]+ failures=0$' /tmp/vfx-catalog-audit.log
-          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-catalog-audit.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-catalog-audit.log; then exit 1; fi
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_world_reactions.gd 2>&1 | tee /tmp/vfx-world-reactions.log
           grep -F 'KINDRIA_VFX_WORLD_REACTIONS_PASS families=18 biomes=3 cap=32 tile_cap=24 vertex_budget=2400 failures=0' /tmp/vfx-world-reactions.log
-          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-world-reactions.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-world-reactions.log; then exit 1; fi
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_material_reactions.gd 2>&1 | tee /tmp/vfx-material-reactions.log
           grep -F 'KINDRIA_VFX_MATERIAL_REACTIONS materials=6 sites=4 failures=0' /tmp/vfx-material-reactions.log
-          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-material-reactions.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-material-reactions.log; then exit 1; fi
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_auxiliary_bake.gd 2>&1 | tee /tmp/vfx-auxiliary-bake.log
           grep -E 'KINDRIA_AUXILIARY_BAKE palettes=13 charged_moves=9 phases=4 textures=[1-9][0-9]* sprite_attacks=0 failures=0$' /tmp/vfx-auxiliary-bake.log
-          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-auxiliary-bake.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-auxiliary-bake.log; then exit 1; fi
           git fetch --no-tags --depth=1 origin 54020274511982ecdc38290b54e4190a7679cf48
           git fetch --no-tags --depth=1 origin ea53d2f602dbdb275e1f6a39dd8e3b3d3b02b820
           GODOT="$G" python3 my-forever-pet/roadmap/combat-vfx/tools/check_wave_surface_cache.py 2>&1 | tee /tmp/vfx-wave-cache.log
           grep -F 'KINDRIA_WAVE_CACHE_EQUIVALENCE checks=128 attributes=5 baseline=54020274511982ecdc38290b54e4190a7679cf48 failures=0' /tmp/vfx-wave-cache.log
-          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-wave-cache.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-wave-cache.log; then exit 1; fi
           "$G" --headless --path my-forever-pet/godot-arcade --script res://benchmark_combat_vfx.gd -- --source=${{ github.sha }} --output=/tmp/vfx-cpu.json 2>&1 | tee /tmp/vfx-cpu.log
           grep -F 'KINDRIA_VFX_CPU_MEASURE cases=3 samples_per_case=96 physical_android=false failures=0' /tmp/vfx-cpu.log
-          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-cpu.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-cpu.log; then exit 1; fi
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_timeline.gd 2>&1 | tee /tmp/vfx-timeline-audit.log
           grep -E 'KINDRIA_VFX_TIMELINE_RESULT .* failures=0$' /tmp/vfx-timeline-audit.log
-          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-timeline-audit.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-timeline-audit.log; then exit 1; fi
       - name: Compile all family materials in a visible dungeon and render 589 moves
         run: |
           set -euo pipefail
           xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://test_combat_vfx_material_reactions.gd -- --visible 2>&1 | tee /tmp/vfx-material-visible.log
           grep -F 'KINDRIA_VFX_MATERIAL_REACTIONS materials=6 sites=4 failures=0' /tmp/vfx-material-visible.log
-          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-material-visible.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-material-visible.log; then exit 1; fi
           mkdir -p /tmp/kindria-vfx-review
           xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-vfx-crops --catalog --detail --gallery 2>&1 | tee /tmp/vfx-visible.log
           grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=589 frames=1178' /tmp/vfx-visible.log
-          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-visible.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-visible.log; then exit 1; fi
           /usr/bin/python3 my-forever-pet/roadmap/combat-vfx/tools/build_gallery.py /tmp/kindria-vfx-crops /tmp/kindria-vfx-review/catalog
       - name: Record twenty authored iterations across eighteen families
         run: |
           set -euo pipefail
           xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-vfx-review/video --detail --moves=eos_053,eos_308,eos_129,eos_219,eos_162,eos_291,eos_537,eos_093,eos_259,eos_270,eos_008,eos_332,eos_353,eos_241,eos_508,eos_530,eos_216,eos_436,eos_475,lib_fairy_3 2>&1 | tee /tmp/vfx-video.log
           grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=20' /tmp/vfx-video.log
-          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-video.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-video.log; then exit 1; fi
           ffmpeg -y -framerate 24 -i /tmp/kindria-vfx-review/video/frame_%04d.png -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart /tmp/kindria-vfx-review/review.mp4
           python3 - <<'PY'
           import json, pathlib

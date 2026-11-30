@@ -178,3 +178,11 @@ Implementation source: `e2753f5663bd14af0b46fd3769d1c5f68d7bd6a9`, confirmed by 
 - A09 Android [46412733577](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46412733577): pending behind A07 run 46412072341 (still rendering original home/species assets). The superseded pending A08 APK job was cancelled by workflow concurrency.
 
 Next resume: check these exact Actions and fetch current HEAD; inspect any visible shader or pack failures, then obtain authored-biome captures and continue art corrections. Local auxiliary/frame-bake/pack-verifier and 106-model audit passed. No APK or new art acceptance is claimed.
+
+## A10 — eliminate empty-material capture errors and false-green gates
+
+Resumed remote `aba8136a55b09164333854ed172b4388b4af8758`. A08 review run 46412517749 reported success, but its downloadable job log contains runtime errors in the capture path: assigning an untyped empty Array to `Array[Dictionary]` when no exterior materials exist. That review is not valid error-free capture evidence. The earlier PASS-only interpretation is withdrawn.
+
+The empty-material branch now constructs its typed array directly, then fills it only when materials exist. Targeted regression exercises the formerly failing branch before creating materials. Review and Android workflow error guards now use explicit `if grep ...; then exit 1; fi` statements, since negated grep commands bypass shell errexit. This makes script/shader errors fail their step even if a capture prints PASS later.
+
+Fresh pinned Godot 4.4.1: material regression and seven-scenario timeline PASS with error-free logs. Strict guard rejection was checked with an injected error log. A10 remote CI remains pending. Next: verify corrected visible capture, generate actual authored-biome capture evidence, then continue art revisions. Android A09 remains queued behind the older A07 job at this checkpoint. No new APK or artistic approval.

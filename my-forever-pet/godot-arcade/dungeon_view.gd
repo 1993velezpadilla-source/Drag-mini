@@ -2517,7 +2517,8 @@ func update_exterior_world(dt:float):
 	var pulse:Vector4=reaction.get("pulse",Vector4.ZERO)
 	var response:Vector4=reaction.get("response",Vector4.ZERO)
 	var tint:Color=reaction.get("tint",Color.WHITE)
-	var sites:Array[Dictionary]=confirmed_material_sites() if not exterior_motion_materials.is_empty() else []
+	var sites:Array[Dictionary]=[]
+	if not exterior_motion_materials.is_empty():sites=confirmed_material_sites()
 	var world_pulses:Array[Vector4]=[]
 	var world_responses:Array[Vector4]=[]
 	var world_tints:Array[Vector4]=[]

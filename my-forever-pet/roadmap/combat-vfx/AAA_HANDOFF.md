@@ -1,3 +1,9 @@
+# A10 resume checkpoint
+
+Source change in this commit fixes the typed-empty-array error when no exterior materials exist and replaces ineffective negated grep error guards in VFX/Android workflows. Resumed from remote `aba8136a55b09164333854ed172b4388b4af8758`. A08 review 46412517749 was falsely green despite runtime capture errors; do not use it as error-free evidence. New 4.4.1 material and timeline regressions passed with clean logs. Strict shell guard rejects an injected error. Logs: `review-a10-runtime/`.
+
+Next: inspect A10 CI visible rendering, then produce authored-biome captures and continue art corrections. APK remains pending; art remains 20 individual iterations / 569 pending / 0 approved. No physical Android validation.
+
 # Verified remote source and CI handoff
 
 Source checkpoint: `e2753f5663bd14af0b46fd3769d1c5f68d7bd6a9` (A09); A08 `22b5d523ac1a57f3f8fb4c6f14ad1ab30db1e21d`; A07 `ad9ebe75e51350f96146c8154180eae9c081387e`. All are on the authorized branch, source tree verified by fetch/diff. A09 smoke and integration succeeded. A08 VFX geometry/lifecycle succeeded; visible-material/full-catalog capture step still running (46412517749). A09 APK pending (46412733577), behind A07 Android job still generating original art. A08 pending APK was superseded/cancelled by concurrency. No final CI or APK success is claimed.
