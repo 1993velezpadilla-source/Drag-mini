@@ -11,7 +11,11 @@ const CUE_DURATIONS: Dictionary = {
 	"eos_292": Vector2(0.18,0.28),
 	"eos_276": Vector2(0.24,0.32),
 	"eos_522": Vector2(0.19,0.26),
-	"eos_517": Vector2(0.31,0.42), # hot air front / spreading dry hiss
+	"eos_517": Vector2(0.31,0.42), # comet charge
+	"eos_272": Vector2(0.36,0.48),
+	"eos_041": Vector2(0.32,0.40),
+	"eos_519": Vector2(0.24,0.46),
+	"eos_524": Vector2(0.33,0.48),
 }
 
 static func has_cue(id: String, phase: String) -> bool:
@@ -96,6 +100,29 @@ static func render(id: String, phase: String, variant: int, rate: int = 22050) -
 					value = (low*1.14+sin(TAU*t*tuning*(68.0-32.0*p))*0.56+mid*0.62)*pulse(p,0.13,0.22)+crack*0.39*pulse(p,0.50,0.34)
 				else:
 					value = (low*0.88+mid*0.83+hiss*0.24)*smoothstep(0.0,0.72,p)+sin(TAU*t*tuning*(85.0+95.0*p))*0.25*p
+			"eos_272":
+				if contact:
+					var blast: float = pulse(p,0.10,0.13)+pulse(p,0.29,0.22)*0.48
+					value = (low*1.28+mid*0.76+sin(TAU*t*tuning*(59.0-24.0*p))*0.62)*blast+crack*0.34*pulse(p,0.50,0.30)
+				else:
+					value = (low*0.66+mid*0.80+sin(TAU*t*tuning*(92.0+190.0*p))*0.31)*smoothstep(0.0,0.85,p)
+			"eos_041":
+				if contact:
+					value = (hiss*0.78+mid*0.57)*pulse(p,0.20,0.30)+sin(TAU*t*tuning*(570.0-430.0*p))*0.22*pulse(p,0.16,0.20)
+				else:
+					value = (hiss*0.48+sin(TAU*t*tuning*(280.0+680.0*p))*0.24)*smoothstep(0.0,0.80,p)+mid*0.35*p
+			"eos_519":
+				var bubble: float = pulse(p,0.14,0.08)+pulse(p,0.39,0.10)*0.8+pulse(p,0.67,0.12)*0.65
+				if contact:
+					value = (sin(TAU*t*tuning*(106.0-54.0*p))*0.38+low*0.78)*bubble+crack*0.48*(1.0-p)+mid*0.24
+				else:
+					value = (low*0.76+mid*0.51)*bubble+crack*0.23
+			"eos_524":
+				var coil: float = 0.32+0.68*pow(absf(sin(PI*p*(4.0 if contact else 2.5))),2.0)
+				if contact:
+					value = (low*0.83+mid*0.72+sin(TAU*t*tuning*(143.0-53.0*p))*0.23)*coil+crack*0.37*(1.0-p)
+				else:
+					value = (mid*0.73+hiss*0.23+sin(TAU*t*tuning*(110.0+105.0*p))*0.21)*coil
 		var edge: float = smoothstep(0.0,0.045,p)*(1.0-smoothstep(0.75,1.0,p))
 		var signal_value: float = value*edge*0.86
 		pcm.encode_s16(i*2,roundi(clampf(signal_value/(1.0+absf(signal_value)*0.38),-0.95,0.95)*32767.0))
