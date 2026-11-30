@@ -1,0 +1,32 @@
+{
+  "source_commit": "1fef185111c3129e057f1dbab90942e679ca3242",
+  "biome": 1,
+  "files": {
+    "eos_162-cast.jpg": {
+      "bytes": 66474,
+      "sha256": "b2b7789c203867d647e535d683f49a0ea36721ebae334d1f574b4b5eac14bb8e"
+    },
+    "eos_162-contact.jpg": {
+      "bytes": 66363,
+      "sha256": "6f4e09b90443539a8ad6564c3690c8e734d0065ad85026811417467fe01a7f51"
+    },
+    "eos_219-cast.jpg": {
+      "bytes": 64599,
+      "sha256": "3ac19efea2e90daa45ef2c95960082a0c283a3a926d164e311e96dc36011490a"
+    },
+    "eos_219-contact.jpg": {
+      "bytes": 65287,
+      "sha256": "8eb1e8729757bbf19d4dd03038a4a215776d1008459fd5a954adac8c234fc9dc"
+    },
+    "lib_fairy_3-cast.jpg": {
+      "bytes": 66174,
+      "sha256": "5834579573c788793ffdb923b675d500e4a0beaa97bad62581aba4ce7fd1aa98"
+    },
+    "lib_fairy_3-contact.jpg": {
+      "bytes": 66559,
+      "sha256": "d641f1537e55f4b87c455f9b6d6f49c1bd29de0fb1c886ae28148c14c8517ea7"
+    }
+  },
+  "art_approved": false,
+  "physical_android": false
+}

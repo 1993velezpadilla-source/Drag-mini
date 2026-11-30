@@ -1,3 +1,9 @@
+# A16 current handoff — three-biome originals preserved
+
+Verified A15 source: `1fef185111c3129e057f1dbab90942e679ca3242`. All three jobs in [run 46416667983](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46416667983) passed. Downloaded 18 original JPGs and verified exact source and SHA256 manifests. They are preserved in `review-a15-biomes/` with capture metadata and visible logs. Nine contact stills were inspected: Surf curl readable; Twister too faint; Moon Prism small/crown-like; star gold floor pattern competes. No new artistic approval.
+
+Next: capture actual nearby foliage/water motion, then refine Twister/Moon Prism and Surf foam with before/after captures. Three-biome stills prove authored scenery and material binding, not visible vegetation displacement. Keep art status 20 individual iterations / 569 pending / 0 approved. Check current Android job; no APK success or physical device validation is claimed. A10 strict VFX review passed error-free. All fixes and original evidence are on the authorized branch, PR #17 draft.
+
 # A15 current handoff — editor import settings precedence fixed
 
 A14 source `debec1cab8b5d29b83c992f9b4abe810449bdb90` passed software Vulkan preflight, but editor teardown failed in RenderingDevice::finalize. Pinned upstream Godot 4.4.1 source reveals --editor ignores override.cfg (`main/main.cpp:1852`, ProjectSettings::_setup p_ignore_override). A runtime SceneTree setting probe was insufficient to establish editor settings.

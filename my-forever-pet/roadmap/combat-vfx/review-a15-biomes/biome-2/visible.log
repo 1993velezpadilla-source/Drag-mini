@@ -1,0 +1,13 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.5 (Core Profile) Mesa 26.0.8-1ubuntu0.3 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 21.1.8, 256 bits)
+
+DUNGEON_HABITAT region=2 tall=36 understory=150 large_habitat=12 large_vistas=0
+DUNGEON_LANDSCAPE_CONNECTIONS region=2 links=0 ridge_vertices=0
+ASTRAL_CLOUD_BANKS 24
+KINDRIA_FLOOR_ATLAS warmed=0 usec=610
+KINDRIA_FLOOR_AUDIO warmed=0 usec=2
+KINDRIA_CREATURE_WARM usec=32846 cache=35
+DUNGEON_FLOOR_BUILD region=2 floor=1 usec=165641 rocks=194 cached_rock_sets=17 landmarks=7 details=38 paired_spans=59 corners=40 terraces=17 floor_details=14 thresholds=13 exterior_vertices=2928 exterior_groups=23 exterior_static_batches=579 exterior_life=12
+KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=3 frames=6 staged=true physical_android=false

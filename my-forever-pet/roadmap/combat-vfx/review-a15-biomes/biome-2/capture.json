@@ -1,0 +1,60 @@
+{
+	"authored_biome_meshes": true,
+	"biome": 2,
+	"confirmed_material_site_samples": 3,
+	"detail_camera": false,
+	"direction": "E",
+	"engine": "4.4.1-stable (official)",
+	"exterior_static_batches": 579,
+	"gallery_crops": true,
+	"import_gpu_compression": false,
+	"material_kinds": [
+		"stream",
+		"foam"
+	],
+	"moves": [
+		{
+			"category": "special",
+			"design": "curling_surf",
+			"duration": 0.42,
+			"family": "water",
+			"first_frame": 0,
+			"frames": 2,
+			"id": "eos_219",
+			"impact_fraction": 0.4,
+			"name": "Surf"
+		},
+		{
+			"category": "special",
+			"design": "turbulent_funnel",
+			"duration": 0.42,
+			"family": "dragon",
+			"first_frame": 2,
+			"frames": 2,
+			"id": "eos_162",
+			"impact_fraction": 0.48,
+			"name": "Twister"
+		},
+		{
+			"category": "special",
+			"design": "orbiting_moon_prism",
+			"duration": 0.7,
+			"family": "fairy",
+			"first_frame": 4,
+			"frames": 2,
+			"id": "lib_fairy_3",
+			"impact_fraction": 0.4,
+			"name": "Moon Prism"
+		}
+	],
+	"physical_android": false,
+	"playback": "0.25x",
+	"renderer": "gl_compatibility",
+	"source_cell": [
+		12,
+		26
+	],
+	"source_commit": "1fef185111c3129e057f1dbab90942e679ca3242",
+	"staged_confirmed_hits": true,
+	"visual_revision": 7
+}

@@ -4,7 +4,7 @@ Updated: 2026-11-30 (America/Puerto_Rico)
 Repository: `1993velezpadilla-source/Drag-mini`
 Branch: `feature/kindria-v27-1-validation`
 PR #17: open, draft. No merge or release.
-Latest verified implementation SHA: `3309d783420d972d8f017d27f4c6a96c9e24a101` — A11 authored-biome capture gate, including A10 runtime/error-gate repairs; confirmed remotely. This A12 fixes the import display path; its commit SHA is available in Git history.
+Latest verified implementation SHA: `1fef185111c3129e057f1dbab90942e679ca3242` — A15 editor import settings repair; all three authored-biome capture jobs passed. This evidence checkpoint preserves the downloaded originals.
 Previous implementation checkpoints: A02 `9614246`, A03 `5402027`, A04 `ea53d2f`.
 This checkpoint: A09 source, with R7 attack art unchanged. A07/A08/A09 source and local validation records are published. Review and Android CI remain pending as listed below. PR #17 remains open and draft.
 
@@ -218,3 +218,9 @@ The review job now installs Mesa Vulkan tooling, explicitly selects the Lavapipe
 A14 successfully verified `VK_KHR_surface`, then import teardown failed in RenderingDevice::finalize on the wrong thread. The preceding CPU override was ineffective for import: Godot 4.4.1 `main/main.cpp:1852` calls ProjectSettings::setup(..., editor), whose fourth argument is `p_ignore_override`; `core/config/project_settings.cpp` only reads override.cfg when that argument is false. A runtime setting probe therefore did not validate editor import settings. This explains the earlier failed CPU workaround.
 
 The review workflow now inserts the CPU-compression setting into its disposable checkout's project.godot before starting the editor. The repository's application config is unchanged. The exact config diff and resulting file are uploaded with evidence, and capture metadata still asserts CPU compression. Original upstream source was inspected via authenticated GitHub fetch at tag `4.4.1-stable`. This fix is pending fresh CI confirmation; no biome captures are yet accepted.
+
+## A16 — authored-biome evidence verified and preserved
+
+A15 run 46416667983 passed all three biome jobs. Downloaded the original artifacts, verified 18 JPG byte counts and SHA256 hashes, checked their exact source `1fef185111c3129e057f1dbab90942e679ca3242`, and inspected nine contact stills. Originals, metadata, manifests and visible logs are committed in `review-a15-biomes/`. Scene batches: forest 770, reef 507, star 579. Actual scenery and material bindings are present; visible log files have no script/shader errors.
+
+Art review: Surf's curl is readable but needs more breaking foam; Twister is faint; Moon Prism remains small/crown-like; the star biome's golden floor pattern competes with impacts. No new approvals. Still images/binding samples do not prove animated foliage response, especially when confirmed sites are on bare floor. Next: target a motion capture of nearby authored foliage/water, then improve Twister contrast and Moon Prism impact presence with before/after evidence. Do not expand the remaining catalog using these unresolved silhouettes. APK source A10 remains subject to its ongoing Android workflow; no physical device measurement.
