@@ -1806,9 +1806,11 @@ def woodland_fall(name,x0,x1,y0,y1,z0,z1,w0,w1,seed):
  rows=15;cols=9;verts=[];faces=[]
  def sample(t,u):
   bend=1-math.exp(-7*t)
-  x=x0+(x1-x0)*t+u*(w0+(w1-w0)*t**3)+.018*math.sin(t*pi*2+seed)
+  # A33: scalloped sheet edges and gravity-driven widening toward the plunge.
+  edge=1+.075*math.sin(t*13+seed)*math.sin(t*pi)*(abs(u)**2)
+  x=x0+(x1-x0)*t+u*(w0+(w1-w0)*t**3)*edge+.018*math.sin(t*pi*2+seed)
   y=y0+(y1-y0)*t**1.18+.009*math.sin(u*11+t*14)*math.sin(t*pi)
-  z=z0+(z1-z0)*(.55*bend+.45*t**3)+.014*math.sin(u*12+seed)*math.sin(t*pi)
+  z=z0+(z1-z0)*(.55*bend+.45*t**3)+(.014*math.sin(u*12+seed)+.009*math.sin(t*19+u*9))*math.sin(t*pi)
   return (x,y,z)
  for j in range(rows):
   for i in range(cols):verts.append(sample(j/(rows-1),i/(cols-1)*2-1))
@@ -1817,25 +1819,39 @@ def woodland_fall(name,x0,x1,y0,y1,z0,z1,w0,w1,seed):
    q=j*cols+i;faces.append((q,q+1,q+cols+1,q+cols))
  ob=architectural_mesh(name,verts,faces,fall_stream)
  ob.modifiers.new('thin flowing membrane','SOLIDIFY').thickness=.009
+ # Stagger the foam veins: interrupted thin streams instead of three parallel rails.
  for k in range(3):
   path=[]
+  start=[.035,.13,.25][k];end=[.79,.96,.92][k]
+  lane=[-.56,.04,.57][k]
   for j in range(8):
-   x,y,z=sample(.035+j*.132,(k-1)*.60)
+   t=start+(end-start)*j/7
+   u=lane+.075*math.sin(t*12+seed+k*1.8)*math.sin(pi*j/7)
+   x,y,z=sample(t,u)
    path.append((x,y+.008,z+.022))
-  tube(path,[.010,.014,.012,.010,.014,.010,.009,.005],fall_foam,5)
+  tube(path,[.003,.008,.013,.011,.014,.010,.007,.002],fall_foam,5)
 woodland_fall('upper angled ribbon',-.31,.12,2.19,1.35,-.59,.15,.30,.37,2)
 woodland_fall('main lower broad ribbon',.14,.18,1.38,.36,.05,.65,.36,.46,5)
 woodland_fall('left narrow spillway',-.47,-.58,1.36,.36,-.06,.63,.12,.18,7)
-# Flat broken foam crescents, not floating white spheres.
+# A33: irregular broken concentric foam arcs at the two real lower plunge sites.
+# Ten strips, five cross sections each: identical triangle count to A28.
 for k in range(10):
- a=k*2*pi/10;cx=.62*math.cos(a);cz=.64+.21*math.sin(a)
+ main=k<7;i=k if main else k-7
+ cx,cz=(.18,.65) if main else (-.58,.63)
+ radii=[.12,.19,.27,.33,.39,.47,.55] if main else [.08,.15,.22]
+ r=radii[i];a=(.42+i*1.79) if main else (.15+i*1.94)
+ span=.64+.18*(i%3);width=.028+.010*(i%3)
  verts=[];faces=[]
  for j in range(5):
-  ang=a-.35+j*.18
-  for r in [.065,.12+.018*(k%3)]:
-   verts.append((cx+r*math.cos(ang),.365+.004*math.sin(j),cz+r*math.sin(ang)))
+  t=j/4;ang=a+(t-.5)*span
+  # The arc tapers at both ends and sits above the actual pool surface.
+  w=width*(.22+.78*math.sin(pi*t))
+  rr=r*(1+.045*math.sin(ang*5+k))
+  for edge in [-1,1]:
+   rad=rr+edge*w*.5
+   verts.append((cx+rad*math.cos(ang),.365+.003*math.sin(j*1.8+k),cz+rad*.58*math.sin(ang)))
  for j in range(4):faces.append((2*j,2*j+1,2*j+3,2*j+2))
- architectural_mesh('broken pool foam crest',verts,faces,foam)
+ architectural_mesh('plunge pool broken foam arc',verts,faces,foam)
 # Roots, ferns, hanging cliff vegetation and small flower clusters.
 tube([(-1.07,.23,.13),(-.89,.34,.38),(-.67,.31,.61),(-.37,.24,.81)],[.14,.12,.09,.025],bark,9)
 tube([(-.88,.33,.39),(-.74,.48,.37),(-.61,.54,.29)],[.05,.031,.012],bark,6)
