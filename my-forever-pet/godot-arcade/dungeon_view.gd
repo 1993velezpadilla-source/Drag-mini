@@ -2463,7 +2463,27 @@ func woods_depth_profile(distance:int)->Vector2:
 	var depth:float=clampf(float(distance-2)/7.0,0.0,1.0)
 	return Vector2(lerpf(.86,1.0,depth),lerpf(.82,1.12,depth))
 
+# A40.2: shared terrain datum for reserved Woods vegetation anchors.
+# Keep the same seed and noise parameters as the exterior surface.
+func woods_contact_noise()->FastNoiseLite:
+	var contact:=FastNoiseLite.new()
+	contact.seed=landscape_seed();contact.frequency=.19;contact.fractal_octaves=3
+	return contact
+
+func woods_contact_height(q:Vector2i,contact:FastNoiseLite)->float:
+	return minf(-.57+.21*contact.get_noise_2d(q.x,q.y),-.35)
+
+func woods_seat_vegetation(parts:Array,placement:Transform3D,ground_y:float,embed:float)->Transform3D:
+	# Preserve authored roots below the pivot. Lower high-pivot meshes only
+	# as needed to intersect the soil; never lift already buried root tips.
+	placement.origin.y=ground_y-embed
+	if not parts.is_empty():
+		var bounds:=measure_scenery(parts,placement)
+		placement.origin.y-=maxf(0.0,bounds.position.y-(ground_y-embed))
+	return placement
+
 func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Dictionary):
+	var contact:=woods_contact_noise() if region==0 else null
 	var tall_parts=rock_parts(prefix+"_habitat.glb")
 	var low_parts=rock_parts(prefix+"_understory.glb")
 	if tall_parts.is_empty() or low_parts.is_empty():return
@@ -2575,10 +2595,12 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 		var elevation=(.52 if large else -.12) if region==2 else -.42
 		var center=pos(q)+Vector3(0,elevation,0)
 		var placement=Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(scale_value,scale_value*height_factor,scale_value)),center)
+		if region==0:placement=woods_seat_vegetation(selected_parts,placement,woods_contact_height(q,contact),.075)
 		var bounds=measure_scenery(selected_parts,placement)
 		if not scenery_clear_of_floor(bounds):
 			large=false
 			placement=Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(.88,1.10,.88)),center)
+			if region==0:placement=woods_seat_vegetation(selected_parts,placement,woods_contact_height(q,contact),.075)
 			bounds=measure_scenery(selected_parts,placement)
 		if not scenery_clear_of_floor(bounds):continue
 		# Do not trade a visible waterfall for a large foreground tree.
@@ -2586,6 +2608,7 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 			large=false
 			var reduced_center=pos(q)+Vector3(0,-.42,0)
 			placement=Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(.82,.72,.82)),reduced_center)
+			if region==0:placement=woods_seat_vegetation(selected_parts,placement,woods_contact_height(q,contact),.075)
 			bounds=measure_scenery(selected_parts,placement)
 			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
 		if not imported_id.is_empty():
@@ -2638,6 +2661,7 @@ func woods_balanced_cells(cells:Array[Vector2i],bands:Array)->Array[Vector2i]:
 	return ordered
 
 func fill_habitat_understory(wall_cells:Dictionary):
+	var contact:=woods_contact_noise() if region==0 else null
 	woods_imported_prop_counts.clear()
 	woods_imported_understory_counts.clear()
 	if habitat_ground_candidates.is_empty():return
@@ -2724,10 +2748,11 @@ func fill_habitat_understory(wall_cells:Dictionary):
 			var center:Vector3=pos(q)+Vector3(0,-.51,0)
 			var shape:Vector3=Vector3.ONE*scale_value
 			if region==0:
-				center.x+=float(posmod(q.x*13+q.y*19,7)-3)*.045
-				center.z+=float(posmod(q.x*29+q.y*11,7)-3)*.045
+				# The anchor is a terrain vertex. Keep rotation and scale
+				# variation while seating the base on the exact same vertex.
 				shape.y*=(.80+.32*float(posmod(q.x*17+q.y*29,9))/8.0)*woods_depth_profile(local_depth).y
 			var placement=Transform3D(Basis(Vector3.UP,angle).scaled(shape),center)
+			if region==0:placement=woods_seat_vegetation(selected_parts,placement,woods_contact_height(q,contact),.045)
 			var bounds=measure_scenery(selected_parts,placement)
 			if not scenery_clear_of_floor(bounds) or (region==0 and obscures_vista_or_room(bounds)):continue
 			# Replace an existing ground slot rather than increasing decoration
@@ -2736,16 +2761,20 @@ func fill_habitat_understory(wall_cells:Dictionary):
 			if not prop_parts.is_empty() and prop_count<WOODS_IMPORTED_PROP_CAP and habitat_low.size()%6==2 and local_depth>=3:
 				var candidate:String="root_cluster_01" if prop_count%2==0 else "tree_stump_02"
 				if prop_parts.has(candidate):
-					var candidate_bounds:AABB=measure_scenery(prop_parts[candidate],placement)
+					var candidate_placement:Transform3D=woods_seat_vegetation(prop_parts[candidate],placement,woods_contact_height(q,contact),.045)
+					var candidate_bounds:AABB=measure_scenery(prop_parts[candidate],candidate_placement)
 					if scenery_clear_of_floor(candidate_bounds) and not obscures_vista_or_room(candidate_bounds):
 						prop_id=candidate
+						placement=candidate_placement
 						bounds=candidate_bounds
 			var understory_id:String=""
 			if prop_id.is_empty() and not understory_ids.is_empty() and understory_count<WOODS_IMPORTED_UNDERSTORY_CAP and habitat_low.size()%3==0:
 				var candidate_id:String=understory_ids[understory_count%understory_ids.size()]
-				var new_bounds:AABB=measure_scenery(understory_parts[candidate_id],placement)
+				var candidate_placement:Transform3D=woods_seat_vegetation(understory_parts[candidate_id],placement,woods_contact_height(q,contact),.045)
+				var new_bounds:AABB=measure_scenery(understory_parts[candidate_id],candidate_placement)
 				if scenery_clear_of_floor(new_bounds) and not obscures_vista_or_room(new_bounds):
 					understory_id=candidate_id
+					placement=candidate_placement
 					bounds=new_bounds
 			if not understory_id.is_empty():
 				understory_placements[understory_id].append(placement)
@@ -3516,6 +3545,10 @@ func build_exterior_surface():
 					h=lerpf(h,shoulder,ridge*.86*(1.0-support*.65))
 					h-=depth_factor*(1.0-maxf(support,ridge))*(.22 if region==0 else .43)
 				h=minf(h,-.35)
+			# Reserved tree and understory anchors use the same contact datum
+			# as their earlier placement pass. The playable plane stays untouched.
+			if region==0 and not near and (habitat_tall.has(q) or habitat_low.has(q)):
+				h=woods_contact_height(q,noise)
 			heights[y*width+x]=h;exterior_max_height=maxf(exterior_max_height,h)
 			vertices.append(Vector3(q.x*1.4,h,q.y*1.4));uvs.append(Vector2(q))
 			var color=deep.lerp(raised,clampf(.43+n*.57,0.0,1.0))
@@ -3575,6 +3608,14 @@ func build_exterior_surface():
 	exterior_surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	exterior_vertex_count=vertices.size()
 	if region==0:
+		var anchor_count:int=0
+		var max_contact_error:float=0.0
+		for q in habitat_tall+habitat_low:
+			var local:Vector2i=q-low
+			if local.x<0 or local.y<0 or local.x>=width or local.y>=depth:continue
+			anchor_count+=1
+			max_contact_error=maxf(max_contact_error,absf(heights[local.y*width+local.x]-woods_contact_height(q,noise)))
+		print("KINDRIA_A40_CONTACT anchors=",anchor_count," max_terrain_datum_error=",max_contact_error)
 		build_woods_groundcover(low,width,depth,heights)
 		build_woods_distant_canopy(low,width,depth,heights)
 	print("DUNGEON_LANDSCAPE_CONNECTIONS region=",region," links=",landscape_links.size()," ridge_vertices=",landscape_ridge_weights.size())
@@ -3634,8 +3675,9 @@ func build_woods_distant_canopy(low:Vector2i,width:int,depth:int,heights:PackedF
 		var is_broad:bool=posmod(q.x*17+q.y*29+landscape_seed(),5)<2
 		var parts:Array=broad if is_broad else narrow
 		var scale_value:float=1.10+.20*float(posmod(q.x*7+q.y*11,7))/6.0
-		var center:=Vector3(float(q.x)*1.4,heights[local.y*width+local.x]-.06,float(q.y)*1.4)
+		var center:=Vector3(float(q.x)*1.4,0.0,float(q.y)*1.4)
 		var placement:=Transform3D(Basis(Vector3.UP,float(posmod(q.x*13+q.y*19,20))*TAU/20.0).scaled(Vector3(scale_value,scale_value*1.12,scale_value)),center)
+		placement=woods_seat_vegetation(parts,placement,heights[local.y*width+local.x],.075)
 		var bounds:=measure_scenery(parts,placement)
 		if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
 		if is_broad:broad_placements.append(placement)
@@ -3665,8 +3707,9 @@ func build_woods_groundcover(low:Vector2i,width:int,depth:int,heights:PackedFloa
 			var local:Vector2i=q-low
 			if local.x<0 or local.y<0 or local.x>=width or local.y>=depth:continue
 			var size:float=.94+.38*float(posmod(q.x*17+q.y*13,9))/8.0
-			var center:=Vector3(float(q.x)*1.4,heights[local.y*width+local.x]+.025,float(q.y)*1.4)
+			var center:=Vector3(float(q.x)*1.4,0.0,float(q.y)*1.4)
 			var placement:=Transform3D(Basis(Vector3.UP,float(posmod(q.x*11+q.y*23,16))*TAU/16.0).scaled(Vector3(size,.80,size)),center)
+			placement=woods_seat_vegetation(parts,placement,heights[local.y*width+local.x],.035)
 			var bounds:=measure_scenery(parts,placement)
 			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
 			var safe:bool=true
