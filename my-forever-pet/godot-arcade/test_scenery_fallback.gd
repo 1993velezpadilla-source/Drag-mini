@@ -43,6 +43,24 @@ func verify_scenery()->void:
 			checks+=1
 	if candidates<=0 or selected<=0:failures.append("no fallback coverage")
 	checks+=1
+	# A32: all three botanical patch families, deterministic spatial grouping,
+	# including negative world coordinates and changed layout seeds.
+	var patch_checks:int=0
+	for seed in [0,1,17,431]:
+		var variants:Dictionary={}
+		for by in range(-4,5):
+			for bx in range(-4,5):
+				var corner:=Vector2i(bx*3,by*3)
+				var variant:int=view.woods_patch_variant(corner,seed)
+				variants[variant]=true
+				for y in range(3):
+					for x in range(3):
+						if view.woods_patch_variant(corner+Vector2i(x,y),seed)!=variant:
+							failures.append("incoherent Woods patch")
+						patch_checks+=1
+		if variants.size()!=3:failures.append("missing Woods patch family")
+		patch_checks+=1
+	print("KINDRIA_WOODS_PATCHES checks=",patch_checks," failures=",failures.size())
 	print("KINDRIA_SCENERY_FALLBACK layouts=384 candidates=",candidates," clusters=",selected," checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)
 	view.free()
