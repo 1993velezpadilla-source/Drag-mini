@@ -1212,15 +1212,40 @@ box((0,.12,0),(.76,.22,.75),astralstone,.045)
 temple_arch(0,.30,.31,.25,astraledge,2110)
 crystal((0,.21,.22),.13,.34,violetglow,2111)
 export('dungeon_star_cluster',3500)
-# Three genuinely different landmarks with readable profiles.
+# A30: carved stone lantern, visible inset warm chamber, pitched cap,
+# mossy pedestal and small flowers rather than a luminous cube.
 clear()
-rock_slab((0,.12,0),(.94,.24,.84),foreststone,50)
-box((0,.33,0),(.48,.19,.48),forestedge,.06)
-box((0,.58,0),(.33,.37,.33),glow,.035)
+lantern_light=mat('woodland amber lantern glass',(.96,.46,.07),0,.33)
+bs=lantern_light.node_tree.nodes.get('Principled BSDF')
+emission=bs.inputs.get('Emission Color')
+if emission is None:emission=bs.inputs.get('Emission')
+if emission is not None:emission.default_value=(1,.39,.035,1)
+strength=bs.inputs.get('Emission Strength')
+if strength is not None:strength.default_value=1.3
+natural_rock((0,.10,0),(.94,.20,.84),foreststone,50)
+rock_slab((0,.24,0),(.60,.14,.59),forestedge,51,.024)
+rock_slab((0,.37,0),(.43,.22,.42),foreststone,52,.028)
+rock_slab((0,.49,0),(.60,.12,.58),forestedge,53,.018)
+# Open sides and beveled stone pillars around the recessed light.
+box((0,.66,0),(.28,.30,.28),lantern_light,.024)
 for x in [-.22,.22]:
- for z in [-.22,.22]:box((x,.59,z),(.085,.44,.085),foreststone,.02)
-rock_slab((0,.87,0),(.65,.22,.65),forestedge,57)
-for i in range(5):blades((0,.98,0),i*2*pi/5,.30,.07,leafbright)
+ for z in [-.22,.22]:
+  tube([(x,.50,z),(x*.92,.67,z*.92),(x,.82,z)],[.052,.045,.052],foreststone,8)
+rock_slab((0,.84,0),(.65,.12,.64),forestedge,54,.02)
+verts=[];faces=[];n=8
+for y,r in [(.87,.36),(.94,.28),(1.04,.16),(1.10,.055)]:
+ for i in range(n):
+  ang=i*2*pi/n+pi/8
+  verts.append((r*math.cos(ang),y+.009*math.sin(i*3.1),r*math.sin(ang)))
+for j in range(3):
+ for i in range(n):
+  a=j*n+i;b=j*n+(i+1)%n;faces.append((a,b,b+n,a+n))
+faces.extend([tuple(reversed(range(n))),tuple(range(3*n,4*n))])
+architectural_mesh('carved pitched stone lantern roof',verts,faces,forestedge)
+ball((0,1.12,0),(.11,.12,.11),foreststone)
+woods_shrub((-.23,.10,.13),57,.16,2)
+woods_bloom((.25,.12,.21),58,.105)
+woods_ivy(-.16,.80,.27,.24,59)
 export('dungeon_forest_shrine',5000)
 clear()
 rock_slab((0,.11,0),(.90,.22,.84),reefstone,73)
