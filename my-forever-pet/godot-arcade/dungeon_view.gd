@@ -1787,6 +1787,39 @@ func batch_parts(parts:Array,placements:Array[Transform3D],shadows:bool=true,ani
 			if animated!=null:
 				instance.material_override=animated
 				exterior_motion_batches+=1
+func woods_boundary_foundation(points:Array[Vector3])->void:
+	# One irregular earthen bank mesh; no square platform below each rock.
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in points:
+		var q:=Vector2i(roundi(p.x/1.4),roundi(p.z/1.4))
+		var top:=Vector3(p.x,-.035,p.z)
+		var lower:=Vector3(p.x,-.68,p.z)
+		var upper_ring:Array[Vector3]=[]
+		var lower_ring:Array[Vector3]=[]
+		for i in range(12):
+			var angle:float=float(i)*TAU/12.0+PI/12.0
+			var radius:float=.58+.07*float(posmod(q.x*17+q.y*31+i*11,7))/6.0
+			var offset:=Vector3(cos(angle)*radius,0,sin(angle)*radius)
+			upper_ring.append(top+offset)
+			lower_ring.append(lower+offset*.93)
+		for i in range(12):
+			var j:int=(i+1)%12
+			for vertex in [top,upper_ring[i],upper_ring[j],upper_ring[i],lower_ring[i],lower_ring[j],upper_ring[i],lower_ring[j],upper_ring[j]]:
+				st.set_color(Color("#576044") if vertex.y>-.1 else Color("#292b20"))
+				st.set_uv(Vector2(vertex.x,vertex.z)*.45+Vector2(vertex.y,vertex.y))
+				st.add_vertex(vertex)
+	st.generate_normals()
+	var bank:=MeshInstance3D.new()
+	bank.mesh=st.commit()
+	var material:=terrain_mat(Color.WHITE).duplicate() as StandardMaterial3D
+	material.vertex_color_use_as_albedo=true
+	material.cull_mode=BaseMaterial3D.CULL_DISABLED
+	material.normal_enabled=false
+	bank.material_override=material
+	bank.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	geometry.add_child(bank)
+
 func natural_boundary(points:Array[Vector3])->bool:
 	rock_modules=0;span_count=0;corner_count=0
 	var prefix="res://assets/dungeon_"+["forest","reef","star"][region]
@@ -3272,7 +3305,37 @@ func build_exterior_surface():
 	geometry.add_child(exterior_surface)
 	exterior_surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	exterior_vertex_count=vertices.size()
+	if region==0:build_woods_groundcover(low,width,depth,heights)
 	print("DUNGEON_LANDSCAPE_CONNECTIONS region=",region," links=",landscape_links.size()," ridge_vertices=",landscape_ridge_weights.size())
+func build_woods_groundcover(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
+	# Root the fine groundcover on the actual terrain mesh, rather than
+	# scattering disconnected props at one arbitrary elevation.
+	var parts:Array=rock_parts("res://assets/dungeon_forest_groundcover.glb")
+	if parts.is_empty():return
+	var placements:Array[Transform3D]=[]
+	var used:Dictionary={}
+	for distance in [3,5,2,7,4,6,8,9]:
+		for q in habitat_ground_candidates:
+			if placements.size()>=420:break
+			if exterior_distances.get(q,99)!=distance or used.has(q):continue
+			if habitat_low.has(q) or terrace_cells.has(q) or exterior_groups.has(q):continue
+			if posmod(q.x*19+q.y*37+landscape_seed(),7)>=5:continue
+			var local:Vector2i=q-low
+			if local.x<0 or local.y<0 or local.x>=width or local.y>=depth:continue
+			var size:float=.77+.40*float(posmod(q.x*17+q.y*13,9))/8.0
+			var center:=Vector3(float(q.x)*1.4,heights[local.y*width+local.x]+.025,float(q.y)*1.4)
+			var placement:=Transform3D(Basis(Vector3.UP,float(posmod(q.x*11+q.y*23,16))*TAU/16.0).scaled(Vector3(size,.80,size)),center)
+			var bounds:=measure_scenery(parts,placement)
+			if not scenery_clear_of_floor(bounds):continue
+			var safe:bool=true
+			for vista in exterior_vistas:
+				if Vector2(vista-q).length_squared()<(5.0 if vista_large.has(vista) else 3.0):safe=false;break
+			if not safe:continue
+			placements.append(placement)
+			used[q]=true
+	batch_exterior_parts(parts,placements)
+	print("KINDRIA_A37_GROUNDCOVER count=",placements.size()," cap=420")
+
 func build_astral_cloud_banks():
 	astral_cloud_bounds.clear()
 	if region!=2:return
@@ -3780,7 +3843,8 @@ func build_floor():
 	# Recess foundation below the walkable surface, so squared pedestals do not protrude around authored rocks.
 	var foundation:Array[Vector3]=[]
 	for p in walls:foundation.append(p-Vector3(0,.59,0))
-	batch(geometry,foundation,"box",Vector3(1.18,.24,1.18),palette[2].darkened(.12),false)
+	if region==0 and not walls.is_empty():woods_boundary_foundation(walls)
+	else:batch(geometry,foundation,"box",Vector3(1.18,.24,1.18),palette[2].darkened(.12),false)
 	wall_decorations=0
 	var scenery_prefix:String="res://assets/dungeon_"+["forest","reef","star"][region]
 	var authored_understory:bool=ResourceLoader.exists(scenery_prefix+"_understory.glb")

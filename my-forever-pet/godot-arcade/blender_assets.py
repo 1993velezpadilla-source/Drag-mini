@@ -2087,6 +2087,19 @@ for i in range(2):
  woods_bloom((-.27+i*.43,.04,.33),8950+i,.10,woods_cream)
 export('dungeon_forest_carpet',6500)
 clear()
+# A37.4: compact continuous grass/fern carpet for the exterior terrain.
+# Separate from hero plants: inexpensive layered leaf blades, rooted at zero.
+for i in range(11):
+ a=i*2.399963;x=.31*math.cos(a);z=.29*math.sin(a)
+ for j in range(3):
+  angle=a+j*2.1
+  woods_leaf((x,.009,z),angle,.19+.035*((i+j)%3),.026+.006*(j%2),leafdark if j!=1 else leafbright,.02)
+for i in range(4):
+ a=i*2.399963
+ leaf_rosette((.18*math.cos(a),.008,.18*math.sin(a)),9100+i,leafdark,leafbright,.23,fronds=3,pairs=3)
+export('dungeon_forest_groundcover',1400)
+clear()
+
 
 clear()
 # Lower fern-and-flower glade: no repeated blue mushrooms in every patch.
