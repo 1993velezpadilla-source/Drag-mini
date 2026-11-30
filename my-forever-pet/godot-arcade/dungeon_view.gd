@@ -3,6 +3,7 @@ const PixelArt=preload("res://pixel_pet_art.gd")
 const Rules=preload("res://dungeon_rules.gd")
 const Data=preload("res://research_data.gd")
 const CombatVFX3D=preload("res://combat_vfx_3d.gd")
+const CombatVFXWorld=preload("res://combat_vfx_world_reactions.gd")
 signal ended(success:bool,completed:int,elapsed:float)
 signal canceled
 var run=Rules.new()
@@ -301,6 +302,7 @@ const FX_FRAME_COUNT=12
 const FX_FRAME_SIZE=48
 var combat_fx_root:Node3D
 var combat_vfx_3d
+var combat_vfx_world
 const FX_LIGHT_CAP:int=2
 const FX_HALO_CAP:int=8
 var fx_lights:Array[OmniLight3D]=[]
@@ -3713,6 +3715,7 @@ func combat_fx_setup(parent:Node3D)->void:
 	fx_cast_particles_used=0;fx_living_particles_used=0
 	combat_particles.clear();combat_warning_positions.clear();combat_bursts.clear();retired_impacts.clear();delayed_combat_fx.clear();fx_reactions.clear();fx_ground_shake=0.0;fx_contact_camera=Vector3.ZERO;fx_contact_camera_age=1.0
 	combat_fx_root=Node3D.new();parent.add_child(combat_fx_root)
+	combat_vfx_world=CombatVFXWorld.new();combat_vfx_world.clear()
 	combat_vfx_3d=CombatVFX3D.new();combat_fx_root.add_child(combat_vfx_3d)
 	warm_particle_layouts()
 	warm_fx_quad_indices()
@@ -17119,6 +17122,10 @@ func dispatch_cast_waves(burst:Dictionary)->void:
 		var wave:Dictionary=waves[cursor]
 		var wave_age:float=maxf(0.0,age_now-float(times[cursor]))
 		show_cast_results(wave,wave_age)
+		# Cosmetic world response only follows confirmed ledger outcomes.
+		if is_instance_valid(combat_vfx_world) and CombatVFX3D.is_remastered(move_id):
+			var reaction_family: String = CombatVFX3D.family_for_move(move_id)
+			if not reaction_family.is_empty():combat_vfx_world.queue_wave(move_id,reaction_family,region,wave)
 		if not CombatVFX3D.is_remastered(move_id):ultra_impact_residue(burst,wave,cursor==0,wave_age)
 		elif CombatVFX3D.uses_catalog(move_id) and is_instance_valid(combat_vfx_3d):
 			var critical_mesh: bool=false
@@ -17560,12 +17567,13 @@ func combat_particle_family(role:String)->String:
 # The first quiet frame after combat still takes the full cleanup path.
 # Status particles, text and camera clocks remain independent of active casts.
 func combat_fx_can_idle()->bool:
-	return (not is_instance_valid(combat_vfx_3d) or not combat_vfx_3d.has_pending_impacts()) and combat_bursts.is_empty() and delayed_combat_fx.is_empty() and retired_impacts.is_empty() and fx_reactions.is_empty() and fx_reaction_sparks.is_empty() and fx_residues.is_empty() and (run==null or run.charge_phase.is_empty()) and fx_cast_particles_used==0 and fx_lights_used==0 and fx_halos_used==0 and not fx_trail_had_geometry and not fx_arc_had_geometry and not fx_trail_started and fx_arc_segments==0 and not fx_collect_audio and not fx_flushing_audio and fx_frame_audio.is_empty()
+	return (not is_instance_valid(combat_vfx_3d) or not combat_vfx_3d.has_pending_impacts()) and (not is_instance_valid(combat_vfx_world) or combat_vfx_world.is_empty()) and combat_bursts.is_empty() and delayed_combat_fx.is_empty() and retired_impacts.is_empty() and fx_reactions.is_empty() and fx_reaction_sparks.is_empty() and fx_residues.is_empty() and (run==null or run.charge_phase.is_empty()) and fx_cast_particles_used==0 and fx_lights_used==0 and fx_halos_used==0 and not fx_trail_had_geometry and not fx_arc_had_geometry and not fx_trail_started and fx_arc_segments==0 and not fx_collect_audio and not fx_flushing_audio and fx_frame_audio.is_empty()
 
 func combat_fx_update(dt:float)->void:
 	if is_instance_valid(combat_vfx_3d):combat_vfx_3d.advance_impacts(dt)
+	if is_instance_valid(combat_vfx_world):combat_vfx_world.advance(dt)
 	if combat_fx_can_idle():
-		if is_instance_valid(combat_vfx_3d):combat_vfx_3d.render_casts(combat_bursts)
+		if is_instance_valid(combat_vfx_3d):combat_vfx_3d.render_casts(combat_bursts,combat_vfx_world.active_events() if is_instance_valid(combat_vfx_world) else [])
 		update_cast_text(dt)
 		fx_ground_shake=maxf(0.0,fx_ground_shake-dt*3.0)
 		fx_contact_camera_age=minf(1.0,fx_contact_camera_age+dt)
@@ -18099,7 +18107,7 @@ func combat_fx_update(dt:float)->void:
 			used=travel_environment_fx(burst,t,used)
 			used=authored_stage_fx(burst,t,used)
 			used=element_finish_fx(burst,t,used)
-	if is_instance_valid(combat_vfx_3d):combat_vfx_3d.render_casts(combat_bursts)
+	if is_instance_valid(combat_vfx_3d):combat_vfx_3d.render_casts(combat_bursts,combat_vfx_world.active_events() if is_instance_valid(combat_vfx_world) else [])
 	flush_combat_audio_frame()
 	fx_cast_particle_limit=FX_PARTICLE_CAP
 	if charging:used=charge_environment_fx(used)

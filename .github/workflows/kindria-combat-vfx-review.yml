@@ -45,6 +45,9 @@ jobs:
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_catalog.gd 2>&1 | tee /tmp/vfx-catalog-audit.log
           grep -F 'KINDRIA_VFX_CATALOG_RESULT moves=589 families=18 samples=47120 checks=47120 peak_vertices=5514 failures=0' /tmp/vfx-catalog-audit.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-catalog-audit.log
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_world_reactions.gd 2>&1 | tee /tmp/vfx-world-reactions.log
+          grep -F 'KINDRIA_VFX_WORLD_REACTIONS_PASS families=18 biomes=3 cap=32 tile_cap=24 vertex_budget=2400 failures=0' /tmp/vfx-world-reactions.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-world-reactions.log
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_timeline.gd 2>&1 | tee /tmp/vfx-timeline-audit.log
           grep -E 'KINDRIA_VFX_TIMELINE_RESULT .* failures=0$' /tmp/vfx-timeline-audit.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-timeline-audit.log
@@ -85,6 +88,7 @@ jobs:
             /tmp/vfx-audit.log
             /tmp/vfx-catalog-audit.log
             /tmp/vfx-timeline-audit.log
+            /tmp/vfx-world-reactions.log
             /tmp/vfx-profiles.log
             /tmp/vfx-visible.log
             /tmp/vfx-video.log

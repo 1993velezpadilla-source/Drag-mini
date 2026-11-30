@@ -16,6 +16,7 @@ const MAX_VERTICES_PER_FAMILY: int = 7200
 const MAX_VERTICES_PER_FRAME: int = 24000
 const REFERENCE_IDS: Array[String]=["eos_053","eos_308","eos_129","eos_182","eos_028","eos_234"]
 const IMPACT_VISUAL_LIFETIME: float=0.14
+const MAX_WORLD_REACTION_VERTICES: int = 2400
 const MAX_IMPACT_VISUALS: int=32
 var impact_visuals: Array[Dictionary]=[]
 var dropped_impact_visuals: int=0
@@ -24,6 +25,9 @@ var catalog_renderer = Catalog.new()
 var render_meshes: Dictionary = {}
 var render_nodes: Dictionary = {}
 var render_materials: Dictionary = {}
+var world_reaction_mesh: ArrayMesh
+var world_reaction_node: MeshInstance3D
+var world_reaction_material: StandardMaterial3D
 var frame_vertex_count: int = 0
 var active_vertex_count: int = 0
 var active_quality_scale: float = 1.0
@@ -93,8 +97,23 @@ func _ensure_renderers() -> void:
 		render_meshes[family] = mesh
 		render_nodes[family] = node
 		render_materials[family] = material
+	if not is_instance_valid(world_reaction_node):
+		world_reaction_mesh = ArrayMesh.new()
+		world_reaction_material = StandardMaterial3D.new()
+		world_reaction_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		world_reaction_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		world_reaction_material.vertex_color_use_as_albedo = true
+		world_reaction_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		world_reaction_material.render_priority = 1
+		world_reaction_node = MeshInstance3D.new()
+		world_reaction_node.name = "KindriaVFX3D_WorldReaction"
+		world_reaction_node.mesh = world_reaction_mesh
+		world_reaction_node.material_override = world_reaction_material
+		world_reaction_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world_reaction_node.hide()
+		add_child(world_reaction_node)
 
-func render_casts(casts: Array) -> Dictionary:
+func render_casts(casts: Array, world_reactions: Array = []) -> Dictionary:
 	_ensure_renderers()
 	var camera: Camera3D=get_viewport().get_camera_3d() if is_inside_tree() else null
 	icon_camera_valid=is_instance_valid(camera)
@@ -124,7 +143,8 @@ func render_casts(casts: Array) -> Dictionary:
 	var nonempty_families: int=0
 	for family in FAMILY_ORDER:
 		if not grouped[family].is_empty():nonempty_families+=1
-	var family_budget: int=mini(MAX_VERTICES_PER_FAMILY,MAX_VERTICES_PER_FRAME/maxi(1,nonempty_families))
+	var world_reserve: int = 0 if world_reactions.is_empty() else MAX_WORLD_REACTION_VERTICES
+	var family_budget: int=mini(MAX_VERTICES_PER_FAMILY,(MAX_VERTICES_PER_FRAME-world_reserve)/maxi(1,nonempty_families))
 	var count: int = 0
 	var impacts: int = 0
 	var surfaces: int = 0
@@ -181,9 +201,202 @@ func render_casts(casts: Array) -> Dictionary:
 		frame_vertex_count += vertices.size()
 		max_family = maxi(max_family, vertices.size())
 		surfaces += 1
+	var world_vertices: int = _render_world_reactions(world_reactions)
+	frame_vertex_count += world_vertices
 	return {"cast_count":count, "family_count":surfaces, "surface_count":surfaces,
 		"vertex_count":frame_vertex_count, "maximum_family_vertices":max_family,
-		"confirmed_impacts":impacts, "dropped_casts":dropped}
+		"confirmed_impacts":impacts, "dropped_casts":dropped, "world_reaction_vertices":world_vertices}
+
+func _render_world_reactions(events: Array) -> int:
+	if not is_instance_valid(world_reaction_mesh):
+		return 0
+	world_reaction_mesh.clear_surfaces()
+	world_reaction_node.hide()
+	if events.is_empty():
+		return 0
+	vertices.clear(); normals.clear(); colors.clear(); uvs.clear(); phases.clear()
+	active_vertex_count = 0
+	cast_limit = MAX_WORLD_REACTION_VERTICES
+	active_quality_scale = 1.0
+	cast_phase = 0.5
+	cast_layer = 1.0
+	for event in events:
+		if active_vertex_count + 3 > cast_limit:
+			break
+		if not event is Dictionary:
+			continue
+		var family: String = str(event.get("family", ""))
+		if not family in FAMILY_ORDER:
+			continue
+		var centers: Array = event.get("centers", [])
+		var age: float = float(event.get("age", 0.0))
+		var duration: float = float(event.get("duration", 0.0))
+		if duration <= 0.0 or age < 0.0 or age >= duration:
+			continue
+		for index in range(centers.size()):
+			if active_vertex_count + 3 > cast_limit:
+				break
+			var center_value: Variant = centers[index]
+			if not center_value is Vector3:
+				continue
+			_draw_world_reaction_at(event, family, center_value, index)
+	if vertices.is_empty():
+		return 0
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = phases
+	world_reaction_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	world_reaction_mesh.surface_set_material(0, world_reaction_material)
+	world_reaction_node.show()
+	return vertices.size()
+
+func _draw_world_reaction_at(event: Dictionary, family: String, source: Vector3, ordinal: int) -> void:
+	var phase: float = clampf(float(event.get("age", 0.0)) / maxf(0.001, float(event.get("duration", 0.48))), 0.0, 1.0)
+	var fade: float = pow(1.0 - phase, 1.35)
+	if fade <= 0.02:
+		return
+	var center: Vector3 = Vector3(source.x, 0.028, source.z)
+	var seed_value: int = int(event.get("seed", 0)) + ordinal * 31
+	var rotation: float = float(posmod(seed_value, 628)) * 0.01 + phase * 0.65
+	var pulse: float = sin(phase * PI)
+	var radius: float = 0.17 + pulse * 0.18 + float(posmod(seed_value, 7)) * 0.006
+	var color: Color = _world_reaction_color(family, int(event.get("biome", 0)))
+	color.a = fade * 0.72
+	match family:
+		"fire":
+			_world_ring(center, radius, 0.045, color, rotation + 0.12, PI * 1.45, 5)
+			for i in range(2):
+				_world_spike(center, rotation + float(i) * PI + pulse * 0.35, radius * 0.82, 0.045, 0.08 + pulse * 0.06, _world_alpha(color, 0.72))
+		"water":
+			_world_ring(center, radius, 0.025, color, rotation, TAU, 5)
+			_world_ring(center, radius * 0.55, 0.018, _world_alpha(color, 0.52), rotation + 0.4, PI * 1.2, 4)
+		"electric":
+			for i in range(3):
+				_world_lightning(center, rotation + float(i) * TAU / 3.0, radius * 1.05, 0.022, color)
+		"ice":
+			_world_ring(center, radius * 0.72, 0.022, color, rotation, PI * 1.55, 5)
+			for i in range(3):
+				_world_spike(center, rotation + float(i) * TAU / 3.0, radius, 0.052, 0.10, _world_alpha(color, 0.84))
+		"rock", "ground":
+			_world_ring(center, radius * 0.65, 0.045, color, rotation + 0.2, PI * 1.4, 4)
+			for i in range(3):
+				_world_ribbon(center, center + Vector3(cos(rotation + float(i) * TAU / 3.0), 0.0, sin(rotation + float(i) * TAU / 3.0)) * radius, 0.018, _world_alpha(color, 0.82))
+		"grass", "bug":
+			_world_ring(center, radius * 0.55, 0.018, _world_alpha(color, 0.5), rotation, PI * 1.3, 4)
+			for i in range(3):
+				_world_spike(center, rotation + float(i) * TAU / 3.0, radius, 0.05, 0.045, color)
+		"flying":
+			_world_ring(center, radius, 0.035, color, rotation, PI * 1.65, 6)
+			_world_ribbon(center + Vector3(-radius * 0.55, 0.015, radius * 0.25), center + Vector3(radius * 0.55, 0.015, -radius * 0.25), 0.018, _world_alpha(color, 0.65))
+		"poison":
+			_world_ring(center, radius * 0.75, 0.024, color, rotation, TAU, 5)
+			_world_spike(center, rotation + 0.7, radius * 0.68, 0.035, 0.16, _world_alpha(color, 0.66))
+		"psychic":
+			_world_ring(center, radius, 0.022, color, rotation, PI * 1.2, 5)
+			_world_ring(center + Vector3(0.0, 0.006, 0.0), radius * 0.56, 0.018, _world_alpha(color, 0.62), -rotation, PI * 1.4, 4)
+		"ghost", "dark":
+			_world_ring(center, radius * 0.8, 0.03, color, rotation, PI * 1.3, 5)
+			_world_spike(center, rotation + PI * 0.5, radius, 0.04, 0.14, _world_alpha(color, 0.64))
+		"dragon":
+			_world_ring(center, radius * 0.75, 0.035, color, rotation, PI * 1.6, 5)
+			for i in range(2):
+				_world_spike(center, rotation + float(i) * PI, radius, 0.055, 0.12, _world_alpha(color, 0.82))
+		"steel":
+			_world_ring(center, radius * 0.68, 0.04, color, rotation, PI * 1.45, 4)
+			_world_ribbon(center + Vector3(-radius * 0.5, 0.018, 0.0), center + Vector3(radius * 0.5, 0.018, 0.0), 0.025, _world_alpha(color, 0.78))
+		"fairy":
+			_world_ring(center, radius * 0.8, 0.018, color, rotation, TAU, 5)
+			for i in range(3):
+				_world_spike(center, rotation + float(i) * TAU / 3.0, radius * 0.86, 0.045, 0.08, _world_alpha(color, 0.7))
+		"fighting":
+			_world_ring(center, radius * 0.72, 0.04, color, rotation, PI * 1.5, 4)
+			for i in range(4):
+				_world_spike(center, rotation + float(i) * PI / 2.0, radius, 0.036, 0.055, color)
+		_:
+			_world_ring(center, radius, 0.025, color, rotation, PI * 1.6, 5)
+			_world_ribbon(center + Vector3(-radius * 0.45, 0.012, -radius * 0.45), center + Vector3(radius * 0.45, 0.012, radius * 0.45), 0.022, _world_alpha(color, 0.62))
+	_world_biome_echo(center, radius, rotation, int(event.get("biome", 0)), color)
+
+func _world_reaction_color(family: String, biome: int) -> Color:
+	var color: Color = Color("#f2d67a")
+	match family:
+		"fire": color = Color("#ff824d")
+		"water": color = Color("#63d9ec")
+		"electric": color = Color("#ffe879")
+		"grass", "bug": color = Color("#83d67d")
+		"rock", "ground": color = Color("#d09a67")
+		"psychic": color = Color("#df91ec")
+		"ice": color = Color("#a5edff")
+		"poison": color = Color("#bf83e5")
+		"flying": color = Color("#b4d8ee")
+		"normal": color = Color("#eedbb5")
+		"fighting": color = Color("#ffad72")
+		"ghost": color = Color("#a99be8")
+		"dragon": color = Color("#e58acc")
+		"dark": color = Color("#9a91bd")
+		"steel": color = Color("#c4d3df")
+		"fairy": color = Color("#f5a8dc")
+	match posmod(biome, 3):
+		0: color = color.lerp(Color("#c5d995"), 0.12)
+		1: color = color.lerp(Color("#6fe4e7"), 0.17)
+		2: color = color.lerp(Color("#cab6ff"), 0.16)
+	return color
+
+func _world_alpha(color: Color, scale: float) -> Color:
+	var result: Color = color
+	result.a *= scale
+	return result
+
+func _world_ring(center: Vector3, radius: float, width: float, color: Color, start: float, sweep: float, segments: int) -> void:
+	var steps: int = maxi(3, segments)
+	for i in range(steps):
+		var a: float = start + sweep * float(i) / float(steps)
+		var b: float = start + sweep * float(i + 1) / float(steps)
+		var outer_a: Vector3 = center + Vector3(cos(a), 0.0, sin(a)) * radius
+		var inner_a: Vector3 = center + Vector3(cos(a), 0.0, sin(a)) * maxf(0.01, radius - width)
+		var outer_b: Vector3 = center + Vector3(cos(b), 0.0, sin(b)) * radius
+		var inner_b: Vector3 = center + Vector3(cos(b), 0.0, sin(b)) * maxf(0.01, radius - width)
+		_quad(outer_a, inner_a, inner_b, outer_b, color)
+
+func _world_ribbon(start: Vector3, finish: Vector3, width: float, color: Color) -> void:
+	var direction: Vector3 = finish - start
+	if direction.length_squared() < 0.0001:
+		return
+	var side: Vector3 = Vector3(-direction.z, 0.0, direction.x).normalized() * width
+	_quad(start - side, start + side, finish + side, finish - side, color)
+
+func _world_spike(center: Vector3, angle: float, length: float, width: float, height: float, color: Color) -> void:
+	var direction: Vector3 = Vector3(cos(angle), 0.0, sin(angle))
+	var side: Vector3 = Vector3(-direction.z, 0.0, direction.x) * width
+	var base: Vector3 = center + direction * (length * 0.38)
+	var tip: Vector3 = center + direction * length + Vector3.UP * height
+	_tri(base - side, base + side, tip, color)
+	var inner_tip: Vector3 = center + direction * (length * 0.74) + Vector3.UP * (height * 0.42)
+	_tri(base + side, base - side, inner_tip, _world_alpha(color, 0.48))
+
+func _world_lightning(center: Vector3, angle: float, length: float, width: float, color: Color) -> void:
+	var direction: Vector3 = Vector3(cos(angle), 0.0, sin(angle))
+	var side: Vector3 = Vector3(-direction.z, 0.0, direction.x)
+	var start: Vector3 = center + direction * (length * 0.12)
+	var bend: Vector3 = center + direction * (length * 0.56) + side * (length * 0.16)
+	var finish: Vector3 = center + direction * length
+	_world_ribbon(start, bend, width, color)
+	_world_ribbon(bend, finish, width * 0.62, _world_alpha(color, 0.7))
+
+func _world_biome_echo(center: Vector3, radius: float, rotation: float, biome: int, color: Color) -> void:
+	match posmod(biome, 3):
+		0:
+			_world_spike(center + Vector3(cos(rotation), 0.012, sin(rotation)) * radius * 0.4, rotation + 0.9, radius * 0.44, 0.032, 0.035, _world_alpha(color, 0.48))
+			_world_spike(center + Vector3(cos(rotation + 2.0), 0.012, sin(rotation + 2.0)) * radius * 0.4, rotation + 2.9, radius * 0.38, 0.028, 0.028, _world_alpha(color, 0.42))
+		1:
+			_world_ring(center, radius * 1.12, 0.014, _world_alpha(Color("#87eff2"), color.a * 0.34), rotation + 0.3, PI * 1.1, 3)
+		2:
+			_world_spike(center, rotation + PI * 0.5, radius * 0.48, 0.018, 0.14, _world_alpha(Color("#ffe6a6"), color.a * 0.56))
+			_world_spike(center, rotation + PI * 1.5, radius * 0.36, 0.016, 0.10, _world_alpha(Color("#d8c6ff"), color.a * 0.52))
 
 func _tri(a: Vector3, b: Vector3, c: Vector3, color: Color, uv_a: Vector2 = Vector2.ZERO, uv_b: Vector2 = Vector2.RIGHT, uv_c: Vector2 = Vector2.ONE) -> void:
 	if color.a <= 0.002 or active_vertex_count + 3 > cast_limit:

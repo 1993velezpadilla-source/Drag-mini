@@ -4,75 +4,82 @@ Updated: 2026-11-29 (America/Puerto_Rico)
 Repository: `1993velezpadilla-source/Drag-mini`  
 Branch: `feature/kindria-v27-1-validation`  
 PR: [#17](https://github.com/1993velezpadilla-source/Drag-mini/pull/17) — open, draft  
-Latest verified source baseline: `a9562511c8f79c5dbec4dc20dade8c0ef4ebfab9`
+Latest verified source baseline before this milestone: `af484a4decbf771991047a4758081123d8e40e9f`  
+Milestone source SHA: pending push verification
 
 ## Current phase
 
-The source and evidence audit is complete. The AAA Living World and Combat VFX Remaster is beginning with its tracking baseline; no attack or Blender asset was changed in this checkpoint.
+**VFX-A01 — Living-world reaction foundation.** A bounded cosmetic reaction path has been integrated into the existing 3D combat renderer and actual dungeon cast-wave dispatch. The milestone is being published; GitHub Actions validation is pending. No Blender asset or individual attack redesign is included in this milestone.
 
-## Baseline already present in GitHub
+## Completed improvements
 
-- The runtime catalog contains **589 moves across 18 families**, routed through the V30.11 real-time 3D renderer.
-- The current implementation has six reference choreographies, twelve additional hero choreographies and 571 semantic recipes. Those 571 routes use shared code across 37 forms and family materials; unique recipe IDs do not establish 589 individually authored or approved attacks.
-- Revision 5 records **0/589 artistically approved**. Preserve the six earlier revision-2 reference approvals as historical status only.
-- The VFX CI artifact for source `a956251` contains 589 move IDs and exactly 1,178 cast/contact images. The archive was checked against the capture manifest: no missing or extra IDs. [Workflow and artifact](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46325841276) — artifact ID `15335931936`, 121,692,530 bytes, expires 2027-02-27.
-- The capture metadata says the images are staged renders, do not use authored biome meshes, and are not physical Android captures. The gallery was spot-checked; effects are often small and low-contrast. This is evidence, not artistic approval.
-- The renderer currently builds procedural mesh buffers in GDScript and has five shared family shaders. The active branch contains no committed attack `.blend` or `.glb` source assets. The existing Blender whip pilot writes its generated files to a CI temporary directory.
-- Legacy environmental residue exists in `dungeon_view.gd`, but the remastered 3D cast path does not yet send confirmed affected tiles through a biome-aware reaction system.
-- The current geometry tests report 47,120 checks with zero failures and a sampled peak of 5,514 vertices. Configured budgets are 7,200 vertices per family and 24,000 per frame. These are CI geometry results, not Android frame-rate measurements.
-- The Android workflow for this source stopped at `KINDRIA_SECONDARY_PACK textures=0 bytes=0 failures=1`, before reaching the APK export command. No APK was produced. [Workflow run](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46325841285)
+- Added a capped scheduler for confirmed damage, status and healing outcomes. Miss-only and blocked-only rows produce no world reaction.
+- Routed eligible remastered moves through the shared reaction path with move ID, elemental family, biome, confirmed tiles and per-wave age.
+- Added a single batched ground-reaction mesh with family silhouettes and Whisperwood, Coral Depths and Starfall Isles variations.
+- Reserved at most 2,400 vertices for reactions inside the existing 24,000 combined frame geometry cap. The scheduler caps at 32 active waves and 24 affected tiles per wave; entries expire after 0.48 seconds.
+- Kept the system cosmetic: it does not write to move results, terrain, dungeon topology, status, turn order or damage.
 
-## Status ledger
+## Modified files
+
+- `my-forever-pet/godot-arcade/combat_vfx_world_reactions.gd` — bounded scheduler.
+- `my-forever-pet/godot-arcade/combat_vfx_3d.gd` — batched world mesh and geometry budget.
+- `my-forever-pet/godot-arcade/dungeon_view.gd` — confirmed-wave and biome integration.
+- `my-forever-pet/godot-arcade/test_combat_vfx_world_reactions.gd` — scheduler, tile mapping, family, biome, timing, caps and cleanup coverage.
+- `.github/workflows/kindria-combat-vfx-review.yml` — run the new regression.
+- `.github/workflows/kindria-android-test-apk.yml` — include new scripts in parser checks.
+- `KINDRIA_AAA_VFX_PROGRESS.md` — durable handoff.
+
+## Attack status
 
 | Requirement | Current count/status |
 |---|---|
-| Original 589-move catalog routed to 3D | 589/589, pre-existing |
-| New AAA 3D foundation | 0/589 |
-| Individually redesigned for this remaster | 0/589 |
-| Runtime routed through existing 3D renderer | 589/589, pre-existing |
-| New living-world reaction integration | 0/589 |
-| Revision-5 capture evidence | 589 move IDs / 1,178 cast-contact images |
-| Per-move artistic review in revision 5 | 0/589 formally reviewed |
-| Artistic approvals in revision 5 | 0/589 |
+| Original 589-move catalog routed to the remastered renderer | 589/589, pre-existing |
+| Moves eligible for confirmed world-reaction routing | 589/589 by shared runtime path; CI pending |
+| Individual attack redesigns completed for this remaster | 0/589 |
+| Individually redesigned attacks visually reviewed | 0/589 |
+| Artistic approvals in this remaster | 0/589 |
 | Physical Android visual/performance validation | 0/589 |
 
-## Completed improvements in this session
-
-- Fetched the latest branch head and confirmed PR #17 remains open and draft.
-- Audited the VFX renderer, move recipes, shaders, Blender scripts, roadmap, CI and capture metadata.
-- Verified the full-catalog artifact contains a cast/contact pair for every listed move ID.
-- Created this durable status and handoff record. No gameplay or attack assets were changed.
+The world-reaction layer is shared environmental feedback. It does **not** count as 589 individually authored attacks or an attack-art approval.
 
 ## Implemented attacks
 
-The existing renderer has technical routes for all 589 move IDs. The six reference and twelve hero choreographies are explicit existing implementations; the other 571 are shared-form semantic recipes. None is being called final AAA art from this status.
+**None individually redesigned in VFX-A01.** The milestone adds the reusable world-reaction foundation for successful outcomes across the existing catalog. The existing six reference choreographies, twelve hero choreographies and 571 shared-form recipes remain their prior implementations and are not represented as finished AAA art.
 
 ## Visually reviewed attacks
 
-No revision-5 move has formal artistic approval. The current sample gallery was inspected for readability; it confirmed that the present pass does not meet the requested final visual standard.
+No new in-engine gameplay capture has been visually reviewed in this milestone. The previous revision-5 gallery was spot-checked and showed effects that remain too small and low-contrast for final art direction. No attacks are artistically approved.
 
 ## Pending attacks and known issues
 
-- Redesign and individually review all 589 attacks across all 18 families.
-- Add attack-by-attack status fields for original implementation, foundation upgrade, artistic redesign, runtime integration, technical validation, captured evidence, artistic review/approval and mobile performance.
-- Add a bounded, cosmetic, biome-aware event path that receives the actual move, direction, affected tiles and confirmed outcomes. It must not change damage, status, terrain topology or turn timing.
-- Commit editable Blender source and export tooling for any authored models; keep runtime animation and Godot integration source editable in this branch.
-- Reconcile the README's revision-5 gallery links with the files actually committed. The current full-catalog captures are in a time-limited Actions artifact, not the source tree.
-- Restore the Android packaging workflow past its secondary-pack failure before claiming an APK or device-ready performance result.
-- Capture and evaluate actual in-engine motion, then record mobile frame pacing, memory and thermal results on a physical device when available.
+- Validate this code on GitHub Actions and fix any parse, integration or geometry-budget failures.
+- Redesign and individually review all 589 attacks across all 18 families, including attack-specific shape, material, animation, impact, sound and environmental response.
+- Improve underlying authored 3D models, shaders and materials; this milestone adds no Blender-authored assets.
+- Capture actual in-engine cast and impact motion; the prior 589-image artifact is staged evidence, not physical Android gameplay.
+- Add per-attack statuses for implementation preserved, 3D foundation, individual redesign, runtime integration, technical validation, evidence, artistic review/approval and mobile performance.
+- Reconcile roadmap gallery links with files actually committed. The previous full-catalog capture set is in a time-limited Actions artifact, not the source tree.
+- Restore Android packaging past its existing secondary-pack failure before claiming a new APK or device-ready performance.
+- Measure frame pacing, memory and thermal behavior on a physical Android device.
 
 ## Performance measurements
 
-- CI geometry sample: peak 5,514 vertices; configured cap 24,000 vertices per frame.
-- Physical Android FPS, frame pacing, GPU, memory, battery and sustained thermal measurements: **not measured**.
+- World-reaction geometry cap: **2,400 vertices/frame**, configured, not yet CI-validated.
+- Combined renderer cap: **24,000 vertices/frame**, existing configured budget.
+- Scheduler caps: **32 active waves**, **24 tiles per wave**, **0.48-second lifetime**.
+- This milestone has no new Android FPS, frame pacing, memory, battery or thermal measurements.
+- Prior CI geometry sample: 47,120 checks, zero failures, peak 5,514 vertices; this is not an Android benchmark.
 
 ## Validation results
 
-- VFX review workflow on source `a956251`: passed; produced the verified 589-move/1,178-image artifact.
-- Current-head geometry/catalog validation: 47,120 checks, zero failures; sampled peak 5,514 vertices.
-- Android test workflow: failed before APK export at the secondary-pack assertion described above.
+- New VFX-A01 regression: added, awaiting GitHub Actions.
+- Previous VFX review source `a956251`: passed and produced the checked 589-move / 1,178-image artifact. [Workflow](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46325841276).
+- Previous Android test workflow stopped before APK export at `KINDRIA_SECONDARY_PACK textures=0 bytes=0 failures=1`. [Workflow](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46325841285).
 - Physical Android visual or performance validation: not performed.
+
+## Latest relevant commit SHA
+
+`af484a4decbf771991047a4758081123d8e40e9f` — verified branch baseline before VFX-A01. Replace this with the pushed milestone SHA after GitHub confirms it.
 
 ## Exact next development task
 
-**VFX-A01 — living-world foundation:** add a bounded cosmetic reaction scheduler for the 3D cast pipeline, keyed by move ID, family, actual affected tiles, biome and confirmed hit results. Preserve eight-direction aiming and all gameplay rules. Add focused regression coverage for misses/blocks, multi-hit timing, tile/range alignment, crowded casts, budgets and cleanup. Then build the first 18-family artistic batch and continue through the remaining move catalog in committed batches. Keep visual approval and Android performance as separate statuses.
+**VFX-A01-QA:** verify the VFX review workflow and script-parser jobs on the pushed milestone; inspect their logs and correct every failure. After they pass, start the first attack-specific remaster batch with representative moves across all 18 families, then continue in committed batches until all 589 have individual artistic treatments. Do not mark technical success as visual approval.

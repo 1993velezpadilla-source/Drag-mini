@@ -44,7 +44,7 @@ jobs:
           G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
           "$G" --headless --path my-forever-pet/godot-arcade --check-only --script res://runner.gd 2>&1 | tee /tmp/dash-parse.log
           ! grep -E "SCRIPT ERROR|Parse Error" /tmp/dash-parse.log
-          for script in pet_store.gd hub.gd pet_arcade.gd live_pet_stage.gd research_map.gd research_trial.gd sanctuary_field.gd field_hunt_rules.gd wild_field.gd dungeon_rules.gd dungeon_view.gd combat_vfx_3d.gd combat_vfx_catalog.gd combat_vfx_recipes.gd test_combat_vfx_3d.gd test_combat_vfx_catalog.gd test_combat_vfx_timeline.gd cinematic_gauntlet.gd; do
+          for script in pet_store.gd hub.gd pet_arcade.gd live_pet_stage.gd research_map.gd research_trial.gd sanctuary_field.gd field_hunt_rules.gd wild_field.gd dungeon_rules.gd dungeon_view.gd combat_vfx_3d.gd combat_vfx_world_reactions.gd combat_vfx_catalog.gd combat_vfx_recipes.gd test_combat_vfx_3d.gd test_combat_vfx_world_reactions.gd test_combat_vfx_catalog.gd test_combat_vfx_timeline.gd cinematic_gauntlet.gd; do
             "$G" --headless --path my-forever-pet/godot-arcade --check-only --script "res://$script" 2>&1 | tee "/tmp/$script.log"
             ! grep -E "SCRIPT ERROR|Parse Error" "/tmp/$script.log"
           done
