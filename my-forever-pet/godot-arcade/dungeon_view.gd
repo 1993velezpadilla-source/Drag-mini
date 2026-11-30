@@ -1888,7 +1888,10 @@ void vertex(){
  response_tint=vec3(0.0);
  float impulse=response_strength*combat_response.y;
  for(int i=0;i<4;i++){
-  float hit=world_pulses[i].w*(1.0-smoothstep(0.0,max(world_responses[i].x,0.01),length(wp.xz-world_pulses[i].xy)));
+  vec2 away_from_hit=wp.xz-world_pulses[i].xy;
+  float hit=world_pulses[i].w*(1.0-smoothstep(0.0,max(world_responses[i].x,0.01),length(away_from_hit)));
+  vec3 local_hit_direction=inverse(mat3(MODEL_MATRIX))*vec3(away_from_hit.x,0.0,away_from_hit.y);
+  VERTEX+=local_hit_direction*(hit*world_responses[i].y*leaf_tip*0.14/max(length(away_from_hit),0.2));
   impulse+=hit*world_responses[i].y;
   response_tint+=world_tints[i].rgb*hit*world_responses[i].w;
  }
@@ -2378,6 +2381,15 @@ func confirmed_material_sites()->Array[Dictionary]:
 		if phase>=1.0 or int(event.biome)!=region:continue
 		var response:Vector4=environmental_response_sample(str(event.family),phase)
 		response.x=WORLD_MATERIAL_RADIUS
+		if region==0 and str(event.family)=="fire" and CombatVFX3D.WOODS_FIRE_LIGHT_PROFILES.has(str(event.move_id)):
+			var fire_profile:Vector3=CombatVFX3D.WOODS_FIRE_LIGHT_PROFILES[str(event.move_id)]
+			var power:float=clampf(fire_profile.x/1.10,0.40,1.65)
+			response.y*=power
+			response.z*=power
+			response.w*=power
+			if str(event.move_id) in ["eos_047","eos_223"]:
+				response.y*=0.15
+				response.z*=0.15
 		var strength:float=maxf(absf(response.y),maxf(response.z,response.w))
 		var tint:Color=CombatVFX3D._world_reaction_color(str(event.family),region)
 		for center in event.centers:
@@ -17659,7 +17671,7 @@ func combat_fx_update(dt:float)->void:
 	if is_instance_valid(combat_vfx_3d):combat_vfx_3d.advance_impacts(dt)
 	if is_instance_valid(combat_vfx_world):combat_vfx_world.advance(dt)
 	if combat_fx_can_idle():
-		if is_instance_valid(combat_vfx_3d):combat_vfx_3d.render_casts(combat_bursts,combat_vfx_world.active_events() if is_instance_valid(combat_vfx_world) else [])
+		if is_instance_valid(combat_vfx_3d):combat_vfx_3d.render_casts(combat_bursts,combat_vfx_world.active_events() if is_instance_valid(combat_vfx_world) else [],region)
 		update_cast_text(dt)
 		fx_ground_shake=maxf(0.0,fx_ground_shake-dt*3.0)
 		fx_contact_camera_age=minf(1.0,fx_contact_camera_age+dt)
@@ -18193,7 +18205,7 @@ func combat_fx_update(dt:float)->void:
 			used=travel_environment_fx(burst,t,used)
 			used=authored_stage_fx(burst,t,used)
 			used=element_finish_fx(burst,t,used)
-	if is_instance_valid(combat_vfx_3d):combat_vfx_3d.render_casts(combat_bursts,combat_vfx_world.active_events() if is_instance_valid(combat_vfx_world) else [])
+	if is_instance_valid(combat_vfx_3d):combat_vfx_3d.render_casts(combat_bursts,combat_vfx_world.active_events() if is_instance_valid(combat_vfx_world) else [],region)
 	flush_combat_audio_frame()
 	fx_cast_particle_limit=FX_PARTICLE_CAP
 	if charging:used=charge_environment_fx(used)
