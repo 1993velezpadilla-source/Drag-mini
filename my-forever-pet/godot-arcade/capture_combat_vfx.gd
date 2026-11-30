@@ -14,6 +14,7 @@ var output: String = "user://vfx-review"
 var detail: bool = false
 var stills: bool = false
 var gallery: bool=false
+var require_biome_assets: bool=false
 const CAPTURE_DIRECTIONS: Dictionary={"N":Vector2i(0,-1),"NE":Vector2i(1,-1),"E":Vector2i(1,0),"SE":Vector2i(1,1),"S":Vector2i(0,1),"SW":Vector2i(-1,1),"W":Vector2i(-1,0),"NW":Vector2i(-1,-1)}
 var capture_direction_name: String="E"
 var capture_direction: Vector2i=Vector2i.RIGHT
@@ -26,6 +27,7 @@ func _initialize() -> void:
 		if arg=="--detail": detail=true
 		if arg=="--stills": stills=true
 		if arg=="--gallery":gallery=true
+		if arg=="--require-biome-assets":require_biome_assets=true
 		if arg=="--catalog":move_ids.assign(VFX.MOVE_STYLE.keys())
 		if arg.begins_with("--direction="):capture_direction_name=arg.trim_prefix("--direction=").to_upper()
 		if arg.begins_with("--biome="):capture_biome=int(arg.trim_prefix("--biome="))
@@ -71,6 +73,12 @@ func capture() -> void:
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	view.setup(capture_biome,1,0,false,true,943,0)
 	view.set_process(false)
+	var biome_mesh_path:String="res://assets/dungeon_"+["forest","reef","star"][capture_biome]+"_understory.glb"
+	var has_biome_meshes:bool=ResourceLoader.exists(biome_mesh_path) and view.exterior_static_batches>0
+	if require_biome_assets and not has_biome_meshes:
+		push_error("Authored biome meshes were required but not instantiated: "+biome_mesh_path);quit(2);return
+	if require_biome_assets and capture_biome<2 and view.exterior_motion_materials.is_empty():
+		push_error("Authored foliage/water materials were required but not bound");quit(2);return
 	view.run.enable_dev_sandbox()
 	# Arrange a reproducible test encounter; game data and combat timing remain unchanged.
 	var room: Rect2i=view.run.rooms[0]
@@ -104,7 +112,11 @@ func capture() -> void:
 	var label:=Label.new()
 	label.add_theme_font_size_override("font_size",18)
 	panel.add_child(label)
-	var metadata: Dictionary={"engine":Engine.get_version_info().string,"renderer":"gl_compatibility","visual_revision":VFX.VISUAL_REVISION,"gallery_crops":gallery,"staged_confirmed_hits":true,"physical_android":false,"detail_camera":detail,"authored_biome_meshes":ResourceLoader.exists("res://assets/dungeon_forest_understory.glb"),"playback":"0.25x","moves":[]}
+	var metadata: Dictionary={"engine":Engine.get_version_info().string,"renderer":"gl_compatibility","visual_revision":VFX.VISUAL_REVISION,"gallery_crops":gallery,"staged_confirmed_hits":true,"physical_android":false,"detail_camera":detail,"authored_biome_meshes":has_biome_meshes,"playback":"0.25x","moves":[]}
+	metadata["exterior_static_batches"]=view.exterior_static_batches
+	metadata["material_kinds"]=view.exterior_motion_materials.keys()
+	metadata["source_commit"]=OS.get_environment("GITHUB_SHA")
+	metadata["confirmed_material_site_samples"]=0
 	metadata["biome"]=capture_biome;metadata["direction"]=capture_direction_name;metadata["source_cell"]=[source.x,source.y]
 	var index: int=0
 	for id in move_ids:
@@ -136,6 +148,7 @@ func capture() -> void:
 			var normalized: float=[peak*0.65,peak+0.05][i] if gallery else [0.15,maxf(0.16,peak-0.03),peak+0.05,0.90][i] if stills else minf(0.999,float(i+1)*0.25/24.0/duration)
 			view._process((normalized-previous)*duration)
 			previous=normalized
+			metadata["confirmed_material_site_samples"]+=view.confirmed_material_sites().size()
 			if detail:
 				view.camera.size=6.4
 				var focus: Vector3=view.pos(source).lerp(view.pos(target),0.45)

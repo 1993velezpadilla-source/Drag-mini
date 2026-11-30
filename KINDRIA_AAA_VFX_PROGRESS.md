@@ -186,3 +186,11 @@ Resumed remote `aba8136a55b09164333854ed172b4388b4af8758`. A08 review run 464125
 The empty-material branch now constructs its typed array directly, then fills it only when materials exist. Targeted regression exercises the formerly failing branch before creating materials. Review and Android workflow error guards now use explicit `if grep ...; then exit 1; fi` statements, since negated grep commands bypass shell errexit. This makes script/shader errors fail their step even if a capture prints PASS later.
 
 Fresh pinned Godot 4.4.1: material regression and seven-scenario timeline PASS with error-free logs. Strict guard rejection was checked with an injected error log. A10 remote CI remains pending. Next: verify corrected visible capture, generate actual authored-biome capture evidence, then continue art revisions. Android A09 remains queued behind the older A07 job at this checkpoint. No new APK or artistic approval.
+
+## A11 — authored-biome capture gate
+
+A10 source is remotely published at `a0bb71dc603fda64f187d222a52e0d9dcd792997`. Its smoke, integration and presentation regression passed; strict VFX review is running.
+
+Added a separate three-biome visible review job. It regenerates original GLBs with the repaired Blender source, audits them, imports them with pinned Godot 4.4.1, and captures Surf/Twister/Moon Prism on the actual game camera. `--require-biome-assets` rejects absent/uninstantiated scenery and missing forest/reef animated materials. Metadata records biome-specific model presence, batch count, bound material names, confirmed response-site samples and exact CI source. Six images per biome plus SHA256 manifest and logs are uploaded as 90-day Actions artifacts; these still require inspection and durable selected-image backup after completion. No visual acceptance is inferred from image counts or bindings.
+
+Local validation: pinned 4.4.1 capture parser check PASS; workflow YAML parses and all three biome asset paths exist in the generator. The new remote capture job has not yet run at this source-preparation checkpoint. Next: inspect A10 strict CI, then A11 authored-biome captures/logs and preserve reviewed original images before continuing individual art changes. Full art remains 20 individually iterated / 569 pending / 0 approved. Physical Android remains unvalidated.

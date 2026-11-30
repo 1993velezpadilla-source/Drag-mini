@@ -1,3 +1,11 @@
+# A11 resume checkpoint — authored biome captures
+
+A10 source: `a0bb71dc603fda64f187d222a52e0d9dcd792997`. Smoke, integration, presentation PASS; strict VFX review still running. A10 corrected the previously hidden capture error and made log errors fail CI.
+
+This A11 source adds `.github/workflows/kindria-biome-vfx-review.yml` (three biome jobs) and `--require-biome-assets` capture validation/metadata. Original Blender geometry must be generated, audited, imported and instantiated. Expected output: six JPGs per biome, manifests, exact source, original logs, 90-day Actions retention. Counts/bindings do not establish artistic acceptance. Local Godot 4.4.1 parser check and YAML validation PASS.
+
+Next: check actual remote HEAD and A10/A11 Actions. Fix strict log/capture failures. Download and inspect authored-biome evidence; back up selected originals durably. Then refine Surf/Twister/Moon Prism before expanding the remaining 569. No new APK, artistic approval or physical Android validation claimed.
+
 # A10 resume checkpoint
 
 Source change in this commit fixes the typed-empty-array error when no exterior materials exist and replaces ineffective negated grep error guards in VFX/Android workflows. Resumed from remote `aba8136a55b09164333854ed172b4388b4af8758`. A08 review 46412517749 was falsely green despite runtime capture errors; do not use it as error-free evidence. New 4.4.1 material and timeline regressions passed with clean logs. Strict shell guard rejects an injected error. Logs: `review-a10-runtime/`.

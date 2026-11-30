@@ -1,0 +1,75 @@
+name: Kindria authored biome VFX review
+on:
+  push:
+    branches: [feature/kindria-v27-1-validation]
+    paths:
+      - '.github/workflows/kindria-biome-vfx-review.yml'
+      - 'my-forever-pet/godot-arcade/blender_assets.py'
+      - 'my-forever-pet/godot-arcade/combat_vfx*'
+      - 'my-forever-pet/godot-arcade/dungeon_view.gd'
+      - 'my-forever-pet/godot-arcade/capture_combat_vfx.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  authored-biome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        biome: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install original model generator and visible renderer
+        run: sudo apt-get update -qq && sudo apt-get install -y blender xvfb python3-numpy
+      - name: Generate and independently audit original GLBs
+        run: |
+          set -euo pipefail
+          blender -b -t 4 --python-exit-code 1 -P my-forever-pet/godot-arcade/blender_assets.py -- my-forever-pet/godot-arcade/assets > /tmp/biome-export.log 2>&1
+          python3 my-forever-pet/godot-arcade/audit_catalog.py my-forever-pet/godot-arcade/assets > /tmp/biome-audit.log 2>&1
+      - name: Download pinned engine and import authored models
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --rendering-method gl_compatibility --path my-forever-pet/godot-arcade --editor --import --quit > /tmp/biome-import.log 2>&1
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/biome-import.log; then exit 1; fi
+      - name: Capture three moves on actual authored biome geometry
+        env:
+          BIOME: ${{ matrix.biome }}
+        run: |
+          set -euo pipefail
+          out=/tmp/biome-review
+          mkdir -p "$out"
+          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output="$out" --gallery --require-biome-assets --biome="$BIOME" --moves=eos_219,eos_162,lib_fairy_3 > /tmp/biome-visible.log 2>&1
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/biome-visible.log; then exit 1; fi
+          grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=3 frames=6' /tmp/biome-visible.log
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path('/tmp/biome-review')
+          data=json.loads((root/'capture.json').read_text())
+          assert data['source_commit']==os.environ['GITHUB_SHA']
+          assert data['authored_biome_meshes'] and data['exterior_static_batches']>0
+          assert data['biome']==int(os.environ['BIOME']) and not data['physical_android']
+          assert {m['id'] for m in data['moves']}=={'eos_219','eos_162','lib_fairy_3'}
+          assert data['confirmed_material_site_samples']>0
+          if data['biome']<2:assert data['material_kinds']
+          images=sorted(root.glob('*.jpg'));assert len(images)==6
+          assert all(p.stat().st_size>1000 for p in images)
+          manifest={p.name:{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in images}
+          (root/'manifest.json').write_text(json.dumps({'source_commit':os.environ['GITHUB_SHA'],'biome':data['biome'],'files':manifest,'art_approved':False,'physical_android':False},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kindria-Biome-${{ matrix.biome }}-${{ github.sha }}
+          retention-days: 90
+          path: |
+            /tmp/biome-review/
+            /tmp/biome-export.log
+            /tmp/biome-audit.log
+            /tmp/biome-import.log
+            /tmp/biome-visible.log
+            my-forever-pet/godot-arcade/assets/catalog-audit.json
