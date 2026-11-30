@@ -65,6 +65,9 @@ var daylight_fill:DirectionalLight3D
 var daylight_poll:float=0.0
 var daylight_last_sample:float=-1.0
 var woods_atmosphere:Vector4=Vector4(0.0,1.0,0.0,1.0)
+var woods_cinematic_tint:Color=Color("#ffe9bd")
+var woods_cinematic_direction:Vector2=Vector2.RIGHT
+var woods_cinematic_twilight:float=0.0
 var woods_soundscape:WoodsSoundscape
 var woods_audio_suspended:bool=false
 var geometry:Node3D
@@ -995,6 +998,17 @@ func refresh_daylight(force:bool=false)->void:
 		woods_atmosphere.w=cinematic.w
 		# Warm path-side fill at night, cooler complementary daylight fill.
 		daylight_fill.light_color=Color("#b4c5ef").lerp(Color("#82b7bf"),woods_atmosphere.y)
+		# A40.9: one palette for key light, canopy patches and exterior air.
+		# Smooth twilight windows wrap safely through midnight.
+		var dawn:float=smoothstep(4.75,6.0,hour)*(1.0-smoothstep(7.0,9.0,hour))
+		var dusk:float=smoothstep(15.5,17.75,hour)*(1.0-smoothstep(18.5,20.0,hour))
+		woods_cinematic_twilight=maxf(dawn,dusk)
+		woods_cinematic_tint=Color("#819ed5").lerp(Color("#ffe9bd"),woods_atmosphere.y)
+		woods_cinematic_tint=woods_cinematic_tint.lerp(Color("#ffc68c"),woods_cinematic_twilight*.70)
+		var azimuth:float=deg_to_rad(cinematic.x)
+		woods_cinematic_direction=Vector2(cos(azimuth),sin(azimuth))
+		# Preserve the existing minimum ambient and fill energy for pixel sprites.
+		daylight_sun.light_color=daylight_sun.light_color.lerp(woods_cinematic_tint,woods_cinematic_twilight*.18)
 
 func update_daylight(dt:float)->void:
 	daylight_poll-=dt
@@ -3208,7 +3222,7 @@ func build_woods_atmosphere()->void:
 		for q in candidates:
 			if accepted>=WOODS_ATMOSPHERE_CAP:break
 			var seed_value:float=float(posmod(q.x*37+q.y*61+landscape_seed(),97))/97.0
-			var shape:Vector3=Vector3(.42+seed_value*.24,2.25+seed_value*.45,1.0) if kind==0 else Vector3(1.60+seed_value*.35,.38+seed_value*.14,1.0)
+			var shape:Vector3=Vector3(.50+seed_value*.30,2.35+seed_value*.55,1.0) if kind==0 else Vector3(1.70+seed_value*.40,.40+seed_value*.16,1.0)
 			var tilt:float=-.24-seed_value*.12 if kind==0 else 0.0
 			var basis:Basis=(facing_basis*Basis(Vector3.BACK,tilt))*Basis.from_scale(shape)
 			var center:Vector3=pos(q)+Vector3(0,1.45 if kind==0 else -.20,0)
@@ -3225,11 +3239,15 @@ func build_woods_atmosphere()->void:
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 uniform float scene_time=0.0;
 uniform vec4 air=vec4(0.0,1.0,0.0,1.0);
+uniform vec4 key_tint:source_color=vec4(1.0,.84,.58,1.0);
+uniform float twilight=0.0;
+varying vec2 world_xz;
 varying float kind;
 varying float seed_value;
 void vertex(){
  kind=INSTANCE_CUSTOM.x;
  seed_value=INSTANCE_CUSTOM.y;
+ world_xz=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
 }
 void fragment(){
  vec2 p=UV*2.0-1.0;
@@ -3243,11 +3261,16 @@ void fragment(){
  float drift=sin(p.x*3.8+scene_time*.27+seed_value*6.28);
  float haze=(1.0-smoothstep(.12,1.0,length(vec2(p.x,p.y*1.25+.08*drift))))*
    (.72+.18*sin(p.x*6.0-p.y*2.0+scene_time*.36+seed_value*6.28)+.10*cos(p.x*11.0+p.y*5.0-scene_time*.21));
- vec3 shaft_color=mix(vec3(0.48,0.61,0.89),vec3(1.0,0.86,0.52),air.w);
- vec3 mist_color=mix(vec3(0.53,0.66,0.82),vec3(0.73,0.81,0.75),air.y);
+ float distance_air=smoothstep(5.0,19.0,length(world_xz-CAMERA_POSITION_WORLD.xz));
+ float fiber=.72+.28*sin(p.x*16.0+p.y*2.0+seed_value*14.0);
+ float core=(1.0-smoothstep(.02,.36,abs(p.x+.06*sin(p.y*3.0))))*shaft;
+ vec3 shaft_color=mix(vec3(.48,.61,.89),key_tint.rgb,.65+.35*air.w);
+ vec3 mist_color=mix(vec3(.43,.56,.76),vec3(.70,.81,.73),air.y);
+ mist_color=mix(mist_color,key_tint.rgb,twilight*.19);
  ALBEDO=mix(shaft_color,mist_color,kind);
- ALPHA=mix(shaft*dust*(0.028*air.x+0.14*air.w),
-   haze*(0.025+0.13*air.z+0.035*air.x),kind);
+ float ray_alpha=(shaft*dust*fiber+core*.21)*(.023*air.x+.15*air.w+.05*twilight);
+ float mist_alpha=haze*(.026+.13*air.z+.035*air.x+.032*twilight)*(1.0+distance_air*.23);
+ ALPHA=clamp(mix(ray_alpha,mist_alpha,kind),0.0,.25);
 }"""
 	woods_atmosphere_material=ShaderMaterial.new()
 	woods_atmosphere_material.shader=shader
@@ -3275,6 +3298,8 @@ func update_exterior_world(dt:float):
 	if is_instance_valid(woods_atmosphere_batch) and woods_atmosphere_material!=null:
 		set_fx_uniform(woods_atmosphere_material,&"scene_time",exterior_clock)
 		set_fx_uniform(woods_atmosphere_material,&"air",woods_atmosphere)
+		set_fx_uniform(woods_atmosphere_material,&"key_tint",woods_cinematic_tint)
+		set_fx_uniform(woods_atmosphere_material,&"twilight",woods_cinematic_twilight)
 	if is_instance_valid(woods_ambient) and woods_ambient_material!=null:
 		set_fx_uniform(woods_ambient_material,&"scene_time",exterior_clock)
 		set_fx_uniform(woods_ambient_material,&"daylight_life",woods_atmosphere.y)
@@ -3648,6 +3673,15 @@ func build_exterior_surface():
 			if region==2:color=color.lerp(Color("#8070a8"),smoothstep(-.05,.55,cloud)*depth_factor*.42)
 			# Baked contact shadow under the actual authored placement centers.
 			color=color.darkened(support*.18)
+			# A40.9: reinforce near-root contact from actual accepted host
+			# centers without flattening the terrain or darkening playable tiles.
+			if region==0 and not run.cells.has(q):
+				var contact_shadow:float=0.0
+				for host in woods_botanical_hosts:
+					var anchor:Vector2i=host.cell
+					var delta:float=Vector2(q-anchor).length()
+					contact_shadow=maxf(contact_shadow,1.0-smoothstep(.25,1.55,delta))
+				color=color.darkened(contact_shadow*.12)
 			# A38.7: wet soil weight follows actual accepted spring anchors.
 			# The exterior PBR shader reads alpha as material data, not opacity.
 			if region==0:
@@ -4778,6 +4812,9 @@ func build_biome_light():
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 uniform float scene_time=0.0;
 uniform float canopy_daylight=1.0;
+uniform vec2 key_direction=vec2(1.0,0.0);
+uniform vec4 key_tint:source_color=vec4(1.0,.91,.57,1.0);
+uniform float twilight=0.0;
 varying vec2 p;
 void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;}
 void fragment(){
@@ -4787,14 +4824,21 @@ void fragment(){
  // A38.8: independent fine leaf silhouettes and soft canopy-scale
  // patches; domain warp breaks the regular crossing sine pattern.
  q+=vec2(sin(q.y*.64+sin(q.x*.47)),cos(q.x*.51+sin(q.y*.41)))*.38;
+ // World-space canopy projection follows the actual key-light azimuth.
+ q=vec2(dot(q,key_direction),dot(q,vec2(-key_direction.y,key_direction.x)));
+ q.x*=mix(1.0,.72,twilight);
  float n=sin(q.x*1.57+q.y*0.71)+sin(q.y*2.13-q.x*0.84)+0.48*sin(q.x*4.12+q.y*3.41);
  float leaf=sin(q.x*6.7+q.y*3.2)*cos(q.y*5.9-q.x*2.1);
  float shafts=smoothstep(0.15,1.25,sin(q.x*0.46+q.y*0.81)+0.32*sin(q.x*1.24-q.y*0.6));
  float sun=smoothstep(0.40,1.43,n+leaf*.24)*shafts;
  float shadow=(1.0-smoothstep(-1.36,-0.13,n))*0.19;
  float penumbra=smoothstep(0.12,1.0,n)*shafts;
- ALBEDO=mix(vec3(0.08,0.17,0.12),mix(vec3(0.32,0.46,0.73),vec3(1.0,0.91,0.57),canopy_daylight),max(sun,penumbra*0.42));
- ALPHA=max(shadow*mix(0.45,1.0,canopy_daylight),min(0.34,sun*0.27+penumbra*0.07)*mix(0.18,1.0,canopy_daylight));
+ vec3 shade=mix(vec3(.075,.115,.18),vec3(.08,.17,.12),canopy_daylight);
+ vec3 lit=mix(vec3(.32,.46,.73),key_tint.rgb,.75+.25*canopy_daylight);
+ ALBEDO=mix(shade,lit,max(sun,penumbra*.42));
+ // The overlay remains bounded so tactical tiles and sprite silhouettes
+ // retain contrast even when the sun is near the horizon.
+ ALPHA=max(shadow*mix(.45,1.0,canopy_daylight),min(.30,sun*.23+penumbra*.07)*mix(.18,1.0,canopy_daylight));
 }""")
 	elif region==1:
 		# Animated nearest/second-nearest cellular edges. A single bounded 3x3
@@ -4896,6 +4940,9 @@ func update_living_ambient(dt:float):
 	for material in biome_light_materials:set_fx_uniform(material,&"scene_time",ambient_clock)
 	if region==0 and is_instance_valid(forest_light_overlay):
 		set_fx_uniform(forest_light_overlay.material_override,&"canopy_daylight",woods_atmosphere.w)
+		set_fx_uniform(forest_light_overlay.material_override,&"key_direction",woods_cinematic_direction)
+		set_fx_uniform(forest_light_overlay.material_override,&"key_tint",woods_cinematic_tint)
+		set_fx_uniform(forest_light_overlay.material_override,&"twilight",woods_cinematic_twilight)
 	var player_center:=pos(run.player)
 	var recheck_range:bool=ambient_range_recheck(player_center)
 	var primary_mesh:MultiMesh=ambient_batches[0].multimesh
