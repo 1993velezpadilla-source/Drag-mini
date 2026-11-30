@@ -15967,6 +15967,7 @@ func electric_world_arc(points:Array,t:float,role:String,tiles:Array,impact:floa
 # determines a distinct waveform. A 12-voice positional pool avoids allocations.
 # Original procedural SFX. Anatomy and trajectory determine the acoustic
 # gesture; elemental synthesis supplies the underlying material.
+const FireAudio=preload("res://combat_fire_audio.gd")
 const AUDIO_ELEMENT_FORM={"normal":"thump","fire":"flame","water":"liquid","electric":"arc","grass":"rustle","ice":"glass","ground":"rumble","rock":"stone","fighting":"thump","flying":"wind","poison":"viscous","bug":"chitin","psychic":"resonance","ghost":"spectral","dark":"void","dragon":"roar","steel":"metal","fairy":"chime"}
 func combat_audio_form(id:String,profile:Dictionary)->String:
 	var role:String=str(profile.role)
@@ -16461,6 +16462,7 @@ func combat_sound(id:String,phase:String,variant:int)->AudioStreamWAV:
 	var key:=id+":"+phase+":"+str(variant)
 	var cached:=combat_audio_cached(key)
 	if cached!=null:return cached
+	if FireAudio.has_cue(id,phase):return combat_audio_store(key,FireAudio.render(id,phase,variant),22050)
 	var profile:=combat_profile(id)
 	var element:String=profile.element
 	var role:String=profile.role
