@@ -2170,7 +2170,10 @@ func run_checks()->void:
 			if audio_signatures.has(signature):failures.append("duplicate combat audio")
 			audio_signatures[signature]=true
 			var expected:float=view.combat_audio_duration(profile,form,phase)
-			if absf(float(pcm.size())/2.0/22050.0-expected)>.0001:failures.append("combat audio duration mismatch")
+			if view.FireAudio.has_cue(id,phase):
+				var authored:Vector2=view.FireAudio.CUE_DURATIONS[id]
+				expected=authored.x if phase=="launch" else authored.y
+			if absf(float(pcm.size())/2.0/22050.0-expected)>.0001:failures.append("combat audio duration mismatch: "+str(id)+":"+phase)
 			checks+=1
 	if view.combat_audio_form("eos_062",view.combat_profile("eos_062"))!="crunch":failures.append("crunch acoustic identity")
 	if view.combat_audio_form("eos_063",view.combat_profile("eos_063"))!="fang":failures.append("bite acoustic identity")
