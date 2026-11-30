@@ -2347,6 +2347,13 @@ func build_exterior_world(wall_cells:Dictionary):
 				bounds=measure_scenery(selected_vista,placement)
 			if not scenery_clear_of_floor(bounds):continue
 			var score=score_vista(bounds,pos(middle))
+			if region==0:
+				# Prefer a prominent, framed silhouette and keep earlier
+				# scenic focal points unobstructed by subsequent springs.
+				if obscures_vista_or_room(bounds):continue
+				if large:score+=.28
+				for other in exterior_vistas:
+					score-=.45*(1.0-smoothstep(4.0,10.0,Vector2(q-other).length()))
 			if score>best_score:
 				best_score=score;best_cell=q;best_transform=placement;best_bounds=bounds;best_large=large
 		if best_score>-INF:
@@ -2377,8 +2384,12 @@ func build_exterior_world(wall_cells:Dictionary):
 			candidates.append(Vector2i(middle.x+offset,room.end.y+1))
 			candidates.append(Vector2i(room.position.x-2,middle.y+offset))
 			candidates.append(Vector2i(room.end.x+1,middle.y+offset))
-	for q in queue:
-		if exterior_distances[q] in [2,3,4] and posmod(q.x*11+q.y*7,3)==0:candidates.append(q)
+	if region==0:
+		var edge_candidates:Array[Vector2i]=woods_balanced_cells(queue,[2,3,4])
+		for q in edge_candidates:candidates.append(q)
+	else:
+		for q in queue:
+			if exterior_distances[q] in [2,3,4] and posmod(q.x*11+q.y*7,3)==0:candidates.append(q)
 	for q in candidates:
 		if exterior_groups.size()>=(50 if region==0 else 40):break
 		if not exterior_clearance(q):continue
@@ -2390,6 +2401,12 @@ func build_exterior_world(wall_cells:Dictionary):
 		var center=pos(q)+Vector3(0,-.45,0)
 		var placement=Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*scale_value),center)
 		var use_young:bool=not young_parts.is_empty() and young_placements.size()<24 and posmod(q.x*17+q.y*29+landscape_seed(),5)<3
+		if region==0 and not young_parts.is_empty() and young_placements.size()<24:
+			# Juvenile trees frame low banks; mature exterior clusters
+			# form the second row behind them, not a uniform ring.
+			var depth:int=int(exterior_distances[q])
+			var composition:int=posmod(q.x*19+q.y*23+landscape_seed(),7)
+			use_young=composition<(5 if depth<=3 else 2)
 		var selected:Array=young_parts if use_young else parts
 		var bounds=measure_scenery(selected,placement)
 		if not scenery_clear_of_floor(bounds):continue
@@ -2472,12 +2489,12 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 	# A33.3: interleave actual Woods bands rather than exhausting an entire
 	# near band before considering the distant canopy. Other biomes are unchanged.
 	if region==0:
+		# Interleave sectors as well as depth bands: a long narrow floor
+		# should not spend its mature canopy on one end of the map.
 		var depth_bands:Dictionary={}
 		var longest:int=0
 		for band in [4,7,5,8,6,9]:
-			var band_cells:Array[Vector2i]=[]
-			for q in queue:
-				if exterior_distances[q]==band:band_cells.append(q)
+			var band_cells:Array[Vector2i]=woods_balanced_cells(queue,[band])
 			depth_bands[band]=band_cells
 			longest=maxi(longest,band_cells.size())
 		for index in range(longest):
@@ -2513,6 +2530,11 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 		if region==0 and not woods_species.is_empty():
 			var pick:int=posmod(q.x*37+q.y*71+landscape_seed(),7)
 			var key:String="tall" if pick in [1,3] else "spreading" if pick in [4,6] else ""
+			var depth:int=int(exterior_distances[q])
+			# Tall narrow silhouettes belong in deep background clusters;
+			# broad crowns frame the middle layer when sight lines allow.
+			if depth>=7 and pick<4:key="tall"
+			elif depth<=5 and pick in [4,5,6]:key="spreading"
 			if woods_species.has(key):
 				woods_species_id=key
 				selected_parts=woods_species[key]
@@ -3551,10 +3573,22 @@ func build_woods_distant_canopy(low:Vector2i,width:int,depth:int,heights:PackedF
 					candidates.append(Vector2i(middle.x+offset,room.position.y-distance))
 					candidates.append(Vector2i(middle.x+side*(floori(float(room.size.x)*.5)+distance),middle.y+offset))
 	# Lower priority continuous background strip, behind the camera's focus.
+	var backdrop_sectors:Dictionary={}
+	var backdrop_keys:Array[Vector2i]=[]
 	for y in range(2,depth-2,3):
 		for x in range(2,width-2,3):
 			var q:=low+Vector2i(x,y)
-			if exterior_distances.get(q,10)>=6:candidates.append(q)
+			if exterior_distances.get(q,10)<6:continue
+			var sector:=Vector2i(floori(float(q.x)/8.0),floori(float(q.y)/8.0))
+			if not backdrop_sectors.has(sector):
+				backdrop_sectors[sector]=[]
+				backdrop_keys.append(sector)
+			backdrop_sectors[sector].append(q)
+	var longest:int=0
+	for sector in backdrop_keys:longest=maxi(longest,backdrop_sectors[sector].size())
+	for j in range(longest):
+		for sector in backdrop_keys:
+			if j<backdrop_sectors[sector].size():candidates.append(backdrop_sectors[sector][j])
 	for q in candidates:
 		if selected_cells.size()>=WOODS_DISTANT_GROVE_CAP:break
 		if visited.has(q):continue
