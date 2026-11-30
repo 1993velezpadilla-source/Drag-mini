@@ -53,6 +53,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-catalog-audit.log; then exit 1; fi
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_world_reactions.gd 2>&1 | tee /tmp/vfx-world-reactions.log
           grep -F 'KINDRIA_VFX_WORLD_REACTIONS_PASS families=18 biomes=3 cap=32 tile_cap=24 vertex_budget=2400 failures=0' /tmp/vfx-world-reactions.log
+          grep -F 'KINDRIA_WOODS_FIRE_TRAVEL checks=7 failures=0' /tmp/vfx-world-reactions.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-world-reactions.log; then exit 1; fi
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_material_reactions.gd 2>&1 | tee /tmp/vfx-material-reactions.log
           grep -F 'KINDRIA_VFX_MATERIAL_REACTIONS materials=6 sites=4 failures=0' /tmp/vfx-material-reactions.log
