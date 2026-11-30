@@ -869,7 +869,8 @@ def dungeon_surface(m,tint,seed,kind):
  import numpy as np
  rng=np.random.default_rng(seed)
  woods=kind in ('woods_bark','woods_stone','woods_moss')
- size=1024 if kind=='woods_bark' else 256
+ # A39.6: full-resolution woodland material maps. Other biomes and Pet Dash unchanged.
+ size=1024 if woods else 256
  yy,xx=np.mgrid[0:size,0:size].astype(np.float32)*(2*pi/size)
  def waves(freq,count):
   field=np.zeros_like(xx)
@@ -887,25 +888,34 @@ def dungeon_surface(m,tint,seed,kind):
   fibre=.5+.5*np.sin(37*xx+warp*1.8+1.1*np.sin(3*yy))
   plate=.5+.5*np.sin(5*xx+np.sin(yy)*.9)
   cross_break=np.power(.5+.5*np.sin(9*yy+2.1*np.sin(3*xx)+medium*5),15)*(.35+.65*plate)
-  height=.48+.27*plate-.36*fissure+.08*fibre+.10*medium-.10*cross_break
-  tone=.72+.22*plate-.29*fissure+.08*fibre+.18*broad-.13*cross_break
-  roughness=np.clip(.79+.12*fissure-.08*plate,.61,.96)
+  # Winding microfibres and localized scars follow the coarse bark plates.
+  micro=.5+.5*np.sin(83*xx+warp*2.8+1.6*np.sin(7*yy+2*xx))
+  scar=np.power(.5+.5*np.sin(7*xx+3*yy+1.5*np.sin(5*yy)),18)*np.clip(.3+1.7*medium,0,1)
+  height=.48+.27*plate-.36*fissure+.08*fibre+.10*medium-.10*cross_break+.022*micro-.055*scar
+  tone=.72+.22*plate-.29*fissure+.08*fibre+.18*broad-.13*cross_break+.035*micro-.08*scar
+  roughness=np.clip(.79+.12*fissure-.08*plate+.035*micro,.61,.96)
  elif kind=='woods_stone':
   # Periodic irregular mineral plates, fractured seams, pitted weathering.
   strata=.5+.5*np.sin(5*yy+3*xx+2.0*np.sin(2*xx)+medium*5)
   fracture=np.power(strata,14)
   pores=np.power(.5+.5*np.sin(23*xx+3*np.sin(8*yy))*np.sin(19*yy+2*np.sin(7*xx)),9)
   damp=np.clip(.48+1.7*broad+.65*medium,0,1)
-  height=.50+.22*broad+.18*medium-.22*fracture-.09*pores+.04*fine
-  tone=.83+.24*broad+.12*medium-.24*fracture-.12*damp
-  roughness=np.clip(.85-.29*damp+.08*fracture,.48,.96)
+  # Fine mineral veins and a second scale of pits, with damp seams.
+  mineral=np.power(.5+.5*np.sin(11*xx-7*yy+2*np.sin(5*xx+3*yy)),12)
+  micro_pores=np.power(.5+.5*np.sin(61*xx+2*np.sin(13*yy))*np.cos(53*yy+2*np.sin(11*xx)),12)
+  height=.50+.22*broad+.18*medium-.22*fracture-.09*pores+.04*fine+.035*mineral-.023*micro_pores
+  tone=.83+.24*broad+.12*medium-.24*fracture-.12*damp+.11*mineral-.035*micro_pores
+  roughness=np.clip(.85-.29*damp+.08*fracture-.055*mineral,.48,.96)
  elif kind=='woods_moss':
   # Overlapping small moss cushions, cool hollows and lime tips.
   tuft=np.power(.5+.5*np.sin(21*xx+2*np.sin(7*yy))*np.sin(19*yy+2*np.sin(5*xx)),3)
   cushion=np.clip(.5+1.6*broad+1.2*medium,0,1)
-  height=.38+.30*cushion+.11*tuft+.06*fine
-  tone=.69+.34*cushion+.17*tuft+.09*medium
-  roughness=np.clip(.89+.06*tuft-.10*cushion,.70,.98)
+  # Tiny branching moss tips, layered over larger moist cushions.
+  sprigs=np.power(.5+.5*np.sin(59*xx+2*np.sin(17*yy))*np.sin(47*yy+2*np.sin(13*xx)),5)
+  tips=sprigs*(.30+.70*cushion)
+  height=.38+.30*cushion+.11*tuft+.06*fine+.036*tips
+  tone=.69+.34*cushion+.17*tuft+.09*medium+.12*tips
+  roughness=np.clip(.89+.06*tuft-.10*cushion-.035*tips,.70,.98)
  elif kind=='bark':
   grain=np.sin(14*xx+1.25*np.sin(2*yy)+.45*np.sin(5*yy+xx))
   split=np.power(.5+.5*grain,8)
@@ -931,9 +941,9 @@ def dungeon_surface(m,tint,seed,kind):
  for channel in range(3):
   rgba[:,:,channel]=np.clip(tint[channel]*tone,0,1)
  if kind=='woods_stone':
-  rgba[:,:,0]*=1-.10*damp;rgba[:,:,2]*=1+.12*damp
+  rgba[:,:,0]*=1-.10*damp+.07*mineral;rgba[:,:,2]*=1+.12*damp
  elif kind=='woods_moss':
-  rgba[:,:,0]*=.88+.20*cushion;rgba[:,:,1]*=.94+.10*tuft
+  rgba[:,:,0]*=.88+.20*cushion+.09*tips;rgba[:,:,1]*=.94+.10*tuft+.04*tips
  elif kind=='woods_bark':
   lichen=np.clip((broad*.70+medium*.30-.10)*3.5,0,.42)
   rgba[:,:,0]*=1+.06*plate;rgba[:,:,2]*=1-.03*plate
@@ -942,7 +952,8 @@ def dungeon_surface(m,tint,seed,kind):
  # Tangent-space normals, sampled periodically for seamless tiling.
  dx=np.roll(height,-1,axis=1)-np.roll(height,1,axis=1)
  dy=np.roll(height,-1,axis=0)-np.roll(height,1,axis=0)
- normal_scale=(12.0 if kind=='woods_bark' else 5.2) if woods else 3.6
+ # Preserve equivalent world-scale slope as map resolution increases.
+ normal_scale=(12.0 if kind=='woods_bark' else 5.2*(size/256)) if woods else 3.6
  vec=np.stack((-dx*normal_scale,-dy*normal_scale,np.ones_like(height)),axis=-1)
  vec/=np.linalg.norm(vec,axis=-1,keepdims=True)
  normal=np.ones_like(rgba);normal[:,:,:3]=vec*.5+.5
