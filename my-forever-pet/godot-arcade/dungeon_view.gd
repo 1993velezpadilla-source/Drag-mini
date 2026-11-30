@@ -2173,6 +2173,12 @@ func build_exterior_world(wall_cells:Dictionary):
 		var inst=MultiMeshInstance3D.new();inst.multimesh=mm;geometry.add_child(inst);inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		exterior_life.append(inst)
 	update_exterior_world(0.0)
+# Stable spatial patch composition. No gameplay RNG or per-frame work.
+func woods_patch_variant(q:Vector2i,seed:int)->int:
+	var band:Vector2i=Vector2i(floori(float(q.x)/3.0),floori(float(q.y)/3.0))
+	var patch:int=posmod(band.x*37+band.y*61+seed*13,7)
+	return 0 if patch<2 else 1 if patch<5 else 2
+
 func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Dictionary):
 	var tall_parts=rock_parts(prefix+"_habitat.glb")
 	var low_parts=rock_parts(prefix+"_understory.glb")
@@ -2180,7 +2186,7 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 	var tall_placements:Array[Transform3D]=[]
 	var crystal_placements:Array[Transform3D]=[]
 	var ruin_placements:Array[Transform3D]=[]
-	var crystal_parts:Array=rock_parts(prefix+"_crystal_habitat.glb") if region==2 else []
+	var crystal_parts:Array=rock_parts(prefix+"_crystal_habitat.glb") if region==2 else rock_parts(prefix+"_oak_habitat.glb") if region==0 else []
 	var ruin_parts:Array=rock_parts(prefix+"_ruin_habitat.glb") if region==2 else []
 	habitat_ground_candidates.assign(queue)
 	# Favor exterior behind rooms and sides. Tall assets farther from walkable
@@ -2215,8 +2221,11 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 		var angle=float(posmod(q.x*7+q.y*11,7)-3)*.15
 		# Cycle actual silhouette families; spatial scale still comes from seed.
 		var variant=habitat_tall.size()%3 if region==2 and not crystal_parts.is_empty() and not ruin_parts.is_empty() else 0
+		if region==0 and not crystal_parts.is_empty():
+			variant=1 if woods_patch_variant(q,landscape_seed())!=0 else 0
 		var selected_parts:Array=crystal_parts if variant==1 else ruin_parts if variant==2 else tall_parts
 		if variant!=0:angle=float(posmod(q.x*11+q.y*7,12))*TAU/12.0
+		if region==0:angle=float(posmod(q.x*23+q.y*31+landscape_seed(),24))*TAU/24.0
 		var large=habitat_wide_clearance(q)
 		var scale_value=(1.32+.31*float(posmod(q.x*13+q.y*7,9))/8.0) if large else (.87+.17*float(posmod(q.x*13+q.y*7,9))/8.0)
 		var height_factor=1.05+.43*float(posmod(q.x*17+q.y*3,11))/10.0
@@ -2257,6 +2266,10 @@ func fill_habitat_understory(wall_cells:Dictionary):
 	var low_parts=rock_parts(prefix+"_understory.glb")
 	if low_parts.is_empty():return
 	var low_placements:Array[Transform3D]=[]
+	var fern_placements:Array[Transform3D]=[]
+	var moss_placements:Array[Transform3D]=[]
+	var fern_parts:Array=rock_parts(prefix+"_fern_understory.glb") if region==0 else []
+	var moss_parts:Array=rock_parts(prefix+"_moss_understory.glb") if region==0 else []
 	# Fill the actual remaining terrain, after reserving large models and terraces.
 	for distance in [2,3,4,5,6,7,8,9]:
 		for q in habitat_ground_candidates:
@@ -2274,12 +2287,28 @@ func fill_habitat_understory(wall_cells:Dictionary):
 			if not safe:continue
 			var angle=float(posmod(q.x*11+q.y*17,12))*TAU/12.0
 			var scale_value=.76+.34*float(posmod(q.x*7+q.y*13,9))/8.0
-			var placement=Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*scale_value),pos(q)+Vector3(0,-.51,0))
-			var bounds=measure_scenery(low_parts,placement)
+			var variant:int=woods_patch_variant(q,landscape_seed()) if region==0 else 0
+			if variant==1 and fern_parts.is_empty():variant=0
+			if variant==2 and moss_parts.is_empty():variant=0
+			var selected_parts:Array=fern_parts if variant==1 else moss_parts if variant==2 else low_parts
+			var center:Vector3=pos(q)+Vector3(0,-.51,0)
+			var shape:Vector3=Vector3.ONE*scale_value
+			if region==0:
+				center.x+=float(posmod(q.x*13+q.y*19,7)-3)*.045
+				center.z+=float(posmod(q.x*29+q.y*11,7)-3)*.045
+				shape.y*=.80+.32*float(posmod(q.x*17+q.y*29,9))/8.0
+			var placement=Transform3D(Basis(Vector3.UP,angle).scaled(shape),center)
+			var bounds=measure_scenery(selected_parts,placement)
 			if not scenery_clear_of_floor(bounds):continue
-			low_placements.append(placement);scenic_bounds.append(bounds)
+			if variant==1:fern_placements.append(placement)
+			elif variant==2:moss_placements.append(placement)
+			else:low_placements.append(placement)
+			scenic_bounds.append(bounds)
 			habitat_low.append(q)
 	batch_exterior_parts(low_parts,low_placements)
+	batch_exterior_parts(fern_parts,fern_placements)
+	batch_exterior_parts(moss_parts,moss_placements)
+	if region==0:print("KINDRIA_WOODS_COMPOSITION oak=",habitat_variant_counts[1]," mixed=",habitat_variant_counts[0]," flower=",fern_placements.size()," moss=",moss_placements.size()," fungi=",low_placements.size())
 	print("DUNGEON_HABITAT region=",region," tall=",habitat_tall.size()," understory=",habitat_low.size()," large_habitat=",habitat_large.size()," large_vistas=",vista_large.size())
 func score_vista(bounds:AABB,focus:Vector3)->float:
 	# With a fixed X camera axis, horizontal crop is exact. The vertical
