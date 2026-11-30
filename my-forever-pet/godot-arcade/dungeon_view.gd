@@ -4061,7 +4061,8 @@ func woods_botanical_fern(st:SurfaceTool,base:Vector3,angle:float,size_value:flo
 # "woodland" alone is NOT bark: leaf and water materials share that prefix.
 func woods_surface_faces(source:Mesh,surface:int)->PackedVector3Array:
 	var result:=PackedVector3Array()
-	if source.surface_get_primitive_type(surface)!=Mesh.PRIMITIVE_TRIANGLES:return result
+	if not source is ArrayMesh:return result
+	if (source as ArrayMesh).surface_get_primitive_type(surface)!=Mesh.PRIMITIVE_TRIANGLES:return result
 	var arrays:Array=source.surface_get_arrays(surface)
 	if arrays.is_empty() or arrays[Mesh.ARRAY_VERTEX]==null:return result
 	var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
