@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/kindria-biome-vfx-review.yml'
       - 'my-forever-pet/godot-arcade/blender_assets.py'
+      - 'my-forever-pet/godot-arcade/audit_catalog.py'
+      - 'my-forever-pet/godot-arcade/test_scenery_fallback.gd'
       - 'my-forever-pet/godot-arcade/combat_vfx*'
       - 'my-forever-pet/godot-arcade/dungeon_view.gd'
       - 'my-forever-pet/godot-arcade/capture_combat_vfx.gd'
@@ -42,6 +44,14 @@ jobs:
           set -euo pipefail
           blender -b -t 4 --python-exit-code 1 -P my-forever-pet/godot-arcade/blender_assets.py -- my-forever-pet/godot-arcade/assets > /tmp/biome-export.log 2>&1
           python3 my-forever-pet/godot-arcade/audit_catalog.py my-forever-pet/godot-arcade/assets > /tmp/biome-audit.log 2>&1
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('my-forever-pet/godot-arcade/assets/catalog-audit.json').read_text())['assets']
+          variants=['dungeon_forest_oak_habitat','dungeon_forest_fern_understory','dungeon_forest_moss_understory']
+          assert all(d[n]['technical_pass'] for n in variants)
+          assert len({d[n]['sha256'] for n in variants})==3
+          PY
       - name: Download pinned engine and import authored models
         run: |
           set -euo pipefail
@@ -70,6 +80,12 @@ jobs:
           xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output="$out" --gallery --require-biome-assets --biome="$BIOME" --fire-family > /tmp/biome-visible.log 2>&1
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/biome-visible.log; then exit 1; fi
           grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=23 frames=46' /tmp/biome-visible.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          rows=re.findall(r'KINDRIA_WOODS_COMPOSITION oak=(\d+) mixed=(\d+) flower=(\d+) moss=(\d+) fungi=(\d+)',Path('/tmp/biome-visible.log').read_text())
+          assert rows and any(all(int(n)>0 for n in row) for row in rows),rows
+          PY
           python3 - <<'PY'
           import hashlib,json,os,pathlib
           root=pathlib.Path('/tmp/biome-review')
