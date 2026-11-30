@@ -60,7 +60,7 @@ jobs:
           # its authored quality budget, not just a representative sample.
           caps={'cluster':5500,'shrine':5000,'landmark':42000,'detail':7500,
                 'corner':6000,'terrace':9500,'floor_detail':3000,'threshold':3500,
-                'exterior':42000,'life':2500,'vista':20000,'secondary_vista':10000,
+                'exterior':42000,'life':2500,'vista':85000,'secondary_vista':30000,
                 'habitat':42000,'understory':2600,'oak_habitat':28000,
                 'tall_habitat':24000,'spreading_habitat':26000,'carpet':6500,
                 'groundcover':1400,'young_grove':12000,'distant_grove':8000,

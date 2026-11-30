@@ -967,15 +967,28 @@ def dungeon_surface(m,tint,seed,kind):
 for m,c,seed,kind in [(foreststone,(.29,.34,.27),431,'woods_stone'),(forestedge,(.35,.39,.30),432,'woods_stone'),(reefstone,(.14,.30,.36),433,'reef'),(reefedge,(.22,.43,.47),434,'reef'),(astralstone,(.25,.20,.34),435,'stone'),(astraledge,(.35,.30,.47),436,'stone'),(bark,(.265,.185,.115),437,'woods_bark'),(moss,(.15,.32,.11),438,'woods_moss'),(coral,(.70,.29,.24),439,'coral'),(coral2,(.44,.20,.43),440,'coral')]:
  dungeon_surface(m,c,seed,kind)
 # Organic rock silhouette: irregular profiles, rounded bevels and outward normals.
-def natural_rock(p,size,m,seed):
+def natural_rock(p,size,m,seed,premium=False):
  rng=random.Random(seed)
- bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=1,location=v(p))
+ bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4 if premium else 2,radius=1,location=v(p))
  o=bpy.context.object
  for vertex in o.data.vertices:
   co=vertex.co
-  co*=rng.uniform(.86,1.13)
+  if premium:
+   # Correlated erosion, not independent vertex jitter. Layered planes
+   # intersect broad irregular masses and preserve a compact silhouette.
+   x,y,z=co.x,co.y,co.z
+   phase=seed*.173
+   broad=.065*math.sin(x*4.2+y*3.8+phase)*math.cos(z*4.7-phase)
+   fissure=.035*math.sin(z*19+2.1*math.sin(x*4+y*3+phase))
+   fine=.015*math.sin(x*17+y*12+phase)*math.cos(z*15-y*7)
+   co*=1+broad+fissure+fine
+   co.z+=.035*math.sin(co.x*5.3+phase)*math.cos(co.y*4.1)
+  else:co*=rng.uniform(.86,1.13)
   co.z=max(-.75,co.z)
   co.z=min(.78,co.z)
+ if premium:
+  o.data.update()
+  for face in o.data.polygons:face.use_smooth=True
  o.scale=(size[0]*.55,size[2]*.55,size[1]*.62)
  o.rotation_euler.z=rng.uniform(-.35,.35)
  o.data.materials.append(m)
@@ -1896,26 +1909,29 @@ for j in range(4):
   x=(k-2)*.43+.16*math.sin(j*1.6+k*1.9)
   z=-.70+.15*math.sin(k*1.7+j)+.025*j
   h=y+.075*math.sin(k*2.3+j)
-  natural_rock((x,h,z),(.67+.16*((k+j)%3)/2,.53+.13*((k+2*j)%4)/3,.77+.12*(k%2)),forestedge if (j+k)%3==0 else foreststone,8300+j*5+k)
+  natural_rock((x,h,z),(.67+.16*((k+j)%3)/2,.53+.13*((k+2*j)%4)/3,.77+.12*(k%2)),forestedge if (j+k)%3==0 else foreststone,8300+j*5+k,premium=True)
 for i in range(9):
  a=pi*(.08+i*.105)
  x=1.03*math.cos(a);z=.43+.68*math.sin(a)
- natural_rock((x,.13,z),(.58,.39,.49),foreststone,8350+i)
+ natural_rock((x,.13,z),(.58,.39,.49),foreststone,8350+i,premium=True)
  if i%2==0:natural_rock((x,.30,z),(.39,.15,.34),moss,8360+i)
 for side in [-1,1]:
  for j in range(3):
-  natural_rock((side*(.93+.06*math.sin(j)),.48+j*.54,-.16-j*.18),(.72,.69,.91),foreststone,8370+j+(side+1)*5)
+  natural_rock((side*(.93+.06*math.sin(j)),.48+j*.54,-.16-j*.18),(.72,.69,.91),foreststone,8370+j+(side+1)*5,premium=True)
   natural_rock((side*.99,.75+j*.54,-.13-j*.18),(.55,.17,.58),moss,8390+j+(side+1)*5)
 # The source, catch basin and broad foreground pool are connected by
 # actual sculpted water surfaces, with an irregular shoreline.
 def spring_pool(name,cx,y,cz,rx,rz,seed):
- n=40;verts=[(cx,y,cz)];faces=[]
- for ring in range(1,5):
+ n=72;rings=8;verts=[(cx,y,cz)];faces=[]
+ for ring in range(1,rings+1):
   for i in range(n):
-   a=i*2*pi/n;r=ring/4*(1+.065*math.sin(a*5+seed)+.038*math.cos(a*9))
-   verts.append((cx+rx*r*math.cos(a),y+.008*math.sin(a*3+ring),cz+rz*r*math.sin(a)))
+   a=i*2*pi/n;t=ring/rings
+   r=t*(1+.065*math.sin(a*5+seed)+.038*math.cos(a*9)+.014*math.sin(a*17+seed))
+   # Fine water relief fades at the irregular rock contact.
+   lift=.006*math.sin(a*4+t*9+seed)*math.sin(t*pi)
+   verts.append((cx+rx*r*math.cos(a),y+lift,cz+rz*r*math.sin(a)))
  for i in range(n):faces.append((0,1+i,1+(i+1)%n))
- for ring in range(3):
+ for ring in range(rings-1):
   for i in range(n):
    q=1+ring*n+i;k=1+ring*n+(i+1)%n;faces.append((q,k,k+n,q+n))
  architectural_mesh(name,verts,faces,stream)
@@ -1923,7 +1939,7 @@ spring_pool('spring source',-.12,2.06,-.61,.70,.32,8401)
 spring_pool('wide fractured ledge',.02,1.12,-.04,.79,.39,8402)
 spring_pool('deep horseshoe plunge pool',.10,.31,.55,1.16,.70,8403)
 def spring_sheet(name,cx,top,bottom,z0,z1,width,seed):
- rows=25;cols=19;verts=[];faces=[]
+ rows=55;cols=41;verts=[];faces=[]
  def sample(t,u):
   # Widen on the lower plunge, bow around the rock ledge, and break the edges.
   # A38.4: coherent gravity-driven sheet: narrow source, free-falling
@@ -1933,8 +1949,9 @@ def spring_sheet(name,cx,top,bottom,z0,z1,width,seed):
   envelope=math.sin(t*pi)
   x=cx+u*spread*edge+.040*math.sin(t*5+seed)*envelope
   y=top-(top-bottom)*t**1.18+.018*math.sin(u*15+t*8)*envelope
-  # Corrugated 3D cross-section catches light without adding geometry.
+  # Dense flowing geometry resolves finer folds between larger channels.
   groove=.021*math.cos(u*17+seed+t*3)+.016*math.sin(u*31-t*5)
+  groove+=.007*math.sin(u*53+t*12+seed)*math.sin(t*7+seed)
   z=z0+(z1-z0)*(.22*t+.78*t*t)+envelope*(groove+.042*(1-u*u))
   return (x,y,z)
  for j in range(rows):
@@ -1944,16 +1961,16 @@ def spring_sheet(name,cx,top,bottom,z0,z1,width,seed):
    q=j*cols+i;faces.append((q,q+1,q+cols+1,q+cols))
  architectural_mesh(name,verts,faces,fall_stream)
  # Interrupted soft foam strips, not bright pipes or rails.
- for k in range(9):
-  u=-.83+k*.207+.035*math.sin(k*2.39+seed)
+ for k in range(17):
+  u=-.88+k*.11+.025*math.sin(k*2.39+seed)
   t0=.025+.11*((k*7+seed)%5);t1=min(.99,t0+.22+.16*(k%3))
   vs=[];fs=[]
-  for j in range(12):
-   t=t0+(t1-t0)*j/11
-   half=.004+.024*math.sin(pi*j/11)**1.6*(.72+.28*math.sin(k*2.1+t*8)**2)
+  for j in range(24):
+   t=t0+(t1-t0)*j/23
+   half=.003+.017*math.sin(pi*j/23)**1.6*(.72+.28*math.sin(k*2.1+t*8)**2)
    for side in [-1,1]:
     x,y,z=sample(t,u+side*half);vs.append((x,y+.003,z+.010))
-  for j in range(11):fs.append((j*2,j*2+1,j*2+3,j*2+2))
+  for j in range(23):fs.append((j*2,j*2+1,j*2+3,j*2+2))
   architectural_mesh('broken waterfall foam',vs,fs,fall_foam)
 spring_sheet('wide upper spring',-.10,2.07,1.12,-.45,.20,.60,1)
 spring_sheet('broad lower plunge',.10,1.13,.32,.16,.65,.67,4)
@@ -1973,15 +1990,15 @@ for i in range(12):
  leaf_rosette((x,y,z),8450+i,leafdark,leafbright,.26+.055*(i%3),fronds=4,pairs=3)
  if j%2==0:
   woods_ivy(x,y,z,.34,8460+i)
-export('dungeon_forest_vista',20000)
+export('dungeon_forest_vista',85000)
 clear()
 # A37.3: independent smaller woodland spring, a sloping rock grotto
 # with a single broad spillway and the same lower splash anchor.
 for k in range(7):
  x=(k%4-1.5)*.39+.07*math.sin(k*2.4);y=.28+(k//4)*.45+.05*math.cos(k*1.9);z=-.42-.13*(k//4)+.08*math.sin(k)
- natural_rock((x,y,z),(.59+.13*(k%3)/2,.57+.12*(k%2),.61+.10*((k+1)%3)/2),foreststone if k%3 else forestedge,8800+k)
+ natural_rock((x,y,z),(.59+.13*(k%3)/2,.57+.12*(k%2),.61+.10*((k+1)%3)/2),foreststone if k%3 else forestedge,8800+k,premium=True)
 for side in [-1,1]:
- natural_rock((side*.70,.26,.27),(.65,.46,.86),forestedge,8810+side)
+ natural_rock((side*.70,.26,.27),(.65,.46,.86),forestedge,8810+side,premium=True)
  natural_rock((side*.66,.47,.15),(.48,.18,.53),moss,8820+side)
 spring_pool('small grotto spring source',0,1.02,-.43,.49,.28,8830)
 spring_pool('small irregular plunge pool',.10,.31,.55,.84,.62,8831)
@@ -1998,7 +2015,7 @@ for k in range(9):
 for k in range(5):
  a=k*2.39
  leaf_rosette((.68*math.cos(a),.31,.20+.48*math.sin(a)),8840+k,leafdark,leafbright,.28,fronds=4,pairs=3)
-export('dungeon_forest_secondary_vista',10000)
+export('dungeon_forest_secondary_vista',30000)
 clear()
 # Hollow sponge tubes, layered plate coral and shell bed; no solid cylinders.
 natural_rock((0,.17,0),(2.75,.40,2.20),reefstone,2900)
