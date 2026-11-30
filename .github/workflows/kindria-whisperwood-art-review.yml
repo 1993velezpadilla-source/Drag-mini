@@ -1,0 +1,74 @@
+name: Kindria Whisperwood individual art review
+on:
+  push:
+    branches: [feature/kindria-v27-1-validation]
+    paths:
+      - '.github/workflows/kindria-whisperwood-art-review.yml'
+      - 'my-forever-pet/godot-arcade/review_whisperwood_authored.py'
+      - 'my-forever-pet/godot-arcade/blender_assets.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  full-art-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and image tools
+        run: sudo apt-get update -qq && sudo apt-get install -y blender python3-numpy python3-pil
+      - name: Generate original full-detail forest assets
+        run: |
+          set -euo pipefail
+          game=my-forever-pet/godot-arcade
+          blender -b -t 4 --python-exit-code 1 -P "$game/blender_assets.py" -- "$game/assets" > /tmp/woods-art-export.log 2>&1
+          python3 "$game/audit_catalog.py" "$game/assets" > /tmp/woods-art-audit.log
+      - name: Render each forest asset in two actual Blender views
+        run: |
+          set -euo pipefail
+          game=my-forever-pet/godot-arcade
+          blender -b -t 4 --python-exit-code 1 -P "$game/review_whisperwood_authored.py" -- "$game/assets" /tmp/woods-art > /tmp/woods-art-render.log 2>&1
+          grep -F KINDRIA_AUTHORED_ART_CAPTURE_PASS /tmp/woods-art-render.log
+      - name: Validate every rendered view and assemble contact sheets
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          from PIL import Image,ImageDraw
+          root=Path('/tmp/woods-art')
+          d=json.loads((root/'art-review.json').read_text())
+          rows=d['assets']
+          assert len(rows)>=30 and not d['art_approved']
+          assert len({r['asset'] for r in rows})==len(rows)
+          assert len({v['file'] for r in rows for v in r['views']})==2*len(rows)
+          assert len({v['sha256'] for r in rows for v in r['views']})==2*len(rows)
+          for i in range(0,len(rows),6):
+              group=rows[i:i+6]
+              sheet=Image.new('RGB',(1000, len(group)*264),(22,26,30))
+              draw=ImageDraw.Draw(sheet)
+              for j,r in enumerate(group):
+                  assert [v['view'] for v in r['views']]==['gameplay','reverse']
+                  assert r['art_status']=='pending_review'
+                  draw.text((12,j*264+4),r['asset']+'  |  '+str(r['triangles'])+' triangles',fill='white')
+                  for k,v in enumerate(r['views']):
+                      p=root/v['file']
+                      assert hashlib.sha256(p.read_bytes()).hexdigest()==v['sha256']
+                      im=Image.open(p).convert('RGB')
+                      assert im.size==(480,480) and any(a!=b for a,b in im.getextrema())
+                      im.thumbnail((480,234))
+                      sheet.paste(im,(12+500*k,j*264+24))
+              sheet.save(root/('sheet-%02d.png'%(i//6+1)))
+          d['source_commit']=os.environ['GITHUB_SHA']
+          (root/'art-review.json').write_text(json.dumps(d,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Whisperwood-Individual-Art-Review-${{ github.sha }}
+          retention-days: 90
+          path: |
+            /tmp/woods-art/
+            /tmp/woods-art-*.log
+            my-forever-pet/godot-arcade/assets/catalog-audit.json
+          if-no-files-found: warn
