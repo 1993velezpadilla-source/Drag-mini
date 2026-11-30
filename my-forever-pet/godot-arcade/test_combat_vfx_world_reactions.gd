@@ -114,7 +114,51 @@ func run_audit() -> void:
 	tile_capped.queue_wave("tile_cap_fixture", "rock", 1, wide_results)
 	if tile_capped.active_events()[0].centers.size() != Scheduler.MAX_TILES_PER_WAVE:
 		failures.append("tile cap failed on a wide impact")
+	# A25: the real light nodes are preallocated and bounded. No launch-only,
+	# miss-only, other-biome, duplicate, or expired events may leak light.
+	var fire_ledger := Scheduler.new()
+	var pool_ids: Array[int] = []
+	for light in renderer.woods_fire_lights:pool_ids.append(light.get_instance_id())
+	if pool_ids.size()!=Renderer.WOODS_FIRE_LIGHT_CAP:failures.append("Whisperwood light pool size")
+	var fire_ids: Array[String] = []
+	for id in Renderer.MOVE_STYLE:
+		if Renderer.family_for_move(id)=="fire":fire_ids.append(id)
+	if fire_ids.size()!=23 or Renderer.WOODS_FIRE_LIGHT_PROFILES.size()!=fire_ids.size():failures.append("Fire light profile coverage")
+	for id in fire_ids:
+		fire_ledger.clear()
+		fire_ledger.queue_wave(id,"fire",0,_results({"damage":1},1))
+		var fire_stats: Dictionary = renderer.render_casts([],fire_ledger.active_events())
+		if int(fire_stats.get("woods_fire_lights",0))!=1:failures.append("missing Fire light: "+id)
+		if not renderer.woods_fire_lights[0].visible or renderer.woods_fire_lights[0].light_energy<=0.0:failures.append("inactive Fire light: "+id)
+		var light_at: Vector3 = renderer.woods_fire_lights[0].position
+		if absf(light_at.x)>0.001 or absf(light_at.z-2.8)>0.001:failures.append("misaligned Fire light: "+id)
+		fire_ledger.advance(0.40)
+		renderer.render_casts([],fire_ledger.active_events())
+		if renderer.woods_fire_lights[0].light_energy>=0.45:failures.append("Fire light failed to decay: "+id)
+		fire_ledger.advance(1.0)
+		renderer.render_casts([],fire_ledger.active_events())
+		if renderer.woods_fire_lights[0].visible or renderer.woods_fire_lights[0].light_energy!=0.0:failures.append("expired Fire light: "+id)
+	fire_ledger.clear()
+	fire_ledger.queue_wave("eos_053","fire",0,miss_results)
+	if int(renderer.render_casts([],fire_ledger.active_events()).woods_fire_lights)!=0:failures.append("miss light")
+	fire_ledger.queue_wave("eos_053","fire",1,_results({"damage":1},1))
+	if int(renderer.render_casts([],fire_ledger.active_events()).woods_fire_lights)!=0:failures.append("other biome light")
+	fire_ledger.clear()
+	fire_ledger.queue_wave("eos_262","fire",0,_results({"damage":1},12))
+	fire_ledger.queue_wave("eos_272","fire",0,_results({"damage":1},12))
+	if int(renderer.render_casts([],fire_ledger.active_events()).woods_fire_lights)!=Renderer.WOODS_FIRE_LIGHT_CAP:failures.append("Fire light cap")
+	var unique_sites: Dictionary = {}
+	for light in renderer.woods_fire_lights:
+		unique_sites[light.position]=true
+		if light.omni_range<3.0:failures.append("stronger Fire light did not win")
+	if unique_sites.size()!=Renderer.WOODS_FIRE_LIGHT_CAP:failures.append("duplicate Fire light sites")
+	var after_ids: Array[int] = []
+	for light in renderer.woods_fire_lights:after_ids.append(light.get_instance_id())
+	if after_ids!=pool_ids:failures.append("Fire light nodes allocated during casts")
 	renderer.render_casts([], [])
+	for light in renderer.woods_fire_lights:
+		if light.visible or light.light_energy!=0.0:failures.append("stale Fire light")
+	print("KINDRIA_WOODS_FIRE_LIGHTS profiles=",fire_ids.size()," cap=",pool_ids.size()," failures=",failures.size())
 	if renderer.world_reaction_node.visible or renderer.world_reaction_mesh.get_surface_count() != 0:
 		failures.append("stale world reaction geometry remained visible")
 	renderer.queue_free()
