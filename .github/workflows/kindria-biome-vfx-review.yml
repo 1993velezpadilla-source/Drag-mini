@@ -96,7 +96,7 @@ jobs:
           assert d['source_commit']==os.environ['GITHUB_SHA']
           assert d['biome']==0 and d['playback']=='1x' and d['authored_biome_meshes']
           assert len(d['moves'])==23 and len({m['id'] for m in d['moves']})==23
-          assert all(m['woods_fire_light_samples']>0 for m in d['moves'])
+          assert all(m['woods_fire_travel_samples']>0 and m['woods_fire_contact_samples']>0 for m in d['moves'])
           assert len(list(root.glob('frame_*.png')))==sum(m['frames'] for m in d['moves'])
           PY
           ffmpeg -y -framerate 24 -i "$out/frame_%04d.png" -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart "$out/whisperwood-fire.mp4"
