@@ -16,6 +16,13 @@ manifest=json.loads((source/"provenance.json").read_text())
 assert manifest["license"]=="CC0-1.0"
 rows=[]
 TRI_CAP=6500
+# Photo-scanned ground assets must stay below tree height and fit exterior
+# decoration footprints. The rock set is a review group, not a wall module.
+GROUND_PROFILES={
+    "root_cluster_01":(2.0,.65,3500),
+    "tree_stump_02":(1.55,1.20,4000),
+    "rock_moss_set_01":(2.05,1.55,6500),
+}
 def clear():
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
@@ -49,23 +56,24 @@ for key,rel in sorted(manifest["tree_candidates"].items()):
     lo,hi=bounds(objects)
     size=hi-lo
     assert min(size)>0.001,key
-    factor=min(2.05/max(size.x,size.y),2.80/size.z)
+    width,height,cap=GROUND_PROFILES.get(key,(2.05,2.80,TRI_CAP))
+    factor=min(width/max(size.x,size.y),height/size.z)
     pivot=Vector(((lo.x+hi.x)*.5,(lo.y+hi.y)*.5,lo.z))
     for obj in objects:
         from mathutils import Matrix
         obj.matrix_world=Matrix.Scale(factor,4) @ Matrix.Translation(-pivot) @ obj.matrix_world
     before=tris(objects)
     # Preserve source shapes if already affordable; otherwise bounded decimation.
-    if before>TRI_CAP:
+    if before>cap:
         for obj in objects:
             bpy.context.view_layer.objects.active=obj
             mod=obj.modifiers.new("A35 mobile candidate","DECIMATE")
-            mod.ratio=min(1.0,TRI_CAP*.94/before)
+            mod.ratio=min(1.0,cap*.94/before)
             bpy.ops.object.modifier_apply(modifier=mod.name)
     after=tris(objects)
-    assert 0<after<=TRI_CAP,(key,before,after)
+    assert 0<after<=cap,(key,before,after)
     lo,hi=bounds(objects)
-    assert abs(lo.z)<.005 and max(hi.x-lo.x,hi.y-lo.y)<=2.051 and hi.z<=2.801,(key,lo,hi)
+    assert abs(lo.z)<.005 and max(hi.x-lo.x,hi.y-lo.y)<=width+.001 and hi.z<=height+.001,(key,lo,hi)
     path=out/("a35_"+key+".glb")
     bpy.ops.export_scene.gltf(filepath=str(path),export_format="GLB",export_yup=True)
     raw=path.read_bytes()
