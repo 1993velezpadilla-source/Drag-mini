@@ -405,6 +405,10 @@ var exterior_life:Array[MultiMeshInstance3D]=[]
 var exterior_life_parts:Array=[]
 var exterior_life_centers:Array[Vector3]=[]
 var exterior_clock=0.0
+const WOODS_AMBIENT_ANCHOR_CAP:int=10
+const WOODS_AMBIENT_PER_ANCHOR:int=5
+var woods_ambient:MultiMeshInstance3D
+var woods_ambient_material:ShaderMaterial
 # V26.21: only accepted forest vista transforms can produce cascade FX.
 const CASCADE_VISTA_CAP:int=3
 const CASCADE_MIST_COUNT:int=6
@@ -2159,6 +2163,7 @@ func build_exterior_world(wall_cells:Dictionary):
 			if exterior_life_centers.size()>=12:break
 			exterior_life_centers.append(pos(q)+Vector3(0,-.12,1.0))
 	exterior_life_parts=rock_parts(prefix+"_life.glb")
+	build_woods_ambient(exterior_life_centers)
 	if exterior_life_centers.is_empty():return
 	for part in exterior_life_parts:
 		var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=part.mesh;mm.instance_count=exterior_life_centers.size()
@@ -2459,6 +2464,8 @@ func cascade_sound_loop()->AudioStreamWAV:
 	return cascade_loop
 
 func clear_cascade_ambience()->void:
+	woods_ambient=null
+	woods_ambient_material=null
 	for sound in cascade_sounds:
 		if is_instance_valid(sound):sound.stop()
 	cascade_sounds.clear()
@@ -2542,8 +2549,67 @@ void fragment(){
 	cascade_fx.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	geometry.add_child(cascade_fx)
 
+# A28: one fixed batch for slow woodland pollen and falling leaf fragments.
+# Original geometry and continuous motion; no particles on gameplay tiles.
+func woods_ambient_count(anchors:int)->int:
+	return clampi(anchors,0,WOODS_AMBIENT_ANCHOR_CAP)*WOODS_AMBIENT_PER_ANCHOR
+
+func build_woods_ambient(anchors:Array[Vector3])->void:
+	if region!=0 or anchors.is_empty() or not is_instance_valid(geometry):return
+	var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+uniform float scene_time=0.0;
+varying float mote_kind;
+varying float life;
+void vertex(){
+ mote_kind=INSTANCE_CUSTOM.y;
+ life=fract(scene_time*mix(0.16,0.11,mote_kind)+INSTANCE_CUSTOM.x);
+ float turn=life*6.283+INSTANCE_CUSTOM.z*6.283;
+ float scale=mix(0.40,1.0,mote_kind);
+ VERTEX.xy*=scale;
+ VERTEX.x*=mix(0.55,1.0,abs(cos(turn)));
+ VERTEX.x+=sin(turn)*0.28;
+ VERTEX.y+=mix(0.20*sin(turn),0.40-life*0.85,mote_kind);
+}
+void fragment(){
+ vec2 p=UV*2.0-1.0;
+ float glow=1.0-smoothstep(0.03,0.92,length(p));
+ float leaf=1.0-smoothstep(0.78,1.0,abs(p.x)*1.10+abs(p.y)*0.67);
+ float vein=1.0-smoothstep(0.03,0.12,abs(p.x+0.10*p.y));
+ float fade=smoothstep(0.0,0.14,life)*(1.0-smoothstep(0.76,1.0,life));
+ ALBEDO=mix(vec3(0.92,0.84,0.47),mix(vec3(0.48,0.36,0.12),vec3(0.76,0.57,0.21),vein),mote_kind);
+ ALPHA=fade*mix(glow*0.52,leaf*0.72,mote_kind);
+}"""
+	woods_ambient_material=ShaderMaterial.new()
+	woods_ambient_material.shader=shader
+	var quad:=QuadMesh.new()
+	quad.size=Vector2(0.12,0.18)
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_custom_data=true
+	mm.mesh=quad
+	mm.instance_count=woods_ambient_count(anchors.size())
+	var facing_basis:=Basis.looking_at(-DUNGEON_CAMERA_OFFSET.normalized(),Vector3.UP)
+	for i in range(mm.instance_count):
+		var anchor:Vector3=anchors[i/WOODS_AMBIENT_PER_ANCHOR]
+		var j:int=i%WOODS_AMBIENT_PER_ANCHOR
+		var a:float=float(i)*2.399
+		var offset:=Vector3(cos(a)*0.42,0.90+float(j)*0.24,sin(a)*0.42)
+		mm.set_instance_transform(i,Transform3D(facing_basis,anchor+offset))
+		mm.set_instance_custom_data(i,Color(float(posmod(i*37,97))/97.0,1.0 if j==4 else 0.0,float(posmod(i*13,31))/31.0,1.0))
+	woods_ambient=MultiMeshInstance3D.new()
+	woods_ambient.name="WhisperwoodAirborneLife"
+	woods_ambient.multimesh=mm
+	woods_ambient.material_override=woods_ambient_material
+	woods_ambient.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	woods_ambient.extra_cull_margin=1.0
+	geometry.add_child(woods_ambient)
+
 func update_exterior_world(dt:float):
 	exterior_clock+=clampf(dt,0.0,.25)
+	if is_instance_valid(woods_ambient) and woods_ambient_material!=null:
+		set_fx_uniform(woods_ambient_material,&"scene_time",exterior_clock)
 	if is_instance_valid(cascade_fx) and cascade_fx_material!=null:
 		set_fx_uniform(cascade_fx_material,&"scene_time",exterior_clock)
 	# Select the strongest live local reaction, not the last visited tile.
