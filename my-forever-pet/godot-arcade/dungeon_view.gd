@@ -1919,7 +1919,10 @@ func natural_boundary(points:Array[Vector3])->bool:
 	if not spans.is_empty():
 		for q in available:
 			if consumed.has(q):continue
-			if posmod(q.x*31+q.y*17+landscape_seed(),9)==0:continue
+			# Break repetitive long masonry-like runs in the forest. Keep
+			# the other biomes' authored architecture cadence unchanged.
+			var span_seed:int=posmod(q.x*31+q.y*17+landscape_seed(),9)
+			if span_seed==0 or (region==0 and span_seed in [2,5,7]):continue
 			for d in [Vector2i.RIGHT,Vector2i.DOWN]:
 				var other:Vector2i=q+d
 				if not available.has(other) or consumed.has(other):continue
@@ -1931,6 +1934,11 @@ func natural_boundary(points:Array[Vector3])->bool:
 				var angle=atan2(float(inward.x),float(inward.y))
 				var middle=(pos(q)+pos(other))*.5
 				var wall_height=1.10 if inward.y>0 else .76 if inward.y<0 else .94
+				if region==0:
+					var variation:float=float(posmod(q.x*37+q.y*19,13))/12.0
+					wall_height*=lerpf(.67,1.12,variation)
+					# Recess into the bank, never toward playable cells.
+					middle-=Vector3(inward.x,0,inward.y)*lerpf(.035,.16,variation)
 				placements.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(1.0,wall_height,1.0)),middle))
 				consumed[q]=true;consumed[other]=true;span_count+=1
 				break
@@ -1945,7 +1953,14 @@ func natural_boundary(points:Array[Vector3])->bool:
 				if run.cells.has(q+d):inward+=d
 			var angle=atan2(float(inward.x),float(inward.y)) if inward!=Vector2i.ZERO else float(posmod(q.x*3+q.y*5,4))*PI*.5
 			var scale_value=Vector3(1.0,.82+.15*float(posmod(q.x*13+q.y,5))/4.0,1.0)
-			singles.append(Transform3D(Basis(Vector3.UP,angle).scaled(scale_value),pos(q)))
+			var center:Vector3=pos(q)
+			if region==0:
+				var variation:float=float(posmod(q.x*43+q.y*67,17))/16.0
+				scale_value.y=lerpf(.53,1.12,variation)
+				if inward!=Vector2i.ZERO:
+					var away:Vector2=Vector2(inward).normalized()
+					center-=Vector3(away.x,0,away.y)*lerpf(.02,.16,variation)
+			singles.append(Transform3D(Basis(Vector3.UP,angle).scaled(scale_value),center))
 		batch_parts(variants[variant],singles)
 		rock_modules+=singles.size()
 	rock_modules+=span_count*2+corner_count
@@ -3746,6 +3761,7 @@ func build_exterior_surface():
 		# Give specialized wet-bank flora priority over generic litter.
 		build_woods_water_ecosystem(low,width,depth,heights)
 		build_woods_botanical_architecture(low,width,depth,heights,ecology)
+		build_woods_gap_gardens(low,width,depth,heights)
 		build_woods_microdetails(low,width,depth,heights,ecology)
 		build_woods_dragonflies()
 	print("DUNGEON_LANDSCAPE_CONNECTIONS region=",region," links=",landscape_links.size()," ridge_vertices=",landscape_ridge_weights.size())
@@ -3817,6 +3833,57 @@ func build_woods_distant_canopy(low:Vector2i,width:int,depth:int,heights:PackedF
 	batch_exterior_parts(broad,broad_placements)
 	woods_distant_grove_count=selected_cells.size()
 	print("KINDRIA_A37_DISTANT_CANOPY count=",woods_distant_grove_count," narrow=",narrow_placements.size()," broad=",broad_placements.size()," cap=",WOODS_DISTANT_GROVE_CAP)
+
+# A40.12: connect mature canopy with a second, low-to-mid silhouette
+# layer. Real authored meshes, spatially balanced, no gameplay obstruction.
+func build_woods_gap_gardens(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
+	var young:Array=rock_parts("res://assets/dungeon_forest_young_grove.glb")
+	var fern:Array=rock_parts("res://assets/dungeon_forest_fern_understory.glb")
+	var moss:Array=rock_parts("res://assets/dungeon_forest_moss_understory.glb")
+	var families:Array=[young,fern,moss]
+	var placements:Array=[[],[],[]]
+	var accepted:Array[Vector2i]=[]
+	var candidates:Array[Vector2i]=woods_balanced_cells(habitat_ground_candidates,[2,3,4,5,6,7])
+	for q in candidates:
+		if accepted.size()>=96:break
+		if run.cells.has(q) or habitat_tall.has(q) or habitat_low.has(q) or terrace_cells.has(q) or exterior_groups.has(q) or landmark_cells.has(q) or woods_botanical_cells.has(q):continue
+		var local:Vector2i=q-low
+		if local.x<1 or local.y<1 or local.x>=width-1 or local.y>=depth-1:continue
+		var safe:bool=true
+		for old in accepted:
+			if Vector2(old-q).length_squared()<2.0:safe=false;break
+		if not safe:continue
+		# Favor actual gaps in the mature-tree network rather than
+		# adding identical plants to every already occupied anchor.
+		var nearest:float=INF
+		for old in habitat_tall:nearest=minf(nearest,Vector2(old-q).length_squared())
+		var distance:int=int(exterior_distances.get(q,99))
+		var choice:int=0 if nearest>=5.0 and distance>=3 and posmod(q.x*31+q.y*13,4)!=0 else 1+posmod(q.x*17+q.y*29,2)
+		if families[choice].is_empty():continue
+		var parts:Array=families[choice]
+		var scale_value:float=.65+.27*float(posmod(q.x*23+q.y*31,11))/10.0
+		var shape:=Vector3(scale_value,scale_value*(.80 if choice==0 else .96),scale_value)
+		var angle:float=float(posmod(q.x*19+q.y*47,24))*TAU/24.0
+		var center:=Vector3(q.x*1.4,0.0,q.y*1.4)
+		var placement:=Transform3D(Basis(Vector3.UP,angle).scaled(shape),center)
+		placement=woods_seat_vegetation(parts,placement,heights[local.y*width+local.x],.045)
+		var bounds:=measure_scenery(parts,placement)
+		if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+		for scenic in scenic_bounds:
+			if scenic.grow(.04).intersects(bounds):safe=false;break
+		if not safe:continue
+		for vista in exterior_vistas:
+			if Vector2(q-vista).length_squared()<(9.0 if vista_large.has(vista) else 5.0):safe=false;break
+		if not safe:continue
+		placements[choice].append(placement)
+		scenic_bounds.append(bounds)
+		woods_botanical_cells[q]=true
+		accepted.append(q)
+	for i in range(families.size()):
+		var batch:Array[Transform3D]=[]
+		batch.assign(placements[i])
+		batch_exterior_parts(families[i],batch)
+	print("KINDRIA_A40_12_GAP_GARDENS count=",accepted.size()," young=",placements[0].size()," fern=",placements[1].size()," moss=",placements[2].size())
 
 func build_woods_groundcover(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
 	# Root the fine groundcover on the actual terrain mesh, rather than
