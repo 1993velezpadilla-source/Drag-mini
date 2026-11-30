@@ -420,6 +420,10 @@ const WOODS_AMBIENT_ANCHOR_CAP:int=10
 const WOODS_AMBIENT_PER_ANCHOR:int=5
 var woods_ambient:MultiMeshInstance3D
 var woods_ambient_material:ShaderMaterial
+const WOODS_ATMOSPHERE_CAP:int=8
+var woods_atmosphere_batch:MultiMeshInstance3D
+var woods_atmosphere_material:ShaderMaterial
+var woods_atmosphere_bounds:Array[AABB]=[]
 # V26.21: only accepted forest vista transforms can produce cascade FX.
 const CASCADE_VISTA_CAP:int=3
 const CASCADE_MIST_COUNT:int=6
@@ -2219,6 +2223,7 @@ func build_exterior_world(wall_cells:Dictionary):
 			exterior_life_centers.append(pos(q)+Vector3(0,-.12,1.0))
 	exterior_life_parts=rock_parts(prefix+"_life.glb")
 	build_woods_ambient(exterior_life_centers)
+	build_woods_atmosphere()
 	if exterior_life_centers.is_empty():return
 	for part in exterior_life_parts:
 		var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=part.mesh;mm.instance_count=exterior_life_centers.size()
@@ -2572,6 +2577,9 @@ func cascade_sound_loop()->AudioStreamWAV:
 func clear_cascade_ambience()->void:
 	woods_ambient=null
 	woods_ambient_material=null
+	woods_atmosphere_batch=null
+	woods_atmosphere_material=null
+	woods_atmosphere_bounds.clear()
 	for sound in cascade_sounds:
 		if is_instance_valid(sound):sound.stop()
 	cascade_sounds.clear()
@@ -2714,8 +2722,85 @@ void fragment(){
 	woods_ambient.extra_cull_margin=1.0
 	geometry.add_child(woods_ambient)
 
+# A34.3: exterior-only feathered shafts and ground mist.
+# Transparent mesh approximations, not volumetric fog or additional lights.
+func woods_atmosphere_slot_count(shafts:int,mist:int)->int:
+	return clampi(shafts,0,WOODS_ATMOSPHERE_CAP)+clampi(mist,0,WOODS_ATMOSPHERE_CAP)
+
+func build_woods_atmosphere()->void:
+	if region!=0 or not is_instance_valid(geometry):return
+	var quad:=QuadMesh.new()
+	quad.size=Vector2.ONE
+	var facing_basis:=Basis.looking_at(-DUNGEON_CAMERA_OFFSET.normalized(),Vector3.UP)
+	var transforms:Array[Transform3D]=[]
+	var custom:Array[Color]=[]
+	var local_bounds:AABB=quad.get_aabb().grow(.025)
+	for kind in range(2):
+		var accepted:int=0
+		var candidates:Array[Vector2i]=habitat_tall if kind==0 else exterior_groups
+		for q in candidates:
+			if accepted>=WOODS_ATMOSPHERE_CAP:break
+			var seed_value:float=float(posmod(q.x*37+q.y*61+landscape_seed(),97))/97.0
+			var shape:Vector3=Vector3(.42+seed_value*.24,2.25+seed_value*.45,1.0) if kind==0 else Vector3(1.60+seed_value*.35,.38+seed_value*.14,1.0)
+			var tilt:float=-.24-seed_value*.12 if kind==0 else 0.0
+			var basis:Basis=(facing_basis*Basis(Vector3.BACK,tilt))*Basis.from_scale(shape)
+			var center:Vector3=pos(q)+Vector3(0,1.45 if kind==0 else -.20,0)
+			var placement:=Transform3D(basis,center)
+			var bounds:AABB=placement*local_bounds
+			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+			transforms.append(placement)
+			custom.append(Color(float(kind),seed_value,0.0,1.0))
+			woods_atmosphere_bounds.append(bounds)
+			accepted+=1
+	if transforms.is_empty():return
+	var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+uniform float scene_time=0.0;
+uniform vec4 air=vec4(0.0,1.0,0.0,1.0);
+varying float kind;
+varying float seed_value;
+void vertex(){
+ kind=INSTANCE_CUSTOM.x;
+ seed_value=INSTANCE_CUSTOM.y;
+}
+void fragment(){
+ vec2 p=UV*2.0-1.0;
+ float width=mix(0.20,0.92,UV.y);
+ float shaft=(1.0-smoothstep(0.0,width,abs(p.x)))*
+   smoothstep(0.0,0.16,UV.y)*(1.0-smoothstep(0.70,1.0,UV.y));
+ float dust=0.85+0.15*sin(p.y*12.0+seed_value*6.28+scene_time*0.8);
+ float haze=(1.0-smoothstep(0.16,1.0,length(vec2(p.x,p.y*1.25))))*
+   (0.72+0.28*sin(p.x*6.0-p.y*2.0+scene_time*0.36+seed_value*6.28));
+ vec3 shaft_color=mix(vec3(0.48,0.61,0.89),vec3(1.0,0.86,0.52),air.w);
+ vec3 mist_color=mix(vec3(0.53,0.66,0.82),vec3(0.73,0.81,0.75),air.y);
+ ALBEDO=mix(shaft_color,mist_color,kind);
+ ALPHA=mix(shaft*dust*(0.028*air.x+0.14*air.w),
+   haze*(0.025+0.13*air.z+0.035*air.x),kind);
+}"""
+	woods_atmosphere_material=ShaderMaterial.new()
+	woods_atmosphere_material.shader=shader
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_custom_data=true
+	mm.mesh=quad
+	mm.instance_count=transforms.size()
+	for i in range(transforms.size()):
+		mm.set_instance_transform(i,transforms[i])
+		mm.set_instance_custom_data(i,custom[i])
+	woods_atmosphere_batch=MultiMeshInstance3D.new()
+	woods_atmosphere_batch.name="WhisperwoodEnchantedAtmosphere"
+	woods_atmosphere_batch.multimesh=mm
+	woods_atmosphere_batch.material_override=woods_atmosphere_material
+	woods_atmosphere_batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	geometry.add_child(woods_atmosphere_batch)
+	print("KINDRIA_WOODS_ATMOSPHERE slots=",transforms.size())
+
 func update_exterior_world(dt:float):
 	exterior_clock+=clampf(dt,0.0,.25)
+	if is_instance_valid(woods_atmosphere_batch) and woods_atmosphere_material!=null:
+		set_fx_uniform(woods_atmosphere_material,&"scene_time",exterior_clock)
+		set_fx_uniform(woods_atmosphere_material,&"air",woods_atmosphere)
 	if is_instance_valid(woods_ambient) and woods_ambient_material!=null:
 		set_fx_uniform(woods_ambient_material,&"scene_time",exterior_clock)
 		set_fx_uniform(woods_ambient_material,&"daylight_life",woods_atmosphere.y)
