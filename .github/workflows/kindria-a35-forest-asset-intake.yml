@@ -79,7 +79,13 @@ jobs:
           python3 "$game/import_whisperwood_polyhaven.py" /tmp/a35-ground-source > /tmp/a35-ground-intake.log 2>&1
           blender -b -t 4 --python-exit-code 1 -P "$game/prepare_whisperwood_trees.py" -- /tmp/a35-ground-source /tmp/a35-ground-raw > /tmp/a35-ground-convert.log 2>&1
           /usr/bin/python3 "$game/optimize_whisperwood_glb.py" /tmp/a35-ground-raw /tmp/a35-ground-mobile > /tmp/a35-ground-optimize.log 2>&1
+          python3 "$game/select_whisperwood_understory.py" /tmp/woods-source /tmp/a35-plant-source > /tmp/a35-plant-select.log 2>&1
+          blender -b -t 4 --python-exit-code 1 -P "$game/prepare_whisperwood_trees.py" -- /tmp/a35-plant-source /tmp/a35-plant-raw > /tmp/a35-plant-convert.log 2>&1
+          /usr/bin/python3 "$game/optimize_whisperwood_glb.py" /tmp/a35-plant-raw /tmp/a35-plant-mobile > /tmp/a35-plant-optimize.log 2>&1
+          blender -b -t 4 --python-exit-code 1 -P "$game/split_whisperwood_rocks.py" -- /tmp/a35-ground-source /tmp/a35-rock-raw > /tmp/a35-rock-split.log 2>&1
+          /usr/bin/python3 "$game/optimize_whisperwood_glb.py" /tmp/a35-rock-raw /tmp/a35-rock-mobile > /tmp/a35-rock-optimize.log 2>&1
           mkdir -p "$game/assets/a35_candidates"
+          cp /tmp/a35-plant-mobile/a35_*.glb /tmp/a35-rock-mobile/a35_*.glb "$game/assets/a35_candidates/"
           for id in root_cluster_01 tree_stump_02; do
             cp "/tmp/a35-ground-mobile/a35_$id.glb" "$game/assets/a35_candidates/"
           done
@@ -105,7 +111,7 @@ jobs:
           for mode in 0 1; do
             out=/tmp/a35-dungeon-$mode
             mkdir -p "$out"
-            KINDRIA_A35_TREE_REVIEW=$mode KINDRIA_A35_PROP_REVIEW=$mode KINDRIA_TEST_LOCAL_HOUR=12.0 xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path "$game" --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output="$out" --require-biome-assets --biome=0 --daylight-cycle > "/tmp/a35-dungeon-$mode.log" 2>&1
+            KINDRIA_A35_TREE_REVIEW=$mode KINDRIA_A35_PROP_REVIEW=$mode KINDRIA_A35_UNDERSTORY_REVIEW=$mode KINDRIA_TEST_LOCAL_HOUR=12.0 xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path "$game" --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output="$out" --require-biome-assets --biome=0 --daylight-cycle > "/tmp/a35-dungeon-$mode.log" 2>&1
             if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' "/tmp/a35-dungeon-$mode.log"; then exit 1; fi
             grep -F 'KINDRIA_DAYLIGHT_CAPTURE_PASS phases=7 fixed_camera=true' "/tmp/a35-dungeon-$mode.log"
           done
@@ -116,6 +122,9 @@ jobs:
           assert old['imported_tree_count']==0 and not old['imported_prop_variants']
           assert set(new['imported_prop_variants'])=={'root_cluster_01','tree_stump_02'}
           assert 2<=sum(new['imported_prop_variants'].values())<=18
+          assert not old['imported_understory_variants']
+          assert 4<=len(new['imported_understory_variants']) and sum(new['imported_understory_variants'].values())<=36
+          assert any(k.startswith('mossrock') for k in new['imported_understory_variants'])
           assert 0<new['imported_tree_count']<=12 and len(new['imported_tree_variants'])>=2
           assert old['seed']==new['seed'] and old['source_cell']==new['source_cell'] and old['camera_position']==new['camera_position']
           assert len(old['phases'])==len(new['phases'])==7
@@ -140,6 +149,10 @@ jobs:
             /tmp/a35-vulkan.log
             /tmp/a35-ground-*.log
             /tmp/a35-ground-mobile/trees.json
+            /tmp/a35-plant-*.log
+            /tmp/a35-rock-*.log
+            /tmp/a35-plant-mobile/trees.json
+            /tmp/a35-rock-mobile/trees.json
             /tmp/a35-dungeon-0/
             /tmp/a35-dungeon-1/
             /tmp/a35-dungeon-*.log
