@@ -3297,9 +3297,9 @@ func update_exterior_world(dt:float):
 		set_fx_uniform_cached(material,uniform_cache,"world_tints",world_tints)
 		if str(kind) in ["stream","foam","cascade","cascade_foam"]:
 			set_fx_uniform_cached(material,uniform_cache,"woods_heat",heat)
-		if str(kind).begins_with("forest_wind:"):
+		if str(kind).begins_with("forest_wind:") or str(kind)=="botanical_motion":
 			set_fx_uniform_cached(material,uniform_cache,&"forest_air",woods_atmosphere)
-			if run.starter_woods:
+			if run.starter_woods and str(kind).begins_with("forest_wind:"):
 				var center:Vector3=pet.position if is_instance_valid(pet) else pos(run.player)
 				set_fx_uniform_cached(material,uniform_cache,&"player_center",Vector2(center.x,center.z))
 	if exterior_life.is_empty():return
@@ -3810,12 +3810,14 @@ func woods_micro_height(at:Vector2,low:Vector2i,width:int,depth:int,heights:Pack
 func woods_micro_point(at:Vector2,lift:float,low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->Vector3:
 	return Vector3(at.x,woods_micro_height(at,low,width,depth,heights)+lift,at.y)
 
-func woods_micro_vertex(st:SurfaceTool,at:Vector3,normal:Vector3,tint:Color)->void:
+func woods_micro_vertex(st:SurfaceTool,at:Vector3,normal:Vector3,tint:Color,mobility:float=0.0)->void:
 	st.set_normal(normal)
 	st.set_color(tint)
+	# UV.x is the botanical bend weight; zero pins rigid geometry.
+	st.set_uv(Vector2(clampf(mobility,0.0,1.0),0.0))
 	st.add_vertex(at)
 
-func woods_micro_tube(st:SurfaceTool,centers:PackedVector3Array,radii:PackedFloat32Array,bark:Color,moss:Color,sides:int)->void:
+func woods_micro_tube(st:SurfaceTool,centers:PackedVector3Array,radii:PackedFloat32Array,bark:Color,moss:Color,sides:int,bend_weights:PackedFloat32Array=PackedFloat32Array())->void:
 	# Irregular tapered rings: bark ridges, moss on upper surfaces, curved
 	# silhouette. The small meshes have real cross sections, not sprites.
 	var rings:Array[PackedVector3Array]=[]
@@ -3842,16 +3844,18 @@ func woods_micro_tube(st:SurfaceTool,centers:PackedVector3Array,radii:PackedFloa
 		for k in range(sides):
 			var next:int=(k+1)%sides
 			for index in [Vector2i(j,k),Vector2i(j+1,k),Vector2i(j+1,next),Vector2i(j,k),Vector2i(j+1,next),Vector2i(j,next)]:
-				woods_micro_vertex(st,rings[index.x][index.y],normals[index.x][index.y],tints[index.x][index.y])
+				var mobility:float=bend_weights[index.x] if bend_weights.size()==centers.size() else 0.0
+				woods_micro_vertex(st,rings[index.x][index.y],normals[index.x][index.y],tints[index.x][index.y],mobility)
 	# Seal both ends; end grain differs from the ridged bark.
 	for j in [0,centers.size()-1]:
 		var neighbor:int=1 if j==0 else j-1
 		var outward:Vector3=(centers[j]-centers[neighbor]).normalized()
+		var mobility:float=bend_weights[j] if bend_weights.size()==centers.size() else 0.0
 		for k in range(sides):
 			var next:int=(k+1)%sides
-			woods_micro_vertex(st,centers[j],outward,bark.lightened(.24))
-			woods_micro_vertex(st,rings[j][k],outward,bark.lightened(.12))
-			woods_micro_vertex(st,rings[j][next],outward,bark.lightened(.12))
+			woods_micro_vertex(st,centers[j],outward,bark.lightened(.24),mobility)
+			woods_micro_vertex(st,rings[j][k],outward,bark.lightened(.12),mobility)
+			woods_micro_vertex(st,rings[j][next],outward,bark.lightened(.12),mobility)
 
 func woods_micro_leaf(st:SurfaceTool,at:Vector2,axis:Vector2,length_value:float,tint:Color,low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
 	var side:=Vector2(-axis.y,axis.x)
@@ -3953,17 +3957,20 @@ func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFlo
 	print("KINDRIA_A40_4_MICRODETAILS cells=",accepted," logs=",log_count," roots=",root_count," fungi=",fungus_count," leaves=",leaf_count)
 
 # A40.5: botanical details use real host triangles or terrain anchors.
-func woods_botanical_blade(st:SurfaceTool,base:Vector3,tip:Vector3,side:Vector3,span:float,tint:Color)->void:
+func woods_botanical_blade(st:SurfaceTool,base:Vector3,tip:Vector3,side:Vector3,span:float,tint:Color,base_bend:float=0.0,tip_bend:float=.75)->void:
 	var mid:Vector3=base.lerp(tip,.48)
 	var fold:Vector3=mid+Vector3.UP*span*.22
 	var left:Vector3=mid+side*span
 	var right:Vector3=mid-side*span*.83
 	var normal:Vector3=(tip-base).cross(side).normalized()
 	if normal.y<0.0:normal=-normal
+	var middle_bend:float=lerpf(base_bend,tip_bend,.48)
 	for vertex in [base,left,fold,left,tip,fold]:
-		woods_micro_vertex(st,vertex,normal,tint)
+		var mobility:float=base_bend if vertex==base else tip_bend if vertex==tip else middle_bend
+		woods_micro_vertex(st,vertex,normal,tint,mobility)
 	for vertex in [base,fold,right,fold,tip,right]:
-		woods_micro_vertex(st,vertex,normal,tint.darkened(.18))
+		var mobility:float=base_bend if vertex==base else tip_bend if vertex==tip else middle_bend
+		woods_micro_vertex(st,vertex,normal,tint.darkened(.18),mobility)
 
 func woods_botanical_fern(st:SurfaceTool,base:Vector3,angle:float,size_value:float,wet:bool)->void:
 	var tint:Color=Color("#74994e") if wet else Color("#668548")
@@ -3974,18 +3981,20 @@ func woods_botanical_fern(st:SurfaceTool,base:Vector3,angle:float,size_value:flo
 		var reach:float=size_value*(.72+.25*sin(float(frond)*2.1))
 		var centers:=PackedVector3Array()
 		var radii:=PackedFloat32Array()
+		var bends:=PackedFloat32Array()
 		for j in range(9):
 			var t:float=float(j)/8.0
 			centers.append(base+axis*reach*t+Vector3.UP*size_value*(.70*sin(t*PI*.78)+.11*t))
 			radii.append(lerpf(.012,.002,t))
-		woods_micro_tube(st,centers,radii,Color("#4e7435"),Color("#8ba75b"),6)
+			bends.append(t*t*.85)
+		woods_micro_tube(st,centers,radii,Color("#4e7435"),Color("#8ba75b"),6,bends)
 		for j in range(1,8):
 			var t:float=float(j)/8.0
 			var length_value:float=size_value*.29*pow(sin(t*PI),.72)
 			for sign_value in [-1.0,1.0]:
 				var root:Vector3=centers[j]
 				var tip:Vector3=root+side*float(sign_value)*length_value+axis*length_value*.43-Vector3.UP*length_value*.13
-				woods_botanical_blade(st,root,tip,axis,length_value*.24,tint.lightened(.10*t))
+				woods_botanical_blade(st,root,tip,axis,length_value*.24,tint.lightened(.10*t),bends[j],minf(1.0,bends[j]+.24))
 
 func woods_botanical_bark(part:Dictionary)->bool:
 	var label:String=String(part.get("node_name","")).to_lower()
@@ -4064,9 +4073,71 @@ func woods_botanical_vine(st:SurfaceTool,host:Dictionary)->bool:
 	var anchor:Vector3=centers[centers.size()-1]
 	var outward:Vector3=directions[directions.size()-1]
 	var hanging:=PackedVector3Array([anchor,anchor+outward*.045-Vector3.UP*.065,anchor+outward*.07-Vector3.UP*.15])
-	woods_micro_tube(st,hanging,PackedFloat32Array([.009,.006,.003]),Color("#52783c"),Color("#74934c"),6)
-	woods_botanical_blade(st,hanging[1],hanging[2]+outward*.035,Vector3(-outward.z,0.0,outward.x),.04,Color("#82a358"))
+	woods_micro_tube(st,hanging,PackedFloat32Array([.009,.006,.003]),Color("#52783c"),Color("#74934c"),6,PackedFloat32Array([0.0,.25,.65]))
+	woods_botanical_blade(st,hanging[1],hanging[2]+outward*.035,Vector3(-outward.z,0.0,outward.x),.04,Color("#82a358"),.25,.72)
 	return true
+
+# A40.6: one world-space material for all botanical geometry. Stem
+# anchors have zero bend; fronds and hanging shoots share continuous weights.
+func woods_botanical_motion_material()->ShaderMaterial:
+	var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+uniform float scene_time=0.0;
+uniform vec4 forest_air=vec4(0.0,1.0,0.0,1.0);
+uniform vec4 forest_profile=vec4(1.0);
+uniform vec4 combat_pulse=vec4(0.0);
+uniform vec4 combat_response=vec4(0.0);
+uniform vec4 combat_tint:source_color=vec4(1.0);
+uniform vec4 world_pulses[4];
+uniform vec4 world_responses[4];
+uniform vec4 world_tints[4];
+varying vec3 botanical_reaction;
+varying float botanical_depth;
+void vertex(){
+ vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+ float bend=clamp(UV.x,0.0,1.0);
+ float phase=scene_time*1.08*forest_profile.w;
+ vec2 breeze=vec2(sin(phase+wp.x*.41+wp.z*.66),cos(phase*.83-wp.x*.53+wp.z*.21));
+ vec2 flutter=vec2(sin(phase*2.7+wp.z*2.1),sin(phase*2.1-wp.x*1.7));
+ vec2 motion=(breeze*.027+flutter*.009)*mix(.72,1.0,forest_air.y);
+ botanical_reaction=vec3(0.0);
+ float live=0.0;
+ for(int i=0;i<4;i++){
+  vec2 away=wp.xz-world_pulses[i].xy;
+  float d=length(away);
+  float hit=world_pulses[i].w*(1.0-smoothstep(0.0,max(world_responses[i].x,.01),d));
+  motion+=away/max(d,.18)*hit*world_responses[i].y*.08;
+  botanical_reaction+=world_tints[i].rgb*hit*world_responses[i].w;
+  live=max(live,hit);
+ }
+ // Residue is a fallback only where no confirmed site currently acts.
+ vec2 delta=wp.xz-combat_pulse.xy;
+ float distance_to_residue=length(delta);
+ float residue=combat_pulse.w*(1.0-smoothstep(0.0,max(combat_response.x,.01),distance_to_residue))*(1.0-live);
+ motion+=delta/max(distance_to_residue,.18)*residue*combat_response.y*.055;
+ botanical_reaction+=combat_tint.rgb*residue*combat_response.w;
+ motion*=bend;
+ motion*=min(1.0,.12/max(length(motion),.0001));
+ VERTEX+=inverse(mat3(MODEL_MATRIX))*vec3(motion.x,-length(motion)*.13,motion.y);
+ botanical_depth=smoothstep(7.0,18.0,length(wp.xz-CAMERA_POSITION_WORLD.xz));
+}
+void fragment(){
+ vec3 pigment=COLOR.rgb*forest_profile.rgb;
+ float response=clamp(length(botanical_reaction)*.24,0.0,.18);
+ pigment=mix(pigment,botanical_reaction/max(length(botanical_reaction),.001),response);
+ vec3 air=mix(vec3(.17,.25,.35),vec3(.32,.42,.31),forest_air.y);
+ air=mix(air,vec3(.32,.40,.39),forest_air.z*.55);
+ ALBEDO=mix(pigment,air,botanical_depth*(.10+.06*forest_air.z));
+ ROUGHNESS=.79;
+ SPECULAR=.22;
+}"""
+	var material:=ShaderMaterial.new()
+	material.shader=shader
+	material.set_shader_parameter("forest_profile",landscape_wind())
+	material.set_shader_parameter("forest_air",woods_atmosphere)
+	exterior_motion_materials["botanical_motion"]=material
+	return material
 
 func build_woods_botanical_architecture(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array,ecology:Dictionary)->void:
 	var st:=SurfaceTool.new()
@@ -4108,11 +4179,8 @@ func build_woods_botanical_architecture(low:Vector2i,width:int,depth:int,heights
 	var detail:=MeshInstance3D.new()
 	detail.name="WoodsBotanicalArchitecture"
 	detail.mesh=st.commit()
-	var material:=StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo=true
-	material.roughness=.79
-	material.cull_mode=BaseMaterial3D.CULL_DISABLED
-	detail.material_override=material
+	detail.material_override=woods_botanical_motion_material()
+	detail.extra_cull_margin=.25
 	geometry.add_child(detail)
 	print("KINDRIA_A40_5_BOTANICAL hosts=",woods_botanical_hosts.size()," attached_vines=",vines," fern_rosettes=",ferns," wet_bank_ferns=",wet_ferns)
 
