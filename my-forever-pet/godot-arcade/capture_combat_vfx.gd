@@ -14,6 +14,7 @@ var output: String = "user://vfx-review"
 var detail: bool = false
 var stills: bool = false
 var gallery: bool=false
+var realtime: bool=false
 var require_biome_assets: bool=false
 const CAPTURE_DIRECTIONS: Dictionary={"N":Vector2i(0,-1),"NE":Vector2i(1,-1),"E":Vector2i(1,0),"SE":Vector2i(1,1),"S":Vector2i(0,1),"SW":Vector2i(-1,1),"W":Vector2i(-1,0),"NW":Vector2i(-1,-1)}
 var capture_direction_name: String="E"
@@ -27,6 +28,11 @@ func _initialize() -> void:
 		if arg=="--detail": detail=true
 		if arg=="--stills": stills=true
 		if arg=="--gallery":gallery=true
+		if arg=="--realtime":realtime=true
+		if arg=="--fire-family":
+			move_ids.clear()
+			for id in VFX.MOVE_STYLE:
+				if VFX.family_for_move(id)=="fire":move_ids.append(id)
 		if arg=="--require-biome-assets":require_biome_assets=true
 		if arg=="--catalog":move_ids.assign(VFX.MOVE_STYLE.keys())
 		if arg.begins_with("--direction="):capture_direction_name=arg.trim_prefix("--direction=").to_upper()
@@ -112,12 +118,13 @@ func capture() -> void:
 	var label:=Label.new()
 	label.add_theme_font_size_override("font_size",18)
 	panel.add_child(label)
-	var metadata: Dictionary={"engine":Engine.get_version_info().string,"renderer":"gl_compatibility","visual_revision":VFX.VISUAL_REVISION,"gallery_crops":gallery,"staged_confirmed_hits":true,"physical_android":false,"detail_camera":detail,"authored_biome_meshes":has_biome_meshes,"playback":"0.25x","moves":[]}
+	var metadata: Dictionary={"engine":Engine.get_version_info().string,"renderer":"gl_compatibility","visual_revision":VFX.VISUAL_REVISION,"gallery_crops":gallery,"staged_confirmed_hits":true,"physical_android":false,"detail_camera":detail,"authored_biome_meshes":has_biome_meshes,"playback":"1x" if realtime else "0.25x","moves":[]}
 	metadata["exterior_static_batches"]=view.exterior_static_batches
 	metadata["material_kinds"]=view.exterior_motion_materials.keys()
 	metadata["source_commit"]=OS.get_environment("GITHUB_SHA")
 	metadata["import_gpu_compression"]=ProjectSettings.get_setting("rendering/textures/vram_compression/compress_with_gpu",true)
 	metadata["confirmed_material_site_samples"]=0
+	metadata["woods_fire_light_samples"]=0
 	metadata["biome"]=capture_biome;metadata["direction"]=capture_direction_name;metadata["source_cell"]=[source.x,source.y]
 	var index: int=0
 	for id in move_ids:
@@ -135,7 +142,7 @@ func capture() -> void:
 		if not view.run.cells.has(target):push_error("Capture fixture targeted a wall: "+id);quit(2);return
 		view.run.enemies.append(view.run.make_enemy(source+capture_direction if self_cast else target,100,0,20001))
 		view.sync()
-		label.text=str(record.name)+"  /  "+VFX.art_design_for_move(id).replace("_"," ").to_upper()+"\n"+("DETAIL CAMERA" if detail else "GAME CAMERA")+" · STAGED "+("EFFECT" if str(record.category)=="status" else "HIT")+" · 0.25× REVIEW"
+		label.text=str(record.name)+"  /  "+VFX.art_design_for_move(id).replace("_"," ").to_upper()+"\n"+("DETAIL CAMERA" if detail else "GAME CAMERA")+" · STAGED "+("EFFECT" if str(record.category)=="status" else "HIT")+(" · 1× REVIEW" if realtime else " · 0.25× REVIEW")
 		var results: Dictionary={} if id=="eos_254" else {target:{"damage":0 if str(record.category)=="status" else 8,"hits":0 if str(record.category)=="status" else 1,"effects":1 if str(record.category)=="status" else 0,"heal":0}}
 		var event: Dictionary={"fx":id,"from":source,"to":target,"tiles":[target],"path":[target],"results":results}
 		view.begin_player_cast_pose(event)
@@ -143,13 +150,20 @@ func capture() -> void:
 		var duration: float=view.combat_bursts[-1].duration
 		var peak: float=profile.impact
 		var first: int=index
-		var samples: int=2 if gallery else 4 if stills else ceili(duration*24.0/0.25)
+		var speed: float=1.0 if realtime else 0.25
+		var review_duration: float=duration+0.48 if realtime else duration
+		var samples: int=2 if gallery else 4 if stills else ceili(review_duration*24.0/speed)
+		var move_light_samples: int=0
 		var previous: float=0.0
 		for i in range(samples):
-			var normalized: float=[peak*0.65,peak+0.05][i] if gallery else [0.15,maxf(0.16,peak-0.03),peak+0.05,0.90][i] if stills else minf(0.999,float(i+1)*0.25/24.0/duration)
+			var normalized: float=[peak*0.65,peak+0.05][i] if gallery else [0.15,maxf(0.16,peak-0.03),peak+0.05,0.90][i] if stills else minf(review_duration/duration if realtime else 0.999,float(i+1)*speed/24.0/duration)
 			view._process((normalized-previous)*duration)
 			previous=normalized
 			metadata["confirmed_material_site_samples"]+=view.confirmed_material_sites().size()
+			for light in view.combat_vfx_3d.woods_fire_lights:
+				if light.visible and light.light_energy>0.0:
+					move_light_samples+=1
+					metadata["woods_fire_light_samples"]+=1
 			if detail:
 				view.camera.size=6.4
 				var focus: Vector3=view.pos(source).lerp(view.pos(target),0.45)
@@ -160,9 +174,9 @@ func capture() -> void:
 			var error: int=shot.get_region(Rect2i(0,225,540,300)).save_jpg(output.path_join(id+("-cast.jpg" if i==0 else "-contact.jpg")),0.94) if gallery else shot.save_png(output.path_join("frame_%04d.png"%index))
 			if error!=OK:
 				push_error("VFX capture write failed: "+str(error));quit(2);return
-			if not gallery and ((stills and i==2) or (not stills and i==clampi(roundi(peak*float(samples))+2,0,samples-1))):shot.save_png(output.path_join(id+".png"))
+			if not gallery and ((stills and i==2) or (not stills and i==clampi(roundi(peak*duration*24.0/speed)+2,0,samples-1))):shot.save_png(output.path_join(id+".png"))
 			index+=1
-		metadata.moves.append({"id":id,"name":record.name,"design":VFX.art_design_for_move(id),"family":record.type,"category":record.category,"duration":duration,"impact_fraction":peak,"first_frame":first,"frames":samples})
+		metadata.moves.append({"id":id,"name":record.name,"design":VFX.art_design_for_move(id),"family":record.type,"category":record.category,"duration":duration,"impact_fraction":peak,"first_frame":first,"frames":samples,"woods_fire_light_samples":move_light_samples})
 		for i in range(6):view._process(0.1)
 		if metadata.moves.size()%24==0:print("KINDRIA_VFX_CAPTURE_PROGRESS moves=",metadata.moves.size()," total=",move_ids.size())
 	var file:=FileAccess.open(output.path_join("capture.json"),FileAccess.WRITE)
