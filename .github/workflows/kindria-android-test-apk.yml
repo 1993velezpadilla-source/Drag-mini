@@ -124,8 +124,8 @@ jobs:
           timeout 60 "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_timeline.gd 2>&1 | tee /tmp/kindria-vfx-timeline-audit.log
           grep -E 'KINDRIA_VFX_TIMELINE_RESULT .* failures=0$' /tmp/kindria-vfx-timeline-audit.log
           timeout 60 "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_presence.gd 2>&1 | tee /tmp/kindria-vfx-presence.log
-          grep -F 'KINDRIA_VFX_PRESENCE impacts=8 midlife=true failures=0' /tmp/kindria-vfx-presence.log
-          grep -F 'KINDRIA_FIRE_FOLEY cues=36 designs=6 failures=0' /tmp/kindria-vfx-presence.log
+          grep -F 'KINDRIA_VFX_PRESENCE impacts=12 midlife=true failures=0' /tmp/kindria-vfx-presence.log
+          grep -F 'KINDRIA_FIRE_FOLEY cues=60 designs=10 failures=0' /tmp/kindria-vfx-presence.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/kindria-vfx-presence.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/kindria-vfx-3d-audit.log /tmp/kindria-vfx-catalog-audit.log /tmp/kindria-vfx-timeline-audit.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script' /tmp/kindria-apk-gauntlet.log; then exit 1; fi
