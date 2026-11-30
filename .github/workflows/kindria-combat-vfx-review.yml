@@ -61,8 +61,8 @@ jobs:
           grep -E 'KINDRIA_AUXILIARY_BAKE palettes=13 charged_moves=9 phases=4 textures=[1-9][0-9]* sprite_attacks=0 failures=0$' /tmp/vfx-auxiliary-bake.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-auxiliary-bake.log; then exit 1; fi
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_presence.gd 2>&1 | tee /tmp/vfx-presence.log
-          grep -F 'KINDRIA_VFX_PRESENCE impacts=8 midlife=true failures=0' /tmp/vfx-presence.log
-          grep -F 'KINDRIA_FIRE_FOLEY cues=36 designs=6 failures=0' /tmp/vfx-presence.log
+          grep -F 'KINDRIA_VFX_PRESENCE impacts=12 midlife=true failures=0' /tmp/vfx-presence.log
+          grep -F 'KINDRIA_FIRE_FOLEY cues=60 designs=10 failures=0' /tmp/vfx-presence.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-presence.log; then exit 1; fi
           git fetch --no-tags --depth=1 origin 54020274511982ecdc38290b54e4190a7679cf48
           git fetch --no-tags --depth=1 origin ea53d2f602dbdb275e1f6a39dd8e3b3d3b02b820
@@ -86,11 +86,11 @@ jobs:
           grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=589 frames=1178' /tmp/vfx-visible.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-visible.log; then exit 1; fi
           /usr/bin/python3 my-forever-pet/roadmap/combat-vfx/tools/build_gallery.py /tmp/kindria-vfx-crops /tmp/kindria-vfx-review/catalog
-      - name: Record twenty-four authored iterations across eighteen families
+      - name: Record twenty-eight authored iterations across eighteen families
         run: |
           set -euo pipefail
-          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-vfx-review/video --detail --moves=eos_053,eos_308,eos_129,eos_219,eos_162,eos_291,eos_537,eos_093,eos_259,eos_270,eos_008,eos_332,eos_353,eos_241,eos_508,eos_530,eos_216,eos_436,eos_475,lib_fairy_3,eos_262,eos_157,eos_278,eos_230 2>&1 | tee /tmp/vfx-video.log
-          grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=24' /tmp/vfx-video.log
+          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-vfx-review/video --detail --moves=eos_053,eos_308,eos_129,eos_219,eos_162,eos_291,eos_537,eos_093,eos_259,eos_270,eos_008,eos_332,eos_353,eos_241,eos_508,eos_530,eos_216,eos_436,eos_475,lib_fairy_3,eos_262,eos_157,eos_278,eos_230,eos_292,eos_276,eos_522,eos_517 2>&1 | tee /tmp/vfx-video.log
+          grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=28' /tmp/vfx-video.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-video.log; then exit 1; fi
           ffmpeg -y -framerate 24 -i /tmp/kindria-vfx-review/video/frame_%04d.png -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart /tmp/kindria-vfx-review/review.mp4
           python3 - <<'PY'
@@ -98,7 +98,7 @@ jobs:
           root=pathlib.Path('/tmp/kindria-vfx-review/video')
           data=json.loads((root/'capture.json').read_text())
           assert data['visual_revision']==8
-          assert len(data['moves'])==24 and len({m['family'] for m in data['moves']})==18 and not data['physical_android'] and data['staged_confirmed_hits']
+          assert len(data['moves'])==28 and len({m['family'] for m in data['moves']})==18 and not data['physical_android'] and data['staged_confirmed_hits']
           assert len(list(root.glob('frame_*.png')))==sum(m['frames'] for m in data['moves'])
           assert all((root/(m['id']+'.png')).stat().st_size>1000 for m in data['moves'])
           PY
