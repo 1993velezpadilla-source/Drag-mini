@@ -318,6 +318,7 @@ const FX_FRAME_SIZE=48
 var combat_fx_root:Node3D
 var combat_scope_shader:Shader
 var combat_scope_air_shader:Shader
+var combat_scope_debris_shader:Shader
 var combat_aftermath_shader:Shader
 var combat_scope_aftermath:Array[Dictionary]=[]
 const COMBAT_SCOPE_LIGHT_CAP:int=6
@@ -19569,6 +19570,8 @@ func queue_combat_scope_aftermath(burst:Dictionary,scope:MultiMeshInstance3D)->b
 	while combat_scope_aftermath.size()>=COMBAT_AFTERMATH_CAP:
 		var old:Dictionary=combat_scope_aftermath.pop_front()
 		if is_instance_valid(old.node):old.node.hide();old.node.queue_free()
+	var debris=scope.get_node_or_null("ScopeWorldDebris")
+	if is_instance_valid(debris):debris.hide();debris.queue_free()
 	var style:Array=combat_style(str(burst.id))
 	scope.material_override=combat_aftermath_surface(element,style,false)
 	scope.material_override.set_shader_parameter("phase",elapsed/life)
@@ -19693,6 +19696,151 @@ func update_combat_scope_lights()->void:
 		light.light_energy=float(site.energy)*normalization
 		light.show()
 
+# A40.24: spatial, solid environmental debris, authored independently of
+# the damage ledger. Every instance belongs to an actual scope cell.
+func combat_scope_debris_material()->Shader:
+	if combat_scope_debris_shader!=null:return combat_scope_debris_shader
+	combat_scope_debris_shader=Shader.new()
+	combat_scope_debris_shader.code="""shader_type spatial;
+render_mode cull_disabled;
+uniform vec4 primary:source_color=vec4(.8,.5,.2,1.0);
+uniform vec4 secondary:source_color=vec4(.3,.2,.1,1.0);
+uniform float phase=0.0;
+uniform float peak=.55;
+uniform float family=0.0;
+uniform float biome=0.0;
+varying float seed_value;
+varying float life;
+varying float visibility;
+void vertex(){
+ seed_value=INSTANCE_CUSTOM.y;
+ float start=clamp(INSTANCE_CUSTOM.x,0.0,1.0)*.66*peak;
+ life=clamp((phase-start)/max(.05,1.0-start),0.0,1.0);
+ visibility=smoothstep(0.0,.12,life)*(1.0-smoothstep(.63,1.0,life));
+ float arc=4.0*life*(1.0-life);
+ float turn=(seed_value*6.283+life*(family==1.0?11.0:5.0));
+ float c=cos(turn),s=sin(turn);
+ vec3 v=VERTEX;
+ if(family!=4.0){
+  v.yz=mat2(vec2(c,s),vec2(-s,c))*v.yz;
+  NORMAL.yz=mat2(vec2(c,s),vec2(-s,c))*NORMAL.yz;
+ }
+ VERTEX=v*visibility;
+ // Local drift is bounded within the authored tile. Nothing enters walls.
+ if(family==0.0){ // ember rises and cools
+  VERTEX.x+=.17*life*sin(turn);
+  VERTEX.y+=.15+.85*life;
+ }else if(family==1.0){ // leaf / kelp / petal tumbles
+  VERTEX.x+=.22*life;
+  VERTEX.y+=.13+.62*arc+.08*sin(turn);
+ }else if(family==2.0){ // rock fragment lifts and falls
+  VERTEX.x+=.15*life;
+  VERTEX.y+=.08+.55*arc;
+ }else if(family==3.0){ // water follows a compact ballistic splash
+  VERTEX.x+=.19*life;
+  VERTEX.y+=.08+.70*arc;
+ }else if(family==4.0){ // grounded crystal grows upward and retracts
+  VERTEX.y+=.17*visibility;
+ }
+}
+void fragment(){
+ if(visibility<.005) discard;
+ vec3 pigment=mix(secondary.rgb,primary.rgb,seed_value);
+ ALBEDO=pigment;
+ ROUGHNESS=family==3.0?.17:family==4.0?.28:.79;
+ METALLIC=family==4.0?.12:0.0;
+ if(family==0.0) EMISSION=pigment*(1.0-life)*1.65;
+ if(biome==2.0&&family==1.0) EMISSION=pigment*.12;
+}"""
+	return combat_scope_debris_shader
+
+func combat_scope_debris_family(element:String)->int:
+	match element:
+		"fire","dragon":return 0
+		"flying","grass","bug":return 1
+		"ground","rock","steel","fighting","normal":return 2
+		"water":return 3
+		"ice":return 4
+		_:return -1
+
+func combat_scope_debris_mesh(family:int)->PrimitiveMesh:
+	match family:
+		0:
+			var ember:=SphereMesh.new()
+			ember.radius=.045;ember.height=.09;ember.radial_segments=6;ember.rings=3
+			return ember
+		1:
+			var leaf:=PrismMesh.new()
+			leaf.size=Vector3(.12,.035,.23)
+			return leaf
+		2:
+			var rock:=SphereMesh.new()
+			rock.radius=.095;rock.height=.15;rock.radial_segments=5;rock.rings=2
+			return rock
+		3:
+			var droplet:=SphereMesh.new()
+			droplet.radius=.052;droplet.height=.17;droplet.radial_segments=8;droplet.rings=4
+			return droplet
+		_:
+			var crystal:=CylinderMesh.new()
+			crystal.top_radius=0.0;crystal.bottom_radius=.105;crystal.height=.34
+			crystal.radial_segments=5;crystal.rings=1
+			return crystal
+
+func combat_scope_debris_palette(family:int,style:Array)->Array:
+	match family:
+		0:return [Color(style[1]).lerp(Color("#ffb84c"),.42),Color("#b74419")]
+		1:
+			match region:
+				0:return [Color("#b8c76a"),Color("#607f37")]
+				1:return [Color("#5dcbb3"),Color("#237d79")]
+				_:return [Color("#e6c88a"),Color("#9a75b0")]
+		2:
+			match region:
+				0:return [Color("#9c8862"),Color("#514938")]
+				1:return [Color("#d9c5a0"),Color("#678e87")]
+				_:return [Color("#c3af9d"),Color("#79698e")]
+		3:return [Color(style[1]).lerp(Color("#cbf7ff"),.55),Color("#438cae")]
+		_:return [Color("#d9faff"),Color(style[2]).lerp(Color("#86cde8"),.55)]
+
+func build_combat_scope_debris(parent:MultiMeshInstance3D,covered:Array[Vector2i],source:Vector2i,reach:float,style:Array,profile:Dictionary,status_only:bool)->void:
+	if status_only or covered.is_empty():return
+	var family:int=combat_scope_debris_family(str(profile.get("element","normal")))
+	if family<0:return
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_custom_data=true
+	mm.mesh=combat_scope_debris_mesh(family)
+	# One or two solid pieces per playable cell, deterministic and no game RNG.
+	var density:int=1 if family==4 else 2
+	mm.instance_count=covered.size()*density
+	for i in range(covered.size()):
+		var q:Vector2i=covered[i]
+		var arrival:float=clampf(Vector2(q-source).length()*1.4/maxf(reach,1.0),0.0,1.0)
+		for j in range(density):
+			var seed_value:float=float(posmod(q.x*73+q.y*113+j*47+family*19,251))/251.0
+			var yaw:float=seed_value*TAU
+			var jitter:=Vector3(cos(yaw)*.23,0.0,sin(yaw)*.23)
+			var scale_value:float=.80+.35*seed_value
+			var basis:=Basis(Vector3.UP,yaw)*Basis.from_scale(Vector3.ONE*scale_value)
+			mm.set_instance_transform(i*density+j,Transform3D(basis,pos(q)+jitter+Vector3.UP*.025))
+			mm.set_instance_custom_data(i*density+j,Color(arrival,seed_value,0.0,1.0))
+	mm.custom_aabb=parent.multimesh.custom_aabb.grow(1.5)
+	var palette:Array=combat_scope_debris_palette(family,style)
+	var material:=ShaderMaterial.new()
+	material.shader=combat_scope_debris_material()
+	material.set_shader_parameter("primary",palette[0])
+	material.set_shader_parameter("secondary",palette[1])
+	material.set_shader_parameter("family",float(family))
+	material.set_shader_parameter("biome",float(region))
+	material.set_shader_parameter("peak",clampf(float(profile.impact),.05,.98))
+	var debris:=MultiMeshInstance3D.new()
+	debris.name="ScopeWorldDebris"
+	debris.multimesh=mm
+	debris.material_override=material
+	debris.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(debris)
+
 func combat_scope_environment_mask(covered:Array[Vector2i],source:Vector2i,reach:float)->Dictionary:
 	if covered.is_empty():return {}
 	var low:Vector2i=covered[0]
@@ -19803,6 +19951,7 @@ func build_combat_scope_visual(event:Dictionary,style:Array,profile:Dictionary)-
 	instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	combat_fx_root.add_child(instance)
 	build_combat_scope_air(instance,covered,source,reach,style,profile,signature,status_only)
+	build_combat_scope_debris(instance,covered,source,reach,style,profile,status_only)
 	var environment_scope:Dictionary=combat_scope_environment_mask(covered,source,reach)
 	environment_scope["status_only"]=status_only
 	environment_scope["tint"]=Color(style[1])
@@ -20753,6 +20902,8 @@ func combat_fx_update(dt:float)->void:
 			scope.material_override.set_shader_parameter("phase",clampf(t,0.0,1.0))
 			var air=scope.get_node_or_null("ScopeAir")
 			if is_instance_valid(air):air.material_override.set_shader_parameter("phase",clampf(t,0.0,1.0))
+			var debris=scope.get_node_or_null("ScopeWorldDebris")
+			if is_instance_valid(debris):debris.material_override.set_shader_parameter("phase",clampf(t,0.0,1.0))
 		if CombatVFX3D.is_remastered(str(burst.id)):
 			if CombatVFX3D.uses_catalog(str(burst.id)):burst["mesh_visual_phase"]=caster_wave_progress(float(burst.age),float(burst.duration),float(profile.impact),burst.impact_times)
 			remaining_casts=maxi(0,remaining_casts-1)
