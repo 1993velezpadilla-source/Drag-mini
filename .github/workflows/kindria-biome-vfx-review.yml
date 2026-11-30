@@ -22,7 +22,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install original model generator and visible renderer
-        run: sudo apt-get update -qq && sudo apt-get install -y blender xvfb python3-numpy
+        run: sudo apt-get update -qq && sudo apt-get install -y blender xvfb python3-numpy mesa-vulkan-drivers vulkan-tools
+      - name: Select and verify Mesa software Vulkan support
+        run: |
+          set -euo pipefail
+          icd=$(find /usr/share/vulkan/icd.d -maxdepth 1 -iname '*lvp*.json' -print -quit)
+          test -n "$icd"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\n' "$icd" "$icd" >> "$GITHUB_ENV"
+          VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" xvfb-run -a vulkaninfo --summary > /tmp/biome-vulkan.log 2>&1
+          grep -F 'VK_KHR_surface' /tmp/biome-vulkan.log
       - name: Generate and independently audit original GLBs
         run: |
           set -euo pipefail
@@ -72,6 +80,7 @@ jobs:
           retention-days: 90
           path: |
             /tmp/biome-review/
+            /tmp/biome-vulkan.log
             /tmp/biome-export.log
             /tmp/biome-audit.log
             /tmp/biome-import.log

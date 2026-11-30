@@ -1,3 +1,9 @@
+# A14 current handoff — software Vulkan preflight
+
+A13 source `fd1b8cb87b62afb4a2a73110d5bddc4d0c80dbff` still failed import with missing `VK_KHR_surface`; downloaded artifact confirms its CPU compression override was present. This commit installs/selects Mesa Lavapipe explicitly and verifies its surface extension before model import; preflight output is uploaded. Pending CI.
+
+A10 strict VFX review 46413992417 succeeded and downloaded logs contain zero actual script/shader error lines; the staged catalog and 20-move video passed. Real-biome capture remains blocked at import; no image acceptance or APK claim. Next: inspect this source's software Vulkan probe/import/captures, fix genuine failures, then inspect and durably preserve original screenshots. 20 individual iterations / 569 pending / 0 approved.
+
 # A13 current handoff — software review import configuration
 
 A12 source `957ea9b838aaf29433f252fc2d21a86852e53ff9` hit missing Vulkan surface support during visible model import. This commit configures the biome review job to use Godot 4.4.1 CPU texture compression via an explicit `override.cfg`, records that setting in capture metadata and uploads the override with evidence. Strict error checks remain. The pinned binary contains this supported setting; its project setting probe confirms false is read correctly.

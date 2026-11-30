@@ -206,3 +206,9 @@ Original failure evidence: https://github.com/1993velezpadilla-source/Drag-mini/
 A12 source `957ea9b838aaf29433f252fc2d21a86852e53ff9` failed during visible import with `VK_KHR_surface` unavailable (job 141834300252 / run 46414703918). Pinned Godot 4.4.1 binary inspection and its project-setting probe confirm `rendering/textures/vram_compression/compress_with_gpu` exists. Godot 4.4 documentation also describes the setting and `override.cfg`: https://docs.godotengine.org/en/4.4/classes/class_projectsettings.html .
 
 The biome review workflow now writes an explicit, review-only CPU compression override before import. Visible GL rendering remains in use and all script/shader error guards remain strict. Capture metadata records `import_gpu_compression`, and artifact verification requires false; the override is included in evidence. This is a prepared fix pending the new remote import/capture result. No visual success or image approval is claimed yet.
+
+## A14 — verify the software Vulkan device used during editor import
+
+A13 source `fd1b8cb87b62afb4a2a73110d5bddc4d0c80dbff` still reported missing `VK_KHR_surface` during import. Artifact 15376496059 was downloaded; the uploaded override confirms CPU compression was enabled, so that change alone did not eliminate Godot's extra Vulkan initialization. Actual GL output identifies llvmpipe; no capture was reached.
+
+The review job now installs Mesa Vulkan tooling, explicitly selects the Lavapipe ICD and verifies `VK_KHR_surface` with `vulkaninfo` before attempting import. The probe log is retained in the artifact. Strict import/capture error checks remain. This is pending a fresh runner result. A10 strict VFX review completed successfully: 589-move/1,178-image staged catalog plus 20-move/988-frame movie, zero actual script/shader error lines in downloaded job logs.
