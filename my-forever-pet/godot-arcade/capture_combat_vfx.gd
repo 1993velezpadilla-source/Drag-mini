@@ -261,6 +261,9 @@ func capture() -> void:
 		var move_light_samples: int=0
 		var move_travel_samples: int=0
 		var move_contact_samples: int=0
+		# Select the first captured frame at or after contact rather than a fixed delayed offset.
+		var contact_frame:int=1 if gallery else 2 if stills else clampi(ceili(peak*duration*24.0/speed)-1,0,samples-1)
+		var contact_normalized:float=-1.0
 		var previous: float=0.0
 		for i in range(samples):
 			var normalized: float=[peak*0.65,peak+0.05][i] if gallery else [0.15,maxf(0.16,peak-0.03),peak+0.05,0.90][i] if stills else minf(review_duration/duration if realtime else 0.999,float(i+1)*speed/24.0/duration)
@@ -287,9 +290,14 @@ func capture() -> void:
 			var error: int=shot.get_region(Rect2i(0,225,540,300)).save_jpg(output.path_join(id+("-cast.jpg" if i==0 else "-contact.jpg")),0.94) if gallery else shot.save_png(output.path_join("frame_%04d.png"%index))
 			if error!=OK:
 				push_error("VFX capture write failed: "+str(error));quit(2);return
-			if not gallery and ((stills and i==2) or (not stills and i==clampi(roundi(peak*duration*24.0/speed)+2,0,samples-1))):shot.save_png(output.path_join(id+".png"))
+			if i==contact_frame:
+				contact_normalized=normalized
+				if not gallery and shot.save_png(output.path_join(id+".png"))!=OK:
+					push_error("Contact still write failed: "+id);quit(2);return
 			index+=1
-		metadata.moves.append({"id":id,"name":record.name,"design":VFX.art_design_for_move(id),"family":record.type,"category":record.category,"duration":duration,"impact_fraction":peak,"first_frame":first,"frames":samples,"target_cell":[target.x,target.y],"enemy_cell":[enemy_cell.x,enemy_cell.y],"prop_overlap":false,"woods_fire_light_samples":move_light_samples,"woods_fire_travel_samples":move_travel_samples,"woods_fire_contact_samples":move_contact_samples})
+		if contact_normalized<0.0:
+			push_error("Missing contact frame: "+id);quit(2);return
+		metadata.moves.append({"contact_frame":contact_frame,"contact_normalized":contact_normalized,"id":id,"name":record.name,"design":VFX.art_design_for_move(id),"family":record.type,"category":record.category,"duration":duration,"impact_fraction":peak,"first_frame":first,"frames":samples,"target_cell":[target.x,target.y],"enemy_cell":[enemy_cell.x,enemy_cell.y],"prop_overlap":false,"woods_fire_light_samples":move_light_samples,"woods_fire_travel_samples":move_travel_samples,"woods_fire_contact_samples":move_contact_samples})
 		for i in range(6):view._process(0.1)
 		if metadata.moves.size()%24==0:print("KINDRIA_VFX_CAPTURE_PROGRESS moves=",metadata.moves.size()," total=",move_ids.size())
 	if int(metadata.verified_clear_encounters)!=move_ids.size():

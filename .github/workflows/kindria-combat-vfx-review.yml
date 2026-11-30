@@ -114,6 +114,31 @@ jobs:
           grep -F 'KINDRIA_CLEAN_COMBAT_STAGE_PASS moves=41' /tmp/vfx-realtime.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-realtime.log; then exit 1; fi
           ffmpeg -y -framerate 24 -i /tmp/kindria-vfx-review/realtime/frame_%04d.png -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart /tmp/kindria-vfx-review/review-realtime.mp4
+      - name: Capture full portrait gameplay camera contact sheets
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-vfx-review/gameplay --stills --moves=eos_053,eos_308,eos_129,eos_219,eos_162,eos_291,eos_537,eos_093,eos_259,eos_270,eos_008,eos_332,eos_353,eos_241,eos_508,eos_530,eos_216,eos_436,eos_475,lib_fairy_3,eos_262,eos_157,eos_278,eos_230,eos_292,eos_276,eos_522,eos_517,eos_272,eos_041,eos_519,eos_524,lib_fire_2,alt_nova_wisp,lib_fire_3,lib_fire_1,nova_bolt,eos_052,eos_149,eos_047,eos_223 2>&1 | tee /tmp/vfx-gameplay.log
+          grep -F 'KINDRIA_CLEAN_COMBAT_STAGE_PASS moves=41' /tmp/vfx-gameplay.log
+          grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=41 frames=164' /tmp/vfx-gameplay.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-gameplay.log; then exit 1; fi
+          /usr/bin/python3 - <<'PY'
+          import json, pathlib
+          from PIL import Image, ImageDraw
+          folder = pathlib.Path('/tmp/kindria-vfx-review/gameplay')
+          data = json.loads((folder / 'capture.json').read_text())
+          assert data['detail_camera'] is False
+          moves = data['moves']
+          for offset in range(0, len(moves), 8):
+              page = Image.new('RGB', (4 * 270, 2 * 510), '#101a29')
+              draw = ImageDraw.Draw(page)
+              for i, move in enumerate(moves[offset:offset+8]):
+                  with Image.open(folder / (move['id'] + '.png')) as frame:
+                      assert frame.size == (540, 960)
+                      x, y = (i % 4) * 270, (i // 4) * 510
+                      page.paste(frame.convert('RGB').resize((270, 480), Image.Resampling.LANCZOS), (x, y))
+                      draw.text((x+8, y+486), move['name'], fill='white')
+              page.save(folder / ('contact-sheet-%02d.jpg' % (offset//8+1)), quality=94)
+          PY
       - name: Verify clean staging evidence and matching playback coverage
         run: |
           set -euo pipefail
@@ -134,6 +159,8 @@ jobs:
               index = 0
               for move in moves:
                   assert move['first_frame'] == index and move['frames'] > 0
+                  assert 0 <= move['contact_frame'] < move['frames']
+                  assert move['contact_normalized'] >= min(0.999, move['impact_fraction']) - 0.00001
                   index += move['frames']
               if gallery:
                   assert index == count * 2
@@ -144,6 +171,8 @@ jobs:
           gallery = check(pathlib.Path('/tmp/kindria-vfx-crops'), 589, '0.25x', True)
           slow = check(root / 'video', 41, '0.25x', False)
           normal = check(root / 'realtime', 41, '1x', False)
+          gameplay = check(root / 'gameplay', 41, '0.25x', False)
+          assert [m['id'] for m in gameplay] == [m['id'] for m in normal]
           assert [m['id'] for m in slow] == [m['id'] for m in normal]
           assert {m['id'] for m in normal} <= {m['id'] for m in gallery}
           assert all((a['target_cell'], a['enemy_cell'], a['design']) == (b['target_cell'], b['enemy_cell'], b['design']) for a,b in zip(slow, normal))
@@ -163,6 +192,9 @@ jobs:
             /tmp/kindria-vfx-review/review-realtime.mp4
             /tmp/kindria-vfx-review/realtime/capture.json
             /tmp/vfx-realtime.log
+            /tmp/kindria-vfx-review/gameplay/contact-sheet-*.jpg
+            /tmp/kindria-vfx-review/gameplay/capture.json
+            /tmp/vfx-gameplay.log
             /tmp/kindria-vfx-review/video/capture.json
             /tmp/kindria-vfx-review/catalog/
             /tmp/kindria-vfx-crops/
