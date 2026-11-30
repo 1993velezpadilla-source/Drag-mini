@@ -79,6 +79,20 @@ func capture_daylight(view, source:Vector2i, has_biome_meshes:bool)->void:
 		push_error("Daylight review requires debug Godot and authored Whisperwood");quit(2);return
 	var phases:Array[String]=["predawn","sunrise","morning","midday","afternoon","sunset","night"]
 	var hours:Array[float]=[4.0,6.0,8.0,12.0,16.0,18.5,21.0]
+	# Require both real effect families and validate every accepted bound.
+	if not is_instance_valid(view.woods_atmosphere_batch):
+		push_error("Missing authored Woods atmosphere batch");quit(2);return
+	var mm:MultiMesh=view.woods_atmosphere_batch.multimesh
+	var shafts:int=0
+	var mist:int=0
+	for i in range(mm.instance_count):
+		if mm.get_instance_custom_data(i).r<.5:shafts+=1
+		else:mist+=1
+	if shafts<=0 or mist<=0 or mm.instance_count!=view.woods_atmosphere_slot_count(shafts,mist) or view.woods_atmosphere_bounds.size()!=mm.instance_count:
+		push_error("Atmosphere batch coverage or budget mismatch");quit(2);return
+	for bounds in view.woods_atmosphere_bounds:
+		if not view.scenery_clear_of_floor(bounds) or view.obscures_vista_or_room(bounds):
+			push_error("Atmosphere obstructs playable floor or scenic focus");quit(2);return
 	var camera_start:Transform3D=view.camera.global_transform
 	var old_hour:String=OS.get_environment("KINDRIA_TEST_LOCAL_HOUR")
 	var records:Array[Dictionary]=[]
@@ -102,7 +116,7 @@ func capture_daylight(view, source:Vector2i, has_biome_meshes:bool)->void:
 	var manifest:=FileAccess.open(output.path_join("daylight.json"),FileAccess.WRITE)
 	if manifest==null:
 		push_error("Daylight manifest write failed");quit(2);return
-	manifest.store_string(JSON.stringify({"source_commit":OS.get_environment("GITHUB_SHA"),"engine":Engine.get_version_info().string,"renderer":"gl_compatibility","seed":943,"source_cell":[source.x,source.y],"camera_position":[camera_start.origin.x,camera_start.origin.y,camera_start.origin.z],"authored_biome_meshes":has_biome_meshes,"physical_android":false,"art_approved":false,"phases":records},"\t"))
+	manifest.store_string(JSON.stringify({"source_commit":OS.get_environment("GITHUB_SHA"),"engine":Engine.get_version_info().string,"renderer":"gl_compatibility","seed":943,"source_cell":[source.x,source.y],"camera_position":[camera_start.origin.x,camera_start.origin.y,camera_start.origin.z],"authored_biome_meshes":has_biome_meshes,"physical_android":false,"art_approved":false,"atmosphere_shafts":shafts,"atmosphere_mist":mist,"phases":records},"\t"))
 	manifest.close()
 	print("KINDRIA_DAYLIGHT_CAPTURE_PASS phases=",records.size()," fixed_camera=true physical_android=false")
 	view.queue_free()
