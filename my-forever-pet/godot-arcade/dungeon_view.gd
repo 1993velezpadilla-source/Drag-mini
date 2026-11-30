@@ -418,6 +418,7 @@ var habitat_large:Array[Vector2i]=[]
 var vista_large:Array[Vector2i]=[]
 var scenic_bounds:Array[AABB]=[]
 var woods_botanical_hosts:Array[Dictionary]=[]
+var woods_water_hosts:Array[Dictionary]=[]
 var woods_micro_cells:Dictionary={}
 var vista_focus_points:Array[Vector3]=[]
 var habitat_variant_counts:Array[int]=[0,0,0]
@@ -2245,6 +2246,9 @@ void fragment(){
  if(!is_foam){
   float wave_x=sin(uv.x*1.8+uv.y*.35+drift*2.5);
   float wave_flow=cos(uv.y*1.3-uv.x*.27+fine*2.1);
+  // Two crossing capillary scales break the broad reflective bands.
+  wave_x+=sin(uv.x*4.3-uv.y*1.2+scene_time*.67)*.22;
+  wave_flow+=cos(uv.y*3.8+uv.x*1.1-scene_time*.83)*.19;
   float amplitude=is_falling?.12:.075;
   vec3 n=normalize(NORMAL);
   vec3 tangent_x=water_axis_x-n*dot(n,water_axis_x);
@@ -2255,6 +2259,8 @@ void fragment(){
  if(!is_falling && !is_foam){
   water_color=mix(water_color,base_color.rgb*vec3(1.25,1.13,.79),shore*.32);
   water_color=mix(water_color,vec3(.50,.72,.68),impact_rings*.13);
+  float caustic=pow(clamp(1.0-abs(broad-fine)*3.0,0.0,1.0),5.0);
+  water_color=mix(water_color,base_color.rgb*vec3(1.38,1.42,1.21),caustic*shore*.18);
  }
  if(is_falling && !is_foam){
   water_color=mix(water_color,vec3(.32,.58,.60),air*.34);
@@ -2295,7 +2301,7 @@ func batch_exterior_parts(parts:Array,placements:Array[Transform3D],cast_canopy:
 		batch_parts(parts,chunk,true,true)
 		exterior_static_batches+=parts.size()
 func build_exterior_world(wall_cells:Dictionary):
-	woods_botanical_hosts.clear();woods_micro_cells.clear()
+	woods_botanical_hosts.clear();woods_micro_cells.clear();woods_water_hosts.clear()
 	# Multi-source BFS provides exact distance bands in O(cells + exterior area).
 	# No decoration is added to the gameplay graph.
 	exterior_static_batches=0;exterior_motion_batches=0;exterior_motion_materials.clear()
@@ -2383,6 +2389,7 @@ func build_exterior_world(wall_cells:Dictionary):
 			if use_secondary:secondary_placements.append(best_transform)
 			else:vista_placements.append(best_transform)
 			cascade_placements.append(best_transform);scenic_bounds.append(best_bounds)
+			if region==0:woods_water_hosts.append({"parts":selected_vista,"placement":best_transform,"cell":best_cell})
 			exterior_vistas.append(best_cell);exterior_groups.append(best_cell)
 			vista_focus_points.append(best_bounds.position+best_bounds.size*Vector3(.5,.65,.5))
 			if best_large:vista_large.append(best_cell)
@@ -3295,9 +3302,9 @@ func update_exterior_world(dt:float):
 		set_fx_uniform_cached(material,uniform_cache,"world_pulses",world_pulses)
 		set_fx_uniform_cached(material,uniform_cache,"world_responses",world_responses)
 		set_fx_uniform_cached(material,uniform_cache,"world_tints",world_tints)
-		if str(kind) in ["stream","foam","cascade","cascade_foam"]:
+		if str(kind) in ["stream","foam","cascade","cascade_foam","water_ecosystem_foam"]:
 			set_fx_uniform_cached(material,uniform_cache,"woods_heat",heat)
-		if str(kind).begins_with("forest_wind:") or str(kind)=="botanical_motion":
+		if str(kind).begins_with("forest_wind:") or str(kind) in ["botanical_motion","water_ecosystem_foam"]:
 			set_fx_uniform_cached(material,uniform_cache,&"forest_air",woods_atmosphere)
 			if run.starter_woods and str(kind).begins_with("forest_wind:"):
 				var center:Vector3=pet.position if is_instance_valid(pet) else pos(run.player)
@@ -3683,6 +3690,7 @@ func build_exterior_surface():
 		build_woods_distant_canopy(low,width,depth,heights)
 		build_woods_microdetails(low,width,depth,heights,ecology)
 		build_woods_botanical_architecture(low,width,depth,heights,ecology)
+		build_woods_water_ecosystem(low,width,depth,heights)
 	print("DUNGEON_LANDSCAPE_CONNECTIONS region=",region," links=",landscape_links.size()," ridge_vertices=",landscape_ridge_weights.size())
 func build_woods_distant_canopy(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
 	# Interleave room-relative candidates so the cap cannot be spent at one
@@ -4183,6 +4191,163 @@ func build_woods_botanical_architecture(low:Vector2i,width:int,depth:int,heights
 	detail.extra_cull_margin=.25
 	geometry.add_child(detail)
 	print("KINDRIA_A40_5_BOTANICAL hosts=",woods_botanical_hosts.size()," attached_vines=",vines," fern_rosettes=",ferns," wet_bank_ferns=",wet_ferns)
+
+# A40.7: sample the actual lower-pool triangles. No unsupported water
+# planes, no river crossing gameplay tiles, no foam hovering over land.
+func woods_water_pool_faces(host:Dictionary)->PackedVector3Array:
+	var result:=PackedVector3Array()
+	var placement:Transform3D=host.placement
+	for part in host.parts:
+		var source:Mesh=part.mesh
+		var stream:bool=false
+		for i in range(source.get_surface_count()):
+			var material:Material=source.surface_get_material(i)
+			if material!=null and String(material.resource_name).to_lower().contains("woodland turquoise stream"):stream=true
+		if not stream:continue
+		var local:Transform3D=part.transform
+		var faces:PackedVector3Array=source.get_faces()
+		for i in range(0,faces.size()-2,3):
+			var a:Vector3=local*faces[i]
+			var b:Vector3=local*faces[i+1]
+			var c:Vector3=local*faces[i+2]
+			if minf(a.y,minf(b.y,c.y))<.24 or maxf(a.y,maxf(b.y,c.y))>.40:continue
+			result.append_array(PackedVector3Array([placement*a,placement*b,placement*c]))
+	return result
+
+func woods_water_surface_hit(faces:PackedVector3Array,at:Vector3)->Variant:
+	return woods_botanical_hit(faces,at+Vector3.UP*.50,at-Vector3.UP*.50)
+
+func woods_water_foam_material()->ShaderMaterial:
+	var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+render_mode cull_disabled, blend_mix, depth_draw_never, diffuse_burley;
+uniform float scene_time=0.0;
+uniform vec4 forest_air=vec4(0.0,1.0,0.0,1.0);
+uniform vec4 combat_pulse=vec4(0.0);
+uniform vec4 combat_response=vec4(0.0);
+uniform vec4 combat_tint:source_color=vec4(1.0);
+uniform vec4 world_pulses[4];
+uniform vec4 world_responses[4];
+uniform vec4 world_tints[4];
+uniform vec4 woods_heat=vec4(0.0);
+varying vec2 world_xz;
+void vertex(){
+ world_xz=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
+}
+void fragment(){
+ float along=UV.x;
+ float across=abs(UV.y*2.0-1.0);
+ float edge=(1.0-smoothstep(.46,1.0,across))*sin(clamp(along,0.0,1.0)*3.141593);
+ float breakup=smoothstep(.10,.85,sin(along*18.0-scene_time*1.65+world_xz.x*3.7)*.5+.5);
+ float lace=.5+.5*sin(along*35.0+world_xz.y*7.0+sin(scene_time*1.4));
+ float ripple=0.0;
+ float heat=0.0;
+ vec3 tint=vec3(0.0);
+ for(int i=0;i<4;i++){
+  float d=length(world_xz-world_pulses[i].xy);
+  float r=max(world_responses[i].x,.01);
+  float hit=world_pulses[i].w*(1.0-smoothstep(.0,r,d));
+  ripple+=hit*world_responses[i].z*(1.0-smoothstep(.025,.12,abs(d-world_pulses[i].z*r)));
+  heat+=woods_heat[i]*hit;
+  tint+=world_tints[i].rgb*hit*world_responses[i].w;
+ }
+ float d=length(world_xz-combat_pulse.xy);
+ float local_hit=combat_pulse.w*(1.0-smoothstep(0.0,max(combat_response.x,.01),d));
+ ripple+=local_hit*combat_response.z*.25;
+ tint+=combat_tint.rgb*local_hit*combat_response.w;
+ vec3 foam=mix(vec3(.50,.70,.70),vec3(.83,.94,.87),forest_air.y);
+ foam=mix(foam,tint/max(length(tint),.001),clamp(length(tint)*.15,0.0,.20));
+ ALBEDO=foam;
+ ROUGHNESS=.65;
+ SPECULAR=.18;
+ ALPHA=clamp(edge*(.22+.29*breakup+.12*lace+ripple*.28+heat*.09),0.0,.80);
+}"""
+	var material:=ShaderMaterial.new()
+	material.shader=shader
+	material.set_shader_parameter("forest_air",woods_atmosphere)
+	exterior_motion_materials["water_ecosystem_foam"]=material
+	return material
+
+func woods_water_foam_arc(st:SurfaceTool,faces:PackedVector3Array,placement:Transform3D,radius:float,angle:float,span:float)->bool:
+	var strip:=PackedVector3Array()
+	const STEPS:int=14
+	for j in range(STEPS+1):
+		var t:float=float(j)/float(STEPS)
+		var a:float=angle+(t-.5)*span
+		var band:float=.007+.022*sin(t*PI)
+		for side in [-1.0,1.0]:
+			var r:float=radius+float(side)*band
+			var local:=Vector3(.10+cos(a)*r,.31,.55+sin(a)*r*.62)
+			var probe:Vector3=placement*local
+			var hit:Variant=woods_water_surface_hit(faces,probe)
+			if hit==null:return false
+			var point:Vector3=hit
+			strip.append(point+Vector3.UP*.013)
+	var bounds:=AABB(strip[0],Vector3.ZERO)
+	for point in strip:bounds=bounds.expand(point)
+	if not scenery_clear_of_floor(bounds):return false
+	for j in range(STEPS):
+		for i in [j*2,j*2+1,j*2+3,j*2,j*2+3,j*2+2]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(float(floori(float(i)/2.0))/float(STEPS),float(i%2)))
+			st.add_vertex(strip[i])
+	return true
+
+func build_woods_water_ecosystem(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
+	var foam:=SurfaceTool.new();foam.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var plants:=SurfaceTool.new();plants.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var arcs:int=0
+	var reeds:int=0
+	var pools:int=0
+	for host in woods_water_hosts:
+		var faces:=woods_water_pool_faces(host)
+		if faces.is_empty():continue
+		pools+=1
+		var placement:Transform3D=host.placement
+		for j in range(20):
+			var r:float=.26+.036*float(j)
+			var angle:float=float(j)*2.399963
+			if woods_water_foam_arc(foam,faces,placement,r,angle,.48+.12*float(j%4)):arcs+=1
+		# Moist bank reeds only beyond the authored water/rock footprint.
+		var host_bounds:=measure_scenery(host.parts,placement)
+		for j in range(16):
+			var a:float=float(j)*TAU/16.0
+			var at3:Vector3=placement*Vector3(.10+cos(a)*1.45,0.0,.55+sin(a)*1.08)
+			var at:=Vector2(at3.x,at3.z)
+			var q:=Vector2i(roundi(at.x/1.4),roundi(at.y/1.4))
+			var local:Vector2i=q-low
+			if local.x<1 or local.y<1 or local.x>=width-1 or local.y>=depth-1:continue
+			if run.cells.has(q) or habitat_tall.has(q) or woods_micro_cells.has(q):continue
+			var base:=woods_micro_point(at,-.018,low,width,depth,heights)
+			var bounds:=AABB(base-Vector3(.23,.04,.23),Vector3(.46,.66,.46))
+			if host_bounds.intersects(bounds) or not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+			var safe:bool=true
+			for scenic in scenic_bounds:
+				if scenic.intersects(bounds):safe=false;break
+			if not safe:continue
+			for k in range(5):
+				var yaw:float=a+float(k)*2.4
+				var direction:=Vector3(cos(yaw),0.0,sin(yaw))
+				var start:Vector3=base+direction*.035
+				var tip:Vector3=start+direction*.15+Vector3.UP*(.31+.047*float(k))
+				var mid:Vector3=start.lerp(tip,.58)+Vector3.UP*.035
+				woods_micro_tube(plants,PackedVector3Array([start,mid,tip]),PackedFloat32Array([.012,.008,.003]),Color("#4f7138"),Color("#809b52"),6,PackedFloat32Array([0.0,.30,.85]))
+				woods_botanical_blade(plants,mid,tip+direction*.045,Vector3(-direction.z,0.0,direction.x),.024,Color("#78934c"),.30,.90)
+			reeds+=1
+	if arcs>0:
+		var node:=MeshInstance3D.new()
+		node.name="WoodsWaterSurfaceFoam";node.mesh=foam.commit()
+		node.material_override=woods_water_foam_material()
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		geometry.add_child(node)
+	if reeds>0:
+		var node:=MeshInstance3D.new()
+		node.name="WoodsWaterBankReeds";node.mesh=plants.commit()
+		var material:ShaderMaterial=exterior_motion_materials.get("botanical_motion")
+		if material==null:material=woods_botanical_motion_material()
+		node.material_override=material;node.extra_cull_margin=.25
+		geometry.add_child(node)
+	print("KINDRIA_A40_7_WATER pools=",pools," surface_foam_arcs=",arcs," bank_reeds=",reeds)
 
 func build_astral_cloud_banks():
 	astral_cloud_bounds.clear()
