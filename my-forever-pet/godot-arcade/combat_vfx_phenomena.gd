@@ -1,8 +1,8 @@
 extends RefCounted
 # Editable, deterministic surfaces evaluated from the existing cast clock.
 # No physics, gameplay RNG, actor transforms, lights or child nodes are created.
-const IDS: Array[String] = ["eos_053", "eos_308", "eos_129", "eos_219", "eos_162", "eos_291", "eos_262", "eos_157", "eos_278", "eos_230", "eos_292", "eos_276", "eos_522", "eos_517", "eos_272", "eos_041", "eos_519", "eos_524"]
-const ART_DESIGNS: Dictionary = {"eos_053":"furnace_jet", "eos_308":"pressure_jet", "eos_129":"lightning_tree", "eos_219":"curling_surf", "eos_162":"turbulent_funnel", "eos_291":"burning_funnel", "eos_262":"sparking_ember_comet", "eos_157":"five_lobed_fireburst", "eos_278":"fractured_vent_columns", "eos_230":"rolling_heat_front", "eos_292":"forged_knuckle_burst", "eos_276":"sweeping_heel_inferno", "eos_522":"closing_ember_fangs", "eos_517":"comet_body_charge", "eos_272":"radial_fire_dome", "eos_041":"white_hot_thermal_release", "eos_519":"molten_floor_spatter", "eos_524":"orbiting_magma_cage"}
+const IDS: Array[String] = ["eos_053", "eos_308", "eos_129", "eos_219", "eos_162", "eos_291", "eos_262", "eos_157", "eos_278", "eos_230", "eos_292", "eos_276", "eos_522", "eos_517", "eos_272", "eos_041", "eos_519", "eos_524", "lib_fire_2", "alt_nova_wisp", "lib_fire_3", "lib_fire_1", "nova_bolt"]
+const ART_DESIGNS: Dictionary = {"eos_053":"furnace_jet", "eos_308":"pressure_jet", "eos_129":"lightning_tree", "eos_219":"curling_surf", "eos_162":"turbulent_funnel", "eos_291":"burning_funnel", "eos_262":"sparking_ember_comet", "eos_157":"five_lobed_fireburst", "eos_278":"fractured_vent_columns", "eos_230":"rolling_heat_front", "eos_292":"forged_knuckle_burst", "eos_276":"sweeping_heel_inferno", "eos_522":"closing_ember_fangs", "eos_517":"comet_body_charge", "eos_272":"radial_fire_dome", "eos_041":"white_hot_thermal_release", "eos_519":"molten_floor_spatter", "eos_524":"orbiting_magma_cage", "lib_fire_2":"braided_fire_torrent", "alt_nova_wisp":"orbital_cinder_halo", "lib_fire_3":"inward_cinder_whirlpool", "lib_fire_1":"needle_ember_dart", "nova_bolt":"stellar_flare_lance"}
 var r
 var points: Array
 var targets: Array
@@ -45,6 +45,11 @@ func draw(owner, burst: Dictionary, clock: float, peak: float, confirmed: Array)
 		"eos_041": thermal_release()
 		"eos_519": molten_spatter()
 		"eos_524": magma_cage()
+		"lib_fire_2": braided_torrent()
+		"alt_nova_wisp": cinder_halo()
+		"lib_fire_3": cinder_whirlpool()
+		"lib_fire_1": ember_dart()
+		"nova_bolt": nova_lance()
 
 func tint(hex: String, opacity: float) -> Color:
 	return r._fade(Color(hex), opacity)
@@ -710,4 +715,107 @@ func magma_cage() -> void:
 			r._boulder(p,0.065,a,opacity)
 		if t >= impact and not targets.is_empty():
 			ground_ring(center,0.35+after*0.35,0.06,tint("#ffa743",opacity))
+	r.cast_layer = 1.0
+
+
+# A23: signature moves use different volumes and trajectories, not palette swaps.
+func braided_torrent() -> void:
+	if not impact_only:
+		for strand in range(3):
+			var path: Array[Vector3] = []
+			for i in range(15):
+				var u: float = float(i)/14.0
+				var a: float = u*TAU*1.8-t*9.0+float(strand)*TAU/3.0
+				path.append(r._point(points,u*head)+(side*cos(a)+Vector3.UP*sin(a))*(0.09+u*0.15))
+			r.cast_layer = 1.25 if strand==0 else 1.0
+			plume(path,0.16+float(strand)*0.025,tint("#ffb84b",tail),float(strand),4.0)
+	if t >= impact:
+		for target in targets.slice(0,3):
+			r.cast_layer = 1.0
+			for i in range(3):
+				var radial: Vector3 = side*(float(i)-1.0)
+				var path: Array[Vector3] = [target,target+axis*0.22+radial*0.24+Vector3.UP*0.24,target+axis*(0.45+after*0.40)+radial*0.40+Vector3.UP*0.45]
+				plume(path,0.18*(1.0-after),tint("#ffae45",1.0-after),float(i),4.0)
+	r.cast_layer = 1.0
+
+func cinder_halo() -> void:
+	if not impact_only:
+		var center: Vector3 = source+Vector3.UP*0.25
+		r.cast_layer = 2.0
+		r._arc(center,0.26+head*0.38,0.045,Vector3.UP,head*2.0,TAU,tint("#ffbd50",tail),32)
+		for i in range(7):
+			var a: float = float(i)*TAU/7.0+t*5.0
+			var p: Vector3 = center+Vector3(cos(a),sin(a*2.0)*0.11,sin(a))*(0.26+head*0.38)
+			r._globe(p,Vector3.ONE*0.07,tint("#ffe2a1",tail),a,6)
+			r.cast_layer = 1.0
+			r._flame(p,Vector3.UP,0.20,0.07,a,tail)
+			r.cast_layer = 2.0
+	if t >= impact:
+		for target in targets.slice(0,3):
+			var opacity: float = 1.0-after
+			r.cast_layer = 2.0
+			r._arc(target+Vector3.UP*0.16,0.18+after*0.62,0.048,Vector3(0.2,1.0,0.3).normalized(),after*2.0,TAU,tint("#ffc968",opacity),28)
+			for i in range(7):
+				var a: float = float(i)*TAU/7.0+after*2.0
+				var p: Vector3 = target+Vector3(cos(a),0.12+sin(after*PI)*0.35,sin(a))*(0.24+after*0.46)
+				tube([p,p+Vector3.UP*0.12],0.014,tint("#ffd27c",opacity),3)
+	r.cast_layer = 1.0
+
+func cinder_whirlpool() -> void:
+	var center: Vector3 = source
+	if impact_only and not targets.is_empty():center=targets[0]
+	if not impact_only or not targets.is_empty():
+		var opacity: float = 1.0-after if impact_only else tail
+		var collapse: float = after if impact_only else head*0.45
+		r.cast_layer = 1.0
+		for arm in range(3):
+			var path: Array[Vector3] = []
+			for i in range(18):
+				var u: float = float(i)/17.0
+				var a: float = u*TAU*1.2+float(arm)*TAU/3.0-t*7.0
+				var radius: float = (0.68-u*0.50)*(1.0-collapse*0.55)
+				path.append(Vector3(center.x,0.10,center.z)+Vector3(cos(a)*radius,0.08+u*u*0.37,sin(a)*radius))
+			plume(path,0.14,tint("#f27125",opacity),float(arm),3.0)
+		if t >= impact and not targets.is_empty():
+			r.cast_layer = 1.25
+			r._flame(center,Vector3.UP,0.34+sin(after*PI)*0.50,0.17,2.0,opacity)
+	r.cast_layer = 1.0
+
+func ember_dart() -> void:
+	if not impact_only:
+		var center: Vector3 = r._point(points,head)
+		r.cast_layer = 1.25
+		var path: Array[Vector3] = [center+axis*0.20,center,center-axis*0.40]
+		plume(path,0.085,tint("#fff0a3",tail),1.0,2.0)
+		r.cast_layer = 2.0
+		for i in range(2):
+			var fin: Vector3 = side*(1.0 if i==0 else -1.0)
+			r._tri(center+axis*0.08,center-axis*0.20+fin*0.13,center-axis*0.31,tint("#ff9a32",tail))
+	if t >= impact:
+		for target in targets.slice(0,3):
+			r.cast_layer = 2.0
+			for i in range(5):
+				var offset: Vector3 = side*(float(i)-2.0)*0.06+Vector3.UP*float(i%2)*0.10
+				var p: Vector3 = target+axis*(0.10+after*0.43)+offset*(1.0+after*2.0)
+				tube([p-axis*0.13,p],0.010,tint("#ffdf96",1.0-after),3)
+	r.cast_layer = 1.0
+
+func nova_lance() -> void:
+	if not impact_only:
+		var center: Vector3 = r._point(points,head)
+		r.cast_layer = 1.25
+		r._globe(center,Vector3.ONE*(0.11+head*0.05),tint("#fff4cb",tail),0.0,8)
+		for i in range(4):
+			var a: float = float(i)*PI*0.5+t*1.7
+			var radial: Vector3 = side*cos(a)+Vector3.UP*sin(a)
+			var path: Array[Vector3] = [center,center+radial*0.24-axis*0.12,center+radial*0.11-axis*0.44]
+			plume(path,0.10,tint("#ffcf75",tail),float(i),2.0)
+	if t >= impact:
+		for target in targets.slice(0,3):
+			r.cast_layer = 1.25
+			for i in range(6):
+				var a: float = float(i)*TAU/6.0
+				var radial: Vector3 = side*cos(a)+Vector3.UP*sin(a)
+				var path: Array[Vector3] = [target,target+radial*(0.22+after*0.20),target+radial*(0.40+after*0.55)+axis*0.12]
+				plume(path,0.11*(1.0-after),tint("#ffe4a3",1.0-after),a,2.0)
 	r.cast_layer = 1.0
