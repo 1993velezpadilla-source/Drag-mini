@@ -21,17 +21,26 @@ const CUE_DURATIONS: Dictionary = {
 	"lib_fire_3": Vector2(0.30,0.44),
 	"lib_fire_1": Vector2(0.11,0.19),
 	"nova_bolt": Vector2(0.22,0.33),
+	"eos_052": Vector2(0.25,0.31),
+	"eos_149": Vector2(0.28,0.37),
+	"eos_047": Vector2(0.23,0.36),
+	"eos_223": Vector2(0.35,0.48),
 }
 
+const STATUS_IDS: Array[String] = ["eos_047","eos_223"]
+
+static func finish_phase(id: String) -> String:
+	return "status" if id in STATUS_IDS else "impact"
+
 static func has_cue(id: String, phase: String) -> bool:
-	return CUE_DURATIONS.has(id) and phase in ["launch","impact"]
+	return CUE_DURATIONS.has(id) and (phase == "launch" or phase == finish_phase(id))
 
 static func pulse(p: float, center: float, width: float) -> float:
 	return exp(-pow((p-center)/width,2.0))
 
 static func render(id: String, phase: String, variant: int, rate: int = 22050) -> PackedByteArray:
 	var durations: Vector2 = CUE_DURATIONS[id]
-	var contact: bool = phase == "impact"
+	var contact: bool = phase == finish_phase(id)
 	var duration: float = durations.y if contact else durations.x
 	var count: int = maxi(2,roundi(duration*rate))
 	var pcm := PackedByteArray()
@@ -156,6 +165,29 @@ static func render(id: String, phase: String, variant: int, rate: int = 22050) -
 					value = (low*0.68+mid*0.60)*pulse(p,0.10,0.18)+sin(TAU*t*tuning*(810.0-420.0*p))*0.26*pulse(p,0.37,0.24)+crack*0.24*(1.0-p)
 				else:
 					value = (sin(TAU*t*tuning*(380.0+360.0*p))*0.31+sin(TAU*t*tuning*(570.0+540.0*p))*0.14+mid*0.48)*pulse(p,0.58,0.32)
+			"eos_052":
+				var rotation: float = 0.30+0.70*pow(absf(sin(PI*p*6.0)),2.0)
+				if contact:
+					value = (sin(TAU*t*tuning*(101.0-48.0*p))*0.43+low*0.65)*pulse(p,0.14,0.15)+crack*0.36*rotation*(1.0-p)
+				else:
+					value = (mid*0.76+hiss*0.39+low*0.36)*rotation
+			"eos_149":
+				if contact:
+					value = (mid*0.52+sin(TAU*t*tuning*(520.0-220.0*p))*0.29+sin(TAU*t*tuning*(780.0-330.0*p))*0.13)*pulse(p,0.23,0.28)+crack*0.22*(1.0-p)
+				else:
+					value = (hiss*0.32+mid*0.48+sin(TAU*t*tuning*(310.0+210.0*p))*0.26)*pulse(p,0.48,0.34)
+			"eos_047":
+				var seal: float = pulse(p,0.18,0.085)+pulse(p,0.42,0.085)*0.75+pulse(p,0.66,0.085)*0.55
+				if contact:
+					value = (sin(TAU*t*tuning*(215.0-85.0*p))*0.29+crack*0.40+mid*0.29)*seal
+				else:
+					value = (hiss*0.23+sin(TAU*t*tuning*(430.0-170.0*p))*0.28)*seal
+			"eos_223":
+				var rise: float = pulse(p,0.58,0.36)
+				if contact:
+					value = (sin(TAU*t*tuning*392.0)*0.26+sin(TAU*t*tuning*588.0)*0.17+sin(TAU*t*tuning*784.0)*0.09+mid*0.18)*pulse(p,0.35,0.37)
+				else:
+					value = (sin(TAU*t*tuning*(260.0+130.0*p))*0.26+sin(TAU*t*tuning*(390.0+195.0*p))*0.15+hiss*0.18)*rise
 		var edge: float = smoothstep(0.0,0.045,p)*(1.0-smoothstep(0.75,1.0,p))
 		var signal_value: float = value*edge*0.86
 		pcm.encode_s16(i*2,roundi(clampf(signal_value/(1.0+absf(signal_value)*0.38),-0.95,0.95)*32767.0))
