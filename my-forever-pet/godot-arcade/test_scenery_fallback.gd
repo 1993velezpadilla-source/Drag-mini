@@ -116,6 +116,32 @@ func verify_scenery()->void:
 		failures.append("daylight midnight seam")
 	clock_checks+=1
 	print("KINDRIA_LOCAL_DAYLIGHT checks=",clock_checks," failures=",failures.size())
+	# A33.5: atmosphere weights remain bounded, smooth and periodic.
+	var atmosphere_checks:int=0
+	var previous_air:Vector4=preload("res://local_daylight.gd").atmosphere(0.0)
+	for minute in range(1440):
+		var hour:float=float(minute)/60.0
+		var air:Vector4=preload("res://local_daylight.gd").atmosphere(hour)
+		if air.x<0.0 or air.x>1.0 or air.y<0.0 or air.y>1.0 or air.z<0.0 or air.z>1.0 or air.w<0.0 or air.w>1.0:
+			failures.append("atmosphere weights out of bounds")
+		atmosphere_checks+=1
+		if not is_equal_approx(air.x+air.y,1.0) or not is_equal_approx(air.y,air.w):
+			failures.append("atmosphere day/night mismatch")
+		atmosphere_checks+=1
+		if (air-previous_air).length()>.025:
+			failures.append("atmosphere minute discontinuity")
+		atmosphere_checks+=1
+		previous_air=air
+	var midnight_air:Vector4=preload("res://local_daylight.gd").atmosphere(0.0)
+	var noon_air:Vector4=preload("res://local_daylight.gd").atmosphere(12.0)
+	var dawn_air:Vector4=preload("res://local_daylight.gd").atmosphere(5.0)
+	if not midnight_air.is_equal_approx(Vector4(1,0,0,0)) or not noon_air.is_equal_approx(Vector4(0,1,0,1)) or not is_equal_approx(dawn_air.z,1.0):
+		failures.append("atmosphere key hours mismatch")
+	atmosphere_checks+=1
+	if not midnight_air.is_equal_approx(preload("res://local_daylight.gd").atmosphere(24.0)):
+		failures.append("atmosphere midnight seam")
+	atmosphere_checks+=1
+	print("KINDRIA_LOCAL_ATMOSPHERE checks=",atmosphere_checks," failures=",failures.size())
 	print("KINDRIA_SCENERY_FALLBACK layouts=384 candidates=",candidates," clusters=",selected," checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)
 	view.free()
