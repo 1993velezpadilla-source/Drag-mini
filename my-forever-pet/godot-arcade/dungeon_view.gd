@@ -63,6 +63,7 @@ var daylight_sun:DirectionalLight3D
 var daylight_fill:DirectionalLight3D
 var daylight_poll:float=0.0
 var daylight_last_sample:float=-1.0
+var woods_atmosphere:Vector4=Vector4(0.0,1.0,0.0,1.0)
 var geometry:Node3D
 var actors:Node3D
 var pet:Node3D
@@ -933,6 +934,7 @@ func refresh_daylight(force:bool=false)->void:
 	var hour:float=daylight_local_hour()
 	if not force and is_equal_approx(hour,daylight_last_sample):return
 	daylight_last_sample=hour
+	woods_atmosphere=LocalDaylight.atmosphere(hour)
 	var profile:Dictionary=daylight_profile(hour)
 	var energy:Vector4=profile.energy
 	var sun_base:Color=[Color("#ffe5ac"),Color("#a6e5ff"),Color("#dccbff")][region]
@@ -2576,6 +2578,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 uniform float scene_time=0.0;
 uniform vec4 world_pulses[4];
 uniform vec4 woods_heat=vec4(0.0);
+uniform float dawn_mist=0.0;
 varying float thermal;
 varying float phase;
 varying float foam;
@@ -2603,7 +2606,7 @@ void fragment(){
  float ring=(1.0-smoothstep(0.04,0.18,abs(r-0.76)))*(0.72+0.28*sin(p.x*8.0+p.y*5.0));
  ALBEDO=mix(vec3(0.78,0.93,0.91),vec3(0.92,1.0,0.98),foam);
  ALBEDO=mix(ALBEDO,vec3(1.0,0.87,0.73),thermal*0.12);
- ALPHA=fade*mix(edge*detail*(0.22+thermal*0.16),ring*0.40,foam);
+ ALPHA=fade*mix(edge*detail*(0.22+thermal*0.16+dawn_mist*0.13),ring*0.40,foam);
 }"""
 	cascade_fx_material=ShaderMaterial.new()
 	cascade_fx_material.shader=shader
@@ -2655,6 +2658,7 @@ func build_woods_ambient(anchors:Array[Vector3])->void:
 	shader.code="""shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 uniform float scene_time=0.0;
+uniform float daylight_life=1.0;
 varying float mote_kind;
 varying float life;
 void vertex(){
@@ -2674,7 +2678,7 @@ void fragment(){
  float vein=1.0-smoothstep(0.03,0.12,abs(p.x+0.10*p.y));
  float fade=smoothstep(0.0,0.14,life)*(1.0-smoothstep(0.76,1.0,life));
  ALBEDO=mix(vec3(0.92,0.84,0.47),mix(vec3(0.48,0.36,0.12),vec3(0.76,0.57,0.21),vein),mote_kind);
- ALPHA=fade*mix(glow*0.52,leaf*0.72,mote_kind);
+ ALPHA=fade*mix(glow*0.52*mix(0.12,1.0,daylight_life),leaf*0.72,mote_kind);
 }"""
 	woods_ambient_material=ShaderMaterial.new()
 	woods_ambient_material.shader=shader
@@ -2705,8 +2709,10 @@ func update_exterior_world(dt:float):
 	exterior_clock+=clampf(dt,0.0,.25)
 	if is_instance_valid(woods_ambient) and woods_ambient_material!=null:
 		set_fx_uniform(woods_ambient_material,&"scene_time",exterior_clock)
+		set_fx_uniform(woods_ambient_material,&"daylight_life",woods_atmosphere.y)
 	if is_instance_valid(cascade_fx) and cascade_fx_material!=null:
 		set_fx_uniform(cascade_fx_material,&"scene_time",exterior_clock)
+		set_fx_uniform(cascade_fx_material,&"dawn_mist",woods_atmosphere.z)
 	# Select the strongest live local reaction, not the last visited tile.
 	var reaction:Dictionary=exterior_response_pick(fx_residues) if not exterior_motion_materials.is_empty() and not fx_residues.is_empty() else {}
 	var pulse:Vector4=reaction.get("pulse",Vector4.ZERO)
@@ -2744,6 +2750,10 @@ func update_exterior_world(dt:float):
 			var center:Vector3=pet.position if is_instance_valid(pet) else pos(run.player)
 			set_fx_uniform_cached(material,uniform_cache,&"player_center",Vector2(center.x,center.z))
 	if exterior_life.is_empty():return
+	if region==0:
+		for batch in exterior_life:
+			batch.visible=woods_atmosphere.y>.015
+		if woods_atmosphere.y<=.015:return
 	var life_clock:float=exterior_clock*(.70 if region==1 else .46)
 	var radius:float=.55 if region==0 else .80
 	for i in range(exterior_life_centers.size()):
@@ -2752,7 +2762,7 @@ func update_exterior_world(dt:float):
 		var height=1.1+.26*sin(phase*1.6) if region==0 else .83+.18*sin(phase) if region==1 else 1.25+.23*sin(phase)
 		var point=center+Vector3(cos(phase)*radius,height,sin(phase)*radius)
 		var basis=Basis(Vector3.UP,-phase-PI*.5)
-		if region==0:basis=basis*Basis(Vector3.RIGHT,sin(exterior_clock*8.0+i)*.26)
+		if region==0:basis=(basis*Basis(Vector3.RIGHT,sin(exterior_clock*8.0+i)*.26)).scaled(Vector3.ONE*lerpf(.01,1.0,woods_atmosphere.y))
 		var life_transform:=Transform3D(basis,point)
 		for k in range(exterior_life.size()):
 			exterior_life[k].multimesh.set_instance_transform(i,life_transform*exterior_life_parts[k].transform)
@@ -3276,6 +3286,7 @@ func build_biome_light():
 		forest_light_overlay=light_overlay("""shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 uniform float scene_time=0.0;
+uniform float canopy_daylight=1.0;
 varying vec2 p;
 void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;}
 void fragment(){
@@ -3287,8 +3298,8 @@ void fragment(){
  float sun=smoothstep(0.36,1.37,n)*shafts;
  float shadow=(1.0-smoothstep(-1.36,-0.13,n))*0.24;
  float penumbra=smoothstep(0.15,1.0,n)*shafts;
- ALBEDO=mix(vec3(0.08,0.17,0.12),vec3(1.0,0.91,0.57),max(sun,penumbra*0.42));
- ALPHA=max(shadow,min(0.34,sun*0.27+penumbra*0.07));
+ ALBEDO=mix(vec3(0.08,0.17,0.12),mix(vec3(0.32,0.46,0.73),vec3(1.0,0.91,0.57),canopy_daylight),max(sun,penumbra*0.42));
+ ALPHA=max(shadow*mix(0.45,1.0,canopy_daylight),min(0.34,sun*0.27+penumbra*0.07)*mix(0.18,1.0,canopy_daylight));
 }""")
 	elif region==1:
 		# Animated nearest/second-nearest cellular edges. A single bounded 3x3
@@ -3388,6 +3399,8 @@ func update_living_ambient(dt:float):
 	var delta=clampf(dt,0.0,.25)
 	ambient_clock+=delta
 	for material in biome_light_materials:set_fx_uniform(material,&"scene_time",ambient_clock)
+	if region==0 and is_instance_valid(forest_light_overlay):
+		set_fx_uniform(forest_light_overlay.material_override,&"canopy_daylight",woods_atmosphere.w)
 	var player_center:=pos(run.player)
 	var recheck_range:bool=ambient_range_recheck(player_center)
 	var primary_mesh:MultiMesh=ambient_batches[0].multimesh
@@ -3409,7 +3422,7 @@ func update_living_ambient(dt:float):
 			size=.035+.014*float(i%3);fade*=.48+.52*absf(sin(mote_clock+seed))
 			if region==0:
 				var flash:float=pow(0.5+0.5*sin(ambient_clock*1.7+seed),3.0)
-				fade*=.20+.80*flash
+				fade*=(.20+.80*flash)*lerpf(.16,1.0,woods_atmosphere.x)
 				offset.x+=sin(age*.9+seed)*.33
 				size*=1.5+flash*.55
 			basis=Basis.from_scale(Vector3.ONE*size)
