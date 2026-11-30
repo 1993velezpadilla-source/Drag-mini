@@ -1,0 +1,47 @@
+name: Kindria A35 PBR forest terrain
+on:
+  push:
+    branches: [feature/kindria-v27-1-validation]
+    paths:
+      - '.github/workflows/kindria-a35-terrain.yml'
+      - 'my-forever-pet/godot-arcade/import_whisperwood_terrain.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  terrain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install image processing dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y python3-pil python3-numpy
+      - name: Download and verify source maps
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 my-forever-pet/godot-arcade/import_whisperwood_terrain.py /tmp/woods-terrain 2>&1 | tee /tmp/woods-terrain.log
+          grep -F 'KINDRIA_A35_TERRAIN_PASS materials=3 maps=12' /tmp/woods-terrain.log
+          /usr/bin/python3 - <<'PY'
+          import json,pathlib,hashlib
+          from PIL import Image
+          root=pathlib.Path('/tmp/woods-terrain/mobile')
+          d=json.loads((root/'manifest.json').read_text())
+          assert len(d['materials'])==3 and not d['active_gameplay']
+          for r in d['materials']:
+              assert r['license']=='CC0-1.0'
+              assert set(r['maps'])=={'diff','nor_gl','rough','ao'}
+              for role,m in r['maps'].items():
+                  p=root/m['file']
+                  assert hashlib.sha256(p.read_bytes()).hexdigest()==m['sha256']
+                  with Image.open(p) as image:
+                      assert image.size==tuple(m['dimensions'])
+                      assert max(image.size)<=(1024 if role=='diff' else 512)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kindria-A35-Terrain-${{ github.sha }}
+          retention-days: 90
+          path: |
+            /tmp/woods-terrain/mobile/
+            /tmp/woods-terrain.log
