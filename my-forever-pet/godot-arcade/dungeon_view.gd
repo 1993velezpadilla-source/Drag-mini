@@ -449,6 +449,8 @@ const WOODS_AMBIENT_ANCHOR_CAP:int=10
 const WOODS_AMBIENT_PER_ANCHOR:int=5
 var woods_ambient:MultiMeshInstance3D
 var woods_ambient_material:ShaderMaterial
+var woods_dragonflies:MultiMeshInstance3D
+var woods_dragonfly_material:ShaderMaterial
 const WOODS_ATMOSPHERE_CAP:int=8
 var woods_atmosphere_batch:MultiMeshInstance3D
 var woods_atmosphere_material:ShaderMaterial
@@ -3011,6 +3013,8 @@ func cascade_sound_loop()->AudioStreamWAV:
 	return cascade_loop
 
 func clear_cascade_ambience()->void:
+	woods_dragonflies=null
+	woods_dragonfly_material=null
 	woods_ambient=null
 	woods_ambient_material=null
 	woods_atmosphere_batch=null
@@ -3127,9 +3131,11 @@ void vertex(){
  float turn=life*6.283+seed_value*6.283;
  VERTEX.xy*=is_leaf?1.0:is_firefly?.65:.34;
  if(is_leaf){
-  VERTEX.x*=mix(.40,1.0,abs(cos(turn*1.6)));
+  float roll=sin(turn*1.6+seed_value*6.28)*.72;
+  VERTEX.x*=mix(.24,1.0,abs(cos(turn*1.6)));
+  VERTEX.xy=mat2(vec2(cos(roll),sin(roll)),vec2(-sin(roll),cos(roll)))*VERTEX.xy;
   VERTEX.x+=sin(turn)*.28+.18*sin(scene_time*.7+seed_value*6.28);
-  VERTEX.y+=.40-life*.85;
+  VERTEX.y+=.40-life*.85+.035*sin(turn*3.0);
  }else{
   VERTEX.x+=sin(turn)*.24+sin(turn*2.0)*.07;
   VERTEX.y+=.17*sin(turn*1.5)+.08*cos(turn*2.0);
@@ -3145,10 +3151,12 @@ void fragment(){
   ALBEDO=mix(vec3(.48,.36,.12),vec3(.76,.57,.21),vein);
   ALPHA=fade*leaf*.72;
  }else if(mote_kind>.25){
-  float flash=pow(.5+.5*sin(scene_time*2.7+seed_value*19.0),5.0);
+  float clock=scene_time*(.72+seed_value*.48)+seed_value*19.0;
+  float flash=pow(.5+.5*sin(clock*2.7),5.0);
+  float echo=pow(.5+.5*sin(clock*2.7-1.45),10.0)*.27;
   float core=1.0-smoothstep(.0,.23,length(p));
   ALBEDO=mix(vec3(.54,.80,.25),vec3(1.0,.96,.53),core);
-  ALPHA=fade*(glow*.25+core*.70)*flash*night_life;
+  ALPHA=fade*(glow*.25+core*.70)*clamp(flash+echo,0.0,1.0)*night_life;
  }else{
   ALBEDO=vec3(.92,.84,.47);
   ALPHA=fade*glow*.48*daylight_life;
@@ -3261,6 +3269,9 @@ void fragment(){
 
 func update_exterior_world(dt:float):
 	exterior_clock+=clampf(dt,0.0,.25)
+	if is_instance_valid(woods_dragonflies) and woods_dragonfly_material!=null:
+		set_fx_uniform(woods_dragonfly_material,&"scene_time",exterior_clock)
+		set_fx_uniform(woods_dragonfly_material,&"daylight_life",woods_atmosphere.y)
 	if is_instance_valid(woods_atmosphere_batch) and woods_atmosphere_material!=null:
 		set_fx_uniform(woods_atmosphere_material,&"scene_time",exterior_clock)
 		set_fx_uniform(woods_atmosphere_material,&"air",woods_atmosphere)
@@ -3327,6 +3338,8 @@ func update_exterior_world(dt:float):
 			# Purely visual; no gameplay RNG, collision or AI changes.
 			var local_phase:float=phase+.23*sin(phase*1.7+float(i))
 			var hover:float=smoothstep(.55,.96,sin(phase*.47+float(i)*1.31))
+			# Different individual rhythms; continuous at sunrise and sunset.
+			local_phase+=.10*sin(exterior_clock*.93+float(i)*2.17)
 			var flight_radius:float=radius*lerpf(1.0,.32,hover)
 			var dx:float=cos(local_phase)*flight_radius
 			var dz:float=sin(local_phase*2.0)*flight_radius*.64
@@ -3691,6 +3704,7 @@ func build_exterior_surface():
 		build_woods_microdetails(low,width,depth,heights,ecology)
 		build_woods_botanical_architecture(low,width,depth,heights,ecology)
 		build_woods_water_ecosystem(low,width,depth,heights)
+		build_woods_dragonflies()
 	print("DUNGEON_LANDSCAPE_CONNECTIONS region=",region," links=",landscape_links.size()," ridge_vertices=",landscape_ridge_weights.size())
 func build_woods_distant_canopy(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
 	# Interleave room-relative candidates so the cap cannot be spent at one
@@ -4348,6 +4362,117 @@ func build_woods_water_ecosystem(low:Vector2i,width:int,depth:int,heights:Packed
 		node.material_override=material;node.extra_cull_margin=.25
 		geometry.add_child(node)
 	print("KINDRIA_A40_7_WATER pools=",pools," surface_foam_arcs=",arcs," bank_reeds=",reeds)
+
+# A40.8: sculpted dragonflies, not camera-facing particles. Separate
+# body and wing weights let the wing roots stay joined during animation.
+func woods_dragonfly_mesh()->ArrayMesh:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var spine:=PackedVector3Array([Vector3(0,0,-.105),Vector3(0,0,-.045),Vector3(0,0,.025),Vector3(0,0,.13)])
+	woods_micro_tube(st,spine,PackedFloat32Array([.010,.023,.016,.004]),Color("#25766e"),Color("#74b59a"),10)
+	for side in [-1.0,1.0]:
+		var sign_value:float=float(side)
+		var eye:=Vector3(sign_value*.018,.008,-.091)
+		woods_micro_tube(st,PackedVector3Array([eye-Vector3.UP*.009,eye,eye+Vector3.UP*.009]),PackedFloat32Array([.008,.014,.006]),Color("#183a45"),Color("#45868b"),8)
+		for pair in range(2):
+			var z:float=-.040+float(pair)*.047
+			var root:=Vector3(sign_value*.012,.010,z)
+			var tip:=Vector3(sign_value*(.165-float(pair)*.015),.017,z-.035+float(pair)*.065)
+			var front:Vector3=root.lerp(tip,.42)+Vector3(0,0,-.031)
+			var back:Vector3=root.lerp(tip,.55)+Vector3(0,0,.028)
+			var fold:Vector3=root.lerp(tip,.55)+Vector3.UP*.004
+			var tint:Color=Color("#9bd6cd") if pair==0 else Color("#82b7c0")
+			for vertex in [root,front,fold,front,tip,fold,root,fold,back,fold,tip,back]:
+				var weight:float=clampf((absf(vertex.x)-.012)/.153,0.0,1.0)
+				st.set_normal(Vector3.UP)
+				st.set_color(tint if vertex==front or vertex==tip else tint.darkened(.15))
+				st.set_uv(Vector2(weight,1.0))
+				st.add_vertex(vertex)
+			# Fine structural veins share the same motion weights.
+			for j in range(1,4):
+				var t:float=float(j)/4.0
+				var mid:Vector3=root.lerp(tip,t)+Vector3.UP*.005
+				var end:Vector3=front.lerp(tip,t)
+				for vertex in [mid,end,end+Vector3(0,.001,.003)]:
+					st.set_normal(Vector3.UP)
+					st.set_color(Color("#b6e1d6"))
+					st.set_uv(Vector2(clampf((absf(vertex.x)-.012)/.153,0.0,1.0),1.0))
+					st.add_vertex(vertex)
+	return st.commit()
+
+func build_woods_dragonflies()->void:
+	var placements:Array[Transform3D]=[]
+	var seeds:Array[Color]=[]
+	for host in woods_water_hosts:
+		var faces:=woods_water_pool_faces(host)
+		if faces.is_empty():continue
+		var placement:Transform3D=host.placement
+		for j in range(3):
+			var angle:float=float(j)*2.399963+float(placements.size())*.19
+			var probe:Vector3=placement*Vector3(.10+cos(angle)*.45,.31,.55+sin(angle)*.29)
+			var hit:Variant=woods_water_surface_hit(faces,probe)
+			if hit==null:continue
+			var point:Vector3=hit
+			var center:Vector3=point+Vector3.UP*(.38+float(j)*.11)
+			# Bound the entire animated orbit, including wings and body.
+			var bounds:=AABB(center-Vector3(.57,.20,.57),Vector3(1.14,.40,1.14))
+			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+			placements.append(Transform3D(Basis(Vector3.UP,angle),center))
+			seeds.append(Color(float(posmod(placements.size()*37,97))/97.0,.78+.11*float(j),0,1))
+	if placements.is_empty():return
+	var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+uniform float scene_time=0.0;
+uniform float daylight_life=1.0;
+varying float wing;
+varying float wing_weight;
+void vertex(){
+ wing=UV.y;
+ wing_weight=UV.x;
+ float seed=INSTANCE_CUSTOM.x*6.283185;
+ float phase=scene_time*.91*INSTANCE_CUSTOM.y+seed;
+ float hover=smoothstep(.48,.91,sin(phase*.68+seed));
+ float beat=sin(scene_time*35.0+seed*3.0);
+ float fold=beat*.72;
+ VERTEX.y+=wing*wing_weight*.10*beat;
+ VERTEX.x*=mix(1.0,cos(fold),wing);
+ // The entire insect follows a small continuous figure-eight orbit.
+ float heading=atan(cos(phase)*.29,cos(phase*2.0)*.38+.001);
+ float turn=heading+sin(phase)*.20;
+ VERTEX.xz=mat2(vec2(cos(turn),sin(turn)),vec2(-sin(turn),cos(turn)))*VERTEX.xz;
+ VERTEX.x+=sin(phase)*mix(.29,.13,hover);
+ VERTEX.z+=sin(phase*2.0)*mix(.19,.09,hover);
+ VERTEX.y+=sin(phase*1.7)*.065;
+ // Daylight fades the entire silhouette continuously without deleting it.
+ VERTEX*=mix(.001,1.0,smoothstep(.01,.25,daylight_life));
+}
+void fragment(){
+ vec3 tint=COLOR.rgb;
+ float sheen=pow(1.0-abs(dot(normalize(NORMAL),normalize(VIEW))),3.0);
+ ALBEDO=mix(tint,tint*vec3(.83,1.20,1.28),wing*sheen*.50);
+ ROUGHNESS=mix(.43,.27,wing);
+ SPECULAR=mix(.40,.60,wing);
+}"""
+	woods_dragonfly_material=ShaderMaterial.new()
+	woods_dragonfly_material.shader=shader
+	woods_dragonfly_material.set_shader_parameter("daylight_life",woods_atmosphere.y)
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_custom_data=true
+	mm.mesh=woods_dragonfly_mesh()
+	mm.instance_count=placements.size()
+	for i in range(placements.size()):
+		mm.set_instance_transform(i,placements[i])
+		mm.set_instance_custom_data(i,seeds[i])
+	woods_dragonflies=MultiMeshInstance3D.new()
+	woods_dragonflies.name="WhisperwoodDragonflies"
+	woods_dragonflies.multimesh=mm
+	woods_dragonflies.material_override=woods_dragonfly_material
+	woods_dragonflies.extra_cull_margin=.65
+	woods_dragonflies.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	geometry.add_child(woods_dragonflies)
+	print("KINDRIA_A40_8_WILDLIFE dragonflies=",placements.size()," verified_water_hosts=",woods_water_hosts.size())
 
 func build_astral_cloud_banks():
 	astral_cloud_bounds.clear()
