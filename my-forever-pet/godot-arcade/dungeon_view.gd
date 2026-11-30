@@ -417,6 +417,8 @@ func woods_asset_review_enabled(flag:String)->bool:
 var habitat_large:Array[Vector2i]=[]
 var vista_large:Array[Vector2i]=[]
 var scenic_bounds:Array[AABB]=[]
+var woods_botanical_hosts:Array[Dictionary]=[]
+var woods_micro_cells:Dictionary={}
 var vista_focus_points:Array[Vector3]=[]
 var habitat_variant_counts:Array[int]=[0,0,0]
 var woods_actual_species:Dictionary={}
@@ -1804,7 +1806,7 @@ func rock_parts(file:String)->Array:
 	var inverse=template.global_transform.affine_inverse()
 	for child in template.find_children("*","MeshInstance3D",true,false):
 		var source=child as MeshInstance3D
-		if source.mesh!=null:parts.append({"mesh":source.mesh,"transform":inverse*source.global_transform})
+		if source.mesh!=null:parts.append({"mesh":source.mesh,"transform":inverse*source.global_transform,"node_name":String(source.name)})
 	template.free()
 	rock_mesh_cache[file]=parts
 	return parts
@@ -2293,6 +2295,7 @@ func batch_exterior_parts(parts:Array,placements:Array[Transform3D],cast_canopy:
 		batch_parts(parts,chunk,true,true)
 		exterior_static_batches+=parts.size()
 func build_exterior_world(wall_cells:Dictionary):
+	woods_botanical_hosts.clear();woods_micro_cells.clear()
 	# Multi-source BFS provides exact distance bands in O(cells + exterior area).
 	# No decoration is added to the gameplay graph.
 	exterior_static_batches=0;exterior_motion_batches=0;exterior_motion_materials.clear()
@@ -2628,6 +2631,7 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 			var species_id:String="imported_"+imported_id if not imported_id.is_empty() else woods_species_id if not woods_species_id.is_empty() else "oak" if variant==1 else "mixed"
 			woods_actual_species[species_id]=int(woods_actual_species.get(species_id,0))+1
 		scenic_bounds.append(bounds)
+		if region==0:woods_botanical_hosts.append({"parts":selected_parts,"placement":placement,"cell":q})
 		habitat_tall.append(q)
 		if large:habitat_large.append(q)
 	batch_exterior_parts(tall_parts,tall_placements,true)
@@ -3678,6 +3682,7 @@ func build_exterior_surface():
 		build_woods_groundcover(low,width,depth,heights)
 		build_woods_distant_canopy(low,width,depth,heights)
 		build_woods_microdetails(low,width,depth,heights,ecology)
+		build_woods_botanical_architecture(low,width,depth,heights,ecology)
 	print("DUNGEON_LANDSCAPE_CONNECTIONS region=",region," links=",landscape_links.size()," ridge_vertices=",landscape_ridge_weights.size())
 func build_woods_distant_canopy(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
 	# Interleave room-relative candidates so the cap cannot be spent at one
@@ -3933,6 +3938,7 @@ func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFlo
 				woods_micro_leaf(st,at,Vector2(cos(a),sin(a)),rng.randf_range(.14,.29),tint,low,width,depth,heights)
 				leaf_count+=1
 		used[q]=true
+		woods_micro_cells[q]=true
 		accepted+=1
 	if accepted==0:return
 	var detail:=MeshInstance3D.new()
@@ -3945,6 +3951,170 @@ func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFlo
 	detail.material_override=material
 	geometry.add_child(detail)
 	print("KINDRIA_A40_4_MICRODETAILS cells=",accepted," logs=",log_count," roots=",root_count," fungi=",fungus_count," leaves=",leaf_count)
+
+# A40.5: botanical details use real host triangles or terrain anchors.
+func woods_botanical_blade(st:SurfaceTool,base:Vector3,tip:Vector3,side:Vector3,span:float,tint:Color)->void:
+	var mid:Vector3=base.lerp(tip,.48)
+	var fold:Vector3=mid+Vector3.UP*span*.22
+	var left:Vector3=mid+side*span
+	var right:Vector3=mid-side*span*.83
+	var normal:Vector3=(tip-base).cross(side).normalized()
+	if normal.y<0.0:normal=-normal
+	for vertex in [base,left,fold,left,tip,fold]:
+		woods_micro_vertex(st,vertex,normal,tint)
+	for vertex in [base,fold,right,fold,tip,right]:
+		woods_micro_vertex(st,vertex,normal,tint.darkened(.18))
+
+func woods_botanical_fern(st:SurfaceTool,base:Vector3,angle:float,size_value:float,wet:bool)->void:
+	var tint:Color=Color("#74994e") if wet else Color("#668548")
+	for frond in range(7):
+		var yaw:float=angle+float(frond)*TAU/7.0
+		var axis:=Vector3(cos(yaw),0.0,sin(yaw))
+		var side:=Vector3(-axis.z,0.0,axis.x)
+		var reach:float=size_value*(.72+.25*sin(float(frond)*2.1))
+		var centers:=PackedVector3Array()
+		var radii:=PackedFloat32Array()
+		for j in range(9):
+			var t:float=float(j)/8.0
+			centers.append(base+axis*reach*t+Vector3.UP*size_value*(.70*sin(t*PI*.78)+.11*t))
+			radii.append(lerpf(.012,.002,t))
+		woods_micro_tube(st,centers,radii,Color("#4e7435"),Color("#8ba75b"),6)
+		for j in range(1,8):
+			var t:float=float(j)/8.0
+			var length_value:float=size_value*.29*pow(sin(t*PI),.72)
+			for sign_value in [-1.0,1.0]:
+				var root:Vector3=centers[j]
+				var tip:Vector3=root+side*float(sign_value)*length_value+axis*length_value*.43-Vector3.UP*length_value*.13
+				woods_botanical_blade(st,root,tip,axis,length_value*.24,tint.lightened(.10*t))
+
+func woods_botanical_bark(part:Dictionary)->bool:
+	var label:String=String(part.get("node_name","")).to_lower()
+	var source:Mesh=part.mesh
+	for i in range(source.get_surface_count()):
+		var material:Material=source.surface_get_material(i)
+		if material!=null:label+=" "+String(material.resource_name).to_lower()
+	# Never use a generic canopy bounding box as an attachment surface.
+	return "bark" in label or "trunk" in label or "branch" in label or "wood" in label
+
+func woods_botanical_hit(faces:PackedVector3Array,from:Vector3,to:Vector3)->Variant:
+	var nearest:Variant=null
+	var best:float=INF
+	for i in range(0,faces.size()-2,3):
+		var hit:Variant=Geometry3D.segment_intersects_triangle(from,to,faces[i],faces[i+1],faces[i+2])
+		if hit==null:continue
+		var point:Vector3=hit
+		var distance:float=from.distance_squared_to(point)
+		if distance<best:
+			nearest=point
+			best=distance
+	return nearest
+
+func woods_botanical_vine(st:SurfaceTool,host:Dictionary)->bool:
+	var placement:Transform3D=host.placement
+	var best_part:Dictionary={}
+	var best_height:float=0.0
+	for part in host.parts:
+		if not woods_botanical_bark(part):continue
+		var source:Mesh=part.mesh
+		var bounds:AABB=(placement*part.transform)*source.get_aabb()
+		if bounds.size.y<.65 or bounds.size.y<maxf(bounds.size.x,bounds.size.z)*.7:continue
+		if bounds.size.y>best_height:
+			best_height=bounds.size.y
+			best_part=part
+	if best_part.is_empty():return false
+	var transform:Transform3D=placement*best_part.transform
+	var source:Mesh=best_part.mesh
+	var faces:PackedVector3Array=source.get_faces()
+	if faces.is_empty():return false
+	for i in range(faces.size()):faces[i]=transform*faces[i]
+	var bounds:AABB=transform*source.get_aabb()
+	var center:Vector3=bounds.get_center()
+	var radius:float=maxf(bounds.size.x,bounds.size.z)*.65+.16
+	var start_y:float=bounds.position.y+bounds.size.y*.23
+	var length_value:float=minf(1.25,bounds.size.y*.40)
+	var angle:float=float(posmod(int(host.cell.x)*19+int(host.cell.y)*31+landscape_seed(),24))*TAU/24.0
+	var centers:=PackedVector3Array()
+	var radii:=PackedFloat32Array()
+	var directions:=PackedVector3Array()
+	for j in range(13):
+		var t:float=float(j)/12.0
+		var a:float=angle+t*1.65
+		var outward:=Vector3(cos(a),0.0,sin(a))
+		var target:=Vector3(center.x,start_y+t*length_value,center.z)
+		var hit:Variant=woods_botanical_hit(faces,target+outward*radius,target-outward*radius)
+		if hit==null:return false
+		var point:Vector3=hit
+		if not centers.is_empty() and point.distance_to(centers[centers.size()-1])>.32:return false
+		centers.append(point+outward*.018)
+		directions.append(outward)
+		radii.append(lerpf(.021,.007,t))
+	var vine_bounds:=AABB(centers[0],Vector3.ZERO)
+	for point in centers:vine_bounds=vine_bounds.expand(point)
+	vine_bounds=vine_bounds.grow(.20)
+	if not scenery_clear_of_floor(vine_bounds) or obscures_vista_or_room(vine_bounds):return false
+	woods_micro_tube(st,centers,radii,Color("#476036"),Color("#72954c"),8)
+	for j in range(1,centers.size()-1):
+		var outward:Vector3=directions[j]
+		var side:=Vector3(-outward.z,0.0,outward.x)
+		var direction:Vector3=side*(1.0 if j%2==0 else -1.0)
+		var root:Vector3=centers[j]
+		var tip:Vector3=root+direction*.12+outward*.065-Vector3.UP*.06
+		woods_botanical_blade(st,root,tip,Vector3.UP,.048,Color("#76964e").lightened(.06*sin(float(j))))
+	# A short, gravity-hanging shoot starts on the verified attached vine.
+	var anchor:Vector3=centers[centers.size()-1]
+	var outward:Vector3=directions[directions.size()-1]
+	var hanging:=PackedVector3Array([anchor,anchor+outward*.045-Vector3.UP*.065,anchor+outward*.07-Vector3.UP*.15])
+	woods_micro_tube(st,hanging,PackedFloat32Array([.009,.006,.003]),Color("#52783c"),Color("#74934c"),6)
+	woods_botanical_blade(st,hanging[1],hanging[2]+outward*.035,Vector3(-outward.z,0.0,outward.x),.04,Color("#82a358"))
+	return true
+
+func build_woods_botanical_architecture(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array,ecology:Dictionary)->void:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var vines:int=0
+	var ferns:int=0
+	var wet_ferns:int=0
+	var used:Dictionary={}
+	for host in woods_botanical_hosts:
+		if vines>=18:break
+		if woods_botanical_vine(st,host):vines+=1
+	# Prioritize moist banks, then fill sheltered ground in spatial sectors.
+	var candidates:Array[Vector2i]=woods_balanced_cells(habitat_ground_candidates,[2,3,4,5,6])
+	for pass_index in range(2):
+		for q in candidates:
+			if ferns>=72:break
+			if used.has(q) or woods_micro_cells.has(q) or run.cells.has(q) or habitat_tall.has(q) or habitat_low.has(q) or terrace_cells.has(q) or exterior_groups.has(q) or landmark_cells.has(q):continue
+			var local:Vector2i=q-low
+			if local.x<1 or local.y<1 or local.x>=width-1 or local.y>=depth-1:continue
+			var weights:Vector4=ecology.get(q,Vector4.ZERO)
+			var wet:bool=weights.z>.08
+			if pass_index==0 and not wet:continue
+			if pass_index==1 and (wet or weights.x+weights.y<.20):continue
+			var at:=Vector2(q)*1.4
+			var base:=woods_micro_point(at,-.018,low,width,depth,heights)
+			var bounds:=AABB(base-Vector3(.48,.08,.48),Vector3(.96,.60,.96))
+			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+			var safe:bool=true
+			for scenic in scenic_bounds:
+				if scenic.grow(.06).intersects(bounds):safe=false;break
+			if not safe:continue
+			var size_value:float=.30+.16*float(posmod(q.x*17+q.y*13,9))/8.0
+			var yaw:float=float(posmod(q.x*11+q.y*23,24))*TAU/24.0
+			woods_botanical_fern(st,base,yaw,size_value,wet)
+			used[q]=true
+			ferns+=1
+			if wet:wet_ferns+=1
+	if vines+ferns==0:return
+	var detail:=MeshInstance3D.new()
+	detail.name="WoodsBotanicalArchitecture"
+	detail.mesh=st.commit()
+	var material:=StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo=true
+	material.roughness=.79
+	material.cull_mode=BaseMaterial3D.CULL_DISABLED
+	detail.material_override=material
+	geometry.add_child(detail)
+	print("KINDRIA_A40_5_BOTANICAL hosts=",woods_botanical_hosts.size()," attached_vines=",vines," fern_rosettes=",ferns," wet_bank_ferns=",wet_ferns)
 
 func build_astral_cloud_banks():
 	astral_cloud_bounds.clear()
