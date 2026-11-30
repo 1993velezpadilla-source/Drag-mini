@@ -1362,37 +1362,56 @@ export('dungeon_spring',4000)
 # A37.6: dedicated double-sided foliage materials and real leaf-local UVs.
 # Retain the existing moss PBR exclusively for ground and stone.
 crown_shade=mat('woodland crown shade',(.025,.090,.027),0,.85)
-crown_green=mat('woodland crown green',(.065,.185,.045),0,.78)
-crown_light=mat('woodland crown light',(.125,.255,.055),0,.76)
+crown_green=mat('woodland crown green',(.075,.215,.052),0,.78)
+crown_light=mat('woodland crown light',(.155,.305,.074),0,.76)
 crown_gold=mat('woodland crown gold',(.35,.19,.034),0,.79)
 for crown_material in [crown_shade,crown_green,crown_light,crown_gold]:
  crown_material.use_backface_culling=False
-def woodland_crown(p,dimensions,seed,m):
+def woodland_crown(p,dimensions,seed,m,form='broadleaf'):
  rng=random.Random(seed)
  rx,ry,rz=[d*.5 for d in dimensions]
  warm=('amber' in m.name or 'golden' in m.name)
  palettes=[crown_shade,crown_gold if warm else crown_green,crown_light]
  batches=[([],[]) for _ in palettes]
- # Asymmetric spray centers create gaps and a fine, broken outer silhouette.
+ # A38.3: layered inner leaves and sculpted outer sprays, not a
+ # uniform cloud of disconnected foliage. Preserve exactly 112 leaflets.
+ assert form in ('broadleaf','tiered','spreading')
+ phase=rng.uniform(0,2*pi)
  centers=[]
- for j in range(7):
-  a=j*2.399963+seed*.17
-  radial=.28+.30*rng.random()
-  centers.append((rx*radial*math.cos(a),ry*rng.uniform(-.45,.54),rz*radial*math.sin(a)))
+ for j in range(8):
+  a=j*2.399963+phase
+  radial=.31+.22*rng.random()
+  if form=='tiered':
+   height=(-.40,.05,.44,.14)[j%4]
+   radial*=1.0-.23*max(0,height)
+  elif form=='spreading':
+   height=.12*math.sin(j*2.1)-.12*(j%2)
+   radial*=1.12
+  else:
+   height=.36*math.sin(j*1.73)
+  centers.append((rx*radial*math.cos(a),ry*height,rz*radial*math.sin(a)))
  for j in range(112):
   cx,cy,cz=centers[j%len(centers)]
+  inner=j<32
   a=rng.uniform(0,2*pi)
-  radial=math.sqrt(rng.random())*.43
-  x=p[0]+cx+rx*radial*math.cos(a)
-  z=p[2]+cz+rz*radial*math.sin(a)
-  y=p[1]+cy+ry*rng.uniform(-.46,.58)
-  angle=math.atan2(z-p[2],x-p[0])+rng.uniform(-1.25,1.25)
+  radial=math.sqrt(rng.random())*(.42 if inner else .36)
+  factor=.42 if inner else 1.0
+  x=p[0]+cx*factor+rx*radial*math.cos(a)
+  z=p[2]+cz*factor+rz*radial*math.sin(a)
+  y=p[1]+cy+ry*rng.uniform(-.38,.43)
+  angle=math.atan2(z-p[2],x-p[0])+rng.uniform(-1.05,1.05)
   dx,dz=math.cos(angle),math.sin(angle);sx,sz=-dz,dx
-  length=min(rx,rz)*rng.uniform(.29,.52)
-  width=length*rng.uniform(.26,.40)
-  tilt=rng.uniform(-.57,.37)*length
-  roll=rng.uniform(-.31,.31)*length
-  tint=0 if y<p[1]-ry*.14 else 2 if j%9==0 else 1
+  length=min(rx,rz)*rng.uniform(.36,.53 if inner else .60)
+  width=length*rng.uniform(.30,.43)
+  if form=='tiered':
+   width*=.77
+   tilt=rng.uniform(-.34,.60)*length
+  elif form=='spreading':
+   tilt=rng.uniform(-.78,.10)*length
+  else:
+   tilt=rng.uniform(-.48,.40)*length
+  roll=rng.uniform(-.36,.36)*length
+  tint=0 if inner or y<p[1]-ry*.18 else 2 if j%7==0 else 1
   verts,faces=batches[tint];k=len(verts)
   verts.extend([(x,y,z),(x+dx*length*.30+sx*width,y+tilt*.3+roll,z+dz*length*.30+sz*width),
    (x+dx*length*.68+sx*width*.63,y+tilt*.68+roll*.63,z+dz*length*.68+sz*width*.63),
@@ -2105,8 +2124,8 @@ for i in range(2):
   ang=j*2.39+i;reach=.38+.10*(j%2);y=h*(.54+.115*j)
   dx,dz=math.cos(ang),math.sin(ang)
   tube([(x+lean*.5,y-.38,0),(x+reach*.63*dx,y-.09,reach*.63*dz),(x+reach*dx,y+.14,reach*dz)],[.065,.037,.009],bark,7)
-  woodland_crown((x+reach*dx,y+.14,reach*dz),(.68,.64,.62),8600+i*11+j,leafdark)
- woodland_crown((x+lean,h,.02),(.65,.69,.59),8620+i,leafdark)
+  woodland_crown((x+reach*dx,y+.14,reach*dz),(.68,.64,.62),8600+i*11+j,leafdark,'tiered')
+ woodland_crown((x+lean,h,.02),(.65,.69,.59),8620+i,leafdark,'tiered')
  for j in range(3):
   a=j*2.1+i;tube([(x,.18,0),(x+.28*math.cos(a),.05,.28*math.sin(a)),(x+.48*math.cos(a),.01,.48*math.sin(a))],[.08,.044,.009],bark,7)
 export('dungeon_forest_tall_habitat',12000)
@@ -2116,9 +2135,9 @@ for i in range(6):
  a=i*2*pi/6+.2;dx,dz=math.cos(a),math.sin(a)
  reach=.65+.10*math.sin(i*2.1);y=1.30+.19*math.cos(i*1.7)
  tube([(.02,.58,0),(.35*dx,.96,.35*dz),(reach*dx,y,reach*dz)],[.13,.072,.018],bark,9)
- woodland_crown((reach*dx,y+.13,reach*dz),(1.00,.65,.91),8700+i,leafdark)
+ woodland_crown((reach*dx,y+.13,reach*dz),(1.00,.65,.91),8700+i,leafdark,'spreading')
  tube([(0,.25,0),(.39*dx,.08,.39*dz),(.74*dx,.015,.74*dz)],[.13,.072,.014],bark,8)
-woodland_crown((.12,1.78,-.06),(1.24,.77,1.15),8710,leafdark)
+woodland_crown((.12,1.78,-.06),(1.24,.77,1.15),8710,leafdark,'spreading')
 woods_shrub((-.37,.03,.43),8720,.31,2)
 woodland_buttresses(0,0,.23,9430)
 export('dungeon_forest_spreading_habitat',13500)
@@ -2196,8 +2215,8 @@ for j in range(5):
  a=j*2.399963;reach=.57+.12*math.sin(j*2.1);y=1.50+.25*math.cos(j*1.7)
  dx,dz=math.cos(a),math.sin(a)
  tube([(.02,.85,.04),(.32*dx,y-.29,.32*dz),(reach*dx,y,reach*dz)],[.085,.043,.012],bark,7)
- woodland_crown((reach*dx,y+.14,reach*dz),(1.12,.70,1.03),9550+j,leafdark)
-woodland_crown((.13,1.98,-.04),(1.18,.64,1.05),9560,leafdark)
+ woodland_crown((reach*dx,y+.14,reach*dz),(1.12,.70,1.03),9550+j,leafdark,'spreading')
+woodland_crown((.13,1.98,-.04),(1.18,.64,1.05),9560,leafdark,'spreading')
 export('dungeon_forest_distant_spreading',6500)
 clear()
 
