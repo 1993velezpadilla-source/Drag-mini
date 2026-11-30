@@ -1,8 +1,8 @@
 extends RefCounted
 # Editable, deterministic surfaces evaluated from the existing cast clock.
 # No physics, gameplay RNG, actor transforms, lights or child nodes are created.
-const IDS: Array[String] = ["eos_053", "eos_308", "eos_129", "eos_219", "eos_162", "eos_291", "eos_262", "eos_157", "eos_278", "eos_230", "eos_292", "eos_276", "eos_522", "eos_517", "eos_272", "eos_041", "eos_519", "eos_524", "lib_fire_2", "alt_nova_wisp", "lib_fire_3", "lib_fire_1", "nova_bolt"]
-const ART_DESIGNS: Dictionary = {"eos_053":"furnace_jet", "eos_308":"pressure_jet", "eos_129":"lightning_tree", "eos_219":"curling_surf", "eos_162":"turbulent_funnel", "eos_291":"burning_funnel", "eos_262":"sparking_ember_comet", "eos_157":"five_lobed_fireburst", "eos_278":"fractured_vent_columns", "eos_230":"rolling_heat_front", "eos_292":"forged_knuckle_burst", "eos_276":"sweeping_heel_inferno", "eos_522":"closing_ember_fangs", "eos_517":"comet_body_charge", "eos_272":"radial_fire_dome", "eos_041":"white_hot_thermal_release", "eos_519":"molten_floor_spatter", "eos_524":"orbiting_magma_cage", "lib_fire_2":"braided_fire_torrent", "alt_nova_wisp":"orbital_cinder_halo", "lib_fire_3":"inward_cinder_whirlpool", "lib_fire_1":"needle_ember_dart", "nova_bolt":"stellar_flare_lance"}
+const IDS: Array[String] = ["eos_053", "eos_308", "eos_129", "eos_219", "eos_162", "eos_291", "eos_262", "eos_157", "eos_278", "eos_230", "eos_292", "eos_276", "eos_522", "eos_517", "eos_272", "eos_041", "eos_519", "eos_524", "lib_fire_2", "alt_nova_wisp", "lib_fire_3", "lib_fire_1", "nova_bolt", "eos_052", "eos_149", "eos_047", "eos_223"]
+const ART_DESIGNS: Dictionary = {"eos_053":"furnace_jet", "eos_308":"pressure_jet", "eos_129":"lightning_tree", "eos_219":"curling_surf", "eos_162":"turbulent_funnel", "eos_291":"burning_funnel", "eos_262":"sparking_ember_comet", "eos_157":"five_lobed_fireburst", "eos_278":"fractured_vent_columns", "eos_230":"rolling_heat_front", "eos_292":"forged_knuckle_burst", "eos_276":"sweeping_heel_inferno", "eos_522":"closing_ember_fangs", "eos_517":"comet_body_charge", "eos_272":"radial_fire_dome", "eos_041":"white_hot_thermal_release", "eos_519":"molten_floor_spatter", "eos_524":"orbiting_magma_cage", "lib_fire_2":"braided_fire_torrent", "alt_nova_wisp":"orbital_cinder_halo", "lib_fire_3":"inward_cinder_whirlpool", "lib_fire_1":"needle_ember_dart", "nova_bolt":"stellar_flare_lance", "eos_052":"rolling_flame_tire", "eos_149":"sacred_flame_wings", "eos_047":"closing_cinder_seal", "eos_223":"ascending_solar_corona"}
 var r
 var points: Array
 var targets: Array
@@ -50,6 +50,10 @@ func draw(owner, burst: Dictionary, clock: float, peak: float, confirmed: Array)
 		"lib_fire_3": cinder_whirlpool()
 		"lib_fire_1": ember_dart()
 		"nova_bolt": nova_lance()
+		"eos_052": flame_wheel()
+		"eos_149": sacred_flame()
+		"eos_047": cinder_seal()
+		"eos_223": solar_corona()
 
 func tint(hex: String, opacity: float) -> Color:
 	return r._fade(Color(hex), opacity)
@@ -818,4 +822,105 @@ func nova_lance() -> void:
 				var radial: Vector3 = side*cos(a)+Vector3.UP*sin(a)
 				var path: Array[Vector3] = [target,target+radial*(0.22+after*0.20),target+radial*(0.40+after*0.55)+axis*0.12]
 				plume(path,0.11*(1.0-after),tint("#ffe4a3",1.0-after),a,2.0)
+	r.cast_layer = 1.0
+
+
+# A24: physical wheel, sacred wings and two non-damaging status ceremonies.
+func flame_wheel() -> void:
+	if not impact_only:
+		var center: Vector3 = r._point(points,head)+Vector3.UP*0.04
+		var radius: float = 0.28+head*0.15
+		r.cast_layer = 1.0
+		for i in range(6):
+			var path: Array[Vector3] = []
+			for j in range(7):
+				var u: float = float(j)/6.0
+				var a: float = float(i)*TAU/6.0+u*1.15-t*19.0
+				path.append(center+(axis*cos(a)+Vector3.UP*sin(a))*(radius+u*0.04)+side*sin(u*PI)*0.10)
+			plume(path,0.13,tint("#ff922a",tail),float(i),3.0)
+		r.cast_layer = 2.0
+		for i in range(5):
+			var p: Vector3 = center-axis*(0.16+float(i)*0.12)-Vector3.UP*0.28+side*sin(float(i)*2.1)*0.12
+			tube([p-axis*0.12,p+Vector3.UP*0.10],0.014,tint("#ffcd76",tail),3)
+	if t >= impact:
+		for target in targets.slice(0,3):
+			var path: Array[Vector3] = []
+			for i in range(15):
+				var a: float = float(i)/14.0*PI*1.35-0.55
+				path.append(target+(axis*cos(a)+Vector3.UP*sin(a))*(0.22+after*0.46))
+			r.cast_layer = 1.0
+			plume(path,0.15*(1.0-after),tint("#ff9731",1.0-after),2.0,4.0)
+	r.cast_layer = 1.0
+
+func sacred_flame() -> void:
+	if not impact_only:
+		var center: Vector3 = r._point(points,head)
+		r.cast_layer = 1.25
+		var spine: Array[Vector3] = [center-axis*0.24,center,center+axis*0.31]
+		plume(spine,0.13,tint("#fff1ce",tail),0.0,3.0)
+		for wing in range(2):
+			var lateral: Vector3 = side*(1.0 if wing==0 else -1.0)
+			for feather in range(4):
+				var f: float = float(feather)/3.0
+				var path: Array[Vector3] = [center-axis*f*0.16,center+lateral*(0.12+f*0.09)+Vector3.UP*(0.14+f*0.10),center-axis*(0.20+f*0.31)+lateral*(0.30+f*0.13)+Vector3.UP*(0.25+f*0.08)]
+				plume(path,0.10-f*0.025,tint("#ffe3a1",tail),float(feather),2.0)
+	if t >= impact:
+		for target in targets.slice(0,3):
+			r.cast_layer = 1.25
+			var height: float = 0.68+sin(after*PI)*0.32
+			var path: Array[Vector3] = [target-Vector3.UP*0.10,target+Vector3.UP*height*0.50,target+Vector3.UP*height]
+			plume(path,0.18*(1.0-after),tint("#fff4ce",1.0-after),0.5,3.0)
+			r.cast_layer = 2.0
+			for i in range(4):
+				var a: float = float(i)*TAU/4.0+after
+				var p: Vector3 = target+Vector3(cos(a),0.12+after*0.55,sin(a))*(0.18+after*0.33)
+				tube([p-Vector3.UP*0.10,p],0.013,tint("#fff2b6",1.0-after),3)
+	r.cast_layer = 1.0
+
+func cinder_seal() -> void:
+	if not impact_only:
+		var center: Vector3 = r._point(points,head)
+		r.cast_layer = 2.0
+		for i in range(3):
+			var a: float = float(i)*TAU/3.0+head*1.8
+			var radial: Vector3 = side*cos(a)+Vector3.UP*sin(a)
+			var p: Vector3 = center+radial*(0.37-head*0.19)
+			tube([p-radial*0.12,p,p+axis*0.13],0.025,tint("#f6a443",tail),4)
+	if t >= impact:
+		for target in targets.slice(0,3):
+			var opacity: float = 1.0-after
+			var ground: Vector3 = Vector3(target.x,0.08,target.z)
+			r.cast_layer = 2.0
+			for i in range(3):
+				var a: float = float(i)*TAU/3.0+after*0.6
+				var b: float = a+TAU/3.0
+				var radius: float = 0.38-after*0.10
+				var p: Vector3 = ground+Vector3(cos(a),0,sin(a))*radius
+				var q: Vector3 = ground+Vector3(cos(b),0,sin(b))*radius
+				tube([p,q],0.025,tint("#c85a28",opacity),4)
+				r._globe(p+Vector3.UP*(0.10+after*0.22),Vector3(0.045,0.11,0.045),tint("#ffb14b",opacity),a,6)
+	r.cast_layer = 1.0
+
+func solar_corona() -> void:
+	if not impact_only:
+		var sky: Vector3 = source+Vector3.UP*(0.25+head*0.95)
+		r.cast_layer = 1.25
+		r._globe(sky,Vector3.ONE*(0.12+head*0.13),tint("#fff5cf",tail),0.0,10)
+		r.cast_layer = 2.0
+		for i in range(8):
+			var a: float = float(i)*TAU/8.0+head
+			var radial: Vector3 = side*cos(a)+Vector3.UP*sin(a)
+			tube([sky+radial*0.21,sky+radial*(0.32+head*0.13)],0.022,tint("#ffdc88",tail),4)
+	if t >= impact:
+		for target in targets.slice(0,1):
+			var sky: Vector3 = target+Vector3.UP*(1.10+after*0.25)
+			var opacity: float = 1.0-after
+			r.cast_layer = 1.25
+			r._globe(sky,Vector3.ONE*(0.23+after*0.08),tint("#fff5cf",opacity),0.0,10)
+			r.cast_layer = 2.0
+			for i in range(8):
+				var a: float = float(i)*TAU/8.0+after
+				var radial: Vector3 = side*cos(a)+Vector3.UP*sin(a)
+				tube([sky+radial*0.25,sky+radial*(0.42+after*0.23)],0.022,tint("#ffdc88",opacity),4)
+			ground_ring(target,0.25+after*0.65,0.035,tint("#f9d28e",opacity*0.55))
 	r.cast_layer = 1.0
