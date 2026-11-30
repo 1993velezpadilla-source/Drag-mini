@@ -3,7 +3,7 @@ extends SceneTree
 const Dungeon=preload("res://dungeon_view.gd")
 const FOLDER="res://generated_combat_audio"
 var source_hashes:Dictionary={}
-const ENV=["ember","splash","crystal","gravel","dig","dive","drip","static","leaves","metal","wind","land","vanish"]
+const ENV=["ember","steam","splash","crystal","gravel","dig","dive","drip","static","leaves","metal","wind","land","vanish"]
 const STATUS=["heal","drain","cleanse","shield","boost","weaken","exchange","transform","sleep","confusion","poison","burn","paralysis","freeze","curse","heart","bind","trap","weather","blocked","ritual"]
 
 func _initialize()->void:
