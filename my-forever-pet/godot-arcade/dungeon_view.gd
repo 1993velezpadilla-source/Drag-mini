@@ -405,6 +405,8 @@ var woods_imported_tree_count:int=0
 var woods_imported_tree_counts:Dictionary={}
 const WOODS_IMPORTED_PROP_CAP:int=18
 var woods_imported_prop_counts:Dictionary={}
+var woods_imported_understory_counts:Dictionary={}
+const WOODS_IMPORTED_UNDERSTORY_CAP:int=36
 var habitat_large:Array[Vector2i]=[]
 var vista_large:Array[Vector2i]=[]
 var scenic_bounds:Array[AABB]=[]
@@ -2375,6 +2377,7 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 		print("KINDRIA_A35_IMPORTED_TREES count=",woods_imported_tree_count," variants=",woods_imported_tree_counts.size())
 func fill_habitat_understory(wall_cells:Dictionary):
 	woods_imported_prop_counts.clear()
+	woods_imported_understory_counts.clear()
 	if habitat_ground_candidates.is_empty():return
 	var prefix="res://assets/dungeon_"+["forest","reef","star"][region]
 	var low_parts=rock_parts(prefix+"_understory.glb")
@@ -2392,6 +2395,20 @@ func fill_habitat_understory(wall_cells:Dictionary):
 			if not parts.is_empty():
 				prop_parts[id]=parts
 				prop_placements[id]=[]
+	var understory_parts:Dictionary={}
+	var understory_placements:Dictionary={}
+	var understory_ids:Array[String]=[]
+	if region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_A35_UNDERSTORY_REVIEW")=="1":
+		for family in ["fern","flower","shrub","fungus","grass","rock"]:
+			var limit:int={"fern":1,"flower":5,"shrub":1,"fungus":2,"grass":4,"rock":6}[family]
+			for i in range(1,limit+1):
+				var id:String=("mossrock" if family=="rock" else "under_"+family)+str(i)
+				var parts:Array=rock_parts("res://assets/a35_candidates/a35_"+id+".glb")
+				if not parts.is_empty():
+					understory_ids.append(id)
+					understory_parts[id]=parts
+					understory_placements[id]=[]
+	var understory_count:int=0
 	var prop_count:int=0
 	# Fill the actual remaining terrain, after reserving large models and terraces.
 	for distance in [2,3,4,5,6,7,8,9]:
@@ -2433,7 +2450,18 @@ func fill_habitat_understory(wall_cells:Dictionary):
 					if scenery_clear_of_floor(candidate_bounds) and not obscures_vista_or_room(candidate_bounds):
 						prop_id=candidate
 						bounds=candidate_bounds
-			if not prop_id.is_empty():
+			var understory_id:String=""
+			if prop_id.is_empty() and not understory_ids.is_empty() and understory_count<WOODS_IMPORTED_UNDERSTORY_CAP and habitat_low.size()%3==0:
+				var candidate_id:String=understory_ids[understory_count%understory_ids.size()]
+				var new_bounds:AABB=measure_scenery(understory_parts[candidate_id],placement)
+				if scenery_clear_of_floor(new_bounds) and not obscures_vista_or_room(new_bounds):
+					understory_id=candidate_id
+					bounds=new_bounds
+			if not understory_id.is_empty():
+				understory_placements[understory_id].append(placement)
+				understory_count+=1
+				woods_imported_understory_counts[understory_id]=int(woods_imported_understory_counts.get(understory_id,0))+1
+			elif not prop_id.is_empty():
 				prop_placements[prop_id].append(placement)
 				prop_count+=1
 				woods_imported_prop_counts[prop_id]=int(woods_imported_prop_counts.get(prop_id,0))+1
@@ -2449,6 +2477,12 @@ func fill_habitat_understory(wall_cells:Dictionary):
 		var placements:Array[Transform3D]=[]
 		placements.assign(prop_placements[id])
 		batch_exterior_parts(prop_parts[id],placements)
+	for id in understory_ids:
+		var placements:Array[Transform3D]=[]
+		placements.assign(understory_placements[id])
+		batch_exterior_parts(understory_parts[id],placements)
+	if not understory_ids.is_empty():
+		print("KINDRIA_A35_IMPORTED_UNDERSTORY count=",understory_count," variants=",woods_imported_understory_counts.size())
 	if not prop_parts.is_empty():
 		print("KINDRIA_A35_IMPORTED_PROPS count=",prop_count," variants=",woods_imported_prop_counts.size())
 	if region==0:print("KINDRIA_WOODS_COMPOSITION oak=",habitat_variant_counts[1]," mixed=",habitat_variant_counts[0]," flower=",fern_placements.size()," moss=",moss_placements.size()," fungi=",low_placements.size())
