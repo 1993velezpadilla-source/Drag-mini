@@ -811,8 +811,8 @@ def emit_mat(name,c,strength):
 foreststone=mat('weathered olive limestone',(.11,.16,.095),0,.8)
 forestedge=mat('forest layered stone',(.19,.23,.14),0,.84)
 moss=mat('deep moss',(.045,.17,.025),0,.9)
-leafdark=mat('forest leaf shadow',(.025,.115,.045),0,.8)
-leafbright=mat('fern lime',(.16,.31,.06),0,.7)
+leafdark=mat('forest leaf shadow',(.025,.115,.055),0,.8)
+leafbright=mat('fern lime',(.115,.265,.045),0,.76)
 bark=mat('weathered roots',(.17,.065,.025),0,.88)
 cap=mat('mushroom ochre',(.63,.24,.055),0,.68)
 reefstone=mat('deep reef basalt',(.045,.13,.19),0,.78)
@@ -968,24 +968,50 @@ def profile_wall(name,width,profile,m,seed,amplitude=.06):
    a=i*n+j;c=i*n+(j+1)%n;faces.append((a,c,c+n,a+n))
  faces.extend([tuple(reversed(range(n))),tuple(range((steps-1)*n,steps*n))])
  return architectural_mesh(name,verts,faces,m)
-def hollow_trunk(x,z,r,h,seed):
- # Annular bark shell with an actual hollow top, irregular root flare and growth rim.
- verts=[];faces=[];n=20
- for k,(yy,rr) in enumerate([(0,1.27),(.17,1.07),(.72,.91),(1,1),(.98,.68),(.54,.55)]):
+# A29: visible end-grain and weathered solid stump, not an open pipe.
+cutwood=mat('woodland warm cut heartwood',(.43,.23,.10),0,.84)
+growthring=mat('woodland dark growth rings',(.22,.10,.038),0,.91)
+def solid_stump(x,z,r,h,seed):
+ n=24;verts=[];faces=[]
+ def radius(a):return 1+.075*math.sin(a*5+seed)+.035*math.cos(a*9+seed)
+ def top(a):return h+.035*math.sin(a*3+seed)+.021*math.cos(a*7)+.035*math.cos(a)
+ for k,(yy,rr) in enumerate([(0,1.26),(.15,1.06),(.42,.95),(.72,.91),(1,1)]):
   for i in range(n):
-   a=i*2*pi/n;flute=1+.09*math.sin(a*5+seed)+.04*math.cos(a*9)
-   verts.append((x+math.cos(a)*r*rr*flute,h*yy+(.04*math.sin(a*3+seed) if k in (3,4) else 0),z+math.sin(a)*r*rr*flute))
- for k in range(5):
+   a=i*2*pi/n
+   flare=radius(a)*(1+.025*math.sin(i*1.7+k*.6))
+   verts.append((x+math.cos(a)*r*rr*flare-.035*yy,top(a)*yy,z+math.sin(a)*r*rr*flare))
+ for k in range(4):
   for i in range(n):
    a=k*n+i;c=k*n+(i+1)%n;faces.append((a,c,c+n,a+n))
- faces.extend([tuple(reversed(range(n))),tuple(range(5*n,6*n))])
- architectural_mesh('hollow ancient bark shell',verts,faces,bark)
- # Raised lip is a separate material so the hollow reads clearly from above.
- rim=[]
- for i in range(n+1):
-  a=i*2*pi/n;rim.append((x+r*.83*math.cos(a),h+.018+.04*math.sin(a*3+seed),z+r*.83*math.sin(a)))
- # Use individual short arcs, not a closed sweep with duplicate endpoint.
- for i in range(0,n,4):tube(rim[i:i+5],[r*.075]*5,forestedge,6)
+ faces.append(tuple(reversed(range(n))))
+ architectural_mesh('solid ridged stump bark',verts,faces,bark)
+ # End-grain is an actual irregular disk, with continuous concentric mesh rings.
+ def disk_point(a,rr,dy=0):
+  return (x-.035+math.cos(a)*r*rr*radius(a),h+(top(a)-h)*rr+dy,z+math.sin(a)*r*rr*radius(a))
+ verts=[(x-.035,h+.002,z)];faces=[]
+ for rr in [.22,.48,.74,.985]:
+  for i in range(n):verts.append(disk_point(i*2*pi/n,rr,.003))
+ for i in range(n):faces.append((0,1+i,1+(i+1)%n))
+ for k in range(3):
+  for i in range(n):
+   a=1+k*n+i;c=1+k*n+(i+1)%n;faces.append((a,c,c+n,a+n))
+ architectural_mesh('solid end grain cross section',verts,faces,cutwood)
+ for k,rr in enumerate([.18,.34,.51,.69,.84]):
+  verts=[];faces=[]
+  for i in range(n):
+   a=i*2*pi/n
+   wobble=rr+.025*math.sin(a*3+k)+.014*math.cos(a*6+seed)
+   for off in [-.014,.014]:verts.append(disk_point(a,wobble+off,.011))
+  for i in range(n):
+   j=(i+1)%n;faces.append((i*2,j*2,j*2+1,i*2+1))
+  architectural_mesh('raised concentric end grain',verts,faces,growthring)
+ for k in range(3):
+  a=k*2.39+seed;verts=[];faces=[]
+  for j in range(5):
+   rr=.37+j*.142;ang=a+.025*math.sin(j*2.2)
+   for off in [-.014,.014]:verts.append(disk_point(ang+off*(j+1),rr,.015))
+  for j in range(4):faces.append((j*2,j*2+1,j*2+3,j*2+2))
+  architectural_mesh('radial weather split',verts,faces,growthring)
 def forest_architecture(width,seed,style=0):
  # A28: intertwined forest boundary, with root buttresses and broad layered
  # undergrowth. Retain the tile envelope and clear walkable face (+Z).
@@ -1294,7 +1320,7 @@ for biome,base,trim,light in [('forest',foreststone,forestedge,glow),('reef',ree
  export('dungeon_%s_dais'%biome,4000)
 # Junctions are distinct sculpted end pieces, not rotated single walls.
 clear()
-hollow_trunk(-.08,-.10,.39,1.30,2301)
+solid_stump(-.08,-.10,.39,1.17,2301)
 for a in [0,pi*.5,pi,pi*1.5]:
  tube([(-.08,.48,-.10),(.29*math.cos(a),.23,.29*math.sin(a)),(.60*math.cos(a),.04,.60*math.sin(a))],[.19,.11,.04],bark,12)
 leaf_rosette((-.25,.62,.14),2302,leafdark,leafbright,.45)
@@ -1447,24 +1473,33 @@ clear()
 # Woodland grove: sculpted lobed crowns with leaf clusters, not spheres.
 # Shared material and low segment count keep the silhouette economical.
 def woodland_crown(p,dimensions,seed,m):
- rng=random.Random(seed);verts=[];faces=[];n=16;rings=7
+ # Interlocking canopy surface: ridged, asymmetric leaf masses with
+ # layered scalloped shoulders instead of a smooth lime-green ball.
+ rng=random.Random(seed);verts=[];faces=[];n=18;rings=6
  rx,ry,rz=[a*.5 for a in dimensions]
- verts.append((p[0],p[1]-ry,p[2]))
+ verts.append((p[0]-rx*.09,p[1]-ry,p[2]))
  for j in range(1,rings):
   t=j*pi/rings
   for i in range(n):
    a=i*2*pi/n
-   lobes=1+.13*math.sin(a*5+seed*.13+t*2)+.08*math.cos(a*3-t*5)
-   wrinkle=1+rng.uniform(-.045,.045)
-   verts.append((p[0]+rx*math.sin(t)*math.cos(a)*lobes*wrinkle,p[1]-ry*math.cos(t)+.07*ry*math.sin(a*4+t*3)*math.sin(t),p[2]+rz*math.sin(t)*math.sin(a)*lobes*wrinkle))
- top=len(verts);verts.append((p[0]+rx*.08,p[1]+ry,p[2]))
+   lobes=1+.21*math.sin(a*5+seed*.13+t*2)+.13*math.cos(a*3-t*4)+.06*math.sin(a*9+j)
+   wrinkle=1+rng.uniform(-.065,.065)
+   verts.append((p[0]+rx*math.sin(t)*math.cos(a)*lobes*wrinkle,p[1]-ry*math.cos(t)+.14*ry*math.sin(a*4+t*3)*math.sin(t),p[2]+rz*math.sin(t)*math.sin(a)*lobes*wrinkle))
+ top=len(verts);verts.append((p[0]+rx*.15,p[1]+ry*.96,p[2]-rz*.09))
  for i in range(n):faces.append((0,1+(i+1)%n,1+i))
  for j in range(rings-2):
   for i in range(n):
    a=1+j*n+i;c=1+j*n+(i+1)%n
    faces.append((a,c,c+n,a+n))
  for i in range(n):faces.append((top,1+(rings-2)*n+i,1+(rings-2)*n+(i+1)%n))
- return architectural_mesh('sculpted foliage crown',verts,faces,m)
+ ob=architectural_mesh('irregular layered foliage crown',verts,faces,m)
+ # Leaf clusters hug the sides as well as the top; use the original animated
+ # foliage materials and small individual silhouettes within the same cap.
+ for i in range(7):
+  a=i*2*pi/7+seed*.17
+  y=p[1]+ry*(.08+.32*math.sin(i*2.1+seed))
+  crown_leaf((p[0]+rx*.68*math.cos(a),y,p[2]+rz*.68*math.sin(a)),a,min(rx,rz)*.48,min(rx,rz)*.16,m)
+ return ob
 def crown_leaf(p,a,length,width,m):
  # Closed pointed foliage with an arched midrib and visible thickness.
  # Six triangles per leaflet surface; no costly subdivision or sphere.
