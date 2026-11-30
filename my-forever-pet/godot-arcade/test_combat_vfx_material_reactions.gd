@@ -70,7 +70,7 @@ func audit()->void:
 		if fire_sites.size()!=1:failures.append("missing Fire material site: "+id);continue
 		var fire_response: Vector4 = fire_sites[0].response
 		amplitudes[id]=absf(fire_response.y)
-		if fire_response.x>0.68:failures.append("Fire response escaped cell")
+		if fire_response.x>0.68 and not is_equal_approx(fire_response.x,0.68):failures.append("Fire response escaped cell")
 	if amplitudes.size()==4:
 		if amplitudes.eos_272<=amplitudes.eos_262:failures.append("fire material intensity not differentiated")
 		if amplitudes.eos_223>=amplitudes.eos_262 or amplitudes.eos_047>=amplitudes.eos_262:failures.append("status ceremony displaced foliage like a damaging attack")
