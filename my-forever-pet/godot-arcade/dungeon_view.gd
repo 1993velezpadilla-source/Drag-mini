@@ -403,6 +403,8 @@ const WOODS_IMPORTED_TREE_IDS=["commontree1","commontree2","commontree3","common
 const WOODS_IMPORTED_TREE_CAP:int=12
 var woods_imported_tree_count:int=0
 var woods_imported_tree_counts:Dictionary={}
+const WOODS_IMPORTED_PROP_CAP:int=18
+var woods_imported_prop_counts:Dictionary={}
 var habitat_large:Array[Vector2i]=[]
 var vista_large:Array[Vector2i]=[]
 var scenic_bounds:Array[AABB]=[]
@@ -2372,6 +2374,7 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 	if not imported_parts.is_empty():
 		print("KINDRIA_A35_IMPORTED_TREES count=",woods_imported_tree_count," variants=",woods_imported_tree_counts.size())
 func fill_habitat_understory(wall_cells:Dictionary):
+	woods_imported_prop_counts.clear()
 	if habitat_ground_candidates.is_empty():return
 	var prefix="res://assets/dungeon_"+["forest","reef","star"][region]
 	var low_parts=rock_parts(prefix+"_understory.glb")
@@ -2381,6 +2384,15 @@ func fill_habitat_understory(wall_cells:Dictionary):
 	var moss_placements:Array[Transform3D]=[]
 	var fern_parts:Array=rock_parts(prefix+"_fern_understory.glb") if region==0 else []
 	var moss_parts:Array=rock_parts(prefix+"_moss_understory.glb") if region==0 else []
+	var prop_parts:Dictionary={}
+	var prop_placements:Dictionary={}
+	if region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_A35_PROP_REVIEW")=="1":
+		for id in ["root_cluster_01","tree_stump_02"]:
+			var parts:Array=rock_parts("res://assets/a35_candidates/a35_"+id+".glb")
+			if not parts.is_empty():
+				prop_parts[id]=parts
+				prop_placements[id]=[]
+	var prop_count:int=0
 	# Fill the actual remaining terrain, after reserving large models and terraces.
 	for distance in [2,3,4,5,6,7,8,9]:
 		for q in habitat_ground_candidates:
@@ -2411,7 +2423,21 @@ func fill_habitat_understory(wall_cells:Dictionary):
 			var placement=Transform3D(Basis(Vector3.UP,angle).scaled(shape),center)
 			var bounds=measure_scenery(selected_parts,placement)
 			if not scenery_clear_of_floor(bounds):continue
-			if variant==1:fern_placements.append(placement)
+			# Replace an existing ground slot rather than increasing decoration
+			# count. Keep the original foliage whenever the new mesh is unsafe.
+			var prop_id:String=""
+			if not prop_parts.is_empty() and prop_count<WOODS_IMPORTED_PROP_CAP and habitat_low.size()%6==2 and distance>=3:
+				var candidate:String="root_cluster_01" if prop_count%2==0 else "tree_stump_02"
+				if prop_parts.has(candidate):
+					var candidate_bounds:AABB=measure_scenery(prop_parts[candidate],placement)
+					if scenery_clear_of_floor(candidate_bounds) and not obscures_vista_or_room(candidate_bounds):
+						prop_id=candidate
+						bounds=candidate_bounds
+			if not prop_id.is_empty():
+				prop_placements[prop_id].append(placement)
+				prop_count+=1
+				woods_imported_prop_counts[prop_id]=int(woods_imported_prop_counts.get(prop_id,0))+1
+			elif variant==1:fern_placements.append(placement)
 			elif variant==2:moss_placements.append(placement)
 			else:low_placements.append(placement)
 			scenic_bounds.append(bounds)
@@ -2419,6 +2445,12 @@ func fill_habitat_understory(wall_cells:Dictionary):
 	batch_exterior_parts(low_parts,low_placements)
 	batch_exterior_parts(fern_parts,fern_placements)
 	batch_exterior_parts(moss_parts,moss_placements)
+	for id in prop_parts:
+		var placements:Array[Transform3D]=[]
+		placements.assign(prop_placements[id])
+		batch_exterior_parts(prop_parts[id],placements)
+	if not prop_parts.is_empty():
+		print("KINDRIA_A35_IMPORTED_PROPS count=",prop_count," variants=",woods_imported_prop_counts.size())
 	if region==0:print("KINDRIA_WOODS_COMPOSITION oak=",habitat_variant_counts[1]," mixed=",habitat_variant_counts[0]," flower=",fern_placements.size()," moss=",moss_placements.size()," fungi=",low_placements.size())
 	print("DUNGEON_HABITAT region=",region," tall=",habitat_tall.size()," understory=",habitat_low.size()," large_habitat=",habitat_large.size()," large_vistas=",vista_large.size())
 func score_vista(bounds:AABB,focus:Vector3)->float:
