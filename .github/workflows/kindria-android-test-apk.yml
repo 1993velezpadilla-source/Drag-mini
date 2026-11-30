@@ -2,7 +2,7 @@ name: Kindria Android test APK
 on:
   push:
     branches: [feature/kindria-v27-1-validation]
-    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/combat_vfx*', 'my-forever-pet/godot-arcade/combat_fire_audio.gd', 'my-forever-pet/godot-arcade/test_combat_vfx*.gd', 'my-forever-pet/godot-arcade/cinematic_gauntlet.gd', 'my-forever-pet/godot-arcade/blender_assets.py', 'my-forever-pet/godot-arcade/bake_combat_frames.gd', 'my-forever-pet/godot-arcade/bake_combat_audio.gd', 'my-forever-pet/godot-arcade/test_combat_auxiliary_bake.gd']
+    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/local_daylight.gd', 'my-forever-pet/godot-arcade/woods_soundscape.gd', 'my-forever-pet/godot-arcade/test_scenery_fallback.gd', 'my-forever-pet/godot-arcade/live_pet_stage.gd', 'my-forever-pet/godot-arcade/hub.gd', 'my-forever-pet/godot-arcade/wild_field.gd', 'my-forever-pet/godot-arcade/combat_vfx*', 'my-forever-pet/godot-arcade/combat_fire_audio.gd', 'my-forever-pet/godot-arcade/test_combat_vfx*.gd', 'my-forever-pet/godot-arcade/cinematic_gauntlet.gd', 'my-forever-pet/godot-arcade/blender_assets.py', 'my-forever-pet/godot-arcade/bake_combat_frames.gd', 'my-forever-pet/godot-arcade/bake_combat_audio.gd', 'my-forever-pet/godot-arcade/test_combat_auxiliary_bake.gd']
   workflow_dispatch:
 concurrency:
   group: kindria-android-test-${{ github.ref }}
@@ -107,6 +107,219 @@ jobs:
           timeout 60 "$G" --headless --path my-forever-pet/godot-arcade -- --test 2>&1 | tee /tmp/godot-smoke.log
           grep -F PET_DASH_3D_SMOKE_PASS /tmp/godot-smoke.log
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/godot-smoke.log; then exit 1; fi
+      - name: Gate Android export on same-source living world regression
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          timeout 120 "$G" --headless --path my-forever-pet/godot-arcade --script res://test_scenery_fallback.gd 2>&1 | tee /tmp/kindria-apk-living-world.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/kindria-apk-living-world.log; then exit 1; fi
+          for result in 'KINDRIA_WOODS_PATCHES checks=2920' 'KINDRIA_WOODS_DEPTH checks=104' 'KINDRIA_LOCAL_DAYLIGHT checks=4322' 'KINDRIA_LOCAL_ATMOSPHERE checks=4322' 'KINDRIA_NATURE_AUDIO checks=2893' 'KINDRIA_WOODS_ATMOSPHERE_BUDGET checks=441'; do
+            grep -Fx "$result failures=0" /tmp/kindria-apk-living-world.log
+          done
+          grep -E 'KINDRIA_SCENERY_FALLBACK layouts=384 .* checks=1153 failures=0
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          "$G" --version | tee /tmp/kindria-apk-engine.log
+          timeout 600 "$G" --headless --path my-forever-pet/godot-arcade --script res://cinematic_gauntlet.gd 2>&1 | tee /tmp/kindria-apk-gauntlet.log
+          grep -E 'CINEMATIC_GAUNTLET checks=[0-9]+ failures=0$' /tmp/kindria-apk-gauntlet.log
+          grep -E 'KINDRIA_MOVE_GESTURES directions=8 checks=14$' /tmp/kindria-apk-gauntlet.log
+          grep -E 'KINDRIA_FULL_QUALITY moves=589 frames=7068 audio=1178 runtime_samples=2945' /tmp/kindria-apk-gauntlet.log
+          grep -E 'KINDRIA_AUDIO_QUALITY samples=1178 exact_unique=1178' /tmp/kindria-apk-gauntlet.log
+          timeout 60 "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_3d.gd 2>&1 | tee /tmp/kindria-vfx-3d-audit.log
+          grep -F 'KINDRIA_COMBAT_VFX_3D_PASS moves=6 families=6 directions=8 image_paths=0 gameplay_changes=0' /tmp/kindria-vfx-3d-audit.log
+          timeout 600 "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_catalog.gd 2>&1 | tee /tmp/kindria-vfx-catalog-audit.log
+          grep -E '^KINDRIA_VFX_CATALOG_RESULT moves=589 families=18 samples=47120 checks=47120 peak_vertices=[0-9]+ failures=0$' /tmp/kindria-vfx-catalog-audit.log
+          timeout 60 "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_timeline.gd 2>&1 | tee /tmp/kindria-vfx-timeline-audit.log
+          grep -E 'KINDRIA_VFX_TIMELINE_RESULT .* failures=0$' /tmp/kindria-vfx-timeline-audit.log
+          timeout 60 "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_presence.gd 2>&1 | tee /tmp/kindria-vfx-presence.log
+          grep -F 'KINDRIA_VFX_PRESENCE impacts=25 midlife=true failures=0' /tmp/kindria-vfx-presence.log
+          grep -F 'KINDRIA_FIRE_FOLEY cues=138 designs=23 failures=0' /tmp/kindria-vfx-presence.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/kindria-vfx-presence.log; then exit 1; fi
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/kindria-vfx-3d-audit.log /tmp/kindria-vfx-catalog-audit.log /tmp/kindria-vfx-timeline-audit.log; then exit 1; fi
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script' /tmp/kindria-apk-gauntlet.log; then exit 1; fi
+      - name: Verify reusable mood, part and imported effect frames
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://test_pet_animation_library.gd 2>&1 | tee /tmp/pet-animation-library.log
+          grep -F PET_ANIMATION_LIBRARY_PASS /tmp/pet-animation-library.log
+          if grep -E "SCRIPT ERROR|Parse Error" /tmp/pet-animation-library.log; then exit 1; fi
+      - name: Verify integrated Forever Pet hub and wallet
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          timeout 60 "$G" --headless --path my-forever-pet/godot-arcade -- --home-test 2>&1 | tee /tmp/pet-home.log
+          grep -F FOREVER_PET_HUB_PASS /tmp/pet-home.log
+          if grep -E "SCRIPT ERROR|Parse Error" /tmp/pet-home.log; then exit 1; fi
+      - name: Verify actual touch-style scrolling and tap cancellation
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 720x1280x24" timeout 60 /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --resolution 540x960 -- --home-touch-test 2>&1 | tee /tmp/pet-touch.log
+          grep -F "FOREVER_PET_TOUCH_PASS" /tmp/pet-touch.log
+          if grep -E "SCRIPT ERROR|Parse Error" /tmp/pet-touch.log; then exit 1; fi
+      - name: Prove lane-only play loses the opening action gate
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          timeout 45 "$G" --headless --fixed-fps 60 --path my-forever-pet/godot-arcade -- --lane-only 2>&1 | tee /tmp/dash-lane-only.log
+          grep -F PET_DASH_LANE_ONLY_FAILS /tmp/dash-lane-only.log
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/dash-lane-only.log; then exit 1; fi
+      - name: Verify expert route without power-ups across seeds
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          for seed in 7319 17041; do
+            timeout 120 "$G" --headless --fixed-fps 60 --path my-forever-pet/godot-arcade -- --unassisted --seed=$seed 2>&1 | tee /tmp/dash-unassisted-$seed.log
+            grep -F PET_DASH_UNASSISTED_PASS /tmp/dash-unassisted-$seed.log
+            if grep -E 'SCRIPT ERROR|Parse Error' /tmp/dash-unassisted-$seed.log; then exit 1; fi
+          done
+      - name: Long-run procedural physics and object recycling
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          timeout 120 "$G" --headless --fixed-fps 60 --path my-forever-pet/godot-arcade -- --soak 2>&1 | tee /tmp/dash-soak.log
+          grep -F PET_DASH_SOAK_PASS /tmp/dash-soak.log
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/dash-soak.log; then exit 1; fi
+          cat /tmp/pet-dash-soak.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Cache Gradle dependencies across Android builds
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Export isolated Android ARM64 test APK
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME"
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;34.0.0' 'ndk;23.2.8568313'
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable" "$HOME/.config/godot" "$HOME/.android"
+          curl -fL --retry 3 -o /tmp/templates.tpz https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          unzip -q /tmp/templates.tpz templates/android_debug.apk templates/android_release.apk templates/android_source.zip -d /tmp/godot-templates
+          mkdir -p my-forever-pet/godot-arcade/android/build
+          unzip -q /tmp/godot-templates/templates/android_source.zip -d my-forever-pet/godot-arcade/android/build
+          python3 my-forever-pet/godot-arcade/android_wallpaper/install.py my-forever-pet/godot-arcade/android/build
+          touch my-forever-pet/godot-arcade/android/.gdignore
+          printf '4.4.1.stable' > my-forever-pet/godot-arcade/android/.build_version
+          chmod +x my-forever-pet/godot-arcade/android/build/gradlew
+          cp /tmp/godot-templates/templates/android_*.apk "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          keytool -genkeypair -keystore "$HOME/.android/petdash-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Pet Dash Debug"
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$SDK"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/petdash-debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/petdash-debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://bake_combat_audio.gd 2>&1 | tee /tmp/kindria-apk-audio-pack.log
+          grep -E 'KINDRIA_AUDIO_PACK entries=[1-9][0-9]* bytes=[1-9][0-9]* elapsed_ms=[0-9]+ failures=0$' /tmp/kindria-apk-audio-pack.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error' /tmp/kindria-apk-audio-pack.log; then exit 1; fi
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://bake_combat_frames.gd 2>&1 | tee /tmp/kindria-apk-frame-pack.log
+          grep -E 'KINDRIA_FRAME_PACK .*procedural_builds=0 failures=0$' /tmp/kindria-apk-frame-pack.log
+          grep -E 'KINDRIA_SECONDARY_PACK textures=[1-9][0-9]* bytes=[1-9][0-9]* failures=0$' /tmp/kindria-apk-frame-pack.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error' /tmp/kindria-apk-frame-pack.log; then exit 1; fi
+          for file in generated_combat_audio/index.json generated_combat_audio/audio.pcm generated_combat_frames/index.json generated_combat_frames/frames.bin generated_combat_frames/particles.json generated_combat_frames/particles.bin; do
+            test -s "my-forever-pet/godot-arcade/$file"
+          done
+          # Retry only Maven rate limiting, never compiler or validation errors.
+          export_ok=0
+          for attempt in 1 2 3; do
+            rm -f /tmp/My-Forever-Pet-Godot-arm64.apk
+            log="/tmp/kindria-apk-export-$attempt.log"
+            if "$G" --verbose --headless --path my-forever-pet/godot-arcade --export-debug "Android Lab" /tmp/My-Forever-Pet-Godot-arm64.apk 2>&1 | tee "$log"; then
+              export_ok=1
+              break
+            fi
+            if ! grep -Ei 'status code 429|HTTP[^0-9]*429|Too Many Requests' "$log"; then exit 1; fi
+            if [ "$attempt" -eq 3 ]; then break; fi
+            echo "Maven rate limit detected; retrying after backoff"
+            sleep "$((attempt * 60))"
+          done
+          test "$export_ok" -eq 1
+          test -s /tmp/My-Forever-Pet-Godot-arm64.apk
+          python3 my-forever-pet/godot-arcade/verify_apk_combat_packs.py /tmp/My-Forever-Pet-Godot-arm64.apk my-forever-pet/godot-arcade /tmp/kindria-apk-pack-verification.json
+          "$SDK/build-tools/34.0.0/apksigner" verify /tmp/My-Forever-Pet-Godot-arm64.apk
+          "$SDK/build-tools/34.0.0/aapt" dump badging /tmp/My-Forever-Pet-Godot-arm64.apk > /tmp/kindria-apk-badging.log
+          grep -F "package: name='org.myforeverpet.godot.v29'" /tmp/kindria-apk-badging.log
+          grep -F "native-code: 'arm64-v8a'" /tmp/kindria-apk-badging.log
+          grep -F "launchable-activity:" /tmp/kindria-apk-badging.log
+          cmp my-forever-pet/godot-arcade/dungeon_rules.gd /tmp/kindria-apk-rules/dungeon_rules.gd
+          cmp my-forever-pet/tests/procedural_stress.gd /tmp/kindria-apk-rules/procedural_stress.gd
+          unzip -l /tmp/My-Forever-Pet-Godot-arm64.apk | grep -F lib/arm64-v8a/libgodot_android.so
+          "$SDK/build-tools/34.0.0/aapt" dump xmltree /tmp/My-Forever-Pet-Godot-arm64.apk AndroidManifest.xml > /tmp/wallpaper-manifest.log
+          grep -F org.myforeverpet.wallpaper.ForeverWallpaperService /tmp/wallpaper-manifest.log
+          grep -F org.godotengine.plugin.v2.ForeverWallpaper /tmp/wallpaper-manifest.log
+          grep -F android.permission.BIND_WALLPAPER /tmp/wallpaper-manifest.log
+      - name: Record verified APK provenance and SHA256
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          apk = Path('/tmp/My-Forever-Pet-Godot-arm64.apk')
+          record = {
+              'source_commit': os.environ['GITHUB_SHA'],
+              'workflow_run_id': os.environ['GITHUB_RUN_ID'],
+              'godot_version': Path('/tmp/kindria-apk-engine.log').read_text().strip(),
+              'apk_filename': apk.name,
+              'apk_bytes': apk.stat().st_size,
+              'apk_sha256': hashlib.sha256(apk.read_bytes()).hexdigest(),
+              'architecture': 'arm64-v8a',
+              'combat_gauntlet': 'passed',
+              'candidate': 'Kindria Combat VFX V30.11',
+              'vfx_visual_revision': 8,
+              'vfx_3d_moves': 589,
+              'vfx_families': 18,
+              'vfx_catalog_geometry_audit': 'passed',
+              'vfx_confirmed_hit_timeline': 'passed',
+              'ai_integration': 'passed',
+              'procedural_regression': 'passed',
+              'rules_sha256': hashlib.sha256(Path('my-forever-pet/godot-arcade/dungeon_rules.gd').read_bytes()).hexdigest(),
+              'regression_script_sha256': hashlib.sha256(Path('my-forever-pet/tests/procedural_stress.gd').read_bytes()).hexdigest(),
+              'device_performance_tested': False,
+          }
+          Path('/tmp/kindria-apk-provenance.json').write_text(json.dumps(record, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kindria-Combat-VFX-V30.11-Android-ARM64-${{ github.run_id }}
+          path: |
+            /tmp/My-Forever-Pet-Godot-arm64.apk
+            /tmp/kindria-apk-provenance.json
+          if-no-files-found: error
+      - name: Preserve combat packaging evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kindria-APK-combat-pack-evidence
+          if-no-files-found: warn
+          path: |
+            /tmp/kindria-apk-export-*.log
+            /tmp/kindria-apk-engine.log
+            /tmp/kindria-apk-ai.log
+            /tmp/kindria-apk-procedural.log
+            /tmp/kindria-apk-badging.log
+            /tmp/kindria-apk-gauntlet.log
+            /tmp/kindria-vfx-3d-audit.log
+            /tmp/kindria-vfx-catalog-audit.log
+            /tmp/kindria-vfx-timeline-audit.log
+            /tmp/kindria-apk-provenance.json
+            /tmp/kindria-apk-audio-pack.log
+            /tmp/kindria-apk-frame-pack.log
+            /tmp/kindria-apk-pack-verification.json
+            my-forever-pet/godot-arcade/generated_combat_audio/index.json
+            my-forever-pet/godot-arcade/generated_combat_frames/index.json
+            my-forever-pet/godot-arcade/generated_combat_frames/particles.json
+ /tmp/kindria-apk-living-world.log
       - name: Validate Kindria combat and initialized move preview on the actual Android export engine
         run: |
           set -euo pipefail
