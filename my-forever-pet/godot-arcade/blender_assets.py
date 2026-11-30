@@ -72,7 +72,12 @@ def flower(p,s=1):
   ball((x+.095*s*math.cos(a),y+.095*s*math.sin(a),z),(.14*s,.14*s,.055*s),white)
  ball((x,y,z+.032*s),(.115*s,.115*s,.065*s),gold)
 def export(name,maxtri):
- bpy.ops.object.select_all(action='SELECT');bpy.ops.object.convert(target='MESH')
+ bpy.ops.object.select_all(action='SELECT')
+ # Procedural mesh builders can leave the view layer without an active object.
+ active=next((o for o in bpy.context.scene.objects if o.type in ('MESH','CURVE')),None)
+ assert active is not None,('empty asset',name)
+ bpy.context.view_layer.objects.active=active
+ bpy.ops.object.convert(target='MESH')
  groups={}
  for o in list(bpy.context.scene.objects):
   if o.type=='MESH':groups.setdefault(o.data.materials[0].name,[]).append(o)

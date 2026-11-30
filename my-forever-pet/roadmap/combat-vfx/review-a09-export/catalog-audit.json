@@ -1,0 +1,2338 @@
+{
+  "assets": {
+    "airship": {
+      "sha256": "9fd52d59b5b8485e93a7d33dfd6dbfd16ea0e5e8879650ea4c7ed8317d8341a2",
+      "triangles": 3628,
+      "cap": 18000,
+      "materials": 4,
+      "images": 2,
+      "mesh_local_bounds": [
+        [
+          -1.800000786781311,
+          -1.1799999475479126,
+          -0.7699999809265137
+        ],
+        [
+          1.8000001907348633,
+          0.75,
+          0.8274999856948853
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "arch": {
+      "sha256": "2a50497cd25a180bdaf8c6fa3f0d7f64ec17ba3d5bff48d4d7b25faeedf87aaa",
+      "triangles": 20248,
+      "cap": 85000,
+      "materials": 8,
+      "images": 2,
+      "mesh_local_bounds": [
+        [
+          -3.8124775886535645,
+          0,
+          -0.4449999928474426
+        ],
+        [
+          3.8124780654907227,
+          7.579999923706055,
+          0.7077250480651855
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "barrier": {
+      "sha256": "e38a69312b9d22260d57cd330c65d523bc0b74b19685060da9523c24e21943bd",
+      "triangles": 1392,
+      "cap": 14000,
+      "materials": 4,
+      "images": 1,
+      "mesh_local_bounds": [
+        [
+          -0.7669913172721863,
+          0,
+          -0.1599999964237213
+        ],
+        [
+          0.766991138458252,
+          1.9550000429153442,
+          0.21424998342990875
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "boost": {
+      "sha256": "28339f2e4dc5fb0de286f55bdf8c40d752e2299de56397156b48a372c5205fe7",
+      "triangles": 116,
+      "cap": 6000,
+      "materials": 2,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.6700000166893005,
+          0,
+          -0.7749999761581421
+        ],
+        [
+          0.6700000166893005,
+          0.28999999165534973,
+          0.7749999761581421
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "bridge": {
+      "sha256": "32698489421dfcf31502005c06c897f83c13b1ff71fe74f6caa3291a3d5c1d4a",
+      "triangles": 21884,
+      "cap": 110000,
+      "materials": 10,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -4.14689302444458,
+          -0.45499998331069946,
+          -9
+        ],
+        [
+          4.192729949951172,
+          3.2699999809265137,
+          9
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "cart": {
+      "sha256": "22bf72ef71d9461394ae3411bebd2a17c33e56a7102816adfce636131c1dccb7",
+      "triangles": 2984,
+      "cap": 18000,
+      "materials": 7,
+      "images": 3,
+      "mesh_local_bounds": [
+        [
+          -0.8199999928474426,
+          0,
+          -0.8600000143051147
+        ],
+        [
+          0.8199999928474426,
+          2.759999990463257,
+          1.0600000619888306
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "cloud_bank": {
+      "sha256": "d164409293956c01e83ed2920bb5f08295d30e7329f9799fe38e922a30f19d03",
+      "triangles": 2640,
+      "cap": 6000,
+      "materials": 2,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -2.5400004386901855,
+          -1.0379999876022339,
+          -0.9749999642372131
+        ],
+        [
+          2.694999933242798,
+          1.21999990940094,
+          0.9000000953674316
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "coin": {
+      "sha256": "936dedeba984600a112c7eb42a7956d5623279ff1dd918340b7a586e05ce78d2",
+      "triangles": 1264,
+      "cap": 7000,
+      "materials": 2,
+      "images": 1,
+      "mesh_local_bounds": [
+        [
+          -0.3100000023841858,
+          0.4399999976158142,
+          -0.06000000983476639
+        ],
+        [
+          0.3100000023841858,
+          1.059999942779541,
+          0.11375000327825546
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "courier": {
+      "sha256": "926585d52620065eafd0025077c051f7aaf066d520af79a2fc72c6ec82fda525",
+      "triangles": 3568,
+      "cap": 20000,
+      "materials": 8,
+      "images": 2,
+      "mesh_local_bounds": [
+        [
+          -0.7425000071525574,
+          0.04000002145767212,
+          -0.9099999666213989
+        ],
+        [
+          0.7425000071525574,
+          2.2150001525878906,
+          1.0100001096725464
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "crate": {
+      "sha256": "98e3adacc7e18436acf5035bbb064984315e590f0bbd923ef8095a044b155bee",
+      "triangles": 1800,
+      "cap": 14000,
+      "materials": 5,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.731499969959259,
+          0,
+          -0.5490000247955322
+        ],
+        [
+          0.7314999103546143,
+          1.0529999732971191,
+          0.6923500299453735
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "crystal_island": {
+      "sha256": "c768e3119cf8eae19d23d23c79a2f626ab58b57e26d93a3d81ec738dfc5b2d86",
+      "triangles": 1694,
+      "cap": 17000,
+      "materials": 5,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -2.536656618118286,
+          -2.6500000953674316,
+          -2.536656618118286
+        ],
+        [
+          2.536656618118286,
+          3.6449999809265137,
+          2.536656618118286
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "double": {
+      "sha256": "d2c0af0e3e7333aa24c53fcc429e60b02f2fd104e272a978799c494f30b6398d",
+      "triangles": 1528,
+      "cap": 9000,
+      "materials": 1,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.5399999618530273,
+          0.4100000262260437,
+          -0.060000013560056686
+        ],
+        [
+          0.5399999618530273,
+          1.2899999618530273,
+          0.10000001639127731
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_berry": {
+      "sha256": "71a1f1c7b97e8a0e12fcbd8315f89d28b6b543e8af5fe2857909a9b0759efca2",
+      "triangles": 1340,
+      "cap": 4000,
+      "materials": 3,
+      "images": 1,
+      "mesh_local_bounds": [
+        [
+          -0.281615287065506,
+          0.040000006556510925,
+          -0.2850000262260437
+        ],
+        [
+          0.2816152572631836,
+          0.47999998927116394,
+          0.2850000262260437
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_chest": {
+      "sha256": "fb65258f73a9f8d68fb0a0f10149df76609ebe5a632c0bbade4273d72b1d49f2",
+      "triangles": 1200,
+      "cap": 5500,
+      "materials": 4,
+      "images": 2,
+      "mesh_local_bounds": [
+        [
+          -0.4699999690055847,
+          0,
+          -0.33000004291534424
+        ],
+        [
+          0.4700000286102295,
+          0.6000000238418579,
+          0.4025000035762787
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_coin": {
+      "sha256": "8321bf8eac3e06f27ca418609fa2d0ad58d14985ac4b241d74bf580e00feb1e9",
+      "triangles": 3860,
+      "cap": 4500,
+      "materials": 3,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.30000001192092896,
+          0.07999998331069946,
+          -0.11434000730514526
+        ],
+        [
+          0.30000001192092896,
+          0.6800000071525574,
+          0.11433999985456467
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_cluster": {
+      "sha256": "38684c55f168da3e2997fa14f5452c87828c2c1bcf927186923a20f4afbe095e",
+      "triangles": 2352,
+      "cap": 5500,
+      "materials": 4,
+      "images": 1,
+      "mesh_local_bounds": [
+        [
+          -0.6276189088821411,
+          0.04999999701976776,
+          -0.6317899227142334
+        ],
+        [
+          0.6062343120574951,
+          0.38118743896484375,
+          0.6349830031394958
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_corner": {
+      "sha256": "d2cd0dde490cd6305b0a44a0e532df6195d65ea59737868d8efea141a0eaa291",
+      "triangles": 1516,
+      "cap": 6000,
+      "materials": 4,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.6210610866546631,
+          0,
+          -0.6199603080749512
+        ],
+        [
+          0.6203576326370239,
+          1.3835076093673706,
+          0.6204444169998169
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_dais": {
+      "sha256": "a0a8ba4e5f2eeda5def6b8b79ac16e7f3385e6d9abed6c1d132eaa4be577b3a4",
+      "triangles": 1416,
+      "cap": 4000,
+      "materials": 5,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.6648398637771606,
+          -0.020090274512767792,
+          -0.608704149723053
+        ],
+        [
+          0.6766493320465088,
+          0.25039637088775635,
+          0.6058318018913269
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_detail": {
+      "sha256": "d975b3fdff952cc8ba129f4ab2339a7522836b26215a0340d56afca1a03fcaf8",
+      "triangles": 3996,
+      "cap": 7500,
+      "materials": 6,
+      "images": 5,
+      "mesh_local_bounds": [
+        [
+          -0.504589319229126,
+          -0.010356627404689789,
+          -0.5721619725227356
+        ],
+        [
+          0.5572521090507507,
+          0.4410000145435333,
+          0.47092577815055847
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_exterior": {
+      "sha256": "6e6656cd006d885689a1352ae24ae97a968d8035083463bc53fd40acc54ebc86",
+      "triangles": 5856,
+      "cap": 14000,
+      "materials": 6,
+      "images": 5,
+      "mesh_local_bounds": [
+        [
+          -1.3074091672897339,
+          -0.052726391702890396,
+          -1.1062560081481934
+        ],
+        [
+          1.3840817213058472,
+          2.515000104904175,
+          1.1038498878479004
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_floor_detail": {
+      "sha256": "58b14efe1f6ac7575edcb4d1083d5495161ffd47b5378c54156222f2b50a99d3",
+      "triangles": 1832,
+      "cap": 3000,
+      "materials": 4,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.40157774090766907,
+          0.001999998465180397,
+          -0.38742595911026
+        ],
+        [
+          0.39185041189193726,
+          0.11822081357240677,
+          0.4068574607372284
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_habitat": {
+      "sha256": "3be6d32e723ba1ae95ec3aba8e54b61dabe24aa0c21ec6e3c48dfadc46dc1d89",
+      "triangles": 5544,
+      "cap": 6500,
+      "materials": 7,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -1.6198701858520508,
+          -0.04748572036623955,
+          -1.302149772644043
+        ],
+        [
+          1.1747264862060547,
+          2.9200000762939453,
+          1.3350226879119873
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_landmark": {
+      "sha256": "53a05905a7a093dc192877a434f9ddd5a449de95ed7fc8c379d0c364b2d2ef16",
+      "triangles": 9992,
+      "cap": 14000,
+      "materials": 5,
+      "images": 6,
+      "mesh_local_bounds": [
+        [
+          -1.1393760442733765,
+          -0.08328370004892349,
+          -1.1156946420669556
+        ],
+        [
+          1.1299999952316284,
+          2.6500000953674316,
+          1.1743133068084717
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_life": {
+      "sha256": "a38342e5bdbc953514fc7d4adea4d37b202293f474a28b5f0ff7baba61829807",
+      "triangles": 988,
+      "cap": 2500,
+      "materials": 4,
+      "images": 3,
+      "mesh_local_bounds": [
+        [
+          -0.3111138343811035,
+          0.05999999865889549,
+          -0.23000001907348633
+        ],
+        [
+          0.3111138343811035,
+          0.19300000369548798,
+          0.24500003457069397
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_rock_0": {
+      "sha256": "e710abc8a347371b83edc26bbe2914274600b801ba8115a78f820ba0dead483b",
+      "triangles": 3568,
+      "cap": 10500,
+      "materials": 7,
+      "images": 7,
+      "mesh_local_bounds": [
+        [
+          -0.6302249431610107,
+          0,
+          -0.5809504389762878
+        ],
+        [
+          0.699999988079071,
+          1.4406299591064453,
+          0.6227776408195496
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_rock_1": {
+      "sha256": "7c9e91449d86fad5609670e9a8308dbe58a0a05badf6265a5113ff6a29f78150",
+      "triangles": 1664,
+      "cap": 10500,
+      "materials": 7,
+      "images": 7,
+      "mesh_local_bounds": [
+        [
+          -0.699999988079071,
+          0,
+          -0.557479739189148
+        ],
+        [
+          0.6418906450271606,
+          0.7377064824104309,
+          0.6274797320365906
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_rock_2": {
+      "sha256": "8194f116e3fad71e94815b66183afed97e9af161b156036f11802c5b8c2608f3",
+      "triangles": 1312,
+      "cap": 10500,
+      "materials": 5,
+      "images": 6,
+      "mesh_local_bounds": [
+        [
+          -0.6700000166893005,
+          0,
+          -0.5539175271987915
+        ],
+        [
+          0.6700000166893005,
+          0.7461506724357605,
+          0.6239175200462341
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_shrine": {
+      "sha256": "b37d1e7aba70a05062d5c5192083c708039cdaf08323a6dc2eb96af04596b08c",
+      "triangles": 1076,
+      "cap": 5000,
+      "materials": 4,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.4658963978290558,
+          -0.007990214973688126,
+          -0.41170257329940796
+        ],
+        [
+          0.4659019708633423,
+          1.1299999952316284,
+          0.41087597608566284
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_span": {
+      "sha256": "7fddb4ef128db1fb81b088d239e9d27e6b2d5f7af9d925d1bd0d2d6145db26fc",
+      "triangles": 4296,
+      "cap": 18000,
+      "materials": 7,
+      "images": 7,
+      "mesh_local_bounds": [
+        [
+          -1.3600000143051147,
+          0,
+          -0.5784742832183838
+        ],
+        [
+          1.3600000143051147,
+          1.6594889163970947,
+          0.6271644830703735
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_terrace": {
+      "sha256": "d0ee195a4f5288dfe2d763f0a36aaef9bd0fc662ca0a7593870862f424673133",
+      "triangles": 3580,
+      "cap": 9500,
+      "materials": 7,
+      "images": 8,
+      "mesh_local_bounds": [
+        [
+          -1.5035920143127441,
+          -0.002249985933303833,
+          -1.3450523614883423
+        ],
+        [
+          1.237770915031433,
+          1.0700000524520874,
+          1.234002947807312
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_threshold": {
+      "sha256": "a40ca116e7f50dbe571bf1140f8082c8ba007e4b6d06e8b1f6d51c27923e8e40",
+      "triangles": 1014,
+      "cap": 3500,
+      "materials": 5,
+      "images": 6,
+      "mesh_local_bounds": [
+        [
+          -0.8387261629104614,
+          -0.023511314764618874,
+          -0.4380669891834259
+        ],
+        [
+          0.8385634422302246,
+          0.8100000023841858,
+          0.45656993985176086
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_understory": {
+      "sha256": "28e5ec49b5c6c619086e819c5e36d6ea92e1a87fd96ac9045f4f60352a4f36ce",
+      "triangles": 1448,
+      "cap": 2600,
+      "materials": 9,
+      "images": 3,
+      "mesh_local_bounds": [
+        [
+          -0.7164645791053772,
+          -0.005796059966087341,
+          -0.7155295610427856
+        ],
+        [
+          0.7599999904632568,
+          0.28834766149520874,
+          0.7568265199661255
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_vista": {
+      "sha256": "a9cd7ee2c2623f30846163e0fc23e1c0ae4e78f8f3377cb7d423b52999020330",
+      "triangles": 8232,
+      "cap": 9500,
+      "materials": 14,
+      "images": 9,
+      "mesh_local_bounds": [
+        [
+          -1.664534091949463,
+          0.011199995875358582,
+          -1.307291030883789
+        ],
+        [
+          1.6150689125061035,
+          2.437103033065796,
+          1.4324482679367065
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_forest_wall": {
+      "sha256": "14b654ac127b0228efda3254ec393844e8150975a7053e569c6bba2cb8317797",
+      "triangles": 1664,
+      "cap": 10500,
+      "materials": 7,
+      "images": 7,
+      "mesh_local_bounds": [
+        [
+          -0.6943361759185791,
+          0,
+          -0.5570861101150513
+        ],
+        [
+          0.6700000166893005,
+          0.7469903230667114,
+          0.6270861625671387
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_material": {
+      "sha256": "96fb04473b28133901c228b089581d9d34e85a168aa59b949bb9a4fce3c468d6",
+      "triangles": 96,
+      "cap": 1800,
+      "materials": 2,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.20499999821186066,
+          0.019999999552965164,
+          -0.2424871176481247
+        ],
+        [
+          0.29708200693130493,
+          0.6800000071525574,
+          0.2424871176481247
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_cluster": {
+      "sha256": "8332b3b691b216638b8e8ba996db1d1caf84f9219adee8eebe6f66ac48976a55",
+      "triangles": 1008,
+      "cap": 3500,
+      "materials": 3,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.3989306688308716,
+          0.0038743503391742706,
+          -0.43022188544273376
+        ],
+        [
+          0.437552809715271,
+          0.47999998927116394,
+          0.43022188544273376
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_corner": {
+      "sha256": "a6fdace6d0c185c8de98b6fa752a58402754d021bebf20940406cda357248747",
+      "triangles": 870,
+      "cap": 5500,
+      "materials": 5,
+      "images": 8,
+      "mesh_local_bounds": [
+        [
+          -0.550000011920929,
+          0.06168694421648979,
+          -0.47385933995246887
+        ],
+        [
+          0.550000011920929,
+          1.114728331565857,
+          0.6138624548912048
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_dais": {
+      "sha256": "09cae2849bec5be9ad995b924cad9784f8ae2a235b0d05d402a32597af969af1",
+      "triangles": 752,
+      "cap": 4000,
+      "materials": 4,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.6061741709709167,
+          -0.020090274512767792,
+          -0.608704149723053
+        ],
+        [
+          0.6054054498672485,
+          0.3199999928474426,
+          0.6058318018913269
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_detail": {
+      "sha256": "db2209201662eb35c9a5e0225008f3a8ad2cd677e39e3c450720cd58b38866cc",
+      "triangles": 1976,
+      "cap": 5500,
+      "materials": 6,
+      "images": 6,
+      "mesh_local_bounds": [
+        [
+          -0.5331147909164429,
+          -0.012999996542930603,
+          -0.44184619188308716
+        ],
+        [
+          0.481547474861145,
+          0.4350000023841858,
+          0.46706533432006836
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_exterior": {
+      "sha256": "915263f85c829e62f5c93bc2e7a38d87f370fdf4450ccbf70a5a69b425f36f79",
+      "triangles": 2856,
+      "cap": 9500,
+      "materials": 6,
+      "images": 8,
+      "mesh_local_bounds": [
+        [
+          -1.3407719135284424,
+          0,
+          -0.9599105715751648
+        ],
+        [
+          1.316978096961975,
+          1.9414383172988892,
+          1.0033384561538696
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_floor_detail": {
+      "sha256": "5b23e0ec888bdbe9148b52952e921fc70d969faea0b74448cd9f76e9b1e2a814",
+      "triangles": 656,
+      "cap": 2500,
+      "materials": 3,
+      "images": 2,
+      "mesh_local_bounds": [
+        [
+          -0.2790653705596924,
+          0.001999996602535248,
+          -0.3203888237476349
+        ],
+        [
+          0.3303503692150116,
+          0.11500000208616257,
+          0.3203888237476349
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_habitat": {
+      "sha256": "e2c2cf07dd634e3b032862f871190de59a511789f0959f1ff9aabf5199ece104",
+      "triangles": 2794,
+      "cap": 5400,
+      "materials": 7,
+      "images": 6,
+      "mesh_local_bounds": [
+        [
+          -1.4144995212554932,
+          0.0007499903440475464,
+          -1.0643061399459839
+        ],
+        [
+          1.4192370176315308,
+          2.4241347312927246,
+          1.0074856281280518
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_landmark": {
+      "sha256": "5fd29272c29adb4ac8f105ebe93689f77c2bb87ff8ace151d4d82d6811f1fd3d",
+      "triangles": 1356,
+      "cap": 7500,
+      "materials": 6,
+      "images": 8,
+      "mesh_local_bounds": [
+        [
+          -0.8498237133026123,
+          -0.002249985933303833,
+          -0.9327690601348877
+        ],
+        [
+          0.9765474796295166,
+          1.993503451347351,
+          0.9327690601348877
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_life": {
+      "sha256": "976506b393109c5c39323e8a070fc41a2feeb1edf540cf2f94c8f6ce5aa271d3",
+      "triangles": 692,
+      "cap": 2500,
+      "materials": 5,
+      "images": 8,
+      "mesh_local_bounds": [
+        [
+          -0.34796494245529175,
+          0.00825384259223938,
+          -0.09000000357627869
+        ],
+        [
+          0.20473484694957733,
+          0.3400000035762787,
+          0.09799999743700027
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_rock_0": {
+      "sha256": "1f9a4691bf418e4603fb0821dfb43d1c6ac268557ec2df203b435c51945f8a3c",
+      "triangles": 1270,
+      "cap": 10500,
+      "materials": 4,
+      "images": 6,
+      "mesh_local_bounds": [
+        [
+          -0.6700000166893005,
+          0,
+          -0.5276666283607483
+        ],
+        [
+          0.6700000166893005,
+          1.3586976528167725,
+          0.5682728290557861
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_rock_1": {
+      "sha256": "911d6bef7d28ec6f415382a2e1d0cdc6ce0c7faa5dbab2725152655255efb37f",
+      "triangles": 1270,
+      "cap": 10500,
+      "materials": 5,
+      "images": 8,
+      "mesh_local_bounds": [
+        [
+          -0.6700000166893005,
+          0,
+          -0.5304878354072571
+        ],
+        [
+          0.6700000166893005,
+          1.3586976528167725,
+          0.5713611245155334
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_rock_2": {
+      "sha256": "db6b2e2f83f112fe2f7705e2c4d0bab8276d08f1e23c71706a13a966701eb4ae",
+      "triangles": 1270,
+      "cap": 10500,
+      "materials": 4,
+      "images": 6,
+      "mesh_local_bounds": [
+        [
+          -0.6700000166893005,
+          0,
+          -0.5283505320549011
+        ],
+        [
+          0.6700000166893005,
+          1.3585577011108398,
+          0.5662297010421753
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_shrine": {
+      "sha256": "5ca5320e0d05654f22f754b77ec3a48d1785f2dd74afa66a2639eb171db01ce3",
+      "triangles": 2388,
+      "cap": 6500,
+      "materials": 4,
+      "images": 2,
+      "mesh_local_bounds": [
+        [
+          -0.444703608751297,
+          -0.011164786294102669,
+          -0.4124515652656555
+        ],
+        [
+          0.544047474861145,
+          0.9249999523162842,
+          0.4147849678993225
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_span": {
+      "sha256": "961b02a20742029bc20859cd13f082488098d048d3a129c3012d673b949f43e9",
+      "triangles": 1606,
+      "cap": 18000,
+      "materials": 5,
+      "images": 8,
+      "mesh_local_bounds": [
+        [
+          -1.3600000143051147,
+          0,
+          -0.5302987098693848
+        ],
+        [
+          1.3600000143051147,
+          1.5078234672546387,
+          0.5714914202690125
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_terrace": {
+      "sha256": "e983d8d06c4ff5e3cc6b46aef4295f644bfb985d169e123da0e791f253651ea3",
+      "triangles": 2152,
+      "cap": 8500,
+      "materials": 7,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -1.1708745956420898,
+          -0.0059999823570251465,
+          -1.0334237813949585
+        ],
+        [
+          1.216216802597046,
+          1.4751557111740112,
+          0.9976687431335449
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_threshold": {
+      "sha256": "a6c2c041c6feb48f49d482f0a7cb7a5920747a8927587bfc2fd6b18e953f1269",
+      "triangles": 1212,
+      "cap": 3500,
+      "materials": 5,
+      "images": 8,
+      "mesh_local_bounds": [
+        [
+          -0.8527213931083679,
+          -0.0005000010132789612,
+          -0.4965372085571289
+        ],
+        [
+          0.8742947578430176,
+          0.6251646876335144,
+          0.4415912926197052
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_understory": {
+      "sha256": "083a92f4589fb956e44c4fd8ffd05e2d353bbe22c217b391900990f2d42eaba8",
+      "triangles": 2760,
+      "cap": 4200,
+      "materials": 4,
+      "images": 2,
+      "mesh_local_bounds": [
+        [
+          -0.5746162533760071,
+          -0.016117818653583527,
+          -0.5094072222709656
+        ],
+        [
+          0.5811648368835449,
+          0.7599999904632568,
+          0.4604739248752594
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_vista": {
+      "sha256": "14ba3fb64bf7c1e5cf6da0e44d985887c156435837927c108018373540ef07bc",
+      "triangles": 6152,
+      "cap": 9500,
+      "materials": 8,
+      "images": 8,
+      "mesh_local_bounds": [
+        [
+          -1.6410640478134155,
+          -0.015999987721443176,
+          -1.2576929330825806
+        ],
+        [
+          1.4416582584381104,
+          1.8080848455429077,
+          1.1325948238372803
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_reef_wall": {
+      "sha256": "6fdb7bea86560d57a91fb18fcd9314cd86265eb62afe9ddeeede6f6a3cb2b1e8",
+      "triangles": 1270,
+      "cap": 10500,
+      "materials": 4,
+      "images": 6,
+      "mesh_local_bounds": [
+        [
+          -0.6700000166893005,
+          0,
+          -0.530251681804657
+        ],
+        [
+          0.6700000166893005,
+          1.3586976528167725,
+          0.5714741349220276
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_spring": {
+      "sha256": "076532d9ed65befb09f85041183ec666f1a0ef5c93a09349ee33fef9f898021d",
+      "triangles": 1200,
+      "cap": 4000,
+      "materials": 3,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.5534536838531494,
+          -0.015796847641468048,
+          -0.5527750253677368
+        ],
+        [
+          0.5543400049209595,
+          0.3050236105918884,
+          0.5539032220840454
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_stairs": {
+      "sha256": "b335a00c56c1573308781e2cd37a03d5ded7900125c16e77694def5775287e73",
+      "triangles": 1284,
+      "cap": 5500,
+      "materials": 4,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.5849999785423279,
+          -0.018190531060099602,
+          -0.49857595562934875
+        ],
+        [
+          0.5849999785423279,
+          0.875,
+          0.497656911611557
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_cloud_habitat": {
+      "sha256": "68019af5d83db927a4672d5f36b463520b65209cd986d7a4d4cf481ffae29bb6",
+      "triangles": 2640,
+      "cap": 3800,
+      "materials": 2,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -1.350000262260437,
+          0.019999980926513672,
+          -0.6600000858306885
+        ],
+        [
+          1.3000001907348633,
+          1.065000057220459,
+          0.6800001263618469
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_cluster": {
+      "sha256": "2712d9ae228d01632d2d45ede6d8dd834cb47fb581d09cff36570fa4e010cd45",
+      "triangles": 272,
+      "cap": 3500,
+      "materials": 3,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.3799999952316284,
+          0.009999997913837433,
+          -0.375
+        ],
+        [
+          0.3799999952316284,
+          0.6100000143051147,
+          0.375
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_corner": {
+      "sha256": "977c536dd10310fc40b2046e1d9f7b329e6c1fb53b11ea1245a8981d9be1210b",
+      "triangles": 1644,
+      "cap": 6500,
+      "materials": 4,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.5556846261024475,
+          0.015000000596046448,
+          -0.5556846261024475
+        ],
+        [
+          0.5556846261024475,
+          1.600000023841858,
+          0.5556846261024475
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_crystal_habitat": {
+      "sha256": "30311781382c6559c93d5b4b439fff0b1ae1d3e7875b7b4fb452404e70170443",
+      "triangles": 1796,
+      "cap": 3900,
+      "materials": 6,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -1.2949285507202148,
+          -0.0022263459395617247,
+          -0.8883864283561707
+        ],
+        [
+          1.2512519359588623,
+          2.869999885559082,
+          0.9964377880096436
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_dais": {
+      "sha256": "7e02db8c62ee6dd91cb53718f5541677b1bd4f66c68e988874f80bed2fbd3dd8",
+      "triangles": 752,
+      "cap": 4000,
+      "materials": 4,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.6061741709709167,
+          -0.020090274512767792,
+          -0.608704149723053
+        ],
+        [
+          0.6054054498672485,
+          0.3199999928474426,
+          0.6058318018913269
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_detail": {
+      "sha256": "917848fe73c15bcb4228089652bc0c70de1e4bc0ef19b889d374ec50fe878aff",
+      "triangles": 716,
+      "cap": 4000,
+      "materials": 4,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.458723247051239,
+          -0.013801166787743568,
+          -0.4399999976158142
+        ],
+        [
+          0.4451749920845032,
+          0.6399999856948853,
+          0.4399999976158142
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_exterior": {
+      "sha256": "123b094c2086e64143c7efb1d04136261591868df76c002dfc488574f8a9af88",
+      "triangles": 3292,
+      "cap": 8500,
+      "materials": 5,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -1.2592763900756836,
+          -0.01922396570444107,
+          -0.9411118626594543
+        ],
+        [
+          1.2639012336730957,
+          2.369999885559082,
+          0.9318252801895142
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_floor_detail": {
+      "sha256": "07a13f8e0c979712d238a3c069b604e55d2a63795450f78bea97b9363acc7102",
+      "triangles": 988,
+      "cap": 2500,
+      "materials": 3,
+      "images": 2,
+      "mesh_local_bounds": [
+        [
+          -0.49000000953674316,
+          0.003999998793005943,
+          -0.49000000953674316
+        ],
+        [
+          0.49000000953674316,
+          0.0820000022649765,
+          0.49000000953674316
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_habitat": {
+      "sha256": "547d4625aa85425d745d12749446f524fbd114c4361cfef89a5bb6d518ea59a2",
+      "triangles": 2296,
+      "cap": 5500,
+      "materials": 8,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -1.2769739627838135,
+          -0.06499999761581421,
+          -1.0260941982269287
+        ],
+        [
+          1.3812379837036133,
+          2.869999885559082,
+          1.3002382516860962
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_landmark": {
+      "sha256": "ca20ca2403ce7540b718c811071ff3a6c6e018a97def3c7ab3c7b8340224622f",
+      "triangles": 2636,
+      "cap": 7000,
+      "materials": 5,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -1.0199999809265137,
+          -0.015851059928536415,
+          -0.3177091181278229
+        ],
+        [
+          1.0344539880752563,
+          2.130000114440918,
+          0.4452627897262573
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_life": {
+      "sha256": "1426ae288e1469193697bead60c3022a524d24d75cdea1d10eb84249eeebf8b5",
+      "triangles": 152,
+      "cap": 1600,
+      "materials": 3,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.14749999344348907,
+          0.034999996423721313,
+          -0.10392304509878159
+        ],
+        [
+          0.2565700113773346,
+          0.36000001430511475,
+          0.10392304509878159
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_rock_0": {
+      "sha256": "83ea36f32355fbace1d353f89078865d80b0164ed45d6e24847aeabbd8817d16",
+      "triangles": 908,
+      "cap": 10500,
+      "materials": 4,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.6700000166893005,
+          0.02000001072883606,
+          -0.5199999809265137
+        ],
+        [
+          0.6700000166893005,
+          1.309999942779541,
+          0.4000000059604645
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_rock_1": {
+      "sha256": "bed4f5015e7c0069fcee658d460baaf8f8c7260007b251e72d0280d645289e6e",
+      "triangles": 920,
+      "cap": 10500,
+      "materials": 3,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.6700000166893005,
+          0.02000001072883606,
+          -0.5199999809265137
+        ],
+        [
+          0.6700000166893005,
+          1.309999942779541,
+          0.4000000059604645
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_rock_2": {
+      "sha256": "f83837dc84c8cd326c495d760b6241709b51446c4c7ca99850d81851d14843d4",
+      "triangles": 952,
+      "cap": 10500,
+      "materials": 4,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.6700000166893005,
+          0.02000001072883606,
+          -0.5199999809265137
+        ],
+        [
+          0.6700000166893005,
+          1.3700001239776611,
+          0.4000000059604645
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_ruin_habitat": {
+      "sha256": "cae03bb1d7a98d2ceb8b510ab8377d28fd67d515b943c680f11e03bd2ffb55fa",
+      "triangles": 4044,
+      "cap": 4400,
+      "materials": 5,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -1.3625397682189941,
+          -0.0022263459395617247,
+          -0.9211798906326294
+        ],
+        [
+          1.314245343208313,
+          2.2699999809265137,
+          1.0311936140060425
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_shrine": {
+      "sha256": "0c4bdae713980ae35e16b256b531c2166b813982a3b5eb692c6abc67beb83c1b",
+      "triangles": 632,
+      "cap": 4200,
+      "materials": 4,
+      "images": 2,
+      "mesh_local_bounds": [
+        [
+          -0.4358636438846588,
+          -0.014962202869355679,
+          -0.41236332058906555
+        ],
+        [
+          0.4432339668273926,
+          1.159999966621399,
+          0.4052913188934326
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_span": {
+      "sha256": "fe5e1ff6f1f90dccdd927af256a37f6551dc4cf87081c7fc11cbd455b0e08957",
+      "triangles": 1556,
+      "cap": 18000,
+      "materials": 4,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -1.3600000143051147,
+          0.02000001072883606,
+          -0.5199999809265137
+        ],
+        [
+          1.3600000143051147,
+          1.4800000190734863,
+          0.4000000059604645
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_terrace": {
+      "sha256": "b6a546817b946587fb8bc5a5203b2cc9a2303273c0eb1e74651499dfe4da3120",
+      "triangles": 1208,
+      "cap": 5500,
+      "materials": 5,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -1.1703146696090698,
+          -0.01856416091322899,
+          -1.1632205247879028
+        ],
+        [
+          1.1708239316940308,
+          1.0299999713897705,
+          1.1714704036712646
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_threshold": {
+      "sha256": "d666ca88c7870d33264e223a2cf2096cfa4ca6bbc3dece973450534a58610024",
+      "triangles": 932,
+      "cap": 3500,
+      "materials": 4,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.8043880462646484,
+          -0.023741580545902252,
+          -0.3908039331436157
+        ],
+        [
+          0.8037433624267578,
+          0.75,
+          0.39261046051979065
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_understory": {
+      "sha256": "c3466b1191d9fa266edaaf53f2bc5e9623c61606eb6e3ba4206dd6bdcd8ff0cc",
+      "triangles": 944,
+      "cap": 2400,
+      "materials": 5,
+      "images": 2,
+      "mesh_local_bounds": [
+        [
+          -0.3622831404209137,
+          -0.006967016961425543,
+          -0.5218518972396851
+        ],
+        [
+          0.5799999833106995,
+          0.4300000071525574,
+          0.5218518972396851
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_vista": {
+      "sha256": "eb190fd832fd0193775b9b322b73bea3cf3206fac06b3b35619f9e8ef290112b",
+      "triangles": 3504,
+      "cap": 6500,
+      "materials": 5,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.990868091583252,
+          0,
+          -0.7697070837020874
+        ],
+        [
+          1.0399999618530273,
+          2.2849998474121094,
+          0.889877438545227
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "dungeon_star_wall": {
+      "sha256": "fceb8c9ae4c2a839b67cbe201397c29153072a00549eed8a8a3521d41e1cdc92",
+      "triangles": 920,
+      "cap": 10500,
+      "materials": 3,
+      "images": 4,
+      "mesh_local_bounds": [
+        [
+          -0.6700000166893005,
+          0.02000001072883606,
+          -0.5199999809265137
+        ],
+        [
+          0.6700000166893005,
+          1.309999942779541,
+          0.4000000059604645
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "foot": {
+      "sha256": "1b3c6b98c7f62236922c6332b2e21cb8d47748744b64a82403d256eb5e0df7bf",
+      "triangles": 936,
+      "cap": 7000,
+      "materials": 2,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.3400001525878906,
+          -0.2070000022649765,
+          -0.33500000834465027
+        ],
+        [
+          0.3400000333786011,
+          0.20000000298023224,
+          0.33500009775161743
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "garden_island": {
+      "sha256": "608c81eecf87877b3fb63d9b71560dfc60d21743a6d331ae4c5b21520c9e2658",
+      "triangles": 15964,
+      "cap": 30000,
+      "materials": 9,
+      "images": 2,
+      "mesh_local_bounds": [
+        [
+          -2.8368632793426514,
+          -3.1999998092651367,
+          -2.8368632793426514
+        ],
+        [
+          2.8368632793426514,
+          3.2800002098083496,
+          2.8368632793426514
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "gem": {
+      "sha256": "508437bb7d319e678ef1052ffe7fa4b863ffbe4337c2b69c2c7283baaf554f97",
+      "triangles": 1016,
+      "cap": 6000,
+      "materials": 2,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.48499998450279236,
+          0.41499999165534973,
+          -0.3559722602367401
+        ],
+        [
+          0.48499998450279236,
+          1.3849999904632568,
+          0.3559722602367401
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "island": {
+      "sha256": "6d65c5d14712417941995ce1eb271c3c109c4953abc77f6aa79cc7dbaf4ac21b",
+      "triangles": 16796,
+      "cap": 55000,
+      "materials": 9,
+      "images": 3,
+      "mesh_local_bounds": [
+        [
+          -2.690000057220459,
+          -3.799999952316284,
+          -2.690000057220459
+        ],
+        [
+          2.690000057220459,
+          4.579999923706055,
+          2.690000057220459
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "jetpack": {
+      "sha256": "6833a9aa89bcd8eaed5fcef1363224df905e5bdaa339772d6a576d39f4f50768",
+      "triangles": 2796,
+      "cap": 12000,
+      "materials": 4,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.5699999928474426,
+          -0.6499999761581421,
+          -0.27000001072883606
+        ],
+        [
+          0.5699999928474426,
+          0.675000011920929,
+          0.12000004947185516
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "low_bar": {
+      "sha256": "f4ca0ce3616124f5055afa04a91a274f2e5459ea32351e40a89597de11b47dd0",
+      "triangles": 916,
+      "cap": 12000,
+      "materials": 4,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.8855999708175659,
+          0,
+          -0.23000000417232513
+        ],
+        [
+          0.8855999112129211,
+          0.9322500228881836,
+          0.23000000417232513
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "magnet": {
+      "sha256": "e4fb97b7e3b0f8ccf6f544f213088b9c881b1048dd32a3b63202de1f585be6cc",
+      "triangles": 2588,
+      "cap": 18000,
+      "materials": 2,
+      "images": 1,
+      "mesh_local_bounds": [
+        [
+          -0.49000000953674316,
+          0.4100000262260437,
+          -0.11999999731779099
+        ],
+        [
+          0.49000000953674316,
+          1.2950000762939453,
+          0.11999999731779099
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "moon_island": {
+      "sha256": "d68dc95533f10e21bbbd51c69476e6ecae21ee73ff3965a2fce6222e03ec1c22",
+      "triangles": 5460,
+      "cap": 18000,
+      "materials": 8,
+      "images": 2,
+      "mesh_local_bounds": [
+        [
+          -2.587283134460449,
+          -2.8499999046325684,
+          -2.587283134460449
+        ],
+        [
+          2.587283134460449,
+          3.8838400840759277,
+          2.587283134460449
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "mosskit": {
+      "sha256": "a17de9544d1d9d6aaacf6a09214c05cc4d1a2e1b5b26ed03fc0ceda875c450ff",
+      "triangles": 3980,
+      "cap": 26000,
+      "materials": 5,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.7400003671646118,
+          0.09000003337860107,
+          -0.8350000381469727
+        ],
+        [
+          0.7400000691413879,
+          1.9230879545211792,
+          0.6875
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "palace": {
+      "sha256": "a373b464fa5880c7f63318e288def87634b466cb33cee0bc92442ed16e7cc459",
+      "triangles": 7012,
+      "cap": 35000,
+      "materials": 7,
+      "images": 2,
+      "mesh_local_bounds": [
+        [
+          -4.085081100463867,
+          -3.5,
+          -4.085081100463867
+        ],
+        [
+          4.085081100463867,
+          5.304999828338623,
+          4.085081100463867
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "portal": {
+      "sha256": "e98a74c8fc92dba68f283843784355b1db15f7b91bbb58808d021c23c5a3c346",
+      "triangles": 6756,
+      "cap": 20000,
+      "materials": 3,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -3.8949999809265137,
+          0,
+          -0.4650000035762787
+        ],
+        [
+          3.8949999809265137,
+          6.275500297546387,
+          0.48499998450279236
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "rainbow": {
+      "sha256": "e755a4683674cdb1889f953722bce32d2c49c2f9763b3e57f487d844afdec7ac",
+      "triangles": 672,
+      "cap": 1800,
+      "materials": 7,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -12,
+          0,
+          0
+        ],
+        [
+          12,
+          12,
+          0
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "rescue": {
+      "sha256": "e4341147d90a9d18dac5188947655289d3694b00f79f949895e95400b8381f62",
+      "triangles": 1824,
+      "cap": 14000,
+      "materials": 5,
+      "images": 1,
+      "mesh_local_bounds": [
+        [
+          -0.5654870271682739,
+          0.1199999749660492,
+          -0.41999998688697815
+        ],
+        [
+          0.5654870867729187,
+          1,
+          0.3449999988079071
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "reward_spark": {
+      "sha256": "4fa418e778a777c95a3586b2d73cf523dfc44b3d59ced78b3461b246a031de67",
+      "triangles": 28,
+      "cap": 500,
+      "materials": 1,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.10000000149011612,
+          -0.10000000149011612,
+          -0.017999999225139618
+        ],
+        [
+          0.10000000149011612,
+          0.10000000149011612,
+          0.017999999225139618
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "roller": {
+      "sha256": "7e5301333def5dc965c1e49cb976e1619a076f82bc6e3af9fcc589155ac62b51",
+      "triangles": 2040,
+      "cap": 13000,
+      "materials": 4,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.67249995470047,
+          0.00999993085861206,
+          -0.6399999856948853
+        ],
+        [
+          0.6725000143051147,
+          1.2899999618530273,
+          0.6399999856948853
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "royal_gate": {
+      "sha256": "624245f7a12e1568199f53a6e737228d273a2f0f0523e401bcb4f1618b0bdbfd",
+      "triangles": 12856,
+      "cap": 32000,
+      "materials": 7,
+      "images": 2,
+      "mesh_local_bounds": [
+        [
+          -4.398804664611816,
+          0,
+          -0.7488044500350952
+        ],
+        [
+          4.398804187774658,
+          6.789999961853027,
+          0.74880450963974
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "shield": {
+      "sha256": "7dbe82b77b3b18b582e3f2e96840eb7ab875d7a6e26a20fa615b5080760de6dd",
+      "triangles": 1548,
+      "cap": 10000,
+      "materials": 3,
+      "images": 1,
+      "mesh_local_bounds": [
+        [
+          -0.45500022172927856,
+          0.3799999952316284,
+          -0.125
+        ],
+        [
+          0.4550000727176666,
+          1.4199999570846558,
+          0.17999999225139618
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "sky_ring": {
+      "sha256": "8d5d483da5b027afd664095b01b22f0ed3270d1b34d1d29385ab36485cb28622",
+      "triangles": 1424,
+      "cap": 7000,
+      "materials": 3,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.7860000133514404,
+          1.2639999389648438,
+          -0.07500003278255463
+        ],
+        [
+          0.7860000133514404,
+          2.8359999656677246,
+          0.09000000357627869
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "smash": {
+      "sha256": "75dd46044febbf9e6e0deaf09c59c8e85a579d6c583f4c803c8f96e05568c372",
+      "triangles": 548,
+      "cap": 4000,
+      "materials": 2,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.6150000095367432,
+          0.32499998807907104,
+          -0.10000000149011612
+        ],
+        [
+          0.6150000095367432,
+          1.5550000667572021,
+          0.10000000149011612
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "snack": {
+      "sha256": "7facf6544182d49669ae64c81569eac687fb7131ba4a14febb1f1a452facb19d",
+      "triangles": 1304,
+      "cap": 10000,
+      "materials": 3,
+      "images": 1,
+      "mesh_local_bounds": [
+        [
+          -0.3832647502422333,
+          0.5400000214576721,
+          -0.3832647502422333
+        ],
+        [
+          0.3832647502422333,
+          0.9350000023841858,
+          0.3832647502422333
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "spring": {
+      "sha256": "6b11b0d23f5bceef2a9ac177e777a3f99c0d0b09788ba9e33ed66d796276109c",
+      "triangles": 2776,
+      "cap": 12000,
+      "materials": 3,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.38499999046325684,
+          0.025000005960464478,
+          -0.38499999046325684
+        ],
+        [
+          0.38499999046325684,
+          1.4950000047683716,
+          0.38499999046325684
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "story_card": {
+      "sha256": "583b5075f196b162912116366febb90cfc4cb273a0373e56944bbc4d8db322bd",
+      "triangles": 1412,
+      "cap": 6500,
+      "materials": 3,
+      "images": 1,
+      "mesh_local_bounds": [
+        [
+          -0.36000001430511475,
+          0.45000001788139343,
+          -0.04500000178813934
+        ],
+        [
+          0.36000001430511475,
+          1.3899999856948853,
+          0.12999999523162842
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "surf_board": {
+      "sha256": "7ecc053b8c4757cf7837146682c649bd99cd65c420edd0d857d34fee32d17ec5",
+      "triangles": 2084,
+      "cap": 12000,
+      "materials": 4,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.5900002717971802,
+          0.5799999237060547,
+          -1.1749999523162842
+        ],
+        [
+          0.5900000333786011,
+          0.8524999618530273,
+          1.1750001907348633
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "surf_pickup": {
+      "sha256": "6167f9713f78400c0495feef28801fcde0eaad9a3e51160e3086d3979e8f4fc5",
+      "triangles": 2596,
+      "cap": 15000,
+      "materials": 4,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.7750000357627869,
+          0.10499995946884155,
+          -1.1749999523162842
+        ],
+        [
+          0.7750000953674316,
+          1.6549999713897705,
+          1.1750001907348633
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "tall": {
+      "sha256": "42a21aaa2d8ad03b1e18ef6a29ccfbb674e8dc0d67495dadf9c5cac33c174413",
+      "triangles": 1208,
+      "cap": 15000,
+      "materials": 4,
+      "images": 1,
+      "mesh_local_bounds": [
+        [
+          -0.7599999904632568,
+          0,
+          -0.41999998688697815
+        ],
+        [
+          0.7599999904632568,
+          3.0999999046325684,
+          0.5600000023841858
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "time_orb": {
+      "sha256": "95c734fe8879a31f5e1cd0c9e4785e8351e34ed9da4dac527c480bd1d19a0031",
+      "triangles": 1040,
+      "cap": 9000,
+      "materials": 3,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.48499998450279236,
+          0.4350000321865082,
+          -0.10999999940395355
+        ],
+        [
+          0.48499998450279236,
+          1.4049999713897705,
+          0.17500001192092896
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "treasure_gate": {
+      "sha256": "2ebc63180df7f9747bf84449d1d1d9eef24d03d4c25e3abab6d3d54bd088c26a",
+      "triangles": 5424,
+      "cap": 14000,
+      "materials": 3,
+      "images": 0,
+      "mesh_local_bounds": [
+        [
+          -0.9299999475479126,
+          0,
+          -0.23000000417232513
+        ],
+        [
+          0.9299999475479126,
+          2.694999933242798,
+          0.23624998331069946
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    },
+    "windmill_island": {
+      "sha256": "002e95f1e0f45bbe70e82cb3460b0352f200c0d1a126c45e6311b72d5610e8f3",
+      "triangles": 7744,
+      "cap": 28000,
+      "materials": 9,
+      "images": 3,
+      "mesh_local_bounds": [
+        [
+          -2.5880126953125,
+          -3.1999998092651367,
+          -2.5880126953125
+        ],
+        [
+          2.5880126953125,
+          4.271095275878906,
+          2.5880126953125
+        ]
+      ],
+      "technical_pass": true,
+      "art_approved": false,
+      "android_approved": false
+    }
+  },
+  "count": 106,
+  "scope": "technical validation only; no visual or device approval"
+}

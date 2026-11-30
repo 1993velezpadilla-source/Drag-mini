@@ -1,3 +1,9 @@
+# Latest checkpoint — A09 Blender exporter repair
+
+2026-11-30. A08 is remotely verified at `22b5d523ac1a57f3f8fb4c6f14ad1ab30db1e21d`; this commit contains A09. `blender_assets.py` now sets an active mesh/curve before conversion. Complete Blender 4.3.2 generation and independent audit PASS for 106 GLBs. Durable audit hashes/logs are in `review-a09-export/`. Binary outputs are reproducible build intermediates; source remains the original generator. Pinned 4.4.1 timeline PASS after A08.
+
+Next: inspect actual A08/A09 remote CI and Android export; verify visible six-material shader compilation in review CI. Local display sockets prevented visible captures. Then capture the authored biome interactions and continue art corrections. No APK success, artistic approval, real-biome visual acceptance or physical Android measurement is claimed. 20 individual iterations / 569 pending / 0 approved. No merge or release.
+
 # Latest checkpoint — A08 auxiliary bake repair
 
 2026-11-30. A07 is remotely verified as `ad9ebe75e51350f96146c8154180eae9c081387e`; this commit is A08. Source: `bake_combat_frames.gd`, `test_combat_auxiliary_bake.gd`, workflows and six-material visible compile fixture. Fresh pinned Godot 4.4.1 results: auxiliary test PASS, complete frame bake 589 moves / 7,068 frames PASS, 30 auxiliary textures / 30,720 bytes PASS, material bindings PASS. APK integrity checks retain exact nonempty payload validation. Attack routes remain 3D.
