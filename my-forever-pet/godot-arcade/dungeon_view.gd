@@ -4315,6 +4315,61 @@ func build_woods_rock_formations(low:Vector2i,width:int,depth:int,heights:Packed
 	geometry.add_child(detail)
 	print("KINDRIA_A40_16_ROCKS groups=",accepted.size()," stones=",stones," banks=",banks," roots=",roots)
 
+# A40.17: miniature forest-floor communities with distinct 3D morphologies.
+func woods_floor_fungus(st:SurfaceTool,at:Vector2,size_value:float,kind:int,tint:Color,low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
+	if kind==0:
+		woods_micro_fungus(st,at,size_value,tint,low,width,depth,heights)
+		return
+	var base:=woods_micro_point(at,-.012,low,width,depth,heights)
+	if kind==1:
+		# Tall conical woodland fungus, rather than the existing round cap.
+		var stem:=base+Vector3.UP*size_value*.94
+		woods_micro_tube(st,PackedVector3Array([base,stem]),PackedFloat32Array([size_value*.10,size_value*.065]),Color("#d0bc98"),Color("#b2a17b"),9)
+		woods_micro_tube(st,PackedVector3Array([stem-Vector3.UP*size_value*.12,stem+Vector3.UP*size_value*.06,stem+Vector3.UP*size_value*.34,stem+Vector3.UP*size_value*.47]),PackedFloat32Array([size_value*.44,size_value*.48,size_value*.20,size_value*.025]),tint,tint.lightened(.17),14)
+	else:
+		# Low layered shelf fungus: compact ruffled caps in a tiered rosette.
+		for j in range(3):
+			var angle:float=float(j)*2.4
+			var offset:=Vector3(cos(angle),0.0,sin(angle))*size_value*.23
+			var center:=base+offset+Vector3.UP*size_value*(.21+.16*float(j))
+			var cap:float=size_value*(.48-.07*float(j))
+			woods_micro_tube(st,PackedVector3Array([center-Vector3.UP*size_value*.09,center,center+Vector3.UP*size_value*.12]),PackedFloat32Array([cap*.62,cap,cap*.78]),tint.darkened(.13),tint.lightened(.22),15)
+
+func woods_floor_flower(st:SurfaceTool,at:Vector2,size_value:float,yaw:float,tint:Color,low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
+	var base:=woods_micro_point(at,-.016,low,width,depth,heights)
+	var axis:=Vector3(cos(yaw),0.0,sin(yaw))
+	var bend:=base+Vector3.UP*size_value*.48+axis*size_value*.09
+	var head:=base+Vector3.UP*size_value+axis*size_value*.18
+	woods_micro_tube(st,PackedVector3Array([base,bend,head]),PackedFloat32Array([.009,.007,.005]),Color("#597044"),Color("#91a05a"),6)
+	for sign_value in [-1.0,1.0]:
+		var side:=Vector3(-axis.z,0.0,axis.x)*float(sign_value)
+		woods_botanical_blade(st,bend,bend+side*size_value*.36+Vector3.UP*size_value*.14,axis,size_value*.09,Color("#72954b"),0.0,0.0)
+	for petal in range(5):
+		var angle:float=yaw+float(petal)*TAU/5.0
+		var radial:=Vector3(cos(angle),0.0,sin(angle))
+		var side:=Vector3(-radial.z,0.0,radial.x)
+		var tip:=head+radial*size_value*.24+Vector3.UP*size_value*.065
+		woods_botanical_blade(st,head,tip,side,size_value*.095,tint,0.0,0.0)
+	woods_micro_tube(st,PackedVector3Array([head,head+Vector3.UP*size_value*.045]),PackedFloat32Array([size_value*.065,size_value*.040]),Color("#d5ad50"),Color("#e3c66c"),9)
+
+func woods_floor_deadwood(st:SurfaceTool,origin:Vector2,axis:Vector2,cross_axis:Vector2,low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
+	# Broken bark, a smaller exposed wood core and embedded fallen branches.
+	var centers:=PackedVector3Array()
+	for j in range(5):
+		var t:float=float(j)/4.0
+		var at:Vector2=origin+axis*lerpf(-.43,.43,t)+cross_axis*sin(t*PI)*.055
+		centers.append(woods_micro_point(at,.095,low,width,depth,heights))
+	woods_micro_tube(st,centers,PackedFloat32Array([.13,.145,.12,.105,.068]),Color("#554130"),Color("#697846"),15)
+	var end:Vector3=centers[4]
+	var direction:Vector3=(end-centers[3]).normalized()
+	woods_micro_tube(st,PackedVector3Array([end,end+direction*.035,end+direction*.062]),PackedFloat32Array([.052,.047,.021]),Color("#b09062"),Color("#b09062"),12)
+	for j in range(2):
+		var sign_value:float=-1.0 if j==0 else 1.0
+		var root:Vector3=centers[j+1]
+		var tip_at:Vector2=origin+axis*(.11*float(j)) + cross_axis*sign_value*.39
+		var tip:=woods_micro_point(tip_at,.025,low,width,depth,heights)
+		woods_micro_tube(st,PackedVector3Array([root,root.lerp(tip,.55)+Vector3.UP*.045,tip]),PackedFloat32Array([.047,.032,.009]),Color("#654b34"),Color("#72804a"),9)
+
 func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array,ecology:Dictionary)->void:
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -4322,6 +4377,9 @@ func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFlo
 	var log_count:int=0
 	var fungus_count:int=0
 	var root_count:int=0
+	var flower_count:int=0
+	var community_count:int=0
+	var fungus_kinds:Array[int]=[0,0,0]
 	var accepted:int=0
 	var used:Dictionary={}
 	# Round robin room sectors; visual RNG is isolated from combat and loot.
@@ -4337,8 +4395,15 @@ func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFlo
 		if not safe:continue
 		var origin:=Vector2(q)*1.4
 		var ground_y:float=woods_micro_height(origin,low,width,depth,heights)
-		# All generated forms fit within this one exterior-cell footprint.
-		var bounds:=AABB(Vector3(origin.x-.65,ground_y-.25,origin.y-.65),Vector3(1.30,.82,1.30))
+		# Account for sculpted slopes across the entire decoration footprint.
+		var minimum:float=ground_y
+		var maximum:float=ground_y
+		for dx in [-.65,0.0,.65]:
+			for dz in [-.65,0.0,.65]:
+				var sample:float=woods_micro_height(origin+Vector2(dx,dz),low,width,depth,heights)
+				minimum=minf(minimum,sample)
+				maximum=maxf(maximum,sample)
+		var bounds:=AABB(Vector3(origin.x-.65,minimum-.25,origin.y-.65),Vector3(1.30,maximum-minimum+.82,1.30))
 		if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
 		for scenic in scenic_bounds:
 			if scenic.intersects(bounds):safe=false;break
@@ -4363,13 +4428,13 @@ func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFlo
 			axis=-bank.normalized()
 			cross_axis=Vector2(-axis.y,axis.x)
 		if family==0 and log_count<26:
-			var centers:=PackedVector3Array()
-			for j in range(5):
-				var t:float=float(j)/4.0
-				var at:Vector2=origin+axis*lerpf(-.48,.48,t)+cross_axis*sin(t*PI)*.07
-				centers.append(woods_micro_point(at,.085,low,width,depth,heights))
-			woods_micro_tube(st,centers,PackedFloat32Array([.105,.13,.12,.10,.075]),Color("#624733"),Color("#72814a"),13)
+			woods_floor_deadwood(st,origin,axis,cross_axis,low,width,depth,heights)
 			log_count+=1
+			if fungus_count<84:
+				var kind:int=2
+				woods_floor_fungus(st,origin+cross_axis*.27,.18,kind,Color("#b28a60"),low,width,depth,heights)
+				fungus_count+=1;fungus_kinds[kind]+=1
+				community_count+=1
 		elif family==1 and root_count<32:
 			var centers:=PackedVector3Array()
 			for j in range(5):
@@ -4377,14 +4442,36 @@ func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFlo
 				var at:Vector2=origin+axis*lerpf(-.44,.44,t)+cross_axis*sin(t*PI)*.11
 				centers.append(woods_micro_point(at,lerpf(.025,-.015,t),low,width,depth,heights))
 			woods_micro_tube(st,centers,PackedFloat32Array([.095,.073,.052,.032,.012]),Color("#6c4b32"),Color("#637747"),10)
+			for branch_index in range(2):
+				var sign_value:float=-1.0 if branch_index==0 else 1.0
+				var tip_at:Vector2=origin+axis*.32+cross_axis*sign_value*.32
+				var tip:=woods_micro_point(tip_at,-.015,low,width,depth,heights)
+				var start:Vector3=centers[branch_index+1]
+				woods_micro_tube(st,PackedVector3Array([start,start.lerp(tip,.5)+Vector3.UP*.025,tip]),PackedFloat32Array([.043,.026,.008]),Color("#6c4b32"),Color("#637747"),9)
 			root_count+=1
 		elif family in [2,3] and fungus_count<84:
 			var count:int=mini(3,84-fungus_count)
 			for j in range(count):
 				var offset:=Vector2(cos(float(j)*2.4+angle),sin(float(j)*2.4+angle))*.19
+				var kind:int=posmod(q.x*13+q.y*7+j,3)
 				var tint:Color=Color("#a5683b").lerp(Color("#d1a35c"),rng.randf())
-				woods_micro_fungus(st,origin+offset,rng.randf_range(.16,.27),tint,low,width,depth,heights)
-				fungus_count+=1
+				if kind==1:tint=Color("#997452").lerp(Color("#d1bd91"),rng.randf())
+				if kind==2:tint=Color("#ad8057").lerp(Color("#d6a97a"),rng.randf())
+				woods_floor_fungus(st,origin+offset,rng.randf_range(.16,.27),kind,tint,low,width,depth,heights)
+				fungus_count+=1;fungus_kinds[kind]+=1
+			community_count+=1
+		elif family in [4,5] and weights.z<.30 and flower_count<96:
+			var flower_total:int=mini(4,96-flower_count)
+			var palette:Array[Color]=[Color("#e5d9aa"),Color("#b5a0cf"),Color("#e0bc72")]
+			var tint:Color=palette[posmod(q.x*7+q.y*13,3)]
+			for j in range(flower_total):
+				var yaw:float=angle+float(j)*TAU/4.0
+				var offset:=Vector2(cos(yaw),sin(yaw))*rng.randf_range(.16,.27)
+				woods_floor_flower(st,origin+offset,rng.randf_range(.16,.29),yaw,tint,low,width,depth,heights)
+				flower_count+=1
+			# Complement the flowers with a compact fern in the same habitat.
+			woods_botanical_fern(st,woods_micro_point(origin,-.015,low,width,depth,heights),angle,.19,weights.z>.08)
+			community_count+=1
 		else:
 			for j in range(5):
 				var a:float=rng.randf_range(0.0,TAU)
@@ -4406,6 +4493,7 @@ func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFlo
 	detail.material_override=material
 	geometry.add_child(detail)
 	print("KINDRIA_A40_4_MICRODETAILS cells=",accepted," logs=",log_count," roots=",root_count," fungi=",fungus_count," leaves=",leaf_count)
+	print("KINDRIA_A40_17_FLOOR communities=",community_count," flowers=",flower_count," mushroom_morphologies=",fungus_kinds," deadwood=",log_count," branched_roots=",root_count)
 
 # A40.5: botanical details use real host triangles or terrain anchors.
 func woods_botanical_blade(st:SurfaceTool,base:Vector3,tip:Vector3,side:Vector3,span:float,tint:Color,base_bend:float=0.0,tip_bend:float=.75)->void:
