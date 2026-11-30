@@ -1130,18 +1130,14 @@ def forest_architecture(width,seed,style=0):
   end=side*(half-.08-.06*(k//2))
   z=.37+.10*(k//2)
   tube([(x,.72,-.23),(x+side*.11,.40,-.02),((x+end)*.5,.18,.25),(end,.065,z)],[.13,.12,.075,.018],bark,9)
- if style!=2 or width>2:
-  h=1.65 if width>2 else 1.24
-  tube([(x,.30,-.22),(x-.12,.69,-.24),(x+.04,h-.30,-.24),(x+.15,h,-.24)],[.24,.18,.12,.042],bark,12)
-  for k in range(3):
-   a=k*2*pi/3+.53+style*.35
-   rx=x+.27*math.cos(a);rz=-.24+.17*math.sin(a)
-   y=h-.22+.11*k
-   tube([(x,h-.39,-.24),(rx*.65+x*.35,y-.10,rz),(rx,y+.19,rz)],[.08,.052,.018],bark,8)
-   leaf_rosette((rx,y+.17,rz),seed+80+k,leafdark,leafbright,.34,fronds=5,pairs=3)
-  for k in range(3):
-   a=k*2.4+.7
-   tube([(x+.15*math.cos(a),.54,-.24+.15*math.sin(a)),(x+.10*math.cos(a),.83,-.24+.11*math.sin(a)),(x+.09*math.cos(a),1.04,-.24+.10*math.sin(a))],[.026,.021,.008],forestedge,6)
+ # No miniature tree planted in every wall module. Irregular exposed stone
+ # faces and overlapping low roots make the boundary read as terrain.
+ for k in range(5 if width>2 else 3):
+  xx=(k/(4 if width>2 else 2)-.5)*width*.77
+  y=.22+.045*math.sin(k*2.1+seed)
+  natural_rock((xx,y,.35),(.39+.09*(k%2),.34+.10*(k%3),.22),forestedge if k%2 else foreststone,seed+520+k)
+  aa=k*1.7+seed
+  tube([(xx,.48,.13),(xx+.07*math.cos(aa),.29,.40),(xx+.11*math.sin(aa),.055,.49)],[.057,.045,.014],bark,7)
  for k in range(5 if width>2 else 3):
   xx=(k/(4 if width>2 else 2)-.5)*width*.70
   leaf_rosette((xx,.56,-.07),seed+40+k,leafdark,leafbright,.34+.05*(k%2),fronds=5,pairs=4)
@@ -1344,6 +1340,45 @@ cyl((0,.17,0),.39,.39,.09,blueglow)
 for i in range(8):
  a=i*pi/4;rock_slab((.44*math.cos(a),.18,.44*math.sin(a)),(.23,.22,.23),reefedge,100+i,.025)
 export('dungeon_spring',4000)
+# A36: real folded leaf geometry instead of closed, smooth canopy blobs.
+# One mesh per foliage tint per crown; no object per leaf and no alpha overdraw.
+def woodland_crown(p,dimensions,seed,m):
+ rng=random.Random(seed)
+ rx,ry,rz=[d*.5 for d in dimensions]
+ palettes=[leafdark,m,leafbright]
+ batches=[([],[]) for _ in palettes]
+ # Asymmetric spray centers create gaps and a fine, broken outer silhouette.
+ centers=[]
+ for j in range(7):
+  a=j*2.399963+seed*.17
+  radial=.28+.30*rng.random()
+  centers.append((rx*radial*math.cos(a),ry*rng.uniform(-.45,.54),rz*radial*math.sin(a)))
+ for j in range(112):
+  cx,cy,cz=centers[j%len(centers)]
+  a=rng.uniform(0,2*pi)
+  radial=math.sqrt(rng.random())*.43
+  x=p[0]+cx+rx*radial*math.cos(a)
+  z=p[2]+cz+rz*radial*math.sin(a)
+  y=p[1]+cy+ry*rng.uniform(-.46,.58)
+  angle=math.atan2(z-p[2],x-p[0])+rng.uniform(-1.25,1.25)
+  dx,dz=math.cos(angle),math.sin(angle);sx,sz=-dz,dx
+  length=min(rx,rz)*rng.uniform(.26,.47)
+  width=length*rng.uniform(.23,.38)
+  tilt=rng.uniform(-.45,.25)*length
+  tint=0 if y<p[1]-ry*.14 else 2 if j%9==0 else 1
+  verts,faces=batches[tint];k=len(verts)
+  verts.extend([(x,y,z),(x+dx*length*.30+sx*width,y+tilt*.3,z+dz*length*.30+sz*width),
+   (x+dx*length*.68+sx*width*.63,y+tilt*.68,z+dz*length*.68+sz*width*.63),
+   (x+dx*length,y+tilt,z+dz*length),
+   (x+dx*length*.68-sx*width*.63,y+tilt*.68,z+dz*length*.68-sz*width*.63),
+   (x+dx*length*.30-sx*width,y+tilt*.3,z+dz*length*.30-sz*width),
+   (x+dx*length*.48,y+length*.13+tilt*.48,z+dz*length*.48)])
+  faces.extend(tuple(k+i for i in (v,(v+1)%6,6)) for v in range(6))
+ for material,(verts,faces) in zip(palettes,batches):
+  if faces:
+   material.use_backface_culling=False
+   architectural_mesh('individual folded woodland leaf sprays',verts,faces,material)
+
 # Large backdrop silhouettes. These are placed ONLY beyond the walkable boundary.
 # Forest: branching ancient trunk, root flares and layered leaf canopy.
 clear()
@@ -1354,18 +1389,18 @@ for i in range(5):
 for i in range(4):
  a=i*pi/2+.3;x=.64*math.cos(a);z=.64*math.sin(a)
  tube([(.05,1.15,0),(x*.55,1.63,z*.55),(x,2.15,z)],[.15,.11,.045],bark)
- ball((x,2.13,z),(.97,.70,.98),leafdark if i%2 else moss)
+ woodland_crown((x,2.13,z),(.97,.70,.98),7200+i,leafdark if i%2 else moss)
  leaf_rosette((x,2.16,z),70+i,leafdark,leafbright,.58)
-ball((.10,2.30,0),(1.05,.70,1.05),moss)
+woodland_crown((.10,2.30,0),(1.05,.70,1.05),7210,moss)
 for i in range(7):
  a=i*2*pi/7
  x=.77*math.cos(a);z=.77*math.sin(a)
- ball((x,1.97+.11*(i%3),z),(.72,.46,.73),leafdark if i%3==0 else moss)
+ woodland_crown((x,1.97+.11*(i%3),z),(.72,.46,.73),7220+i,leafdark if i%3==0 else moss)
  leaf_rosette((x,2.06+.10*(i%3),z),180+i,leafdark,leafbright,.38)
 for i in range(5):
  a=i*2*pi/5
  tube([(.31*math.cos(a),.16,.31*math.sin(a)),(.23*math.cos(a)-.07,.67,.23*math.sin(a)),(.19*math.cos(a)+.04,1.12,.19*math.sin(a))],[.045,.035,.016],forestedge)
-export('dungeon_forest_landmark',14000)
+export('dungeon_forest_landmark',22000)
 # Reef: tall coral fans and tiered reef outcrop, not a forest asset recolored.
 clear()
 natural_rock((0,.30,0),(1.65,.65,1.34),reefstone,385)
@@ -1461,7 +1496,10 @@ for biome,base,trim,light in [('forest',foreststone,forestedge,glow),('reef',ree
  export('dungeon_%s_dais'%biome,4000)
 # Junctions are distinct sculpted end pieces, not rotated single walls.
 clear()
-solid_stump(-.08,-.10,.39,1.17,2301)
+# Weathered root-covered corner boulders replace the tall repeated cut stump.
+natural_rock((-.08,.38,-.10),(.96,.76,.92),foreststone,2301)
+natural_rock((.19,.52,-.17),(.65,.43,.62),moss,2304)
+natural_rock((-.37,.21,.21),(.46,.40,.43),forestedge,2305)
 for a in [0,pi*.5,pi,pi*1.5]:
  tube([(-.08,.48,-.10),(.29*math.cos(a),.23,.29*math.sin(a)),(.60*math.cos(a),.04,.60*math.sin(a))],[.19,.11,.04],bark,12)
 leaf_rosette((-.25,.62,.14),2302,leafdark,leafbright,.45)
@@ -1613,34 +1651,6 @@ export('dungeon_star_threshold',3500)
 clear()
 # Woodland grove: sculpted lobed crowns with leaf clusters, not spheres.
 # Shared material and low segment count keep the silhouette economical.
-def woodland_crown(p,dimensions,seed,m):
- # Interlocking canopy surface: ridged, asymmetric leaf masses with
- # layered scalloped shoulders instead of a smooth lime-green ball.
- rng=random.Random(seed);verts=[];faces=[];n=18;rings=6
- rx,ry,rz=[a*.5 for a in dimensions]
- verts.append((p[0]-rx*.09,p[1]-ry,p[2]))
- for j in range(1,rings):
-  t=j*pi/rings
-  for i in range(n):
-   a=i*2*pi/n
-   lobes=1+.21*math.sin(a*5+seed*.13+t*2)+.13*math.cos(a*3-t*4)+.06*math.sin(a*9+j)
-   wrinkle=1+rng.uniform(-.065,.065)
-   verts.append((p[0]+rx*math.sin(t)*math.cos(a)*lobes*wrinkle,p[1]-ry*math.cos(t)+.14*ry*math.sin(a*4+t*3)*math.sin(t),p[2]+rz*math.sin(t)*math.sin(a)*lobes*wrinkle))
- top=len(verts);verts.append((p[0]+rx*.15,p[1]+ry*.96,p[2]-rz*.09))
- for i in range(n):faces.append((0,1+(i+1)%n,1+i))
- for j in range(rings-2):
-  for i in range(n):
-   a=1+j*n+i;c=1+j*n+(i+1)%n
-   faces.append((a,c,c+n,a+n))
- for i in range(n):faces.append((top,1+(rings-2)*n+i,1+(rings-2)*n+(i+1)%n))
- ob=architectural_mesh('irregular layered foliage crown',verts,faces,m)
- # Leaf clusters hug the sides as well as the top; use the original animated
- # foliage materials and small individual silhouettes within the same cap.
- for i in range(7):
-  a=i*2*pi/7+seed*.17
-  y=p[1]+ry*(.08+.32*math.sin(i*2.1+seed))
-  crown_leaf((p[0]+rx*.68*math.cos(a),y,p[2]+rz*.68*math.sin(a)),a,min(rx,rz)*.48,min(rx,rz)*.16,m)
- return ob
 def crown_leaf(p,a,length,width,m):
  # Closed pointed foliage with an arched midrib and visible thickness.
  # Six triangles per leaflet surface; no costly subdivision or sphere.
@@ -1683,7 +1693,7 @@ for i in range(4):
 tube([(-.80,.09,.65),(-.35,.11,.55),(.20,.07,.78)],[.09,.075,.025],bark,8)
 for x in [-.65,-.36]:
  cyl((x,.13,.68),.045,.035,.19,cream);ball((x,.25,.68),(.24,.12,.23),cap)
-export('dungeon_forest_exterior',14000)
+export('dungeon_forest_exterior',22000)
 clear()
 # Reef garden: continuous limestone base, tall ribbon kelp and broad sea fans.
 profile_wall('submerged limestone ridge',2.5,[(0,.52),(.28,.48),(.46,.22),(.51,-.15),(.35,-.51),(0,-.52)],reefstone,2501,.15)
@@ -1981,7 +1991,7 @@ for i in range(4):
 for i in range(4):
  ang=i*2*pi/4+.27
  leaf_rosette((.57*math.cos(ang),.06,.57*math.sin(ang)),3030+i,leafdark,leafbright,.46,fronds=4,pairs=3)
-export('dungeon_forest_habitat',6500)
+export('dungeon_forest_habitat',18000)
 clear()
 # Woodland ground cover: no pedestal or raised square. Leaf litter and
 # low flowering plants join the spaces between mature trees.
@@ -2029,7 +2039,7 @@ for i,(x,y,z,w,h,d) in enumerate([(-.55,1.82,.12,.88,.40,.73),(.47,2.10,-.32,.78
 woods_shrub((-.55,.03,.31),4110,.39,3)
 woods_shrub((.42,.04,-.43),4111,.35,2)
 woods_bloom((-.48,.04,.48),4112,.14)
-export('dungeon_forest_oak_habitat',6500)
+export('dungeon_forest_oak_habitat',12000)
 clear()
 # Lower fern-and-flower glade: no repeated blue mushrooms in every patch.
 for i,(x,z) in enumerate([(-.32,-.12),(.29,-.23),(.04,.34)]):

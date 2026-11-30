@@ -410,7 +410,10 @@ const WOODS_IMPORTED_UNDERSTORY_CAP:int=36
 # Only Android debug test exports opt in automatically; desktop review uses explicit flags.
 func woods_asset_review_enabled(flag:String)->bool:
 	if region!=0 or not OS.is_debug_build():return false
-	return OS.get_environment(flag)=="1" or (OS.get_name()=="Android" and ResourceLoader.exists("res://assets/a35_candidates/a35_commontree1.glb"))
+	# Rejected low-poly tree pack is now comparison-only, never auto-selected on Android.
+	if flag=="KINDRIA_A35_TREE_REVIEW":
+		return OS.get_name()!="Android" and OS.get_environment(flag)=="1"
+	return OS.get_environment(flag)=="1" or (OS.get_name()=="Android" and ResourceLoader.exists("res://assets/a35_candidates/a35_root_cluster_01.glb"))
 var habitat_large:Array[Vector2i]=[]
 var vista_large:Array[Vector2i]=[]
 var scenic_bounds:Array[AABB]=[]

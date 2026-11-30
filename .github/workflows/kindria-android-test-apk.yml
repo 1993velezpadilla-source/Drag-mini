@@ -128,7 +128,7 @@ jobs:
           G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
           game=my-forever-pet/godot-arcade
           mkdir -p /tmp/kindria-a35-review
-          KINDRIA_A35_TREE_REVIEW=1 KINDRIA_A35_PROP_REVIEW=1 KINDRIA_A35_UNDERSTORY_REVIEW=1 KINDRIA_A35_TERRAIN_REVIEW=1 KINDRIA_TEST_LOCAL_HOUR=12.0 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path "$game" --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-a35-review --require-biome-assets --biome=0 --daylight-cycle > /tmp/kindria-a35-review.log 2>&1
+          KINDRIA_A35_TREE_REVIEW=0 KINDRIA_A35_PROP_REVIEW=1 KINDRIA_A35_UNDERSTORY_REVIEW=1 KINDRIA_A35_TERRAIN_REVIEW=1 KINDRIA_TEST_LOCAL_HOUR=12.0 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path "$game" --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-a35-review --require-biome-assets --biome=0 --daylight-cycle > /tmp/kindria-a35-review.log 2>&1
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/kindria-a35-review.log; then exit 1; fi
           grep -F 'KINDRIA_DAYLIGHT_CAPTURE_PASS phases=7 fixed_camera=true' /tmp/kindria-a35-review.log
           grep -F 'KINDRIA_A35_PBR_FLOOR_ACTIVE materials=3 samplers=9' /tmp/kindria-a35-review.log
@@ -137,7 +137,7 @@ jobs:
           p=pathlib.Path('/tmp/kindria-a35-review/daylight.json')
           d=json.loads(p.read_text())
           assert d['source_commit']==os.environ['GITHUB_SHA']
-          assert 0<d['imported_tree_count']<=12 and len(d['imported_tree_variants'])>=2
+          assert d['imported_tree_count']==0 and not d['imported_tree_variants'], 'Rejected tree pack is active'
           assert set(d['imported_prop_variants'])=={'root_cluster_01','tree_stump_02'}
           assert any(k.startswith('mossrock') for k in d['imported_understory_variants'])
           assert len(d['phases'])==7

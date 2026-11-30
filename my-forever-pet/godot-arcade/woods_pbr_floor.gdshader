@@ -40,11 +40,17 @@ void fragment() {
 	float sun_patch=sin(p.x*1.31+sin(p.y*0.82))*cos(p.y*1.17+sin(p.x*0.67));
 	float branch_mask=sin(p.x*2.21+sin(p.y*1.6)*1.3)*cos(p.y*2.7+sin(p.x*.89));
 	float gaps=smoothstep(0.04,0.66,branch_mask*0.42+sun_patch*0.58);
-	ALBEDO=base*mix(vec3(1.06,1.03,0.96),vec3(0.92,1.04,0.88),moss*0.55);
+	// Suppress yellow gravel appearance and high-frequency contrast at gameplay distance.
+	vec3 soil=vec3(0.115,0.100,0.058);
+	vec3 green_soil=vec3(0.070,0.115,0.051);
+	float luminance=dot(base,vec3(0.2126,0.7152,0.0722));
+	vec3 softened=mix(vec3(luminance),base,0.64);
+	vec3 art_base=mix(soil,green_soil,moss);
+	ALBEDO=mix(art_base,softened*vec3(0.83,0.79,0.61),0.58);
 	ALBEDO*=mix(vec3(1.0),COLOR.rgb,0.78);
 	ALBEDO*=mix(vec3(1.0),vec3(1.17,1.10,0.88),gaps*0.46);
 	NORMAL_MAP=normalize(n*2.0-1.0+vec3(0.0,0.0,0.0001))*0.5+0.5;
-	NORMAL_MAP_DEPTH=0.34;
+	NORMAL_MAP_DEPTH=0.24;
 	ROUGHNESS=clamp(surface.r,0.58,1.0);
 	AO=mix(1.0,surface.g,0.65);
 	SPECULAR=0.22;
