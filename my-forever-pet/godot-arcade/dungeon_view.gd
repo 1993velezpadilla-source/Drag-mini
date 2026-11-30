@@ -423,6 +423,7 @@ var scenic_bounds:Array[AABB]=[]
 var woods_botanical_hosts:Array[Dictionary]=[]
 var woods_water_hosts:Array[Dictionary]=[]
 var woods_micro_cells:Dictionary={}
+var woods_botanical_cells:Dictionary={}
 var vista_focus_points:Array[Vector3]=[]
 var habitat_variant_counts:Array[int]=[0,0,0]
 var woods_actual_species:Dictionary={}
@@ -2317,7 +2318,7 @@ func batch_exterior_parts(parts:Array,placements:Array[Transform3D],cast_canopy:
 		batch_parts(parts,chunk,true,true)
 		exterior_static_batches+=parts.size()
 func build_exterior_world(wall_cells:Dictionary):
-	woods_botanical_hosts.clear();woods_micro_cells.clear();woods_water_hosts.clear()
+	woods_botanical_hosts.clear();woods_micro_cells.clear();woods_botanical_cells.clear();woods_water_hosts.clear()
 	# Multi-source BFS provides exact distance bands in O(cells + exterior area).
 	# No decoration is added to the gameplay graph.
 	exterior_static_batches=0;exterior_motion_batches=0;exterior_motion_materials.clear()
@@ -3735,9 +3736,10 @@ func build_exterior_surface():
 		print("KINDRIA_A40_3_ECOLOGY cells=",ecology.size()," canopy=",ecology_peak.x," understory=",ecology_peak.y," moisture=",ecology_peak.z," mineral=",ecology_peak.w)
 		build_woods_groundcover(low,width,depth,heights)
 		build_woods_distant_canopy(low,width,depth,heights)
-		build_woods_microdetails(low,width,depth,heights,ecology)
-		build_woods_botanical_architecture(low,width,depth,heights,ecology)
+		# Give specialized wet-bank flora priority over generic litter.
 		build_woods_water_ecosystem(low,width,depth,heights)
+		build_woods_botanical_architecture(low,width,depth,heights,ecology)
+		build_woods_microdetails(low,width,depth,heights,ecology)
 		build_woods_dragonflies()
 	print("DUNGEON_LANDSCAPE_CONNECTIONS region=",region," links=",landscape_links.size()," ridge_vertices=",landscape_ridge_weights.size())
 func build_woods_distant_canopy(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
@@ -3946,7 +3948,7 @@ func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFlo
 	var candidates:Array[Vector2i]=woods_balanced_cells(habitat_ground_candidates,[2,3,4,5,6])
 	for q in candidates:
 		if accepted>=144:break
-		if used.has(q) or run.cells.has(q) or terrace_cells.has(q) or habitat_tall.has(q) or habitat_low.has(q) or exterior_groups.has(q) or landmark_cells.has(q):continue
+		if used.has(q) or woods_botanical_cells.has(q) or run.cells.has(q) or terrace_cells.has(q) or habitat_tall.has(q) or habitat_low.has(q) or exterior_groups.has(q) or landmark_cells.has(q):continue
 		var local:Vector2i=q-low
 		if local.x<1 or local.y<1 or local.x>=width-1 or local.y>=depth-1:continue
 		var safe:bool=true
@@ -3958,6 +3960,9 @@ func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFlo
 		# All generated forms fit within this one exterior-cell footprint.
 		var bounds:=AABB(Vector3(origin.x-.65,ground_y-.25,origin.y-.65),Vector3(1.30,.82,1.30))
 		if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+		for scenic in scenic_bounds:
+			if scenic.intersects(bounds):safe=false;break
+		if not safe:continue
 		var rng:=RandomNumberGenerator.new()
 		rng.seed=int(landscape_seed())*92821+q.x*137+q.y*263+104729
 		var weights:Vector4=ecology.get(q,Vector4.ZERO)
@@ -4052,14 +4057,34 @@ func woods_botanical_fern(st:SurfaceTool,base:Vector3,angle:float,size_value:flo
 				var tip:Vector3=root+side*float(sign_value)*length_value+axis*length_value*.43-Vector3.UP*length_value*.13
 				woods_botanical_blade(st,root,tip,axis,length_value*.24,tint.lightened(.10*t),bends[j],minf(1.0,bends[j]+.24))
 
-func woods_botanical_bark(part:Dictionary)->bool:
-	var label:String=String(part.get("node_name","")).to_lower()
+# A40.10: select triangles by individual surface, not the whole mesh.
+# "woodland" alone is NOT bark: leaf and water materials share that prefix.
+func woods_surface_faces(source:Mesh,surface:int)->PackedVector3Array:
+	var result:=PackedVector3Array()
+	if source.surface_get_primitive_type(surface)!=Mesh.PRIMITIVE_TRIANGLES:return result
+	var arrays:Array=source.surface_get_arrays(surface)
+	if arrays.is_empty() or arrays[Mesh.ARRAY_VERTEX]==null:return result
+	var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	if arrays[Mesh.ARRAY_INDEX]!=null:
+		var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+		if not indices.is_empty():
+			for index in indices:
+				if index<0 or index>=vertices.size():return PackedVector3Array()
+				result.append(vertices[index])
+			return result
+	return vertices
+
+func woods_botanical_bark_faces(part:Dictionary)->PackedVector3Array:
+	var result:=PackedVector3Array()
 	var source:Mesh=part.mesh
 	for i in range(source.get_surface_count()):
 		var material:Material=source.surface_get_material(i)
-		if material!=null:label+=" "+String(material.resource_name).to_lower()
-	# Never use a generic canopy bounding box as an attachment surface.
-	return "bark" in label or "trunk" in label or "branch" in label or "wood" in label
+		var label:String=String(material.resource_name).to_lower() if material!=null else ""
+		if label.is_empty() and source.get_surface_count()==1:label=String(part.get("node_name","")).to_lower()
+		if "leaf" in label or "canopy" in label or "moss" in label or "stream" in label:continue
+		if not ("bark" in label or "trunk" in label or "branch" in label or "heartwood" in label):continue
+		result.append_array(woods_surface_faces(source,i))
+	return result
 
 func woods_botanical_hit(faces:PackedVector3Array,from:Vector3,to:Vector3)->Variant:
 	var nearest:Variant=null
@@ -4076,23 +4101,22 @@ func woods_botanical_hit(faces:PackedVector3Array,from:Vector3,to:Vector3)->Vari
 
 func woods_botanical_vine(st:SurfaceTool,host:Dictionary)->bool:
 	var placement:Transform3D=host.placement
-	var best_part:Dictionary={}
+	var faces:=PackedVector3Array()
+	var bounds:=AABB()
 	var best_height:float=0.0
 	for part in host.parts:
-		if not woods_botanical_bark(part):continue
-		var source:Mesh=part.mesh
-		var bounds:AABB=(placement*part.transform)*source.get_aabb()
-		if bounds.size.y<.65 or bounds.size.y<maxf(bounds.size.x,bounds.size.z)*.7:continue
-		if bounds.size.y>best_height:
-			best_height=bounds.size.y
-			best_part=part
-	if best_part.is_empty():return false
-	var transform:Transform3D=placement*best_part.transform
-	var source:Mesh=best_part.mesh
-	var faces:PackedVector3Array=source.get_faces()
+		var candidate:=woods_botanical_bark_faces(part)
+		if candidate.is_empty():continue
+		var transform:Transform3D=placement*part.transform
+		for i in range(candidate.size()):candidate[i]=transform*candidate[i]
+		var candidate_bounds:=AABB(candidate[0],Vector3.ZERO)
+		for point in candidate:candidate_bounds=candidate_bounds.expand(point)
+		if candidate_bounds.size.y<.65 or candidate_bounds.size.y<maxf(candidate_bounds.size.x,candidate_bounds.size.z)*.7:continue
+		if candidate_bounds.size.y>best_height:
+			best_height=candidate_bounds.size.y
+			faces=candidate
+			bounds=candidate_bounds
 	if faces.is_empty():return false
-	for i in range(faces.size()):faces[i]=transform*faces[i]
-	var bounds:AABB=transform*source.get_aabb()
 	var center:Vector3=bounds.get_center()
 	var radius:float=maxf(bounds.size.x,bounds.size.z)*.65+.16
 	var start_y:float=bounds.position.y+bounds.size.y*.23
@@ -4136,6 +4160,7 @@ func woods_botanical_vine(st:SurfaceTool,host:Dictionary)->bool:
 # A40.6: one world-space material for all botanical geometry. Stem
 # anchors have zero bend; fronds and hanging shoots share continuous weights.
 func woods_botanical_motion_material()->ShaderMaterial:
+	if exterior_motion_materials.has("botanical_motion"):return exterior_motion_materials["botanical_motion"]
 	var shader:=Shader.new()
 	shader.code="""shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
@@ -4210,7 +4235,7 @@ func build_woods_botanical_architecture(low:Vector2i,width:int,depth:int,heights
 	for pass_index in range(2):
 		for q in candidates:
 			if ferns>=72:break
-			if used.has(q) or woods_micro_cells.has(q) or run.cells.has(q) or habitat_tall.has(q) or habitat_low.has(q) or terrace_cells.has(q) or exterior_groups.has(q) or landmark_cells.has(q):continue
+			if used.has(q) or woods_botanical_cells.has(q) or woods_micro_cells.has(q) or run.cells.has(q) or habitat_tall.has(q) or habitat_low.has(q) or terrace_cells.has(q) or exterior_groups.has(q) or landmark_cells.has(q):continue
 			var local:Vector2i=q-low
 			if local.x<1 or local.y<1 or local.x>=width-1 or local.y>=depth-1:continue
 			var weights:Vector4=ecology.get(q,Vector4.ZERO)
@@ -4229,6 +4254,7 @@ func build_woods_botanical_architecture(low:Vector2i,width:int,depth:int,heights
 			var yaw:float=float(posmod(q.x*11+q.y*23,24))*TAU/24.0
 			woods_botanical_fern(st,base,yaw,size_value,wet)
 			used[q]=true
+			woods_botanical_cells[q]=true
 			ferns+=1
 			if wet:wet_ferns+=1
 	if vines+ferns==0:return
@@ -4247,13 +4273,13 @@ func woods_water_pool_faces(host:Dictionary)->PackedVector3Array:
 	var placement:Transform3D=host.placement
 	for part in host.parts:
 		var source:Mesh=part.mesh
-		var stream:bool=false
+		var faces:=PackedVector3Array()
 		for i in range(source.get_surface_count()):
 			var material:Material=source.surface_get_material(i)
-			if material!=null and String(material.resource_name).to_lower().contains("woodland turquoise stream"):stream=true
-		if not stream:continue
+			if material!=null and String(material.resource_name).to_lower().contains("woodland turquoise stream"):
+				faces.append_array(woods_surface_faces(source,i))
+		if faces.is_empty():continue
 		var local:Transform3D=part.transform
-		var faces:PackedVector3Array=source.get_faces()
 		for i in range(0,faces.size()-2,3):
 			var a:Vector3=local*faces[i]
 			var b:Vector3=local*faces[i+1]
@@ -4365,7 +4391,7 @@ func build_woods_water_ecosystem(low:Vector2i,width:int,depth:int,heights:Packed
 			var q:=Vector2i(roundi(at.x/1.4),roundi(at.y/1.4))
 			var local:Vector2i=q-low
 			if local.x<1 or local.y<1 or local.x>=width-1 or local.y>=depth-1:continue
-			if run.cells.has(q) or habitat_tall.has(q) or woods_micro_cells.has(q):continue
+			if run.cells.has(q) or habitat_tall.has(q) or habitat_low.has(q) or terrace_cells.has(q) or woods_botanical_cells.has(q) or woods_micro_cells.has(q):continue
 			var base:=woods_micro_point(at,-.018,low,width,depth,heights)
 			var bounds:=AABB(base-Vector3(.23,.04,.23),Vector3(.46,.66,.46))
 			if host_bounds.intersects(bounds) or not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
@@ -4381,6 +4407,7 @@ func build_woods_water_ecosystem(low:Vector2i,width:int,depth:int,heights:Packed
 				var mid:Vector3=start.lerp(tip,.58)+Vector3.UP*.035
 				woods_micro_tube(plants,PackedVector3Array([start,mid,tip]),PackedFloat32Array([.012,.008,.003]),Color("#4f7138"),Color("#809b52"),6,PackedFloat32Array([0.0,.30,.85]))
 				woods_botanical_blade(plants,mid,tip+direction*.045,Vector3(-direction.z,0.0,direction.x),.024,Color("#78934c"),.30,.90)
+			woods_botanical_cells[q]=true
 			reeds+=1
 	if arcs>0:
 		var node:=MeshInstance3D.new()
