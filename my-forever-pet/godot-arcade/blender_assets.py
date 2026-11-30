@@ -1139,22 +1139,30 @@ def forest_architecture(width,seed,style=0):
  # A28: intertwined forest boundary, with root buttresses and broad layered
  # undergrowth. Retain the tile envelope and clear walkable face (+Z).
  half=width*.5
- profile_wall('eroded woodland earth bank',width,[(0,.53),(.14,.50),(.34,.32),(.49,.21),(.61,-.14),(.45,-.48),(0,-.49)],foreststone,seed,.13)
- profile_wall('irregular living moss ledge',width,[(.42,.20),(.56,.30),(.67,.10),(.63,-.36),(.44,-.43)],moss,seed+1,.13)
+ # A38.5: recessed strata and an asymmetric moss shoulder. The
+ # closed continuous bank still spans the complete structural module.
+ profile_wall('eroded woodland earth bank',width,[(0,.53),(.10,.51),(.23,.43),(.31,.31),(.39,.37),(.49,.19),(.61,-.14),(.45,-.48),(0,-.49)],foreststone,seed,.13)
+ profile_wall('irregular living moss ledge',width,[(.42,.20),(.49,.31),(.56,.27),(.67,.07),(.63,-.36),(.44,-.43)],moss,seed+1,.14)
+ # Broken, low exposed sediment shelf ties the boulders together.
+ profile_wall('weathered exposed rock seam',width*.92,[(.10,.44),(.16,.50),(.23,.45),(.25,.34),(.13,.30)],forestedge,seed+17,.075)
  x=-width*.16 if width>2 else (.09 if style==1 else -.08)
  for k in range(4):
   side=-1 if k%2==0 else 1
   end=side*(half-.08-.06*(k//2))
-  z=.37+.10*(k//2)
-  tube([(x,.72,-.23),(x+side*.11,.40,-.02),((x+end)*.5,.18,.25),(end,.065,z)],[.13,.12,.075,.018],bark,9)
+  z=.35+.09*(k//2)
+  turn=.045*math.sin(seed+k*2.39)
+  tube([(x,.68,-.23),(x+side*.11,.44,-.06),((x+end)*.48,.28,.16+turn),(end*.78,.12,.32),(end,.045,z)],[.135,.118,.085,.045,.013],bark,9)
+  # Thin bifurcating feeder roots, embedded against the bank face.
+  fork=(x+end)*.50
+  tube([(fork,.24,.20+turn),(fork+side*.09,.14,.34),(end*.93,.035,.43)],[.038,.023,.008],bark,6)
  # No miniature tree planted in every wall module. Irregular exposed stone
  # faces and overlapping low roots make the boundary read as terrain.
  for k in range(5 if width>2 else 3):
-  xx=(k/(4 if width>2 else 2)-.5)*width*.77
-  y=.22+.045*math.sin(k*2.1+seed)
-  natural_rock((xx,y,.35),(.39+.09*(k%2),.34+.10*(k%3),.22),forestedge if k%2 else foreststone,seed+520+k)
+  xx=(k/(4 if width>2 else 2)-.5)*width*.77+.045*math.sin(seed+k*2.39)
+  y=.20+.065*math.sin(k*2.1+seed)
+  natural_rock((xx,y,.32+.04*math.sin(k+seed)),(.36+.15*(k%2),.29+.13*(k%3),.19+.065*(k%2)),forestedge if k%2 else foreststone,seed+520+k)
   aa=k*1.7+seed
-  tube([(xx,.48,.13),(xx+.07*math.cos(aa),.29,.40),(xx+.11*math.sin(aa),.055,.49)],[.057,.045,.014],bark,7)
+  tube([(xx,.48,.13),(xx+.07*math.cos(aa),.32,.32),(xx+.085*math.sin(aa),.16,.40),(xx+.11*math.sin(aa),.035,.47)],[.054,.044,.029,.009],bark,7)
  for k in range(5 if width>2 else 3):
   xx=(k/(4 if width>2 else 2)-.5)*width*.70
   leaf_rosette((xx,.56,-.07),seed+40+k,leafdark,leafbright,.34+.05*(k%2),fronds=5,pairs=4)
@@ -1164,9 +1172,13 @@ def forest_architecture(width,seed,style=0):
  # A30: join the upper moss lip and vertical wall with vines and blooms.
  for k in range(3 if width>2 else 2):
   xx=(k-(1 if width>2 else .5))*width*.30
-  woods_ivy(xx,.58,.35,.28+.05*(k%2),seed+k)
+  woods_ivy(xx,.58,.32,.26+.08*(k%2),seed+k)
   woods_shrub((xx,.55,-.10),seed+200+k,.23,2)
-  woods_bloom((xx+.07,.58,.09),seed+300+k,.105)
+  # Sparse blossoms rather than an identical flower on every wall.
+  if (seed+k)%3!=0:woods_bloom((xx+.07,.58,.09),seed+300+k,.105)
+  for j in range(3):
+   a=j*2.399963+seed
+   woods_leaf((xx+.09*math.cos(a),.51,.21),a,.16,.048,leafdark if j else leafbright,.045)
  if style!=2:
   for k in range(2):
    xx=width*.18+k*.10;h=.14+.05*k
@@ -1563,13 +1575,17 @@ for biome,base,trim,light in [('forest',foreststone,forestedge,glow),('reef',ree
 # Junctions are distinct sculpted end pieces, not rotated single walls.
 clear()
 # Weathered root-covered corner boulders replace the tall repeated cut stump.
-natural_rock((-.08,.38,-.10),(.96,.76,.92),foreststone,2301)
-natural_rock((.19,.52,-.17),(.65,.43,.62),moss,2304)
-natural_rock((-.37,.21,.21),(.46,.40,.43),forestedge,2305)
-for a in [0,pi*.5,pi,pi*1.5]:
- tube([(-.08,.48,-.10),(.29*math.cos(a),.23,.29*math.sin(a)),(.60*math.cos(a),.04,.60*math.sin(a))],[.19,.11,.04],bark,12)
-leaf_rosette((-.25,.62,.14),2302,leafdark,leafbright,.45)
+natural_rock((-.08,.31,-.10),(1.02,.65,.98),foreststone,2301)
+natural_rock((.19,.48,-.17),(.68,.39,.68),moss,2304)
+natural_rock((-.34,.18,.20),(.49,.34,.44),forestedge,2305)
+natural_rock((.33,.13,.23),(.37,.25,.39),foreststone,2306)
+for i,a in enumerate([.24,pi*.55,pi*1.08,pi*1.63]):
+ dx,dz=math.cos(a),math.sin(a)
+ reach=.48+.065*(i%3)
+ tube([(-.08,.48,-.10),(.23*dx,.29,.23*dz),(.37*dx,.14,.37*dz),(reach*dx,.025,reach*dz)],[.16,.12,.06,.014],bark,10)
+leaf_rosette((-.25,.54,.14),2302,leafdark,leafbright,.40)
 leaf_rosette((.16,.24,-.28),2303,leafdark,leafbright,.38)
+woods_ivy(-.13,.54,.31,.24,2319)
 export('dungeon_forest_corner',6000)
 clear()
 # Spiralling cave buttress with the same continuous stratum language.
