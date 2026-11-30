@@ -1,8 +1,8 @@
 extends RefCounted
 # Editable, deterministic surfaces evaluated from the existing cast clock.
 # No physics, gameplay RNG, actor transforms, lights or child nodes are created.
-const IDS: Array[String] = ["eos_053", "eos_308", "eos_129", "eos_219", "eos_162", "eos_291", "eos_262", "eos_157", "eos_278", "eos_230"]
-const ART_DESIGNS: Dictionary = {"eos_053":"furnace_jet", "eos_308":"pressure_jet", "eos_129":"lightning_tree", "eos_219":"curling_surf", "eos_162":"turbulent_funnel", "eos_291":"burning_funnel", "eos_262":"sparking_ember_comet", "eos_157":"five_lobed_fireburst", "eos_278":"fractured_vent_columns", "eos_230":"rolling_heat_front"}
+const IDS: Array[String] = ["eos_053", "eos_308", "eos_129", "eos_219", "eos_162", "eos_291", "eos_262", "eos_157", "eos_278", "eos_230", "eos_292", "eos_276", "eos_522", "eos_517"]
+const ART_DESIGNS: Dictionary = {"eos_053":"furnace_jet", "eos_308":"pressure_jet", "eos_129":"lightning_tree", "eos_219":"curling_surf", "eos_162":"turbulent_funnel", "eos_291":"burning_funnel", "eos_262":"sparking_ember_comet", "eos_157":"five_lobed_fireburst", "eos_278":"fractured_vent_columns", "eos_230":"rolling_heat_front", "eos_292":"forged_knuckle_burst", "eos_276":"sweeping_heel_inferno", "eos_522":"closing_ember_fangs", "eos_517":"comet_body_charge"}
 var r
 var points: Array
 var targets: Array
@@ -37,6 +37,10 @@ func draw(owner, burst: Dictionary, clock: float, peak: float, confirmed: Array)
 		"eos_157": fireburst()
 		"eos_278": eruption_vents()
 		"eos_230": heat_front()
+		"eos_292": forged_knuckles()
+		"eos_276": sweeping_heel()
+		"eos_522": ember_fangs()
+		"eos_517": comet_charge()
 
 func tint(hex: String, opacity: float) -> Color:
 	return r._fade(Color(hex), opacity)
@@ -482,4 +486,110 @@ func heat_front() -> void:
 			for i in range(5):
 				var p: Vector3 = target+side*(float(i)-2.0)*0.19+axis*after*0.42+Vector3.UP*(0.10+after*0.4)
 				tube([p-axis*0.16,p],0.012,tint("#ffbe73",1.0-after),3)
+	r.cast_layer = 1.0
+
+
+# A21: anatomy-driven contact effects. The actor path and hit ledger remain
+# authoritative; these are transient sculpted meshes in the shared family budget.
+func forged_knuckles() -> void:
+	if not impact_only:
+		var center: Vector3 = r._point(points,head)
+		var basis: Basis = Basis(Quaternion(Vector3.FORWARD,axis))
+		r.cast_layer = 1.0
+		r._globe(center-axis*0.09,Vector3(0.17,0.15,0.20),tint("#e64713",tail),0.0,8,basis)
+		r.cast_layer = 1.25
+		for i in range(4):
+			var p: Vector3 = center+side*(float(i)-1.5)*0.085+axis*0.10
+			r._globe(p,Vector3(0.061,0.075,0.07),tint("#ffdf8e",tail),0.0,6,basis)
+		r.cast_layer = 1.0
+		var wake: Array[Vector3] = [center-axis*0.06,center-axis*0.22,center-axis*0.46+Vector3.UP*0.13]
+		plume(wake,0.20,tint("#ff7726",tail),2.2,4.0)
+	if t >= impact:
+		for target in targets.slice(0,3):
+			var fade: float = 1.0-after
+			r.cast_layer = 1.0
+			for i in range(4):
+				var p: Vector3 = target+side*(float(i)-1.5)*0.10
+				var path: Array[Vector3] = [p,p+axis*0.12+Vector3.UP*0.09,p+axis*(0.33+after*0.25)+side*(float(i)-1.5)*0.07]
+				plume(path,0.095*fade,tint("#ffb13c",fade),float(i))
+			r.cast_layer = 2.0
+			r._arc(target,0.14+after*0.36,0.045,axis,0.0,TAU,tint("#ffe5a5",fade),14)
+	r.cast_layer = 1.0
+
+func sweeping_heel() -> void:
+	if not impact_only:
+		var center: Vector3 = r._point(points,head)+Vector3.UP*sin(head*PI)*0.22
+		var sweep: Array[Vector3] = []
+		for i in range(15):
+			var u: float = float(i)/14.0
+			var a: float = lerpf(-1.9,0.65,u)+head*0.35
+			sweep.append(center+axis*cos(a)*0.30+Vector3.UP*sin(a)*0.42+side*(1.0-u)*0.17)
+		r.cast_layer = 1.0
+		plume(sweep,0.19,tint("#ff691a",tail),3.1,5.0)
+		r.cast_layer = 1.25
+		var toe: Vector3 = sweep[-1]
+		var basis: Basis = Basis(Quaternion(Vector3.FORWARD,axis))
+		r._globe(toe,Vector3(0.13,0.10,0.24),tint("#ffcf67",tail),0.0,8,basis)
+		r.cast_layer = 2.0
+		tube(sweep,0.022,tint("#ffe5ac",tail),4)
+	if t >= impact:
+		for target in targets.slice(0,3):
+			r.cast_layer = 1.0
+			var slash: Array[Vector3] = []
+			for i in range(15):
+				var a: float = lerpf(-0.9,1.7,float(i)/14.0)
+				slash.append(target+axis*cos(a)*(0.20+after*0.45)+Vector3.UP*sin(a)*(0.35+after*0.38))
+			plume(slash,0.19*(1.0-after),tint("#ff9532",1.0-after),1.0,4.0)
+	r.cast_layer = 1.0
+
+func ember_fangs() -> void:
+	if not impact_only:
+		var center: Vector3 = r._point(points,head)
+		r.cast_layer = 1.0
+		for jaw in range(2):
+			var sign_y: float = 1.0 if jaw==0 else -1.0
+			var gap: float = 0.08+0.27*(1.0-head)
+			var rim: Array[Vector3] = []
+			for i in range(9):
+				var a: float = lerpf(-PI*0.5,PI*0.5,float(i)/8.0)
+				rim.append(center+side*sin(a)*0.27+axis*cos(a)*0.15+Vector3.UP*sign_y*gap)
+			plume(rim,0.12,tint("#ff6827",tail),float(jaw)+3.0)
+			r.cast_layer = 1.25
+			for i in range(4):
+				var p: Vector3 = rim[i*2+1]
+				r._flame(p,Vector3.UP*(-sign_y),0.12+0.09*float(i%2),0.055,float(i),tail)
+			r.cast_layer = 1.0
+	if t >= impact:
+		for target in targets.slice(0,3):
+			r.cast_layer = 2.0
+			for i in range(6):
+				var p: Vector3 = target+side*(float(i%3)-1.0)*(0.11+after*0.10)+Vector3.UP*(0.16 if i<3 else -0.12)
+				tube([p,p+axis*after*0.27+Vector3.UP*after*0.20],0.015,tint("#ffd16b",1.0-after),3)
+			r.cast_layer = 1.0
+			r._flame(target,Vector3.UP,0.35+after*0.34,0.13,1.0,1.0-after)
+	r.cast_layer = 1.0
+
+func comet_charge() -> void:
+	if not impact_only:
+		var center: Vector3 = r._point(points,head)
+		var basis: Basis = Basis(Quaternion(Vector3.FORWARD,axis))
+		r.cast_layer = 0.5
+		r._globe(center,Vector3(0.33,0.37,0.48),tint("#f04212",tail*0.80),0.0,8,basis)
+		r.cast_layer = 1.0
+		for i in range(5):
+			var a: float = float(i)*TAU/5.0
+			var radial: Vector3 = side*cos(a)+Vector3.UP*sin(a)
+			var path: Array[Vector3] = [center+axis*0.12+radial*0.27,center-axis*0.19+radial*0.34,center-axis*(0.56+head*0.25)+radial*0.19]
+			plume(path,0.16,tint("#ff9b32",tail),a,4.0)
+	if t >= impact:
+		for target in targets.slice(0,2):
+			var fade: float = 1.0-smoothstep(0.15,1.0,after)
+			r.cast_layer = 1.0
+			for i in range(5):
+				var a: float = float(i)*TAU/5.0
+				var radial: Vector3 = Vector3(cos(a),0,sin(a))
+				var path: Array[Vector3] = [target,target+radial*(0.22+after*0.30)+Vector3.UP*0.26,target+radial*(0.43+after*0.56)+Vector3.UP*0.46]
+				plume(path,0.22*fade,tint("#ff7c24",fade),a,4.0)
+			r.cast_layer = 2.0
+			ground_ring(target,0.24+after*0.70,0.06,tint("#ffd987",fade))
 	r.cast_layer = 1.0
