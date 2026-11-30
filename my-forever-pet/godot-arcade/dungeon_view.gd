@@ -2529,6 +2529,26 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 		batch_exterior_parts(imported_parts[id],placements)
 	if not imported_parts.is_empty():
 		print("KINDRIA_A35_IMPORTED_TREES count=",woods_imported_tree_count," variants=",woods_imported_tree_counts.size())
+# A38.1: round-robin spatial sectors, so an early room cannot consume the
+# entire foliage budget. This is a deterministic visual-only ordering.
+func woods_balanced_cells(cells:Array[Vector2i],bands:Array)->Array[Vector2i]:
+	var sectors:Dictionary={}
+	var keys:Array[Vector2i]=[]
+	for q in cells:
+		if not int(exterior_distances.get(q,99)) in bands:continue
+		var key:=Vector2i(floori(float(q.x)/4.0),floori(float(q.y)/4.0))
+		if not sectors.has(key):
+			sectors[key]=[]
+			keys.append(key)
+		sectors[key].append(q)
+	var ordered:Array[Vector2i]=[]
+	var longest:int=0
+	for key in keys:longest=maxi(longest,sectors[key].size())
+	for i in range(longest):
+		for key in keys:
+			if i<sectors[key].size():ordered.append(sectors[key][i])
+	return ordered
+
 func fill_habitat_understory(wall_cells:Dictionary):
 	woods_imported_prop_counts.clear()
 	woods_imported_understory_counts.clear()
@@ -2567,10 +2587,17 @@ func fill_habitat_understory(wall_cells:Dictionary):
 	var understory_count:int=0
 	var prop_count:int=0
 	# Fill the actual remaining terrain, after reserving large models and terraces.
-	for distance in [2,3,4,5,6,7,8,9]:
-		for q in habitat_ground_candidates:
+	var ground_bands:Array=[2,3,4,5,6,7,8,9]
+	var ground_order:Array[Vector2i]=habitat_ground_candidates
+	if region==0:
+		# Balance near-room banks before deep exterior; avoid empty rooms.
+		ground_bands=[-1]
+		ground_order=woods_balanced_cells(habitat_ground_candidates,[2,3,4,5,6,7,8,9])
+	for distance in ground_bands:
+		for q in ground_order:
 			if habitat_low.size()>=(240 if region==0 else 150):break
-			if exterior_distances[q]!=distance or wall_cells.has(q) or terrace_cells.has(q):continue
+			if (distance!=-1 and exterior_distances[q]!=distance) or wall_cells.has(q) or terrace_cells.has(q):continue
+			var local_depth:int=int(exterior_distances[q])
 			var safe=true
 			for old in exterior_groups:
 				if Vector2(old-q).length_squared()<(3.5 if vista_large.has(old) else 1.6):safe=false;break
@@ -2594,14 +2621,14 @@ func fill_habitat_understory(wall_cells:Dictionary):
 			if region==0:
 				center.x+=float(posmod(q.x*13+q.y*19,7)-3)*.045
 				center.z+=float(posmod(q.x*29+q.y*11,7)-3)*.045
-				shape.y*=(.80+.32*float(posmod(q.x*17+q.y*29,9))/8.0)*woods_depth_profile(distance).y
+				shape.y*=(.80+.32*float(posmod(q.x*17+q.y*29,9))/8.0)*woods_depth_profile(local_depth).y
 			var placement=Transform3D(Basis(Vector3.UP,angle).scaled(shape),center)
 			var bounds=measure_scenery(selected_parts,placement)
 			if not scenery_clear_of_floor(bounds):continue
 			# Replace an existing ground slot rather than increasing decoration
 			# count. Keep the original foliage whenever the new mesh is unsafe.
 			var prop_id:String=""
-			if not prop_parts.is_empty() and prop_count<WOODS_IMPORTED_PROP_CAP and habitat_low.size()%6==2 and distance>=3:
+			if not prop_parts.is_empty() and prop_count<WOODS_IMPORTED_PROP_CAP and habitat_low.size()%6==2 and local_depth>=3:
 				var candidate:String="root_cluster_01" if prop_count%2==0 else "tree_stump_02"
 				if prop_parts.has(candidate):
 					var candidate_bounds:AABB=measure_scenery(prop_parts[candidate],placement)
@@ -3458,19 +3485,22 @@ func build_woods_groundcover(low:Vector2i,width:int,depth:int,heights:PackedFloa
 	if parts.is_empty():return
 	var placements:Array[Transform3D]=[]
 	var used:Dictionary={}
-	for distance in [3,5,2,7,4,6,8,9]:
-		for q in habitat_ground_candidates:
+	# Fill a broad ring around each room before spending the remaining
+	# budget on background patches. No probabilistic holes in near banks.
+	var near_cells:Array[Vector2i]=woods_balanced_cells(habitat_ground_candidates,[2,3,4,5])
+	var far_cells:Array[Vector2i]=woods_balanced_cells(habitat_ground_candidates,[6,7,8,9])
+	for candidates in [near_cells,far_cells]:
+		for q in candidates:
 			if placements.size()>=420:break
-			if exterior_distances.get(q,99)!=distance or used.has(q):continue
-			if habitat_low.has(q) or terrace_cells.has(q) or exterior_groups.has(q):continue
-			if posmod(q.x*19+q.y*37+landscape_seed(),7)>=5:continue
+			if used.has(q):continue
+			if habitat_low.has(q) or terrace_cells.has(q) or exterior_groups.has(q) or habitat_tall.has(q):continue
 			var local:Vector2i=q-low
 			if local.x<0 or local.y<0 or local.x>=width or local.y>=depth:continue
-			var size:float=.77+.40*float(posmod(q.x*17+q.y*13,9))/8.0
+			var size:float=.94+.38*float(posmod(q.x*17+q.y*13,9))/8.0
 			var center:=Vector3(float(q.x)*1.4,heights[local.y*width+local.x]+.025,float(q.y)*1.4)
 			var placement:=Transform3D(Basis(Vector3.UP,float(posmod(q.x*11+q.y*23,16))*TAU/16.0).scaled(Vector3(size,.80,size)),center)
 			var bounds:=measure_scenery(parts,placement)
-			if not scenery_clear_of_floor(bounds):continue
+			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
 			var safe:bool=true
 			for vista in exterior_vistas:
 				if Vector2(vista-q).length_squared()<(5.0 if vista_large.has(vista) else 3.0):safe=false;break
@@ -3479,7 +3509,11 @@ func build_woods_groundcover(low:Vector2i,width:int,depth:int,heights:PackedFloa
 			used[q]=true
 	batch_exterior_parts(parts,placements)
 	woods_groundcover_count=placements.size()
+	var covered_sectors:Dictionary={}
+	for q in used:
+		covered_sectors[Vector2i(floori(float(q.x)/4.0),floori(float(q.y)/4.0))]=true
 	print("KINDRIA_A37_GROUNDCOVER count=",woods_groundcover_count," cap=420")
+	print("KINDRIA_A38_GROUNDCOVER count=",woods_groundcover_count," sectors=",covered_sectors.size()," cap=420")
 
 func build_astral_cloud_banks():
 	astral_cloud_bounds.clear()

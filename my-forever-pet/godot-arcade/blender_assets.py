@@ -2139,14 +2139,22 @@ export('dungeon_forest_carpet',6500)
 clear()
 # A37.4: compact continuous grass/fern carpet for the exterior terrain.
 # Separate from hero plants: inexpensive layered leaf blades, rooted at zero.
-for i in range(11):
- a=i*2.399963;x=.31*math.cos(a);z=.29*math.sin(a)
+# A38.1: an irregular continuous carpet, with a fine outer fringe,
+# broadleaf islands and contrasting fern fans. Maintain the mobile cap.
+for i in range(15):
+ a=i*2.399963
+ r=.23+.18*((i*7)%11)/10
+ x=r*math.cos(a);z=r*.87*math.sin(a)
  for j in range(3):
   angle=a+j*2.1
-  woods_leaf((x,.009,z),angle,.19+.035*((i+j)%3),.026+.006*(j%2),leafdark if j!=1 else leafbright,.02)
+  woods_leaf((x,.009,z),angle,.21+.044*((i+j)%4),.029+.008*(j%2),leafdark if j!=1 else leafbright,.02)
 for i in range(4):
+ a=i*2.399963+.21
+ leaf_rosette((.23*math.cos(a),.008,.20*math.sin(a)),9100+i,leafdark,leafbright,.25+.025*(i%2),fronds=3,pairs=3)
+for i in range(6):
  a=i*2.399963
- leaf_rosette((.18*math.cos(a),.008,.18*math.sin(a)),9100+i,leafdark,leafbright,.23,fronds=3,pairs=3)
+ x=.14*math.cos(a);z=.13*math.sin(a)
+ woods_leaf((x,.018,z),a,.22,.068,leafbright if i%3==0 else leafdark,.01)
 export('dungeon_forest_groundcover',1400)
 clear()
 # A37.5: juvenile grove, filling the intermediate height between mature
