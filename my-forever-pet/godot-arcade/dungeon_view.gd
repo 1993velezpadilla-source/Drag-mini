@@ -2138,6 +2138,8 @@ uniform vec4 world_responses[4];
 uniform vec4 world_tints[4];
 varying vec3 local_p;
 varying vec2 world_xz;
+varying vec3 water_axis_x;
+varying vec3 water_axis_flow;
 float water_hash(vec2 p){
  p=fract(p*vec2(123.34,456.21));
  p+=dot(p,p+45.32);
@@ -2149,7 +2151,12 @@ float water_noise(vec2 p){
  return mix(mix(water_hash(i),water_hash(i+vec2(1.0,0.0)),f.x),
             mix(water_hash(i+vec2(0.0,1.0)),water_hash(i+vec2(1.0,1.0)),f.x),f.y);
 }
-void vertex(){local_p=VERTEX;world_xz=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;}
+void vertex(){
+ local_p=VERTEX;
+ world_xz=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
+ water_axis_x=normalize((MODELVIEW_MATRIX*vec4(1.0,0.0,0.0,0.0)).xyz);
+ water_axis_flow=normalize((MODELVIEW_MATRIX*vec4(is_falling?vec3(0.0,1.0,0.0):vec3(0.0,0.0,1.0),0.0)).xyz);
+}
 void fragment(){
  // Advect irregular multiscale turbulence downhill rather than drawing evenly spaced stripes.
  vec2 uv=is_falling?vec2(local_p.x*11.0,local_p.y*3.8+scene_time*2.6):vec2(local_p.x*5.0,local_p.z*5.0-scene_time*.65);
@@ -2163,6 +2170,8 @@ void fragment(){
  // A38.4: separate the flowing core from irregular entrained white water.
  // Use local-height advection, not screen-space or fixed repeating stripes.
  float air=0.0;
+ float impact_rings=0.0;
+ float shore=0.0;
  if(is_falling){
   vec2 threads=vec2(local_p.x*19.0+drift*.8,local_p.y*2.8+scene_time*3.1);
   float broken=water_noise(threads);
@@ -2175,7 +2184,11 @@ void fragment(){
   vec2 pool_delta=vec2(local_p.x-.10,local_p.z-.65);
   float radial=length(pool_delta);
   float rings=pow(0.5+0.5*sin(radial*24.0-scene_time*4.6+drift*1.4),7.0)*smoothstep(.13,.78,broad);
-  shimmer=mix(shimmer,rings,0.40*(1.0-smoothstep(0.15,1.05,radial)));
+  // The landing point is only valid for the lower plunge basin.
+  float lower_pool=1.0-smoothstep(.36,.65,local_p.y);
+  impact_rings=rings*(1.0-smoothstep(.15,1.05,radial))*lower_pool;
+  shimmer=mix(shimmer,rings,.40*(1.0-smoothstep(.15,1.05,radial))*lower_pool);
+  shore=smoothstep(.65,1.02,length(vec2((local_p.x-.10)/1.10,(local_p.z-.55)/.70)))*lower_pool;
  }
  float distance_to_hit=length(world_xz-combat_pulse.xy);
  float reach=max(combat_response.x,0.01);
@@ -2196,7 +2209,22 @@ void fragment(){
   thermal_rim+=heat*ring_site;
   response_tint+=world_tints[i].rgb*hit*world_responses[i].w;
  }
+ // Low-cost analytic micro-normal waves; the real scene lights supply
+ // specular glints. No screen texture, SSR, extra light or render pass.
+ if(!is_foam){
+  float wave_x=sin(uv.x*1.8+uv.y*.35+drift*2.5);
+  float wave_flow=cos(uv.y*1.3-uv.x*.27+fine*2.1);
+  float amplitude=is_falling?.12:.075;
+  vec3 n=normalize(NORMAL);
+  vec3 tangent_x=water_axis_x-n*dot(n,water_axis_x);
+  vec3 tangent_flow=water_axis_flow-n*dot(n,water_axis_flow);
+  NORMAL=normalize(n+amplitude*(tangent_x*wave_x+tangent_flow*wave_flow));
+ }
  vec3 water_color=mix(base_color.rgb*.58,base_color.rgb*1.18,ripple);
+ if(!is_falling && !is_foam){
+  water_color=mix(water_color,base_color.rgb*vec3(1.25,1.13,.79),shore*.32);
+  water_color=mix(water_color,vec3(.50,.72,.68),impact_rings*.13);
+ }
  if(is_falling && !is_foam){
   water_color=mix(water_color,vec3(.32,.58,.60),air*.34);
  }
@@ -3419,8 +3447,15 @@ func build_exterior_surface():
 			if region==2:color=color.lerp(Color("#8070a8"),smoothstep(-.05,.55,cloud)*depth_factor*.42)
 			# Baked contact shadow under the actual authored placement centers.
 			color=color.darkened(support*.18)
-			# Alpha is a cloud-coverage weight, never transparency: keep rock
-			# foundations clear while giving the space between islands depth.
+			# A38.7: wet soil weight follows actual accepted spring anchors.
+			# The exterior PBR shader reads alpha as material data, not opacity.
+			if region==0:
+				var damp:float=0.0
+				for vista in exterior_vistas:
+					damp=maxf(damp,1.0-smoothstep(.85,3.0,Vector2(q-vista).length()))
+				color=color.lerp(color.darkened(.18),damp)
+				color.a=damp
+			# Alpha is a cloud-coverage weight, never transparency.
 			if region==2:color.a=(1.0-support)*smoothstep(1.0,4.0,float(distance))
 			colors.append(color)
 	for y in range(depth):

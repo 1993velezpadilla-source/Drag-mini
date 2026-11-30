@@ -25,7 +25,12 @@ void fragment() {
 	vec3 depth_tint=clamp(COLOR.rgb*1.65,vec3(.15),vec3(1.0));
 	ALBEDO=mix(woodland,texture_color,.65)*depth_tint;
 	vec2 surface=mix(texture(litter_surface,b).rg,texture(moss_surface,a).rg,patch);
-	ROUGHNESS=clamp(surface.r,.72,1.0);
+	// A38.7: vertex alpha is the local wetness of a real spring bank.
+	// Fine texture roughness breaks up highlights instead of making mud glassy.
+	float wet=clamp(COLOR.a,0.0,1.0);
+	wet*=mix(.65,1.0,patch);
+	ALBEDO*=mix(1.0,.79,wet);
+	ROUGHNESS=mix(clamp(surface.r,.72,1.0),clamp(surface.r*.52,.38,.60),wet);
 	AO=mix(1.0,surface.g,.55);
-	SPECULAR=.13;
+	SPECULAR=mix(.13,.30,wet);
 }
