@@ -8,6 +8,7 @@ on:
       - 'my-forever-pet/godot-arcade/prepare_whisperwood_trees.py'
       - 'my-forever-pet/godot-arcade/optimize_whisperwood_glb.py'
       - 'my-forever-pet/godot-arcade/review_whisperwood_trees.py'
+      - 'my-forever-pet/godot-arcade/split_whisperwood_rocks.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -48,6 +49,26 @@ jobs:
               assert (root/'previews'/(r['id']+'.png')).stat().st_size>1000
           assert not d['active_gameplay']
           PY
+      - name: Separate and render individual moss rocks
+        run: |
+          set -euo pipefail
+          game=my-forever-pet/godot-arcade
+          blender -b -t 4 --python-exit-code 1 -P "$game/split_whisperwood_rocks.py" -- /tmp/woods-prop-source /tmp/woods-rock-raw 2>&1 | tee /tmp/woods-rock-split.log
+          grep -F 'KINDRIA_A35_ROCK_SPLIT_PASS 6' /tmp/woods-rock-split.log
+          /usr/bin/python3 "$game/optimize_whisperwood_glb.py" /tmp/woods-rock-raw /tmp/woods-rock-mobile 2>&1 | tee /tmp/woods-rock-textures.log
+          blender -b -t 4 --python-exit-code 1 -P "$game/review_whisperwood_trees.py" -- /tmp/woods-rock-mobile 2>&1 | tee /tmp/woods-rock-render.log
+          grep -F 'KINDRIA_A35_REVIEW_PASS 6' /tmp/woods-rock-render.log
+          python3 - <<'PY'
+          import json,pathlib,hashlib
+          root=pathlib.Path('/tmp/woods-rock-mobile')
+          d=json.loads((root/'trees.json').read_text())
+          assert d['source_face_coverage']>=.90 and len(d['candidates'])==6
+          assert len({r['sha256'] for r in d['candidates']})==6
+          for r in d['candidates']:
+              assert 0<r['triangles_mobile']<=1200
+              assert hashlib.sha256((root/r['file']).read_bytes()).hexdigest()==r['sha256']
+              assert (root/'previews'/(r['id']+'.png')).stat().st_size>1000
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -57,3 +78,5 @@ jobs:
             /tmp/woods-prop-source/provenance.json
             /tmp/woods-prop-mobile/
             /tmp/woods-prop-*.log
+            /tmp/woods-rock-mobile/
+            /tmp/woods-rock-*.log
