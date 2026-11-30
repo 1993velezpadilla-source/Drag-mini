@@ -69,3 +69,6 @@ Presentation regression 46444179885 at `97de13b` completed successfully on both 
 
 ### A34.4 — Completed engine evidence checkpoint
 Authored biome run 46444181130 completed GREEN: independent Blender GLB audit, Godot 4.4.1 import, seven distinct fixed-camera local-hour captures (including actual shaft/mist safety checks), 46 Fire stills, all 23 Fire move real-speed recordings, and artifact upload. Evidence artifact 15391467573 (12,803,228 bytes), source `97de13b`. Integration run 46444831730 at `b84cbfe` passed both Godot 4.6 and Android-export Godot 4.4.1 AI/procedural suites. The APK workflow run 46444831783 is still pending with no jobs started; earlier queued candidates were cancelled. No new code changes needed based on these passing gates. Physical Android performance, subjective art/audio review and successful APK export are not established by these results.
+
+### A34.4 — ARM64 export GREEN
+Android test APK run 46444831783 at source `b84cbfe` completed successfully on 2026-11-30, including same-source living-world regression, combat certification, APK export, provenance/SHA256 and artifact upload. APK ZIP artifact 15392588281 (147,504,042 bytes), combat packaging evidence 15393980305. This is a test APK, not final festival release approval; physical Android FPS, thermals, actual gameplay and subjective visual/audio review remain pending.
