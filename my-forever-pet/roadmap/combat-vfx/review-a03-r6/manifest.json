@@ -1,0 +1,271 @@
+{
+  "source_parent_commit": "9614246879048f467f41d5ec01dd8badb8954c42",
+  "source_identity": "Implementation commit containing this manifest, resolvable with git log --follow.",
+  "visual_revision": 6,
+  "staged": true,
+  "physical_android": false,
+  "authored_biome_meshes": false,
+  "renderer": "Godot 4.7.2 GL Compatibility Mesa llvmpipe",
+  "move_ids": [
+    "eos_053",
+    "eos_308",
+    "eos_129",
+    "eos_219",
+    "eos_162",
+    "eos_291",
+    "eos_537",
+    "eos_093",
+    "eos_259",
+    "eos_270",
+    "eos_008",
+    "eos_332",
+    "eos_353",
+    "eos_241",
+    "eos_508",
+    "eos_530",
+    "eos_216",
+    "eos_436",
+    "eos_475",
+    "lib_fairy_3"
+  ],
+  "families": 18,
+  "capture_count": 40,
+  "art_approved": 0,
+  "files": [
+    {
+      "file": "capture.json",
+      "bytes": 4698,
+      "sha256": "b25a6b1a26c8590a43104869ec5eb94658595d8cf507f2bcd5caca76ffccb9a9"
+    },
+    {
+      "file": "catalog.log",
+      "bytes": 637,
+      "sha256": "4579875d1c24c2ec7edd1df30c9ac08db6ace984eb018ada69ebebaa1617503d"
+    },
+    {
+      "file": "contact-sheet.jpg",
+      "bytes": 396755,
+      "sha256": "859bff5a19b5f67aea28dd26c8eaac2a079f3110b5edbba3efc57d16018e5bbc"
+    },
+    {
+      "file": "eos_008-cast.jpg",
+      "bytes": 36842,
+      "sha256": "b1aa638856bb7b7106bb1f74b5d20738067e6c944a8c7bdb6205ac1b1f1fa93c"
+    },
+    {
+      "file": "eos_008-contact.jpg",
+      "bytes": 39187,
+      "sha256": "d21238b5b2ef647ecda5dadafa0532b76d8e2195538480518ba2d1c5d1b544aa"
+    },
+    {
+      "file": "eos_053-cast.jpg",
+      "bytes": 42076,
+      "sha256": "f6a703f4dd4e5658c78ebfb88b4898795d329ef29ee2dc2b1ffae8ca67042642"
+    },
+    {
+      "file": "eos_053-contact.jpg",
+      "bytes": 43116,
+      "sha256": "52aa221a6557ff1e7caf5383205b0ae0534dba78930b5409280ec2ba6f91bcf0"
+    },
+    {
+      "file": "eos_093-cast.jpg",
+      "bytes": 39025,
+      "sha256": "b1d266ca118c7ce9eac4d2dbf75e7098ee42229df0a18e28446c93083f50feb8"
+    },
+    {
+      "file": "eos_093-contact.jpg",
+      "bytes": 40617,
+      "sha256": "edaf94c2d24e8ac80ec91bb21bbf5b7c4eea61bfd2ebe6184f5f0afa39f3d776"
+    },
+    {
+      "file": "eos_129-cast.jpg",
+      "bytes": 39608,
+      "sha256": "c3db157a1119c1175ba4f86b0360023438468c7ddbe69891719b9c93a51a8450"
+    },
+    {
+      "file": "eos_129-contact.jpg",
+      "bytes": 42868,
+      "sha256": "dcd8f45dd1904251104674ee9144386b1c84d328321a97b6f4a76bc415ff13a8"
+    },
+    {
+      "file": "eos_162-cast.jpg",
+      "bytes": 42681,
+      "sha256": "364f54eae92b537aff8c8e9b6592af05037e0e3e2cb27c48d51aa5e27796b112"
+    },
+    {
+      "file": "eos_162-contact.jpg",
+      "bytes": 42527,
+      "sha256": "7b17d9399be398b1c5536222c59aa364370078a181ce0eafbe9a5ec188ef9881"
+    },
+    {
+      "file": "eos_216-cast.jpg",
+      "bytes": 38802,
+      "sha256": "bb66f46b2246b90dac972aff77e3a43c1e8425deec7ec3477a7c1f1591af0da9"
+    },
+    {
+      "file": "eos_216-contact.jpg",
+      "bytes": 40625,
+      "sha256": "9c69551a00eb8b977896b6d956a6bfb31cc725d6e0ff63518e2b0ce6d2caa62a"
+    },
+    {
+      "file": "eos_219-cast.jpg",
+      "bytes": 41904,
+      "sha256": "d86805e9b938d08f6a4a44f7e293c6bd10b1014c431afaf036389492346e9fe2"
+    },
+    {
+      "file": "eos_219-contact.jpg",
+      "bytes": 41989,
+      "sha256": "7cbcb57afdd375eb77d6e3961ee499ebd1404b842a0522c6d7dd6f34890390ff"
+    },
+    {
+      "file": "eos_241-cast.jpg",
+      "bytes": 39450,
+      "sha256": "ccc24a5c44c2b6c0db9732572823436805ecea20a20023f72c3fdd588dfeefd3"
+    },
+    {
+      "file": "eos_241-contact.jpg",
+      "bytes": 40371,
+      "sha256": "9c38f37e26f766c7bb7a643271d584364ad24a7c4c20eb69818166661159b209"
+    },
+    {
+      "file": "eos_259-cast.jpg",
+      "bytes": 38539,
+      "sha256": "a3ea648835ccc5f796779d5480676aeb6898b89bc68799aab1c801f59df7ee63"
+    },
+    {
+      "file": "eos_259-contact.jpg",
+      "bytes": 40123,
+      "sha256": "62f34ebd657d9f43d4aa6532c454cf45c0238be4c64c0704b4d2dd701e4f6398"
+    },
+    {
+      "file": "eos_270-cast.jpg",
+      "bytes": 40354,
+      "sha256": "3463e658a73a37bcc287c8a27f7caac953a257a976480bc96cd73e02773a13c1"
+    },
+    {
+      "file": "eos_270-contact.jpg",
+      "bytes": 42065,
+      "sha256": "26804789f7b753dad21ce51f56ea4bd3c7649233d595bc52762452e669611c2f"
+    },
+    {
+      "file": "eos_291-cast.jpg",
+      "bytes": 42378,
+      "sha256": "92e7d543329ffbe72a88a045e27b163be934f4c151804206b483c7318b549eb9"
+    },
+    {
+      "file": "eos_291-contact.jpg",
+      "bytes": 43204,
+      "sha256": "67c55fc5e2a5be50c0d9618a1c77d81712fb1361e785e665c5eedd5039713e24"
+    },
+    {
+      "file": "eos_308-cast.jpg",
+      "bytes": 39284,
+      "sha256": "aea9bedda408c50b2bae582069df13063f389074e9d890a7470dd368c7cc5193"
+    },
+    {
+      "file": "eos_308-contact.jpg",
+      "bytes": 41009,
+      "sha256": "6352591a9e4f4b8aaae59f30bb94b317951d74a03088ae3de47d4b1734f8e217"
+    },
+    {
+      "file": "eos_332-cast.jpg",
+      "bytes": 40257,
+      "sha256": "1ef231a241d5f0643a1c3e50b1a0dbca140b5179c2d4f776986d35048fc50177"
+    },
+    {
+      "file": "eos_332-contact.jpg",
+      "bytes": 41175,
+      "sha256": "5c77fdfc8d11fa04ca69aa455482070776db55f6e9fe559f7b9e32f14e014cf9"
+    },
+    {
+      "file": "eos_353-cast.jpg",
+      "bytes": 38722,
+      "sha256": "298e094d43aad5f6336db71613eb1184050dfac7f52c1377bd2339218a7b07dd"
+    },
+    {
+      "file": "eos_353-contact.jpg",
+      "bytes": 40871,
+      "sha256": "0b13b1d5861f1ec3906893c1ecae2da49d3cdbd031a8f1461372cbb9aa2203a4"
+    },
+    {
+      "file": "eos_436-cast.jpg",
+      "bytes": 38620,
+      "sha256": "dc8bff8a390d17477f8a6fa2aa60ad79d95928a34eea2af754003fa6b4b602ed"
+    },
+    {
+      "file": "eos_436-contact.jpg",
+      "bytes": 40673,
+      "sha256": "dabf97496f3fbdcb1ff03dd33eb27f4a5cb4a64b68199b4efdbc8fe1c5b547f1"
+    },
+    {
+      "file": "eos_475-cast.jpg",
+      "bytes": 39069,
+      "sha256": "21f6248fac29c1d2641e98462629ff837a360c7ccb514a164c35fc31ba62d73b"
+    },
+    {
+      "file": "eos_475-contact.jpg",
+      "bytes": 39440,
+      "sha256": "423b60e13149fad426d7e0e8604d1476d3a22df8f8a4750818e388c3eca33dc3"
+    },
+    {
+      "file": "eos_508-cast.jpg",
+      "bytes": 38485,
+      "sha256": "7c7ec8f5dd4b83642be81647e9b99947af922209120bb7af7060c73d14dcff2f"
+    },
+    {
+      "file": "eos_508-contact.jpg",
+      "bytes": 40649,
+      "sha256": "afb39023c931015a3171248e48b0b46c67ca933ebff43462da5bbba59ec9e604"
+    },
+    {
+      "file": "eos_530-cast.jpg",
+      "bytes": 39307,
+      "sha256": "562a7ad95d8958d5f56112368ec07543b5e3cbff213703ef845049a43b13c28c"
+    },
+    {
+      "file": "eos_530-contact.jpg",
+      "bytes": 40164,
+      "sha256": "fd136da69fcabc7b2f9ac69ad15c6a3d85c072dee0663d50b505d2d3dad453b3"
+    },
+    {
+      "file": "eos_537-cast.jpg",
+      "bytes": 39576,
+      "sha256": "993fe58a11f75bb2e580433495eaa69293c2988f705f39b9f395eb14eb501443"
+    },
+    {
+      "file": "eos_537-contact.jpg",
+      "bytes": 41090,
+      "sha256": "9f0753015dcb0ef87333278b336ea8b0e1ba3bfbf13fc73c36aed420bcba3818"
+    },
+    {
+      "file": "lib_fairy_3-cast.jpg",
+      "bytes": 39599,
+      "sha256": "6c12fbe2f2f5035c7cfcd350f909320e7d6efccd574af8134a1ed36fecbc080a"
+    },
+    {
+      "file": "lib_fairy_3-contact.jpg",
+      "bytes": 41062,
+      "sha256": "9d2083c2612f337cb3ccbe62d9e80a0da5bf47f5f46b2c16f0cdaceea4d2019e"
+    },
+    {
+      "file": "six.log",
+      "bytes": 165,
+      "sha256": "1e2bed0323c2c9353438aae2b9c3eb740b867f5a5aad22933ffdbc98ccde4244"
+    },
+    {
+      "file": "timeline.log",
+      "bytes": 600,
+      "sha256": "1b75bb747edd931f71760b1d17faad0210d55fa29758964f2cb7c161724b1878"
+    },
+    {
+      "file": "visible.log",
+      "bytes": 880,
+      "sha256": "7f330032b20279745b1753ddd12627a84a3fdde5191b4eef33c1a6950cb6ea3c"
+    },
+    {
+      "file": "world.log",
+      "bytes": 176,
+      "sha256": "cf850c512daffcd9552b139e8e71f8c852e912b235e858f4de00a797c097734c"
+    }
+  ]
+}

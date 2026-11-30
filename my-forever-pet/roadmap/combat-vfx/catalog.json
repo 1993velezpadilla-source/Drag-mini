@@ -3,7 +3,7 @@
   "total_moves": 589,
   "art_approved_moves": 0,
   "current_visual_revision": 6,
-  "aaa_individual_iterations": 6,
+  "aaa_individual_iterations": 20,
   "aaa_artistically_approved": 0,
   "approved_reference_revision": 2,
   "approved_reference_moves": 6,
@@ -89,18 +89,25 @@
       "source_mode": "silk",
       "design": "bug_buzz_eos_530",
       "form": "sound",
-      "status": "revision_5_implemented_review_pending",
+      "status": "revision_6_implemented_review_pending",
       "aaa": {
+        "name": "Bug Buzz",
+        "family": "bug",
+        "concept": "Paired flapping translucent insect membranes with dark veins and layered resonant wavefronts.",
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
-        "visual_evidence": [],
-        "artistic_review": "pending",
+        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+        "visual_evidence": [
+          "review-a03-r6/eos_530-cast.jpg",
+          "review-a03-r6/eos_530-contact.jpg"
+        ],
+        "artistic_review": "revision_required",
+        "review_notes": "Membrane geometry is present but reads too small. Improve wing camber and resonance visibility.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
       }
     },
     {
@@ -687,18 +694,25 @@
       "source_mode": "beam",
       "design": "dark_pulse_eos_436",
       "form": "wave",
-      "status": "revision_5_implemented_review_pending",
+      "status": "revision_6_implemented_review_pending",
       "aaa": {
+        "name": "Dark Pulse",
+        "family": "dark",
+        "concept": "Layered interrupted dark scythes tilt along the path, then an eclipsing three-plane contact pulse.",
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
-        "visual_evidence": [],
-        "artistic_review": "pending",
+        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+        "visual_evidence": [
+          "review-a03-r6/eos_436-cast.jpg",
+          "review-a03-r6/eos_436-contact.jpg"
+        ],
+        "artistic_review": "revision_required",
+        "review_notes": "Dark scythes lose contrast against the dungeon. Needs better volume and a readable negative core.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
       }
     },
     {
@@ -1664,8 +1678,8 @@
         "runtime_integrated": true,
         "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
         "visual_evidence": [
-          "review-a02-r6/eos_162-cast.jpg",
-          "review-a02-r6/eos_162-contact.jpg"
+          "review-a03-r6/eos_162-cast.jpg",
+          "review-a03-r6/eos_162-contact.jpg"
         ],
         "artistic_review": "revision_required",
         "review_notes": "Funnel and layered volume read better; too faint against the floor. Needs mobile contrast tuning.",
@@ -2039,8 +2053,8 @@
         "runtime_integrated": true,
         "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
         "visual_evidence": [
-          "review-a02-r6/eos_129-cast.jpg",
-          "review-a02-r6/eos_129-contact.jpg"
+          "review-a03-r6/eos_129-cast.jpg",
+          "review-a03-r6/eos_129-contact.jpg"
         ],
         "artistic_review": "revision_required",
         "review_notes": "3D branches implemented. Need motion review and hot-core balance; no final approval.",
@@ -2288,18 +2302,25 @@
       "source_mode": "beam",
       "design": "fairy_prism_lib_fairy_3",
       "form": "orb",
-      "status": "revision_5_implemented_review_pending",
+      "status": "revision_6_implemented_review_pending",
       "aaa": {
+        "name": "Moon Prism",
+        "family": "fairy",
+        "concept": "A tilted moonstone prism with thin golden orbit arcs, refracted crystal rays and glints.",
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
-        "visual_evidence": [],
-        "artistic_review": "pending",
+        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+        "visual_evidence": [
+          "review-a03-r6/lib_fairy_3-cast.jpg",
+          "review-a03-r6/lib_fairy_3-contact.jpg"
+        ],
+        "artistic_review": "revision_required",
+        "review_notes": "Prism reads as a small generic crystal; requires more authored facets and a unique magical formation.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
       }
     },
     {
@@ -2357,18 +2378,25 @@
       "source_mode": "leap",
       "design": "fight_aura_eos_508",
       "form": "orb",
-      "status": "revision_5_implemented_review_pending",
+      "status": "revision_6_implemented_review_pending",
       "aaa": {
+        "name": "Aura Sphere",
+        "family": "fighting",
+        "concept": "Four tilted folded energy shells around a faceted core, with a winding aura wake and ring burst.",
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
-        "visual_evidence": [],
-        "artistic_review": "pending",
+        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+        "visual_evidence": [
+          "review-a03-r6/eos_508-cast.jpg",
+          "review-a03-r6/eos_508-contact.jpg"
+        ],
+        "artistic_review": "revision_required",
+        "review_notes": "Folded shell core is too compact in the cast still. Review silhouette, rhythm and impact satisfaction.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
       }
     },
     {
@@ -3449,8 +3477,8 @@
         "runtime_integrated": true,
         "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
         "visual_evidence": [
-          "review-a02-r6/eos_291-cast.jpg",
-          "review-a02-r6/eos_291-contact.jpg"
+          "review-a03-r6/eos_291-cast.jpg",
+          "review-a03-r6/eos_291-contact.jpg"
         ],
         "artistic_review": "revision_required",
         "review_notes": "Distinct fire funnel is implemented; needs motion and material review before acceptance.",
@@ -3502,8 +3530,8 @@
         "runtime_integrated": true,
         "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
         "visual_evidence": [
-          "review-a02-r6/eos_053-cast.jpg",
-          "review-a02-r6/eos_053-contact.jpg"
+          "review-a03-r6/eos_053-cast.jpg",
+          "review-a03-r6/eos_053-contact.jpg"
         ],
         "artistic_review": "revision_required",
         "review_notes": "Continuous silhouette improved. Still too beam-like; surface detail and outer flame tips require another review in motion.",
@@ -3751,18 +3779,25 @@
       "source_mode": "fan",
       "design": "air_blast_eos_353",
       "form": "beam",
-      "status": "revision_5_implemented_review_pending",
+      "status": "revision_6_implemented_review_pending",
       "aaa": {
+        "name": "Aeroblast",
+        "family": "flying",
+        "concept": "A compressed corkscrew of differently wound helical air streams and a three-plane pressure release.",
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
-        "visual_evidence": [],
-        "artistic_review": "pending",
+        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+        "visual_evidence": [
+          "review-a03-r6/eos_353-cast.jpg",
+          "review-a03-r6/eos_353-contact.jpg"
+        ],
+        "artistic_review": "revision_required",
+        "review_notes": "Helices read as thin wires at game scale. Develop a coherent air volume and stronger pressure-front silhouette.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
       }
     },
     {
@@ -4487,18 +4522,25 @@
       "source_mode": "wave",
       "design": "ghost_shade_eos_216",
       "form": "sound",
-      "status": "revision_5_implemented_review_pending",
+      "status": "revision_6_implemented_review_pending",
       "aaa": {
+        "name": "Night Echo",
+        "family": "ghost",
+        "concept": "Spatial spectral ribbons with a changing axial offset and ascending glints at contact.",
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
-        "visual_evidence": [],
-        "artistic_review": "pending",
+        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+        "visual_evidence": [
+          "review-a03-r6/eos_216-cast.jpg",
+          "review-a03-r6/eos_216-contact.jpg"
+        ],
+        "artistic_review": "revision_required",
+        "review_notes": "Ribbons are distinct but can resemble flat crescents. Review depth in motion and surface breakup.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
       }
     },
     {
@@ -5108,18 +5150,25 @@
       "source_mode": "dart",
       "design": "grass_storm_eos_537",
       "form": "orb",
-      "status": "revision_5_implemented_review_pending",
+      "status": "revision_6_implemented_review_pending",
       "aaa": {
+        "name": "Leaf Storm",
+        "family": "grass",
+        "concept": "Individually curved veined leaves spiral down a squall, then separate in a radial impact fan.",
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
-        "visual_evidence": [],
-        "artistic_review": "pending",
+        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+        "visual_evidence": [
+          "review-a03-r6/eos_537-cast.jpg",
+          "review-a03-r6/eos_537-contact.jpg"
+        ],
+        "artistic_review": "revision_required",
+        "review_notes": "Leaf veins are implemented; individual leaves are too small at the gameplay camera. Review storm coherence and material contrast.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
       }
     },
     {
@@ -5752,18 +5801,25 @@
       "source_mode": "quake",
       "design": "earth_dig_eos_008",
       "form": "dash",
-      "status": "revision_5_implemented_review_pending",
+      "status": "revision_6_implemented_review_pending",
       "aaa": {
+        "name": "Burrow Strike",
+        "family": "ground",
+        "concept": "A travelling paired soil furrow with curved mounds, fissure seams and contact debris.",
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
-        "visual_evidence": [],
-        "artistic_review": "pending",
+        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+        "visual_evidence": [
+          "review-a03-r6/eos_008-cast.jpg",
+          "review-a03-r6/eos_008-contact.jpg"
+        ],
+        "artistic_review": "revision_required",
+        "review_notes": "Updated capture replaces separate spikes with continuous paired soil ridges. Repeated seams still look mechanical; a broader organic ground roll is required.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
       }
     },
     {
@@ -6212,18 +6268,25 @@
       "source_mode": "beam",
       "design": "ice_blizzard_eos_270",
       "form": "wave",
-      "status": "revision_5_implemented_review_pending",
+      "status": "revision_6_implemented_review_pending",
       "aaa": {
+        "name": "Blizzard",
+        "family": "ice",
+        "concept": "Moving crystal shards in an oblique snowstream and a temporary radial frost-crystal contact.",
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
-        "visual_evidence": [],
-        "artistic_review": "pending",
+        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+        "visual_evidence": [
+          "review-a03-r6/eos_270-cast.jpg",
+          "review-a03-r6/eos_270-contact.jpg"
+        ],
+        "artistic_review": "revision_required",
+        "review_notes": "Shard stream is too faint in the initial cast still. Frost formation and storm depth require another artistic pass.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
       }
     },
     {
@@ -8374,18 +8437,25 @@
       "source_mode": "wave",
       "design": "neutral_voice_eos_241",
       "form": "sound",
-      "status": "revision_5_implemented_review_pending",
+      "status": "revision_6_implemented_review_pending",
       "aaa": {
+        "name": "Hyper Voice",
+        "family": "normal",
+        "concept": "Four advancing corrugated pressure-bell sections; acoustic rings expand at confirmed contact.",
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
-        "visual_evidence": [],
-        "artistic_review": "pending",
+        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+        "visual_evidence": [
+          "review-a03-r6/eos_241-cast.jpg",
+          "review-a03-r6/eos_241-contact.jpg"
+        ],
+        "artistic_review": "revision_required",
+        "review_notes": "Pressure shells are difficult to read against the floor. Refine acoustic layering and side-angle normals.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
       }
     },
     {
@@ -10306,18 +10376,25 @@
       "source_mode": "cloud",
       "design": "poison_acid_eos_332",
       "form": "orb",
-      "status": "revision_5_implemented_review_pending",
+      "status": "revision_6_implemented_review_pending",
       "aaa": {
+        "name": "Acid",
+        "family": "poison",
+        "concept": "Continuous asymmetric caustic teardrop, detached satellite fluid, puddle and curved splash fingers.",
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
-        "visual_evidence": [],
-        "artistic_review": "pending",
+        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+        "visual_evidence": [
+          "review-a03-r6/eos_332-cast.jpg",
+          "review-a03-r6/eos_332-contact.jpg"
+        ],
+        "artistic_review": "revision_required",
+        "review_notes": "Teardrop shape reads, but the contact is thin. Refine viscous cohesion and splash volume.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
       }
     },
     {
@@ -10904,18 +10981,25 @@
       "source_mode": "wave",
       "design": "psi_screen_eos_259",
       "form": "shield",
-      "status": "revision_5_implemented_review_pending",
+      "status": "revision_6_implemented_review_pending",
       "aaa": {
+        "name": "Arcane Ward",
+        "family": "psychic",
+        "concept": "Curved segmented translucent canopy panels, bright seam rims and a confirming constellation.",
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
-        "visual_evidence": [],
-        "artistic_review": "pending",
+        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+        "visual_evidence": [
+          "review-a03-r6/eos_259-cast.jpg",
+          "review-a03-r6/eos_259-contact.jpg"
+        ],
+        "artistic_review": "revision_required",
+        "review_notes": "Canopy is visible but subtle; panel volume and supportive reward need motion review.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
       }
     },
     {
@@ -11893,18 +11977,25 @@
       "source_mode": "shards",
       "design": "rock_ancient_eos_093",
       "form": "orb",
-      "status": "revision_5_implemented_review_pending",
+      "status": "revision_6_implemented_review_pending",
       "aaa": {
+        "name": "Ancientpower",
+        "family": "rock",
+        "concept": "Five independently rotating rough stones carry engraved orbit arcs before fragmenting at contact.",
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
-        "visual_evidence": [],
-        "artistic_review": "pending",
+        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+        "visual_evidence": [
+          "review-a03-r6/eos_093-cast.jpg",
+          "review-a03-r6/eos_093-contact.jpg"
+        ],
+        "artistic_review": "revision_required",
+        "review_notes": "Orbit stones read small and blend with the floor. Improve stone surfaces, path rhythm and the impact composition.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
       }
     },
     {
@@ -12491,18 +12582,25 @@
       "source_mode": "slash",
       "design": "steel_gyro_eos_475",
       "form": "roll",
-      "status": "revision_5_implemented_review_pending",
+      "status": "revision_6_implemented_review_pending",
       "aaa": {
+        "name": "Gyro Ball",
+        "family": "steel",
+        "concept": "Three articulated rotating metal bands with visible thickness around a faceted core and metal sparks.",
         "original_implementation_preserved": true,
-        "foundation_upgraded": false,
-        "individual_redesign_implemented": false,
+        "foundation_upgraded": true,
+        "individual_redesign_implemented": true,
         "runtime_integrated": true,
-        "technical_validation": "prior_revision_only",
-        "visual_evidence": [],
-        "artistic_review": "pending",
+        "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
+        "visual_evidence": [
+          "review-a03-r6/eos_475-cast.jpg",
+          "review-a03-r6/eos_475-contact.jpg"
+        ],
+        "artistic_review": "revision_required",
+        "review_notes": "Metal bands are distinct but small. Refine thickness, anisotropic glints and impact timing.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
-        "sound_identity": "individual_review_pending"
+        "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
       }
     },
     {
@@ -13353,11 +13451,11 @@
         "runtime_integrated": true,
         "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
         "visual_evidence": [
-          "review-a02-r6/eos_219-cast.jpg",
-          "review-a02-r6/eos_219-contact.jpg"
+          "review-a03-r6/eos_219-cast.jpg",
+          "review-a03-r6/eos_219-contact.jpg"
         ],
         "artistic_review": "revision_required",
-        "review_notes": "Curl is visible in the staged view; cross-section reads thin from current angle. Needs more liquid volume and foam breakup.",
+        "review_notes": "Updated capture includes an inner skin and closed sides. Curl reads, but still has a blade-like side silhouette and requires a more convincing water mass and foam.",
         "artistically_approved": false,
         "performance_validation": "physical_android_pending",
         "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
@@ -13498,8 +13596,8 @@
         "runtime_integrated": true,
         "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
         "visual_evidence": [
-          "review-a02-r6/eos_308-cast.jpg",
-          "review-a02-r6/eos_308-contact.jpg"
+          "review-a03-r6/eos_308-cast.jpg",
+          "review-a03-r6/eos_308-contact.jpg"
         ],
         "artistic_review": "revision_required",
         "review_notes": "Thin pressurized stream replaces bead chain. Need richer contact spray and side-angle review.",

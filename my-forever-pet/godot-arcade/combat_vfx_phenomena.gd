@@ -2,6 +2,7 @@ extends RefCounted
 # Editable, deterministic surfaces evaluated from the existing cast clock.
 # No physics, gameplay RNG, actor transforms, lights or child nodes are created.
 const IDS: Array[String] = ["eos_053", "eos_308", "eos_129", "eos_219", "eos_162", "eos_291"]
+const ART_DESIGNS: Dictionary = {"eos_053":"furnace_jet", "eos_308":"pressure_jet", "eos_129":"lightning_tree", "eos_219":"curling_surf", "eos_162":"turbulent_funnel", "eos_291":"burning_funnel"}
 var r
 var points: Array
 var targets: Array
@@ -72,7 +73,7 @@ func plume(path: Array[Vector3], radius: float, color: Color, seed_value: float,
 
 func furnace_jet() -> void:
 	if not impact_only:
-		var rows: int = maxi(9, roundi(23.0*r.active_quality_scale))
+		var rows: int = maxi(9, roundi(18.0*r.active_quality_scale))
 		for layer in range(3):
 			var path: Array[Vector3] = []
 			for i in range(rows+1):
@@ -164,8 +165,8 @@ func surf() -> void:
 		var center: Vector3 = r._point(points,head)
 		center.y = 0.055
 		var swell: float = (0.18+smoothstep(0.0,0.38,head)*0.82)*maxf(0.1,tail)
-		var across: int = maxi(7,roundi(18.0*r.active_quality_scale))
-		var rows: int = maxi(9,roundi(23.0*r.active_quality_scale))
+		var across: int = maxi(7,roundi(14.0*r.active_quality_scale))
+		var rows: int = maxi(9,roundi(18.0*r.active_quality_scale))
 		r.cast_layer = 1.0
 		for x in range(across):
 			var u: float = -1.0+2.0*float(x)/float(across)
@@ -174,6 +175,18 @@ func surf() -> void:
 				var v: float = float(y)/float(rows)
 				var z: float = float(y+1)/float(rows)
 				r._smooth_quad(wave_point(u,v,center,swell),wave_point(w,v,center,swell),wave_point(w,z,center,swell),wave_point(u,z,center,swell),wave_normal(u,v,center,swell),wave_normal(w,v,center,swell),wave_normal(w,z,center,swell),wave_normal(u,z,center,swell),tint("#168fbb" if v<0.60 else "#67dfed",tail*0.91),v,z)
+				# Inner liquid skin and end caps give the curl actual thickness.
+				var na: Vector3 = wave_normal(u,v,center,swell)
+				var nb: Vector3 = wave_normal(w,v,center,swell)
+				var nc: Vector3 = wave_normal(w,z,center,swell)
+				var nd: Vector3 = wave_normal(u,z,center,swell)
+				var pa: Vector3 = wave_point(u,v,center,swell)-na*(0.025+0.10*(1.0-v))*swell
+				var pb: Vector3 = wave_point(w,v,center,swell)-nb*(0.025+0.10*(1.0-v))*swell
+				var pc: Vector3 = wave_point(w,z,center,swell)-nc*(0.025+0.10*(1.0-z))*swell
+				var pd: Vector3 = wave_point(u,z,center,swell)-nd*(0.025+0.10*(1.0-z))*swell
+				r._smooth_quad(pd,pc,pb,pa,-nd,-nc,-nb,-na,tint("#238eb3",tail*0.66),z,v)
+				if x==0:r._quad(wave_point(u,v,center,swell),pa,pd,wave_point(u,z,center,swell),tint("#69dce4",tail*0.78))
+				if x==across-1:r._quad(pb,wave_point(w,v,center,swell),wave_point(w,z,center,swell),pc,tint("#46c4dc",tail*0.78))
 		# Several broken foam lips follow the curled surface instead of a hard rim.
 		r.cast_layer = 2.0
 		for strand in range(3):

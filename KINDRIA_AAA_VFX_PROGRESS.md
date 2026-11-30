@@ -4,12 +4,12 @@ Updated: 2026-11-29 (America/Puerto_Rico)
 Repository: `1993velezpadilla-source/Drag-mini`
 Branch: `feature/kindria-v27-1-validation`
 PR #17: open, draft. No merge or release.
-Latest verified implementation SHA before this batch: `7a8a313e6ccc75a3c15b40a00bf69664713a5b0b`.
-This checkpoint: VFX-A02 / revision 6; resolve the implementation SHA from the commit containing this file. The next checkpoint must record the remote-confirmed SHA.
+Latest verified implementation SHA before this batch: `9614246879048f467f41d5ec01dd8badb8954c42`.
+This checkpoint: VFX-A03 / revision 6; resolve the implementation SHA from the commit containing this file. The next checkpoint must record the remote-confirmed SHA.
 
 ## Current phase
 
-Individual 3D surface iteration is underway. VFX-A01's bounded world layer passed CI. VFX-A02 replaces six moves with clock-driven continuous surfaces and true 3D branching paths. The first 12 staged in-engine captures and editable code are committed alongside this record. This iteration has visible shortcomings and is not artistically approved.
+Individual 3D surface iteration is underway. A01 and A02 passed GitHub VFX review CI. A03 adds 14 individually composed effects, so 20 moves now have new art iterations across all 18 families. Forty current staged cast/contact JPGs, source and logs are committed with this record. The inspected results still fall short of the requested AAA target; no attack is artistically approved.
 
 ## Completed improvements and implemented attacks
 
@@ -24,28 +24,51 @@ Individual 3D surface iteration is underway. VFX-A01's bounded world layer passe
 
 All geometry reads the existing cast clock and result ledger. Existing stats, turn rules and inputs are unchanged. Existing sound playback is retained; custom sound identity still needs per-move authoring.
 
+## A03 additions
+
+| ID | Move | Individual composition |
+|---|---|---|
+| eos_537 | Leaf Storm | Veined curved leaf squall and radial contact fan |
+| eos_093 | Ancientpower | Engraved rotating stone orbit and fragments |
+| eos_259 | Arcane Ward | Segmented translucent curved canopy |
+| eos_270 | Blizzard | Oblique crystal stream and frost cluster |
+| eos_008 | Burrow Strike | Paired curved soil ridges and fracture seams |
+| eos_332 | Acid | Asymmetric liquid teardrop and viscous splash |
+| eos_353 | Aeroblast | Differently wound compressed air helices |
+| eos_241 | Hyper Voice | Advancing corrugated pressure bells |
+| eos_508 | Aura Sphere | Tilted folded energy shells and aura wake |
+| eos_530 | Bug Buzz | Flapping veined membranes and resonance |
+| eos_216 | Night Echo | Spatial curling spectral ribbons |
+| eos_436 | Dark Pulse | Tilted interrupted scythes and eclipse pulse |
+| eos_475 | Gyro Ball | Three articulated metal bands and core |
+| lib_fairy_3 | Moon Prism | Faceted prism, golden orbit arcs and rays |
+
+Surf also has an inner liquid skin and side closures. Flamethrower's grid was reduced to keep the richer pass below the family cap. Burrow Strike's first spikes were replaced with continuous mounds after visual rejection.
+
 ## Status ledger
 
-`my-forever-pet/roadmap/combat-vfx/catalog.json` now contains separate AAA fields for every one of the 589 moves. `aaa-art-direction.json` is the editable record of the six current individual iterations; `build_queue.py` carries those statuses into the complete catalog.
+`my-forever-pet/roadmap/combat-vfx/catalog.json` now contains separate AAA fields for every one of the 589 moves. `aaa-art-direction.json` is the editable record of the 20 current individual iterations; `build_queue.py` carries those statuses into the complete catalog.
 
 | Requirement | Status |
 |---|---|
 | Existing original implementation preserved | 589/589 |
 | Shared living-world runtime path | 589 eligible routes; shared foundation, not individual art |
-| Individual new surface iterations integrated | 6/589 |
-| New cast/contact evidence | 6 moves / 12 staged in-engine JPGs |
-| New individual iterations visually inspected | 6/589; all require further review or revision |
+| Individual new surface iterations integrated | 20/589 |
+| New cast/contact evidence | 20 moves / 40 current staged JPGs; A02 evidence retained |
+| New individual iterations visually inspected | 20/589; all require revision |
 | Artistically approved for this remaster | 0/589 |
 | Physical Android performance validation | 0/589 |
 
 ## Modified files
 
-- `godot-arcade/combat_vfx_phenomena.gd`: six new deterministic surface choreographies; editable GDScript source rather than baked attacks.
+- `godot-arcade/combat_vfx_phenomena.gd`: first six surface choreographies and refinements.
+- `godot-arcade/combat_vfx_sculpted.gd`: 14 further individual compositions.
 - `godot-arcade/combat_vfx_3d.gd`: runtime dispatch, revision 6.
 - `godot-arcade/capture_combat_vfx.gd`: clear world residue between staged moves.
 - `roadmap/combat-vfx/aaa-art-direction.json`, `build_queue.py`, `catalog.json`: individual status source and full 589-move ledger.
 - Both VFX-review and Android workflows: accept measured geometry peaks instead of pinning an old value; verify revision 6.
-- `roadmap/combat-vfx/review-a02-r6/`: original captured JPGs, capture metadata, test/render logs and SHA256 inventory.
+- `roadmap/combat-vfx/review-a03-r6/`: 40 current original JPGs, contact sheet, capture metadata, logs and SHA256 inventory; A02 evidence retained.
+- Review workflow now records the 20 new iterations across 18 families.
 - This progress file and `roadmap/combat-vfx/AAA_HANDOFF.md`.
 
 All relative paths above are within `my-forever-pet` unless they name a workflow.
@@ -57,25 +80,25 @@ Local Godot 4.7.2:
 - Reference-six geometry/lifecycle: PASS.
 - World-reaction scheduler: 18 families / 3 biomes / wave and tile caps / cleanup: PASS.
 - Existing cast timeline: four scenarios, six attempts, expected confirmed meshes 2, reactions 2, zero failures.
-- Visible GL Compatibility (Mesa llvmpipe): six moves / 12 staged JPGs, no script/shader errors.
-- CI on revision 6 and Godot 4.4.1: pending after push.
+- Visible GL Compatibility (Mesa llvmpipe): 20 moves / 40 staged JPGs, no script/shader errors.
+- A02 revision 6 on Godot 4.4.1: [VFX review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46336352062). A03 CI pending after push.
 
 VFX-A01 CI on `7a8a313`: [review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46333571812). It produced 589 move / 1,178 image captures and an 18-family staged showcase. Artifact `15339346539`, expires 2027-02-28. It was downloaded and 18 contact stills plus three full-size stills inspected; those are baseline evidence, not new AAA art approvals. Their capture metadata says no authored biome meshes and no physical Android capture.
 
 ## Performance measurements
 
-Local catalog sampled peak: **7,200 vertices**, reaching the per-family configured cap; keep an eye on truncation in the richer surfaces. Combined cap remains 24,000/frame, with 2,400 reserved when world reactions exist. No real-time device FPS, frame-pacing, memory, battery or thermal measurement has been made. Software-rendered captures are not an Android benchmark.
+Local catalog sampled peak: **6,600 vertices**, below the 7,200 per-family cap in this sample. This is geometry, not an FPS measurement. Combined cap remains 24,000/frame, with 2,400 reserved when world reactions exist. No real-time device FPS, frame-pacing, memory, battery or thermal measurement has been made. Software-rendered captures are not an Android benchmark.
 
 ## Pending attacks and known issues
 
-- 583 moves have not yet received individual redesigns in this remaster. All 589 still need final artistic acceptance.
-- Six new iterations need another material/volume pass and motion review; no AAA completion claim.
+- 569 moves have not yet received individual redesigns in this remaster. All 589 still need final artistic acceptance.
+- All 20 new iterations need further material/volume and motion review. Several secondary-family cast silhouettes remain tiny or faint; contact composition is often dominated by the existing gold marker. Surf still looks thin from the side; Burrow Strike repeats mechanical seams. Do not expand these shortcomings through the remaining catalog.
 - The staged dungeon has no authored biome meshes; terrain/vegetation response and shader lighting need a separate real-biome capture.
 - Custom sounds are pending. Existing timing and sounds are preserved.
 - No Blender-authored attack asset has been added in this batch. Current surfaces are editable procedural meshes in the live game renderer.
 - A01 Android workflow may still be running. An earlier baseline failed at secondary-pack validation before APK export; do not claim a new APK without checking actual export results.
-- Prior full-catalog Actions artifacts expire; the new six-move evidence in this commit is durable source-tree content.
+- Prior full-catalog Actions artifacts expire; the new 20-move evidence in this commit is durable source-tree content.
 
 ## Exact next development task
 
-VFX-A03: implement a distinct next batch covering the other elemental families; refine wave thickness, funnel contrast and jet geometry budget. Run catalog/timeline/lifecycle validation, capture in-engine cast and contact evidence, inspect it, then push code, evidence and this ledger together. Keep approvals false until genuine artistic acceptance. Continue toward 589 in coherent committed batches.
+VFX-A03-QA: verify this pushed source and CI, record its exact SHA and capture an actual motion showcase for the 20 iterations. Inspect silhouettes and weak impacts in motion. Next quality pass should correct Surf mass/foam, Twister contrast, repeating ground seams and secondary-family visibility before expanding more IDs. Build biome vegetation/surface bindings (currently only confirmed-tile ground feedback exists), add individually authored audio, and continue remaining 569 IDs in coherent committed batches. Never count a technical pass as artistic approval.

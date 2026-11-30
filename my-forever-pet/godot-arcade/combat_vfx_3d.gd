@@ -4,6 +4,7 @@ extends Node3D
 const VISUAL_REVISION: int = 6
 const Catalog = preload("res://combat_vfx_catalog.gd")
 const Phenomena = preload("res://combat_vfx_phenomena.gd")
+const Sculpted = preload("res://combat_vfx_sculpted.gd")
 const WATER_SHADER = preload("res://combat_vfx_water.gdshader")
 const SURFACE_SHADER = preload("res://combat_vfx_surface.gdshader")
 const FIRE_SHADER = preload("res://combat_vfx_fire.gdshader")
@@ -24,6 +25,7 @@ var dropped_impact_visuals: int=0
 var queued_impact_visuals: int=0
 var catalog_renderer = Catalog.new()
 var phenomena_renderer = Phenomena.new()
+var sculpted_renderer = Sculpted.new()
 var render_meshes: Dictionary = {}
 var render_nodes: Dictionary = {}
 var render_materials: Dictionary = {}
@@ -49,6 +51,11 @@ static func is_remastered(id: String) -> bool:
 
 static func family_for_move(id: String) -> String:
 	return str(MOVE_STYLE.get(id, {}).get("family", ""))
+
+static func art_design_for_move(id: String) -> String:
+	if Phenomena.ART_DESIGNS.has(id): return str(Phenomena.ART_DESIGNS[id])
+	if Sculpted.SCULPTED_DESIGNS.has(id): return str(Sculpted.SCULPTED_DESIGNS[id])
+	return str(MOVE_STYLE.get(id, {}).get("design", ""))
 
 static func uses_catalog(id: String) -> bool:
 	return is_remastered(id) and not id in REFERENCE_IDS
@@ -180,6 +187,8 @@ func render_casts(casts: Array, world_reactions: Array = []) -> Dictionary:
 				impacts += 1
 			if str(burst.id) in Phenomena.IDS:
 				phenomena_renderer.draw(self,burst,cast_phase,impact,targets)
+			elif str(burst.id) in Sculpted.SCULPTED_IDS:
+				sculpted_renderer.draw(self,burst,cast_phase,impact,targets)
 			else:
 				match str(burst.id):
 					"eos_053": _fire(burst.points, cast_phase, impact, targets)

@@ -89,7 +89,7 @@ func capture() -> void:
 		var target: Vector2i=source if self_cast else source+Vector2i.RIGHT*(3 if id=="eos_053" and room.size.x>=5 else 1)
 		view.run.enemies.append(view.run.make_enemy(source+Vector2i.RIGHT if self_cast else target,100,0,20001))
 		view.sync()
-		label.text=str(record.name)+"  /  "+str(VFX.MOVE_STYLE[id].design).replace("_"," ").to_upper()+"\n"+("DETAIL CAMERA" if detail else "GAME CAMERA")+" · STAGED "+("EFFECT" if str(record.category)=="status" else "HIT")+" · 0.25× REVIEW"
+		label.text=str(record.name)+"  /  "+VFX.art_design_for_move(id).replace("_"," ").to_upper()+"\n"+("DETAIL CAMERA" if detail else "GAME CAMERA")+" · STAGED "+("EFFECT" if str(record.category)=="status" else "HIT")+" · 0.25× REVIEW"
 		var results: Dictionary={} if id=="eos_254" else {target:{"damage":0 if str(record.category)=="status" else 8,"hits":0 if str(record.category)=="status" else 1,"effects":1 if str(record.category)=="status" else 0,"heal":0}}
 		var event: Dictionary={"fx":id,"from":source,"to":target,"tiles":[target],"path":[target],"results":results}
 		view.begin_player_cast_pose(event)
@@ -115,7 +115,7 @@ func capture() -> void:
 				push_error("VFX capture write failed: "+str(error));quit(2);return
 			if not gallery and ((stills and i==2) or (not stills and i==clampi(roundi(peak*float(samples))+2,0,samples-1))):shot.save_png(output.path_join(id+".png"))
 			index+=1
-		metadata.moves.append({"id":id,"name":record.name,"design":VFX.MOVE_STYLE[id].design,"family":record.type,"category":record.category,"duration":duration,"impact_fraction":peak,"first_frame":first,"frames":samples})
+		metadata.moves.append({"id":id,"name":record.name,"design":VFX.art_design_for_move(id),"family":record.type,"category":record.category,"duration":duration,"impact_fraction":peak,"first_frame":first,"frames":samples})
 		for i in range(6):view._process(0.1)
 		if metadata.moves.size()%24==0:print("KINDRIA_VFX_CAPTURE_PROGRESS moves=",metadata.moves.size()," total=",move_ids.size())
 	var file:=FileAccess.open(output.path_join("capture.json"),FileAccess.WRITE)
