@@ -71,20 +71,22 @@ func plume(path: Array[Vector3], radius: float, color: Color, seed_value: float,
 				path[row+1]+nb*rb*wc, path[row+1]+na*rb*wd,
 				na,nb,nb,na,color,u,v)
 
+# A19 / Fire: continuous turbulent jet, distinct ignition, rolling flame front,
+# hot filaments and rising embers. Confirmed dissipation is independent of turns.
 func furnace_jet() -> void:
 	if not impact_only:
-		var rows: int = maxi(9, roundi(18.0*r.active_quality_scale))
+		var rows: int = maxi(9, roundi(16.0*r.active_quality_scale))
+		var ignition: float = smoothstep(0.0,0.16,head)
 		for layer in range(3):
 			var path: Array[Vector3] = []
 			for i in range(rows+1):
 				var u: float = float(i)/float(rows)
 				var f: float = u*head
-				var twist: float = u*8.0-t*17.0+float(layer)*2.1
-				path.append(r._point(points,f)+side*sin(twist)*(0.02+u*0.08)+Vector3.UP*(sin(twist*1.3)*u*0.05+u*u*0.08))
-			r.cast_layer = 0.5 if layer==0 else 1.0
-			plume(path, 0.35 if layer==0 else 0.23 if layer==1 else 0.10,
-				tint("#e95521" if layer==0 else "#ffad3b" if layer==1 else "#fff3b9",tail*(0.42 if layer==0 else 0.94)),float(layer))
-		# Thin twisting tongues extend the outer edge without growing a bead chain.
+				var twist: float = u*8.0-t*13.0+float(layer)*2.1
+				path.append(r._point(points,f)+side*sin(twist)*(0.02+u*0.12)+Vector3.UP*(sin(twist*1.3)*u*0.08+u*u*0.17))
+			r.cast_layer = 0.5 if layer==0 else 1.0 if layer==1 else 1.25
+			plume(path, (0.44 if layer==0 else 0.32 if layer==1 else 0.13)*ignition,
+				tint("#ea4114" if layer==0 else "#ff972a" if layer==1 else "#fff5c9",tail*(0.76 if layer==0 else 0.95)),float(layer), 3.0+float(layer))
 		r.cast_layer = 1.0
 		for i in range(4):
 			var f: float = (float(i)+0.5)/4.0*head
@@ -92,16 +94,29 @@ func furnace_jet() -> void:
 			var tongue: Array[Vector3] = []
 			for j in range(6):
 				var u: float = float(j)/5.0
-				tongue.append(base+axis*u*0.30+side*sin(u*4.0+t*15.0+float(i))*u*0.11+Vector3.UP*u*u*0.20)
-			plume(tongue,0.12,tint("#ffd278",tail*0.72),float(i)+4.0)
+				tongue.append(base+axis*u*0.38+side*sin(u*4.0+t*11.0+float(i))*u*0.19+Vector3.UP*u*u*0.35)
+			plume(tongue,0.16*ignition,tint("#ffd278",tail*0.82),float(i)+4.0)
+		r.cast_layer = 2.0
+		for i in range(8):
+			var f: float = fposmod(float(i)*0.173+t*1.4,1.0)*head
+			var p: Vector3 = r._point(points,f)+side*sin(float(i)*2.4)*0.27*f+Vector3.UP*(0.08+f*0.30)
+			tube([p-axis*0.13-Vector3.UP*0.05,p],0.012,tint("#ffdb8b",tail*ignition),3)
 	if t >= impact:
 		for center in targets.slice(0,3):
+			var heat: float = 1.0-smoothstep(0.20,1.0,after)
+			# The impact has height and direction, not just a flat floor ring.
+			r.cast_layer = 1.0
 			for i in range(5):
-				var a: float = float(i)*TAU/5.0+after*2.0
-				var radial: Vector3 = Vector3(cos(a),0.5,sin(a))
-				var path: Array[Vector3] = [center, center+radial*(0.20+after*0.3), center+radial*(0.34+after*0.7)+Vector3.UP*0.22]
-				plume(path,0.15*(1.0-after),tint("#ffb144",1.0-after),a)
-			ground_ring(center,0.18+after*0.45,0.035,tint("#cf5e32",(1.0-after)*0.65))
+				var a: float = float(i)*TAU/5.0+after*1.7
+				var radial: Vector3 = Vector3(cos(a),0,sin(a))
+				var path: Array[Vector3] = [center+radial*0.08, center+radial*(0.19+after*0.23)+Vector3.UP*0.32, center+radial*(0.36+after*0.38)+Vector3.UP*(0.72+after*0.18)]
+				plume(path,0.21*heat,tint("#ff9d2d",heat),a,4.0)
+			r.cast_layer = 2.0
+			ground_ring(center,0.20+after*0.53,0.045,tint("#f39839",heat*0.62))
+			for i in range(8):
+				var a: float = float(i)*TAU/8.0+after*0.8
+				var p: Vector3 = center+Vector3(cos(a),0.35+after*0.65,sin(a))*(0.23+after*0.55)
+				tube([p-Vector3.UP*0.13,p],0.014*heat,tint("#ffd48a",heat),3)
 	r.cast_layer = 1.0
 
 func pressure_jet() -> void:
@@ -269,11 +284,11 @@ func funnel_point(u: float, a: float, center: Vector3, growth: float, layer: int
 	return center+sway+Vector3(cos(a),0,sin(a))*radius*(1.0+turbulence)*growth+Vector3.UP*u*1.55*growth
 
 func tornado(burning: bool) -> void:
-	if not impact_only or (not burning and not targets.is_empty()):
+	if not impact_only or not targets.is_empty():
 		var center: Vector3 = targets[0] if impact_only else r._point(points,head*0.88)
 		center.y = 0.06
 		var fade: float = 1.0-smoothstep(0.15,1.0,after) if impact_only else tail
-		var growth: float = 0.96*(1.0-after*0.55) if impact_only else (0.12+smoothstep(0.0,0.32,head)*0.88)*maxf(0.06,tail)
+		var growth: float = (1.05 if burning else 0.96)*(1.0-after*0.55) if impact_only else (0.12+smoothstep(0.0,0.32,head)*0.88)*maxf(0.06,tail)
 		var rows: int = maxi(7,roundi(17.0*r.active_quality_scale))
 		var sides: int = maxi(9,roundi(22.0*r.active_quality_scale))
 		# Broken helicoidal sheets make gaps into the interior, so the funnel reads
@@ -293,7 +308,7 @@ func tornado(burning: bool) -> void:
 					var cb: Vector3 = funnel_point(u,b,center,growth,layer)
 					var cc: Vector3 = funnel_point(v,c,center,growth,layer)
 					var cd: Vector3 = funnel_point(v,d,center,growth,layer)
-					var color: Color = tint("#ff732d" if burning else "#d0e4e7",fade*(0.66 if burning else 0.80)*(0.55+sin(u*PI)*0.45))
+					var color: Color = tint("#ff732d" if burning else "#d0e4e7",fade*(0.84 if burning else 0.80)*(0.55+sin(u*PI)*0.45))
 					r._smooth_quad(ca,cb,cc,cd,Vector3(cos(a),0.2,sin(a)).normalized(),Vector3(cos(b),0.2,sin(b)).normalized(),Vector3(cos(c),0.2,sin(c)).normalized(),Vector3(cos(d),0.2,sin(d)).normalized(),color,u,v)
 		# Curved streaks orbit at several heights with independently shifting widths.
 		for band in range(4):
