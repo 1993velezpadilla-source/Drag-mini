@@ -1,0 +1,59 @@
+name: Kindria A35 natural forest props
+on:
+  push:
+    branches: [feature/kindria-v27-1-validation]
+    paths:
+      - '.github/workflows/kindria-a35-natural-props.yml'
+      - 'my-forever-pet/godot-arcade/import_whisperwood_polyhaven.py'
+      - 'my-forever-pet/godot-arcade/prepare_whisperwood_trees.py'
+      - 'my-forever-pet/godot-arcade/optimize_whisperwood_glb.py'
+      - 'my-forever-pet/godot-arcade/review_whisperwood_trees.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  natural-props:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify three source models
+        run: |
+          set -euo pipefail
+          python3 my-forever-pet/godot-arcade/import_whisperwood_polyhaven.py /tmp/woods-prop-source 2>&1 | tee /tmp/woods-prop-intake.log
+          grep -F 'KINDRIA_POLYHAVEN_INTAKE_PASS 3' /tmp/woods-prop-intake.log
+      - name: Install Blender and required image libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y blender python3-numpy python3-pil
+          blender -b --python-exit-code 1 --python-expr "import numpy"
+      - name: Convert and optimize actual ground meshes
+        run: |
+          set -euo pipefail
+          game=my-forever-pet/godot-arcade
+          blender -b -t 4 --python-exit-code 1 -P "$game/prepare_whisperwood_trees.py" -- /tmp/woods-prop-source /tmp/woods-prop-raw 2>&1 | tee /tmp/woods-prop-convert.log
+          /usr/bin/python3 "$game/optimize_whisperwood_glb.py" /tmp/woods-prop-raw /tmp/woods-prop-mobile 2>&1 | tee /tmp/woods-prop-textures.log
+          grep -F KINDRIA_A35_TEXTURE_PASS /tmp/woods-prop-textures.log
+          blender -b -t 4 --python-exit-code 1 -P "$game/review_whisperwood_trees.py" -- /tmp/woods-prop-mobile 2>&1 | tee /tmp/woods-prop-render.log
+          grep -F 'KINDRIA_A35_REVIEW_PASS 3' /tmp/woods-prop-render.log
+          python3 - <<'PY'
+          import json,pathlib,hashlib
+          root=pathlib.Path('/tmp/woods-prop-mobile')
+          d=json.loads((root/'trees.json').read_text())
+          caps={'root_cluster_01':3500,'tree_stump_02':4000,'rock_moss_set_01':6500}
+          assert {r['id'] for r in d['candidates']}==set(caps)
+          for r in d['candidates']:
+              assert r['triangles_mobile']<=caps[r['id']]
+              assert hashlib.sha256((root/r['file']).read_bytes()).hexdigest()==r['sha256']
+              assert (root/'previews'/(r['id']+'.png')).stat().st_size>1000
+          assert not d['active_gameplay']
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kindria-A35-Natural-Props-${{ github.sha }}
+          retention-days: 90
+          path: |
+            /tmp/woods-prop-source/provenance.json
+            /tmp/woods-prop-mobile/
+            /tmp/woods-prop-*.log
