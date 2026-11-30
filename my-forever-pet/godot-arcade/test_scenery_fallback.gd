@@ -61,6 +61,28 @@ func verify_scenery()->void:
 		if variants.size()!=3:failures.append("missing Woods patch family")
 		patch_checks+=1
 	print("KINDRIA_WOODS_PATCHES checks=",patch_checks," failures=",failures.size())
+	# A33.3: depth profile is monotonic, bounded and clamped outside authored bands.
+	var previous:Vector2=view.woods_depth_profile(-10)
+	var depth_checks:int=0
+	for distance in range(-9,25):
+		var profile:Vector2=view.woods_depth_profile(distance)
+		if profile.x<.8599 or profile.x>1.0001 or profile.y<.8199 or profile.y>1.1201:
+			failures.append("Woods depth outside budget")
+		depth_checks+=1
+		if profile.x<previous.x or profile.y<previous.y:
+			failures.append("Woods depth non-monotonic")
+		depth_checks+=1
+		if profile!=view.woods_depth_profile(clampi(distance,2,9)):
+			failures.append("Woods depth clamp mismatch")
+		depth_checks+=1
+		previous=profile
+	if not view.woods_depth_profile(2).is_equal_approx(Vector2(.86,.82)):
+		failures.append("Woods near layer mismatch")
+	depth_checks+=1
+	if not view.woods_depth_profile(9).is_equal_approx(Vector2(1.0,1.12)):
+		failures.append("Woods far layer mismatch")
+	depth_checks+=1
+	print("KINDRIA_WOODS_DEPTH checks=",depth_checks," failures=",failures.size())
 	print("KINDRIA_SCENERY_FALLBACK layouts=384 candidates=",candidates," clusters=",selected," checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)
 	view.free()
