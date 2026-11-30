@@ -27,6 +27,10 @@ func audit()->void:
 		renderer.render_casts([])
 		if renderer.has_pending_impacts() or mesh.get_surface_count()!=0:failures.append("impact geometry survived expiry")
 	var cue_hashes: Dictionary = {}
+	var audio_dir: String = ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--fire-audio-dir="):audio_dir=arg.trim_prefix("--fire-audio-dir=")
+	if not audio_dir.is_empty() and DirAccess.make_dir_recursive_absolute(audio_dir)!=OK:failures.append("cannot create fire listening review directory")
 	for id in FireAudio.STATUS_IDS:
 		if FireAudio.has_cue(id,"impact") or not FireAudio.has_cue(id,"status"):failures.append("invalid status cue routing: "+id)
 	for id in VFX.MOVE_STYLE:
@@ -48,6 +52,13 @@ func audit()->void:
 				for offset in range(0,pcm.size(),2):peak=maxi(peak,absi(pcm.decode_s16(offset)))
 				if peak<1000 or peak>32000:failures.append("silent or clipped fire cue: "+key)
 				if hash(FireAudio.render(id,phase,variant))!=h:failures.append("nondeterministic fire cue: "+key)
+				if not audio_dir.is_empty():
+					var wav := AudioStreamWAV.new()
+					wav.format=AudioStreamWAV.FORMAT_16_BITS
+					wav.mix_rate=22050
+					wav.stereo=false
+					wav.data=pcm
+					if wav.save_to_wav(audio_dir.path_join(id+"_"+phase+"_"+str(variant)+".wav"))!=OK:failures.append("cannot export fire listening cue: "+key)
 	print("KINDRIA_FIRE_FOLEY cues=",cue_hashes.size()," designs=",design_names.size()," failures=",failures.size())
 	print("KINDRIA_VFX_PRESENCE impacts=25 midlife=true failures=",failures.size())
 	for failure in failures:push_error(failure)
