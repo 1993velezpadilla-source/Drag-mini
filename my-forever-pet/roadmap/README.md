@@ -5,6 +5,19 @@
 Scope: Explorers of Sky/Darkness gameplay, Rescue Team DX visual reference, original Godot/Blender implementation. Portrait only. No copied ROM assets, names in reference inventory are research labels, not production branding.
 Status legend: [x] source reviewed or existing implementation explicitly identified (not a passed test); [ ] implementation or verification pending. Work one map at a time. First: Whisperwood / Enchanted Woods.
 
+## Prioridad P0 — Demo de enero 2027: Whisperwood / Woods exclusivamente
+
+Decisión explícita del usuario (2026-11-30): la demo de competición de Latinoamérica tendrá **un único dungeon jugable: Whisperwood (Woods / Enchanted Woods)**. Concentrar el presupuesto artístico y técnico en llevar ese bosque al máximo nivel; no dividirlo entre biomas. El nombre oficial del evento y su fecha límite exacta deben verificarse antes de la entrega; enero de 2027 es el objetivo de trabajo comunicado por el usuario.
+
+- Mantener el dungeon procedural, combate por turnos, Moxies pixel art 2.5D y formato Android portrait. Preservar la base de los otros biomas y los 589 movimientos: no eliminar contenido fuente ni cambiar reglas de combate.
+- A25 y siguientes: revisar los 23 ataques Fire en Whisperwood, con iluminación localizada, hojas y hierba que reaccionan al ataque, agua/espuma/ondas en zonas húmedas, brasas, polvo, sombras, audio espacial y disipación legible. Revisar cada efecto de lanzamiento y resultado confirmado; distinguir fallos, golpes y estados. Reacciones cosméticas transitorias, no inventar daño ni modificar colisiones.
+- Continuar por familias de movimientos priorizando los que el jugador puede usar o encontrar en la demo; todos los movimientos del catálogo siguen disponibles para regresión y futura expansión. No declarar aprobación artística por CI.
+- Implementar sistemas reactivos reutilizables, con perfiles de material y entorno desacoplados del layout procedural. Los futuros dungeons de agua, lava y otros biomas reutilizarán el núcleo; cada uno necesitará su propia composición, materiales, sonido y validación, no un simple cambio de imagen de fondo.
+- Preservar las prioridades ya decididas para la demo offline: Ponoko, progresión y los seis minijuegos de entrenamiento; no añadir PvP jugable ni stamina. No extender el alcance a otro dungeon.
+- Gate de entrega: recorrido completo de Woods, interacción audiovisual reconocible por ataque, HUD/touch, estabilidad, rendimiento físico Android, guardado y APK reproducible desde SHA. Revisar evidencia visual y auditiva antes de aprobar. El objetivo es una experiencia breve y sobresaliente, no la cantidad de mapas.
+
+Coral Depths, Starfall Isles, futuros lava/agua y el pulido específico de sus reacciones quedan **POST-DEMO**, salvo regresiones compartidas necesarias para no romper la base existente. Esta prioridad sustituye toda instrucción histórica de exigir revisión artística simultánea en tres biomas para la demo. No se ha cambiado todavía el selector ni el contenido jugable del APK.
+
 ## Evidence and workflow
 - [x] Public sources: https://github.com/morluto/rea (REA methodology), https://github.com/pret/pmd-sky, https://github.com/UsernameFodder/pmdsky-debug, https://github.com/SkyTemple/skytemple, https://github.com/tech-ticks/DreamNexus
 - [x] https://bulbapedia.bulbagarden.net/wiki/Mystery_dungeons ; https://www.serebii.net/dungeonrescueteamdx/dungeon/ ; https://bulbapedia.bulbagarden.net/wiki/Template:PMD2_locations ; https://mysterydungeonwiki.com/wiki/Rescue_Team_DX:Tiny_Woods
