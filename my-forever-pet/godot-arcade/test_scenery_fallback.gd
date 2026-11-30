@@ -83,6 +83,39 @@ func verify_scenery()->void:
 		failures.append("Woods far layer mismatch")
 	depth_checks+=1
 	print("KINDRIA_WOODS_DEPTH checks=",depth_checks," failures=",failures.size())
+	# A33.4: sample all 1,440 minutes, including midnight wrap and key hours.
+	var clock_checks:int=0
+	var previous_energy:Vector4=view.daylight_profile(0.0).energy
+	for minute in range(1440):
+		var hour:float=float(minute)/60.0
+		var daylight:Dictionary=view.daylight_profile(hour)
+		var energy:Vector4=daylight.energy
+		if energy.x<.2699 or energy.x>1.0001 or energy.y<.9999 or energy.z<.9999:
+			failures.append("daylight energy outside visibility bounds")
+		clock_checks+=1
+		if absf(energy.x-previous_energy.x)>.02 or absf(energy.y-previous_energy.y)>.02:
+			failures.append("daylight minute discontinuity")
+		clock_checks+=1
+		if daylight!=view.daylight_profile(hour+24.0):
+			# Floats at wrap can round by a few ulps; compare interpolated values.
+			var wrapped:Dictionary=view.daylight_profile(hour+24.0)
+			var wrapped_energy:Vector4=wrapped.energy
+			var tint:Color=daylight.sun
+			if not energy.is_equal_approx(wrapped_energy) or not tint.is_equal_approx(wrapped.sun):
+				failures.append("daylight wrap mismatch")
+		clock_checks+=1
+		previous_energy=energy
+	var midday:Vector4=view.daylight_profile(12.0).energy
+	var morning:Vector4=view.daylight_profile(8.0).energy
+	var dusk:Vector4=view.daylight_profile(18.5).energy
+	var midnight:Vector4=view.daylight_profile(0.0).energy
+	if not (midday.x>morning.x and morning.x>dusk.x and dusk.x>midnight.x):
+		failures.append("daylight key hours indistinct")
+	clock_checks+=1
+	if not midnight.is_equal_approx(view.daylight_profile(24.0).energy):
+		failures.append("daylight midnight seam")
+	clock_checks+=1
+	print("KINDRIA_LOCAL_DAYLIGHT checks=",clock_checks," failures=",failures.size())
 	print("KINDRIA_SCENERY_FALLBACK layouts=384 candidates=",candidates," clusters=",selected," checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)
 	view.free()
