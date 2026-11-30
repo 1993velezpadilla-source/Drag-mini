@@ -92,6 +92,39 @@ func bake()->void:
 
 # Sample real combat choreography and retain exact CPU source images before upload.
 # Unknown runtime combinations retain the renderer's original fallback.
+# Persistent ailments and charge cues still use the auxiliary pool after attacks
+# switch to meshes. Sample their real renderers independently of attack sprites.
+static func capture_auxiliary(view,scene:Node3D,catalog:Dictionary)->Dictionary:
+	var actor:=Node3D.new()
+	scene.add_child(actor)
+	var old_elapsed:float=view.elapsed
+	var old_phase:String=view.run.charge_phase
+	var old_move:String=view.run.charged_move_id
+	# One representative per living-status palette; aliases share the same images.
+	var statuses:Array[String]=["poison","burn","freeze","paralysis","confusion","sleep","nightmare","wrapped","infatuated","slow","haste","aqua","ability_suppressed"]
+	for kind in statuses:
+		for clock in [0.0,0.19,0.43,0.79]:
+			view.elapsed=clock
+			view.living_actor_particles(actor,[kind],Dungeon.FX_PARTICLE_CAP,1.08,Dungeon.LIVING_PARTICLE_CAP)
+	var charged_moves:int=0
+	var phases:Dictionary={}
+	for id in catalog:
+		var move:Dictionary=catalog[id]
+		var phase:String=str(move.get("charge_phase",""))
+		if phase.is_empty():continue
+		view.run.charge_phase=phase
+		view.run.charged_move_id=str(id)
+		phases[phase]=true
+		charged_moves+=1
+		for clock in [0.0,0.19,0.43,0.79]:
+			view.elapsed=clock
+			view.charge_environment_fx(0)
+	view.elapsed=old_elapsed
+	view.run.charge_phase=old_phase
+	view.run.charged_move_id=old_move
+	actor.free()
+	return {"status_palettes":statuses.size(),"charged_moves":charged_moves,"charge_phases":phases.size()}
+
 func bake_secondary(ids:Array,catalog:Dictionary)->int:
 	var view:=Dungeon.new()
 	var scene:=Node3D.new()
@@ -100,6 +133,8 @@ func bake_secondary(ids:Array,catalog:Dictionary)->int:
 	view.fx_secondary_capture=true
 	view.combat_fx_setup(scene)
 	view.fx_audio.clear()
+	var auxiliary:Dictionary=capture_auxiliary(view,scene,catalog)
+	print("KINDRIA_AUXILIARY_CAPTURE status_palettes=",auxiliary.status_palettes," charged_moves=",auxiliary.charged_moves," charge_phases=",auxiliary.charge_phases)
 	var tile:=Vector2i(2,0)
 	for id in ids:
 		var move:Dictionary=catalog.get(id,{})

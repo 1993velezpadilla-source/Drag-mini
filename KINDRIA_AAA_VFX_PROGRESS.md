@@ -151,3 +151,13 @@ The existing forest foliage, kelp, stream, pool foam, falling water and falling 
 Local Godot 4.7.2: material binding regression PASS (six material types, four slots, confirmed-cell restriction, miss/blocked, duplicate cells, expiry, biome isolation and gameplay state); existing world-reaction regression PASS; existing timeline seven scenarios PASS. Shader parser check PASS. Visible authored-biome response has not yet been captured; no new visual or physical Android approval. CI checks are pending for this source commit.
 
 Next: correct the obsolete nonempty secondary sprite pack assumption, retain packaging integrity checks, then generate authored biome GLBs and inspect shader response in visible rendering. Art remains 20 individually iterated / 569 individually pending / 0 approved.
+
+## A08 — restore auxiliary bake coverage after 3D migration
+
+A07 source is published at `ad9ebe75e51350f96146c8154180eae9c081387e`. Its smoke, integration and presentation checks passed; review and Android were still running when A08 was prepared.
+
+Recovered the prior unfinished auxiliary-bake source from this environment, inspected it and reran it against current A07 code. The frame baker now samples the actual surviving living-status and charge renderers: 13 palettes, nine charge moves, four phases. This supplies 30 real auxiliary textures (30,720 bytes) while all 589 attacks retain their 3D route. It preserves the nonempty payload and exact APK integrity requirements.
+
+Fresh local pinned Godot 4.4.1: auxiliary regression PASS; complete frame bake PASS (589 IDs / 7,068 frames / 2,266,923 bytes, then 30 auxiliary textures / 30,720 bytes). Actual auxiliary pack reader round trip PASS; material binding regression PASS on 4.4.1. A visible six-material GL compile check was added to review CI; local Xvfb could not bind its display sockets, so visible shader acceptance remains pending CI.
+
+Attempted regeneration of biome GLBs through the unmodified original Blender source. Local Blender 4.3.2 failed at rainbow export because no active object was set for conversion; no authored-biome review is claimed. Next: inspect A08 CI/Android export, correct exporter active-object setup, generate authored biome evidence, continue the pending art revisions. No new artistic approvals or physical Android tests.

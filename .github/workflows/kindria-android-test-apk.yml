@@ -2,7 +2,7 @@ name: Kindria Android test APK
 on:
   push:
     branches: [feature/kindria-v27-1-validation]
-    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/combat_vfx*', 'my-forever-pet/godot-arcade/test_combat_vfx*.gd', 'my-forever-pet/godot-arcade/cinematic_gauntlet.gd']
+    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/combat_vfx*', 'my-forever-pet/godot-arcade/test_combat_vfx*.gd', 'my-forever-pet/godot-arcade/cinematic_gauntlet.gd', 'my-forever-pet/godot-arcade/bake_combat_frames.gd', 'my-forever-pet/godot-arcade/test_combat_auxiliary_bake.gd']
   workflow_dispatch:
 concurrency:
   group: kindria-android-test-${{ github.ref }}
@@ -48,6 +48,13 @@ jobs:
             "$G" --headless --path my-forever-pet/godot-arcade --check-only --script "res://$script" 2>&1 | tee "/tmp/$script.log"
             ! grep -E "SCRIPT ERROR|Parse Error" "/tmp/$script.log"
           done
+      - name: Validate surviving auxiliary effects without attack sprites
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_auxiliary_bake.gd 2>&1 | tee /tmp/kindria-auxiliary-bake.log
+          grep -E 'KINDRIA_AUXILIARY_BAKE palettes=13 charged_moves=9 phases=4 textures=[1-9][0-9]* sprite_attacks=0 failures=0$' /tmp/kindria-auxiliary-bake.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/kindria-auxiliary-bake.log
       - name: Install Blender and virtual display
         run: sudo apt-get update -qq && sudo apt-get install -y blender xvfb python3-numpy python3-pil
       - name: Export original GLB game meshes

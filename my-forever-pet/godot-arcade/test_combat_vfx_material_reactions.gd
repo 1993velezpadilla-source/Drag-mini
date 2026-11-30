@@ -34,6 +34,18 @@ func audit()->void:
 		var pulses=material.get_shader_parameter("world_pulses")
 		if pulses.size()!=4 or pulses[0]!=sites[0].pulse:failures.append("material missing confirmed bindings")
 		if material.get_shader_parameter("world_responses")[0]!=sites[0].response:failures.append("material response mismatch")
+	# In visible CI, force all six shader variants through the real GL compiler.
+	if "--visible" in OS.get_cmdline_user_args():
+		var stage=Node3D.new();root.add_child(stage)
+		var camera=Camera3D.new();stage.add_child(camera)
+		camera.position=Vector3(2.5,5,7);camera.look_at(Vector3(2.5,0,0));camera.current=true
+		var sun=DirectionalLight3D.new();stage.add_child(sun);sun.rotation_degrees=Vector3(-50,-20,0)
+		for i in range(materials.size()):
+			var instance=MeshInstance3D.new();instance.mesh=SphereMesh.new()
+			instance.position=Vector3(float(i),0,0);instance.material_override=materials[i];stage.add_child(instance)
+		for frame in range(6):await process_frame
+		await RenderingServer.frame_post_draw
+		stage.queue_free()
 	view.combat_vfx_world.advance(0.12)
 	view.update_exterior_world(0.0)
 	if not is_equal_approx(float(view.confirmed_material_sites()[0].pulse.z),0.25):failures.append("material clock drift")

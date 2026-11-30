@@ -1,3 +1,9 @@
+# Latest checkpoint — A08 auxiliary bake repair
+
+2026-11-30. A07 is remotely verified as `ad9ebe75e51350f96146c8154180eae9c081387e`; this commit is A08. Source: `bake_combat_frames.gd`, `test_combat_auxiliary_bake.gd`, workflows and six-material visible compile fixture. Fresh pinned Godot 4.4.1 results: auxiliary test PASS, complete frame bake 589 moves / 7,068 frames PASS, 30 auxiliary textures / 30,720 bytes PASS, material bindings PASS. APK integrity checks retain exact nonempty payload validation. Attack routes remain 3D.
+
+A07 smoke, integration and presentation CI passed. A07 review/Android still running at preparation. Check A08 Actions before claiming APK availability. Visible six-material GL compilation is now gated in review CI. Local Xvfb sockets were unavailable. Original Blender exporter failed on local 4.3.2 at `rainbow` due to missing active conversion object; fix and regenerate original biomes next. No biome rendering acceptance or physical Android performance claim. Art status remains 20 individual iterations / 569 pending / 0 approved.
+
 # AAA combat handoff — A07 / revision 7
 
 2026-11-30, branch `feature/kindria-v27-1-validation`, open draft PR #17.

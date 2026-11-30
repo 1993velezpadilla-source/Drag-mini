@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/kindria-combat-vfx-review.yml'
       - 'my-forever-pet/godot-arcade/combat_vfx*'
+      - 'my-forever-pet/godot-arcade/bake_combat_frames.gd'
+      - 'my-forever-pet/godot-arcade/test_combat_auxiliary_bake.gd'
       - 'my-forever-pet/godot-arcade/capture_combat_vfx.gd'
       - 'my-forever-pet/godot-arcade/test_combat_vfx*.gd'
       - 'my-forever-pet/godot-arcade/export_combat_vfx_profiles.gd'
@@ -54,6 +56,9 @@ jobs:
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_material_reactions.gd 2>&1 | tee /tmp/vfx-material-reactions.log
           grep -F 'KINDRIA_VFX_MATERIAL_REACTIONS materials=6 sites=4 failures=0' /tmp/vfx-material-reactions.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-material-reactions.log
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_auxiliary_bake.gd 2>&1 | tee /tmp/vfx-auxiliary-bake.log
+          grep -E 'KINDRIA_AUXILIARY_BAKE palettes=13 charged_moves=9 phases=4 textures=[1-9][0-9]* sprite_attacks=0 failures=0$' /tmp/vfx-auxiliary-bake.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-auxiliary-bake.log
           git fetch --no-tags --depth=1 origin 54020274511982ecdc38290b54e4190a7679cf48
           git fetch --no-tags --depth=1 origin ea53d2f602dbdb275e1f6a39dd8e3b3d3b02b820
           GODOT="$G" python3 my-forever-pet/roadmap/combat-vfx/tools/check_wave_surface_cache.py 2>&1 | tee /tmp/vfx-wave-cache.log
@@ -68,6 +73,9 @@ jobs:
       - name: Compile all family materials in a visible dungeon and render 589 moves
         run: |
           set -euo pipefail
+          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://test_combat_vfx_material_reactions.gd -- --visible 2>&1 | tee /tmp/vfx-material-visible.log
+          grep -F 'KINDRIA_VFX_MATERIAL_REACTIONS materials=6 sites=4 failures=0' /tmp/vfx-material-visible.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-material-visible.log
           mkdir -p /tmp/kindria-vfx-review
           xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-vfx-crops --catalog --detail --gallery 2>&1 | tee /tmp/vfx-visible.log
           grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=589 frames=1178' /tmp/vfx-visible.log
@@ -99,6 +107,8 @@ jobs:
             /tmp/kindria-vfx-review/video/capture.json
             /tmp/kindria-vfx-review/catalog/
             /tmp/kindria-vfx-crops/
+            /tmp/vfx-material-visible.log
+            /tmp/vfx-auxiliary-bake.log
             /tmp/vfx-material-reactions.log
             /tmp/vfx-audit.log
             /tmp/vfx-catalog-audit.log
