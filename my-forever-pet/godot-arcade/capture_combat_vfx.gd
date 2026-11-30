@@ -116,6 +116,7 @@ func capture() -> void:
 	metadata["exterior_static_batches"]=view.exterior_static_batches
 	metadata["material_kinds"]=view.exterior_motion_materials.keys()
 	metadata["source_commit"]=OS.get_environment("GITHUB_SHA")
+	metadata["import_gpu_compression"]=ProjectSettings.get_setting("rendering/textures/vram_compression/compress_with_gpu",true)
 	metadata["confirmed_material_site_samples"]=0
 	metadata["biome"]=capture_biome;metadata["direction"]=capture_direction_name;metadata["source_cell"]=[source.x,source.y]
 	var index: int=0

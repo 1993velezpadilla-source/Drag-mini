@@ -34,6 +34,9 @@ jobs:
           curl -fL --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          # The capture runner has GL software rendering but no Vulkan GPU compressor.
+          # Use Godot's CPU texture compressor and record this review-only override.
+          printf '[rendering]\ntextures/vram_compression/compress_with_gpu=false\n' > my-forever-pet/godot-arcade/override.cfg
           xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path my-forever-pet/godot-arcade --editor --import --quit > /tmp/biome-import.log 2>&1
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/biome-import.log; then exit 1; fi
       - name: Capture three moves on actual authored biome geometry
@@ -52,6 +55,7 @@ jobs:
           data=json.loads((root/'capture.json').read_text())
           assert data['source_commit']==os.environ['GITHUB_SHA']
           assert data['authored_biome_meshes'] and data['exterior_static_batches']>0
+          assert data['import_gpu_compression'] is False
           assert data['biome']==int(os.environ['BIOME']) and not data['physical_android']
           assert {m['id'] for m in data['moves']}=={'eos_219','eos_162','lib_fairy_3'}
           assert data['confirmed_material_site_samples']>0
@@ -72,4 +76,5 @@ jobs:
             /tmp/biome-audit.log
             /tmp/biome-import.log
             /tmp/biome-visible.log
+            my-forever-pet/godot-arcade/override.cfg
             my-forever-pet/godot-arcade/assets/catalog-audit.json

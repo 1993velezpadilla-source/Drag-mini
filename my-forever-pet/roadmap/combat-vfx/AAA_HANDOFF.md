@@ -1,3 +1,9 @@
+# A13 current handoff — software review import configuration
+
+A12 source `957ea9b838aaf29433f252fc2d21a86852e53ff9` hit missing Vulkan surface support during visible model import. This commit configures the biome review job to use Godot 4.4.1 CPU texture compression via an explicit `override.cfg`, records that setting in capture metadata and uploads the override with evidence. Strict error checks remain. The pinned binary contains this supported setting; its project setting probe confirms false is read correctly.
+
+Next: inspect this exact source's authored-biome workflow; fix any remaining import/runtime error, then download/inspect and durably back up selected originals. Check A10 strict VFX and Android results. No new art approval or APK success claimed. 20 individual iterations / 569 pending / 0 approved.
+
 # A12 current handoff — visible model import
 
 A11 source is `3309d783420d972d8f017d27f4c6a96c9e24a101`. Its authored-biome review 46414262539 generated/audited models, but headless import hit null texture handles in Godot dummy texture storage (`texture_2d_get`, texture_storage.h:107). Artifact 15375943245 was downloaded and inspected. This A12 changes import to Xvfb/GL Compatibility while retaining strict failure guards. Pending remote confirmation.
