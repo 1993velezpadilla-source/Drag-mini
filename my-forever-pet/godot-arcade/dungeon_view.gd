@@ -3308,7 +3308,30 @@ func floor_vertex_color(point:Vector2)->Color:
 	var factor=smoothstep(0.0,.82,distance)
 	var edge:Color=[Color("#99937b"),Color("#82979f"),Color("#93879f")][region]
 	return edge.lerp(Color.WHITE,.28+.72*factor)
+func woods_pbr_review_material()->ShaderMaterial:
+	# Candidate only until actual fixed-camera comparisons are certified.
+	if region!=0 or not OS.is_debug_build() or OS.get_environment("KINDRIA_A35_TERRAIN_REVIEW")!="1":
+		return null
+	var material:=ShaderMaterial.new()
+	material.shader=preload("res://woods_pbr_floor.gdshader")
+	for family in ["path","moss","litter"]:
+		for channel in ["albedo","nor_gl","surface"]:
+			var extension: String="jpg" if channel=="albedo" else "png"
+			var resource_path: String="res://assets/a35_terrain/"+family+"_"+channel+"."+extension
+			if not ResourceLoader.exists(resource_path):
+				push_warning("A35 terrain review missing "+resource_path)
+				return null
+			var tex:=ResourceLoader.load(resource_path) as Texture2D
+			if tex==null:
+				push_warning("A35 terrain review could not load "+resource_path)
+				return null
+			material.set_shader_parameter(family+"_"+channel,tex)
+	print("KINDRIA_A35_PBR_FLOOR_ACTIVE materials=3 samplers=9")
+	return material
+
 func illustrated_floor_material(ground:Color)->ShaderMaterial:
+	var pbr:=woods_pbr_review_material()
+	if pbr!=null:return pbr
 	if illustrated_floor_shader==null:
 		illustrated_floor_shader=Shader.new()
 		illustrated_floor_shader.code="""

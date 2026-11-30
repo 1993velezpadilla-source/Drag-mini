@@ -11,6 +11,9 @@ on:
       - 'my-forever-pet/godot-arcade/import_whisperwood_polyhaven.py'
       - 'my-forever-pet/godot-arcade/dungeon_view.gd'
       - 'my-forever-pet/godot-arcade/capture_combat_vfx.gd'
+      - 'my-forever-pet/godot-arcade/woods_pbr_floor.gdshader'
+      - 'my-forever-pet/godot-arcade/import_whisperwood_terrain.py'
+      - 'my-forever-pet/godot-arcade/pack_whisperwood_terrain.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -92,6 +95,9 @@ jobs:
           for id in commontree1 commontree2 commontree3 commontree4 commontree5 pine1 pine5; do
             cp "/tmp/woods-mobile/a35_$id.glb" "$game/assets/a35_candidates/"
           done
+          /usr/bin/python3 "$game/import_whisperwood_terrain.py" /tmp/a35-terrain > /tmp/a35-terrain-intake.log 2>&1
+          /usr/bin/python3 "$game/pack_whisperwood_terrain.py" /tmp/a35-terrain/mobile "$game/assets/a35_terrain" > /tmp/a35-terrain-pack.log 2>&1
+          grep -F KINDRIA_A35_TERRAIN_PACK_PASS /tmp/a35-terrain-pack.log
           curl -fL --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
@@ -108,12 +114,18 @@ jobs:
         run: |
           set -euo pipefail
           game=my-forever-pet/godot-arcade
-          for mode in 0 1; do
+          for mode in 0 1 2; do
+            props=0; terrain=0
+            if [ "$mode" -ge 1 ]; then props=1; fi
+            if [ "$mode" -eq 2 ]; then terrain=1; fi
             out=/tmp/a35-dungeon-$mode
             mkdir -p "$out"
-            KINDRIA_A35_TREE_REVIEW=$mode KINDRIA_A35_PROP_REVIEW=$mode KINDRIA_A35_UNDERSTORY_REVIEW=$mode KINDRIA_TEST_LOCAL_HOUR=12.0 xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path "$game" --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output="$out" --require-biome-assets --biome=0 --daylight-cycle > "/tmp/a35-dungeon-$mode.log" 2>&1
+            KINDRIA_A35_TREE_REVIEW=$props KINDRIA_A35_PROP_REVIEW=$props KINDRIA_A35_UNDERSTORY_REVIEW=$props KINDRIA_A35_TERRAIN_REVIEW=$terrain KINDRIA_TEST_LOCAL_HOUR=12.0 xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path "$game" --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output="$out" --require-biome-assets --biome=0 --daylight-cycle > "/tmp/a35-dungeon-$mode.log" 2>&1
             if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' "/tmp/a35-dungeon-$mode.log"; then exit 1; fi
             grep -F 'KINDRIA_DAYLIGHT_CAPTURE_PASS phases=7 fixed_camera=true' "/tmp/a35-dungeon-$mode.log"
+            if [ "$mode" -eq 2 ]; then
+              grep -F 'KINDRIA_A35_PBR_FLOOR_ACTIVE materials=3 samplers=9' "/tmp/a35-dungeon-$mode.log"
+            elif grep -F 'KINDRIA_A35_PBR_FLOOR_ACTIVE' "/tmp/a35-dungeon-$mode.log"; then exit 1; fi
           done
           python3 - <<'PY'
           import hashlib,json,pathlib
@@ -130,6 +142,14 @@ jobs:
           assert len(old['phases'])==len(new['phases'])==7
           assert all(a['hour']==b['hour'] for a,b in zip(old['phases'],new['phases']))
           assert any(hashlib.sha256((roots[0]/a['file']).read_bytes()).digest()!=hashlib.sha256((roots[1]/b['file']).read_bytes()).digest() for a,b in zip(old['phases'],new['phases']))
+          terrain_root=pathlib.Path('/tmp/a35-dungeon-2')
+          terrain=json.loads((terrain_root/'daylight.json').read_text())
+          for key in ('seed','source_cell','camera_position','imported_tree_count','imported_tree_variants','imported_prop_variants','imported_understory_variants'):
+              assert terrain[key]==new[key],key
+          assert len(terrain['phases'])==7
+          for before,after in zip(new['phases'],terrain['phases']):
+              assert before['hour']==after['hour']
+              assert hashlib.sha256((roots[1]/before['file']).read_bytes()).digest()!=hashlib.sha256((terrain_root/after['file']).read_bytes()).digest()
           PY
       - uses: actions/upload-artifact@v4
         if: always()
@@ -155,4 +175,7 @@ jobs:
             /tmp/a35-rock-mobile/trees.json
             /tmp/a35-dungeon-0/
             /tmp/a35-dungeon-1/
+            /tmp/a35-dungeon-2/
+            /tmp/a35-terrain-*.log
+            my-forever-pet/godot-arcade/assets/a35_terrain/manifest.json
             /tmp/a35-dungeon-*.log
