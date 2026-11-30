@@ -158,6 +158,29 @@ func run_audit() -> void:
 	renderer.render_casts([], [])
 	for light in renderer.woods_fire_lights:
 		if light.visible or light.light_energy!=0.0:failures.append("stale Fire light")
+	# A26: pre-impact light follows the real cast path, without a hit ledger.
+	var flight: Dictionary = {"id":"eos_262","age":0.10,"duration":0.8,"profile":{"impact":0.5},"points":[Vector3(0,0.6,0),Vector3(4.2,0.6,0)],"confirmed_targets":[]}
+	var flight_stats: Dictionary = renderer.render_casts([flight],[],0)
+	if int(flight_stats.woods_fire_lights)!=1 or int(flight_stats.world_reaction_vertices)!=0:failures.append("travel illumination created a false impact or missing light")
+	var first_at: Vector3 = renderer.woods_fire_lights[0].position
+	flight.age=0.25
+	renderer.render_casts([flight],[],0)
+	if renderer.woods_fire_lights[0].position.x<=first_at.x+0.2:failures.append("fire travel light did not advance")
+	if int(renderer.render_casts([flight],[],1).woods_fire_lights)!=0:failures.append("fire travel light leaked to another biome")
+	flight.age=0.50
+	if int(renderer.render_casts([flight],[],0).woods_fire_lights)!=0:failures.append("miss gained post-impact light")
+	flight.age=0.20;flight.id="eos_053"
+	if int(renderer.render_casts([flight],[],0).woods_fire_lights)!=2:failures.append("long flame stream lost its secondary light")
+	var crowded: Array = []
+	for i in range(10):
+		var copy: Dictionary = flight.duplicate(true)
+		copy.points=[Vector3(float(i)*3.0,0.6,0),Vector3(float(i)*3.0+4.2,0.6,0)]
+		crowded.append(copy)
+	if int(renderer.render_casts(crowded,[],0).woods_fire_lights)>Renderer.WOODS_FIRE_LIGHT_CAP:failures.append("travel light cap exceeded")
+	renderer.render_casts([],[],0)
+	for light in renderer.woods_fire_lights:
+		if light.visible:failures.append("stale travel light")
+	print("KINDRIA_WOODS_FIRE_TRAVEL checks=7 failures=",failures.size())
 	print("KINDRIA_WOODS_FIRE_LIGHTS profiles=",fire_ids.size()," cap=",pool_ids.size()," failures=",failures.size())
 	if renderer.world_reaction_node.visible or renderer.world_reaction_mesh.get_surface_count() != 0:
 		failures.append("stale world reaction geometry remained visible")
