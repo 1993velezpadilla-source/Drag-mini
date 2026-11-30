@@ -4,8 +4,9 @@ Updated: 2026-11-29 (America/Puerto_Rico)
 Repository: `1993velezpadilla-source/Drag-mini`
 Branch: `feature/kindria-v27-1-validation`
 PR #17: open, draft. No merge or release.
-Latest verified implementation SHA before this batch: `ea53d2f602dbdb275e1f6a39dd8e3b3d3b02b820`.
-This checkpoint: VFX-A05 / revision 6; resolve the implementation SHA from the commit containing this file. The next checkpoint must record the remote-confirmed SHA.
+Latest verified implementation SHA: `d43005470500898d2ae04b4ae1cf4ca4d7ca628d` — A05, confirmed on the remote branch.
+Previous implementation checkpoints: A02 `9614246`, A03 `5402027`, A04 `ea53d2f`.
+This checkpoint: VFX-A05 / revision 6. Source, capture evidence and test logs are published. PR #17 remains open and draft. The current documentation commit may follow the implementation SHA above.
 
 ## Current phase
 
@@ -90,7 +91,7 @@ Local Godot 4.7.2:
 - World-reaction scheduler: 18 families / 3 biomes / wave and tile caps / cleanup: PASS.
 - Existing cast timeline: four scenarios, six attempts, expected confirmed meshes 2, reactions 2, zero failures.
 - Visible GL Compatibility (Mesa llvmpipe): 20 moves / 40 staged JPGs, no script/shader errors.
-- A02 revision 6: [VFX review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46336352062). A03 on `5402027`: [VFX review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46337353697). A04 geometry/timing/cache/CPU step passed on Godot 4.4.1; the full render workflow is still running. A05 CI pending after push.
+- A02 revision 6: [VFX review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46336352062). A03 on `5402027`: [VFX review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46337353697). A04 geometry/timing/cache/CPU step passed on Godot 4.4.1; the full render workflow is still running. A05 CI started on `d43005470500898d2ae04b4ae1cf4ca4d7ca628d`: VFX review run [46338543619](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46338543619); not yet certified at this checkpoint.
 
 VFX-A01 CI on `7a8a313`: [review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46333571812). It produced 589 move / 1,178 image captures and an 18-family staged showcase. Artifact `15339346539`, expires 2027-02-28. It was downloaded and 18 contact stills plus three full-size stills inspected; those are baseline evidence, not new AAA art approvals. Their capture metadata says no authored biome meshes and no physical Android capture.
 
@@ -113,7 +114,7 @@ CPU observations (Godot 4.7.2 headless, Xeon 8573C, 96 samples after 16 warmups)
 - The staged dungeon has no authored biome meshes; terrain/vegetation response and shader lighting need a separate real-biome capture.
 - Custom sounds are pending. Existing timing and sounds are preserved.
 - No Blender-authored attack asset has been added in this batch. Current surfaces are editable procedural meshes in the live game renderer.
-- A01 Android workflow may still be running. An earlier baseline failed at secondary-pack validation before APK export; do not claim a new APK without checking actual export results.
+- A05 Android workflow is queued; A04 was cancelled while queued. An earlier baseline failed before export. Check actual run/artifact results before claiming a new APK. No physical device tests were performed.
 - Prior full-catalog Actions artifacts expire; the new 20-move evidence in this commit is durable source-tree content.
 
 ## Exact next development task
