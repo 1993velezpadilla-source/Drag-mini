@@ -22,7 +22,7 @@ permissions:
 jobs:
   geometry-and-visible-shaders:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Install visible software renderer
@@ -87,12 +87,14 @@ jobs:
           xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-vfx-crops --catalog --detail --gallery 2>&1 | tee /tmp/vfx-visible.log
           grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=589 frames=1178' /tmp/vfx-visible.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-visible.log; then exit 1; fi
+          grep -F 'KINDRIA_CLEAN_COMBAT_STAGE_PASS moves=589' /tmp/vfx-visible.log
           /usr/bin/python3 my-forever-pet/roadmap/combat-vfx/tools/build_gallery.py /tmp/kindria-vfx-crops /tmp/kindria-vfx-review/catalog
       - name: Record forty-one authored iterations across eighteen families
         run: |
           set -euo pipefail
           xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-vfx-review/video --detail --moves=eos_053,eos_308,eos_129,eos_219,eos_162,eos_291,eos_537,eos_093,eos_259,eos_270,eos_008,eos_332,eos_353,eos_241,eos_508,eos_530,eos_216,eos_436,eos_475,lib_fairy_3,eos_262,eos_157,eos_278,eos_230,eos_292,eos_276,eos_522,eos_517,eos_272,eos_041,eos_519,eos_524,lib_fire_2,alt_nova_wisp,lib_fire_3,lib_fire_1,nova_bolt,eos_052,eos_149,eos_047,eos_223 2>&1 | tee /tmp/vfx-video.log
           grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=41' /tmp/vfx-video.log
+          grep -F 'KINDRIA_CLEAN_COMBAT_STAGE_PASS moves=41' /tmp/vfx-video.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-video.log; then exit 1; fi
           ffmpeg -y -framerate 24 -i /tmp/kindria-vfx-review/video/frame_%04d.png -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart /tmp/kindria-vfx-review/review.mp4
           python3 - <<'PY'
@@ -103,6 +105,49 @@ jobs:
           assert len(data['moves'])==41 and len({m['family'] for m in data['moves']})==18 and not data['physical_android'] and data['staged_confirmed_hits']
           assert len(list(root.glob('frame_*.png')))==sum(m['frames'] for m in data['moves'])
           assert all((root/(m['id']+'.png')).stat().st_size>1000 for m in data['moves'])
+          PY
+      - name: Record matching forty-one moves at actual playback speed
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-vfx-review/realtime --detail --realtime --moves=eos_053,eos_308,eos_129,eos_219,eos_162,eos_291,eos_537,eos_093,eos_259,eos_270,eos_008,eos_332,eos_353,eos_241,eos_508,eos_530,eos_216,eos_436,eos_475,lib_fairy_3,eos_262,eos_157,eos_278,eos_230,eos_292,eos_276,eos_522,eos_517,eos_272,eos_041,eos_519,eos_524,lib_fire_2,alt_nova_wisp,lib_fire_3,lib_fire_1,nova_bolt,eos_052,eos_149,eos_047,eos_223 2>&1 | tee /tmp/vfx-realtime.log
+          grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=41' /tmp/vfx-realtime.log
+          grep -F 'KINDRIA_CLEAN_COMBAT_STAGE_PASS moves=41' /tmp/vfx-realtime.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-realtime.log; then exit 1; fi
+          ffmpeg -y -framerate 24 -i /tmp/kindria-vfx-review/realtime/frame_%04d.png -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart /tmp/kindria-vfx-review/review-realtime.mp4
+      - name: Verify clean staging evidence and matching playback coverage
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib
+          root = pathlib.Path('/tmp/kindria-vfx-review')
+          def check(folder, count, playback, gallery):
+              data = json.loads((folder / 'capture.json').read_text())
+              assert data['source_commit'] == os.environ['GITHUB_SHA']
+              assert data['clean_combat_stage'] is True
+              assert data['verified_clear_encounters'] == count
+              assert data['playback'] == playback and data['gallery_crops'] is gallery
+              assert data['staged_confirmed_hits'] and not data['physical_android']
+              moves = data['moves']
+              assert len(moves) == len({m['id'] for m in moves}) == count
+              assert len({m['family'] for m in moves}) == 18
+              assert all(m['prop_overlap'] is False and m['enemy_cell'] != data['source_cell'] for m in moves)
+              index = 0
+              for move in moves:
+                  assert move['first_frame'] == index and move['frames'] > 0
+                  index += move['frames']
+              if gallery:
+                  assert index == count * 2
+                  assert all((folder / (m['id'] + suffix)).stat().st_size > 1000 for m in moves for suffix in ('-cast.jpg', '-contact.jpg'))
+              else:
+                  assert len(list(folder.glob('frame_*.png'))) == index
+              return moves
+          gallery = check(pathlib.Path('/tmp/kindria-vfx-crops'), 589, '0.25x', True)
+          slow = check(root / 'video', 41, '0.25x', False)
+          normal = check(root / 'realtime', 41, '1x', False)
+          assert [m['id'] for m in slow] == [m['id'] for m in normal]
+          assert {m['id'] for m in normal} <= {m['id'] for m in gallery}
+          assert all((a['target_cell'], a['enemy_cell'], a['design']) == (b['target_cell'], b['enemy_cell'], b['design']) for a,b in zip(slow, normal))
+          print('KINDRIA_CLEAN_REVIEW_EVIDENCE_PASS gallery=589 slow=41 realtime=41 physical_android=false')
           PY
       - uses: actions/upload-artifact@v4
         with:
@@ -115,6 +160,9 @@ jobs:
             /tmp/kindria-vfx-review/video/nova_bolt.png
             /tmp/kindria-vfx-review/fire-audio/
             /tmp/kindria-vfx-review/review.mp4
+            /tmp/kindria-vfx-review/review-realtime.mp4
+            /tmp/kindria-vfx-review/realtime/capture.json
+            /tmp/vfx-realtime.log
             /tmp/kindria-vfx-review/video/capture.json
             /tmp/kindria-vfx-review/catalog/
             /tmp/kindria-vfx-crops/
