@@ -1,0 +1,111 @@
+{
+  "source_parent_commit": "6d42b43465f3af8ce5898f596c2c6490e4cbee91",
+  "source_identity": "The implementation commit containing this manifest; resolve with git log --follow.",
+  "visual_revision": 6,
+  "renderer": "Godot 4.7.2 GL Compatibility / Mesa llvmpipe",
+  "staged": true,
+  "authored_biome_meshes": false,
+  "physical_android": false,
+  "move_ids": [
+    "eos_053",
+    "eos_308",
+    "eos_129",
+    "eos_219",
+    "eos_162",
+    "eos_291"
+  ],
+  "capture_count": 12,
+  "art_approved": 0,
+  "files": [
+    {
+      "file": "capture.json",
+      "bytes": 1588,
+      "sha256": "c5d3bcbf420b2d34642846e9fcd412ac6581fda8ca563da2b8bc938d11907a56"
+    },
+    {
+      "file": "catalog.log",
+      "bytes": 637,
+      "sha256": "a5371bea65713b6dde91caae0d0a85b6f95e0a330f03a546e125ec7ab12bab10"
+    },
+    {
+      "file": "eos_053-cast.jpg",
+      "bytes": 42157,
+      "sha256": "f3a6186804957f7fda3d9963a84e7b20c0cdd22e7345d0ed21a18fa796746657"
+    },
+    {
+      "file": "eos_053-contact.jpg",
+      "bytes": 43210,
+      "sha256": "8b1708e3b4fbe04d474d68cbf168d649e087d638605b0c7a16be7899076726fd"
+    },
+    {
+      "file": "eos_129-cast.jpg",
+      "bytes": 39557,
+      "sha256": "c8082a8652bb382a6f5bef95d42fc0bfe6d991cbdc5e5102fdb194d11318b114"
+    },
+    {
+      "file": "eos_129-contact.jpg",
+      "bytes": 42884,
+      "sha256": "b5972e484633520d7c0d6662bbfd387aea86bfa8d82c8f04948488c69770d684"
+    },
+    {
+      "file": "eos_162-cast.jpg",
+      "bytes": 42639,
+      "sha256": "4889769b7c9cc11db2fab7bce7e52245070ba4c1e6c8382996f1b9dddcdba65d"
+    },
+    {
+      "file": "eos_162-contact.jpg",
+      "bytes": 42547,
+      "sha256": "18b865ad820590fce6bfdaf11a108639a9dbd2beec363c09ccaa9b474f185486"
+    },
+    {
+      "file": "eos_219-cast.jpg",
+      "bytes": 41868,
+      "sha256": "6be0517ae121c0addc831f488a95df0a38b6230a84a2870fb1dc555c7b63be19"
+    },
+    {
+      "file": "eos_219-contact.jpg",
+      "bytes": 41960,
+      "sha256": "3e40d57e4e66ced2117d662536ca6678b76ba2e85aeed657ff71dd7b93e076bb"
+    },
+    {
+      "file": "eos_291-cast.jpg",
+      "bytes": 42395,
+      "sha256": "fadb1b4274db658662fcd5e9178a1963d3ba38d712faff88a19190ea463890ad"
+    },
+    {
+      "file": "eos_291-contact.jpg",
+      "bytes": 43207,
+      "sha256": "8f57ce6466f3e01abb60764d5161063f6468e98693e2b7753b527153ae4208b1"
+    },
+    {
+      "file": "eos_308-cast.jpg",
+      "bytes": 39284,
+      "sha256": "aea9bedda408c50b2bae582069df13063f389074e9d890a7470dd368c7cc5193"
+    },
+    {
+      "file": "eos_308-contact.jpg",
+      "bytes": 41009,
+      "sha256": "6352591a9e4f4b8aaae59f30bb94b317951d74a03088ae3de47d4b1734f8e217"
+    },
+    {
+      "file": "six.log",
+      "bytes": 165,
+      "sha256": "1e2bed0323c2c9353438aae2b9c3eb740b867f5a5aad22933ffdbc98ccde4244"
+    },
+    {
+      "file": "timeline.log",
+      "bytes": 600,
+      "sha256": "2358c43a59c7b20c26586a12d427d05a7a007bde01a529ef9e43b0924715d8e8"
+    },
+    {
+      "file": "visible.log",
+      "bytes": 879,
+      "sha256": "75a9902e435ffff6565e9e87d32eed326be12dbba6627983b9116ffb86ebb96d"
+    },
+    {
+      "file": "world.log",
+      "bytes": 176,
+      "sha256": "cf850c512daffcd9552b139e8e71f8c852e912b235e858f4de00a797c097734c"
+    }
+  ]
+}

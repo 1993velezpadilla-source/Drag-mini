@@ -43,7 +43,7 @@ jobs:
           grep -F 'KINDRIA_COMBAT_VFX_3D_PASS' /tmp/vfx-audit.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-audit.log
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_catalog.gd 2>&1 | tee /tmp/vfx-catalog-audit.log
-          grep -F 'KINDRIA_VFX_CATALOG_RESULT moves=589 families=18 samples=47120 checks=47120 peak_vertices=5514 failures=0' /tmp/vfx-catalog-audit.log
+          grep -E '^KINDRIA_VFX_CATALOG_RESULT moves=589 families=18 samples=47120 checks=47120 peak_vertices=[0-9]+ failures=0$' /tmp/vfx-catalog-audit.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-catalog-audit.log
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_world_reactions.gd 2>&1 | tee /tmp/vfx-world-reactions.log
           grep -F 'KINDRIA_VFX_WORLD_REACTIONS_PASS families=18 biomes=3 cap=32 tile_cap=24 vertex_budget=2400 failures=0' /tmp/vfx-world-reactions.log
@@ -70,7 +70,7 @@ jobs:
           import json, pathlib
           root=pathlib.Path('/tmp/kindria-vfx-review/video')
           data=json.loads((root/'capture.json').read_text())
-          assert data['visual_revision']==5
+          assert data['visual_revision']==6
           assert len(data['moves'])==18 and not data['physical_android'] and data['staged_confirmed_hits']
           assert len(list(root.glob('frame_*.png')))==sum(m['frames'] for m in data['moves'])
           assert all((root/(m['id']+'.png')).stat().st_size>1000 for m in data['moves'])

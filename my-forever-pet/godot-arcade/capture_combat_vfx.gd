@@ -81,6 +81,7 @@ func capture() -> void:
 		view.retired_impacts.clear()
 		view.run.enemies.clear()
 		view.combat_vfx_3d.impact_visuals.clear()
+		view.combat_vfx_world.clear()
 		view.set_combat_facing(Vector2i.RIGHT)
 		var profile: Dictionary=view.combat_profile(id)
 		var record: Dictionary=Rules.dev_move_record(id)

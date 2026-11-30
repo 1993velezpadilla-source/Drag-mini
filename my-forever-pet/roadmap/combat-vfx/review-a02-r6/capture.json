@@ -1,0 +1,79 @@
+{
+	"authored_biome_meshes": false,
+	"detail_camera": true,
+	"engine": "4.7.2-stable (official)",
+	"gallery_crops": true,
+	"moves": [
+		{
+			"category": "special",
+			"design": "furnace_breath",
+			"duration": 0.6,
+			"family": "fire",
+			"first_frame": 0,
+			"frames": 2,
+			"id": "eos_053",
+			"impact_fraction": 0.64,
+			"name": "Flamethrower"
+		},
+		{
+			"category": "special",
+			"design": "pressure_crown",
+			"duration": 0.42,
+			"family": "water",
+			"first_frame": 2,
+			"frames": 2,
+			"id": "eos_308",
+			"impact_fraction": 0.64,
+			"name": "Water Gun"
+		},
+		{
+			"category": "special",
+			"design": "sky_splinter",
+			"duration": 0.42,
+			"family": "electric",
+			"first_frame": 4,
+			"frames": 2,
+			"id": "eos_129",
+			"impact_fraction": 0.4,
+			"name": "Thunderbolt"
+		},
+		{
+			"category": "special",
+			"design": "water_surf_eos_219",
+			"duration": 0.42,
+			"family": "water",
+			"first_frame": 6,
+			"frames": 2,
+			"id": "eos_219",
+			"impact_fraction": 0.4,
+			"name": "Surf"
+		},
+		{
+			"category": "special",
+			"design": "dragon_twister_eos_162",
+			"duration": 0.42,
+			"family": "dragon",
+			"first_frame": 8,
+			"frames": 2,
+			"id": "eos_162",
+			"impact_fraction": 0.48,
+			"name": "Twister"
+		},
+		{
+			"category": "special",
+			"design": "fire_vortex_eos_291",
+			"duration": 0.42,
+			"family": "fire",
+			"first_frame": 10,
+			"frames": 2,
+			"id": "eos_291",
+			"impact_fraction": 0.4,
+			"name": "Fire Spin"
+		}
+	],
+	"physical_android": false,
+	"playback": "0.25x",
+	"renderer": "gl_compatibility",
+	"staged_confirmed_hits": true,
+	"visual_revision": 6
+}

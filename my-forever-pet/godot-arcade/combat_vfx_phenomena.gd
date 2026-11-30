@@ -1,0 +1,309 @@
+extends RefCounted
+# Editable, deterministic surfaces evaluated from the existing cast clock.
+# No physics, gameplay RNG, actor transforms, lights or child nodes are created.
+const IDS: Array[String] = ["eos_053", "eos_308", "eos_129", "eos_219", "eos_162", "eos_291"]
+var r
+var points: Array
+var targets: Array
+var t: float
+var impact: float
+var head: float
+var after: float
+var tail: float
+var axis: Vector3
+var side: Vector3
+var source: Vector3
+var destination: Vector3
+var impact_only: bool
+
+func draw(owner, burst: Dictionary, clock: float, peak: float, confirmed: Array) -> void:
+	r = owner
+	points = burst.points
+	targets = [] if bool(burst.get("mesh_launch_only", false)) else confirmed
+	t = clock; impact = peak
+	head = r._travel(t, impact); after = r._after(t, impact); tail = r._tail(t, impact)
+	axis = r._axis(points); side = r._side(axis)
+	source = points[0]; destination = points[-1]
+	impact_only = bool(burst.get("mesh_impact_only", false))
+	match str(burst.id):
+		"eos_053": furnace_jet()
+		"eos_308": pressure_jet()
+		"eos_129": lightning_tree()
+		"eos_219": surf()
+		"eos_162": tornado(false)
+		"eos_291": tornado(true)
+
+func tint(hex: String, opacity: float) -> Color:
+	return r._fade(Color(hex), opacity)
+
+func tube(path: Array[Vector3], radius: float, color: Color, sides: int = 5) -> void:
+	r._tube(path, radius, color, true, sides)
+
+func bezier(a: Vector3, b: Vector3, c: Vector3, d: Vector3, u: float) -> Vector3:
+	var v: float = 1.0 - u
+	return a*v*v*v + b*3.0*v*v*u + c*3.0*v*u*u + d*u*u*u
+
+# A changing section swept around a curved centreline; continuous silhouette,
+# smooth radial normals, multiple lobes and tapered tips replace chained globes.
+func plume(path: Array[Vector3], radius: float, color: Color, seed_value: float, lobes: float = 3.0) -> void:
+	if path.size() < 2: return
+	var sides: int = maxi(5, roundi(12.0 * r.active_quality_scale))
+	for row in range(path.size()-1):
+		var u: float = float(row) / float(path.size()-1)
+		var v: float = float(row+1) / float(path.size()-1)
+		var tangent: Vector3 = (path[row+1]-path[row]).normalized()
+		if tangent.length_squared() < 0.01: tangent = axis
+		var lateral: Vector3 = r._side(tangent)
+		var up: Vector3 = tangent.cross(lateral).normalized()
+		var ra: float = radius * (0.28 + sin(u*PI)*0.65) * (1.0-u*0.84)
+		var rb: float = radius * (0.28 + sin(v*PI)*0.65) * (1.0-v*0.84)
+		for j in range(sides):
+			var a: float = TAU * float(j) / float(sides)
+			var b: float = TAU * float(j+1) / float(sides)
+			var na: Vector3 = lateral*cos(a)+up*sin(a)
+			var nb: Vector3 = lateral*cos(b)+up*sin(b)
+			var wa: float = 1.0+0.19*sin(a*lobes+u*11.0-t*27.0+seed_value)
+			var wb: float = 1.0+0.19*sin(b*lobes+u*11.0-t*27.0+seed_value)
+			var wc: float = 1.0+0.19*sin(b*lobes+v*11.0-t*27.0+seed_value)
+			var wd: float = 1.0+0.19*sin(a*lobes+v*11.0-t*27.0+seed_value)
+			r._smooth_quad(path[row]+na*ra*wa, path[row]+nb*ra*wb,
+				path[row+1]+nb*rb*wc, path[row+1]+na*rb*wd,
+				na,nb,nb,na,color,u,v)
+
+func furnace_jet() -> void:
+	if not impact_only:
+		var rows: int = maxi(9, roundi(23.0*r.active_quality_scale))
+		for layer in range(3):
+			var path: Array[Vector3] = []
+			for i in range(rows+1):
+				var u: float = float(i)/float(rows)
+				var f: float = u*head
+				var twist: float = u*8.0-t*17.0+float(layer)*2.1
+				path.append(r._point(points,f)+side*sin(twist)*(0.02+u*0.08)+Vector3.UP*(sin(twist*1.3)*u*0.05+u*u*0.08))
+			r.cast_layer = 0.5 if layer==0 else 1.0
+			plume(path, 0.35 if layer==0 else 0.23 if layer==1 else 0.10,
+				tint("#e95521" if layer==0 else "#ffad3b" if layer==1 else "#fff3b9",tail*(0.42 if layer==0 else 0.94)),float(layer))
+		# Thin twisting tongues extend the outer edge without growing a bead chain.
+		r.cast_layer = 1.0
+		for i in range(4):
+			var f: float = (float(i)+0.5)/4.0*head
+			var base: Vector3 = r._point(points,f)
+			var tongue: Array[Vector3] = []
+			for j in range(6):
+				var u: float = float(j)/5.0
+				tongue.append(base+axis*u*0.30+side*sin(u*4.0+t*15.0+float(i))*u*0.11+Vector3.UP*u*u*0.20)
+			plume(tongue,0.12,tint("#ffd278",tail*0.72),float(i)+4.0)
+	if t >= impact:
+		for center in targets.slice(0,3):
+			for i in range(5):
+				var a: float = float(i)*TAU/5.0+after*2.0
+				var radial: Vector3 = Vector3(cos(a),0.5,sin(a))
+				var path: Array[Vector3] = [center, center+radial*(0.20+after*0.3), center+radial*(0.34+after*0.7)+Vector3.UP*0.22]
+				plume(path,0.15*(1.0-after),tint("#ffb144",1.0-after),a)
+			ground_ring(center,0.18+after*0.45,0.035,tint("#cf5e32",(1.0-after)*0.65))
+	r.cast_layer = 1.0
+
+func pressure_jet() -> void:
+	if not impact_only:
+		var path: Array[Vector3] = []
+		var rows: int = maxi(10, roundi(26.0*r.active_quality_scale))
+		for i in range(rows+1):
+			var u: float = float(i)/float(rows)
+			path.append(r._point(points,u*head)+side*sin(u*21.0-t*23.0)*0.016+Vector3.UP*cos(u*17.0-t*19.0)*0.014)
+		r.cast_layer = 1.0
+		# Smooth pressure tube: asymmetric ellipse, no disconnected solid balls.
+		water_tube(path,0.085,tail)
+		r.cast_layer = 2.0
+		for strand in range(2):
+			var foam: Array[Vector3] = []
+			for i in range(rows+1):
+				var u: float = float(i)/float(rows)
+				var a: float = u*8.0-t*15.0+float(strand)*PI
+				foam.append(path[i]+(side*cos(a)+axis.cross(side)*sin(a))*0.08)
+			tube(foam,0.006,tint("#dcffff",tail*0.65),3)
+	if t >= impact:
+		for target in targets.slice(0,3):
+			water_impact(target,0.70)
+	r.cast_layer = 1.0
+
+func water_tube(path: Array[Vector3], radius: float, opacity: float) -> void:
+	var slices: int = maxi(8, roundi(16.0*r.active_quality_scale))
+	for row in range(path.size()-1):
+		var u: float = float(row)/float(path.size()-1)
+		var v: float = float(row+1)/float(path.size()-1)
+		var tangent: Vector3 = (path[row+1]-path[row]).normalized()
+		if tangent.length_squared()<0.01: tangent=axis
+		var lateral: Vector3 = r._side(tangent)
+		var up: Vector3 = tangent.cross(lateral)
+		for j in range(slices):
+			var a: float = TAU*float(j)/float(slices)
+			var b: float = TAU*float(j+1)/float(slices)
+			var na: Vector3 = lateral*cos(a)+up*sin(a)
+			var nb: Vector3 = lateral*cos(b)+up*sin(b)
+			var ra: float = radius*(1.0+0.065*sin(u*28.0-t*22.0))
+			var rb: float = radius*(1.0+0.065*sin(v*28.0-t*22.0))
+			r._smooth_quad(path[row]+na*ra,path[row]+nb*ra,path[row+1]+nb*rb,path[row+1]+na*rb,na,nb,nb,na,tint("#21afd1",opacity*0.88),u,v)
+
+func wave_point(u: float, v: float, center: Vector3, swell: float) -> Vector3:
+	var cross_section: Vector3
+	if v < 0.65:
+		cross_section = bezier(Vector3(-0.80,0.01,0),Vector3(-0.30,0.02,0),Vector3(-0.50,0.95,0),Vector3(0.10,0.98,0),v/0.65)
+	else:
+		cross_section = bezier(Vector3(0.10,0.98,0),Vector3(0.53,1.02,0),Vector3(0.68,0.77,0),Vector3(0.40,0.62,0),(v-0.65)/0.35)
+	var edge: float = 0.76+0.24*cos(u*PI*0.5)
+	var ripple: float = sin(u*11.0+v*7.0-t*18.0)*0.025*sin(v*PI)
+	return center+side*u*0.57+axis*(cross_section.x*0.70+ripple)+Vector3.UP*(cross_section.y*swell*edge+ripple)
+
+func wave_normal(u: float, v: float, center: Vector3, swell: float) -> Vector3:
+	var lateral: Vector3 = wave_point(u+0.006,v,center,swell)-wave_point(u-0.006,v,center,swell)
+	var vertical: Vector3 = wave_point(u,v+0.006,center,swell)-wave_point(u,v-0.006,center,swell)
+	return lateral.cross(vertical).normalized()
+
+func surf() -> void:
+	if not impact_only:
+		var center: Vector3 = r._point(points,head)
+		center.y = 0.055
+		var swell: float = (0.18+smoothstep(0.0,0.38,head)*0.82)*maxf(0.1,tail)
+		var across: int = maxi(7,roundi(18.0*r.active_quality_scale))
+		var rows: int = maxi(9,roundi(23.0*r.active_quality_scale))
+		r.cast_layer = 1.0
+		for x in range(across):
+			var u: float = -1.0+2.0*float(x)/float(across)
+			var w: float = -1.0+2.0*float(x+1)/float(across)
+			for y in range(rows):
+				var v: float = float(y)/float(rows)
+				var z: float = float(y+1)/float(rows)
+				r._smooth_quad(wave_point(u,v,center,swell),wave_point(w,v,center,swell),wave_point(w,z,center,swell),wave_point(u,z,center,swell),wave_normal(u,v,center,swell),wave_normal(w,v,center,swell),wave_normal(w,z,center,swell),wave_normal(u,z,center,swell),tint("#168fbb" if v<0.60 else "#67dfed",tail*0.91),v,z)
+		# Several broken foam lips follow the curled surface instead of a hard rim.
+		r.cast_layer = 2.0
+		for strand in range(3):
+			var foam: Array[Vector3] = []
+			for x in range(across+1):
+				var u: float = -1.0+2.0*float(x)/float(across)
+				foam.append(wave_point(u,0.77+float(strand)*0.07+sin(u*9.0-t*15.0)*0.025,center,swell)+Vector3.UP*0.007)
+			tube(foam,0.018-float(strand)*0.004,tint("#e6ffff",tail*0.83),4)
+		ground_ring(center,0.36,0.035,tint("#64dce7",tail*0.38))
+	if t >= impact:
+		for target in targets.slice(0,4): water_impact(target,1.0)
+	r.cast_layer = 1.0
+
+func water_impact(target: Vector3, strength: float) -> void:
+	var opacity: float = 1.0-after
+	var ground: Vector3 = Vector3(target.x,0.055,target.z)
+	r.cast_layer = 1.0
+	for i in range(5):
+		var angle: float = TAU*float(i)/5.0
+		var radial: Vector3 = Vector3(cos(angle),0,sin(angle))
+		var path: Array[Vector3] = []
+		for j in range(6):
+			var u: float = float(j)/5.0
+			path.append(ground+radial*(0.10+u*(0.22+after*0.37))*strength+Vector3.UP*sin(u*PI*0.7)*(0.12+sin(after*PI)*0.34)*strength)
+		plume(path,0.045*strength,tint("#8cecf3",opacity*0.78),angle,2.0)
+		r.cast_layer = 2.0
+		tube([path[-2],path[-1]],0.014,tint("#f0ffff",opacity),4)
+		r.cast_layer = 1.0
+	r.cast_layer = 2.0
+	ground_ring(ground,0.15+after*0.46,0.022,tint("#b8f8ff",opacity*0.62))
+	ground_ring(ground,0.07+after*0.32,0.014,tint("#62d4e8",opacity*0.45))
+
+func funnel_point(u: float, a: float, center: Vector3, growth: float, layer: int) -> Vector3:
+	var radius: float = (0.075+pow(u,1.65)*0.43)*(1.0+float(layer)*0.16)
+	var turbulence: float = sin(a*3.0+u*16.0-t*22.0)*0.09+sin(a*5.0-u*9.0+t*13.0)*0.04
+	var sway: Vector3 = side*sin(u*3.8-t*9.0)*u*0.11+axis*cos(u*4.6-t*7.0)*u*0.06
+	return center+sway+Vector3(cos(a),0,sin(a))*radius*(1.0+turbulence)*growth+Vector3.UP*u*1.55*growth
+
+func tornado(burning: bool) -> void:
+	if not impact_only:
+		var center: Vector3 = r._point(points,head*0.88)
+		center.y = 0.06
+		var growth: float = (0.12+smoothstep(0.0,0.32,head)*0.88)*maxf(0.06,tail)
+		var rows: int = maxi(7,roundi(17.0*r.active_quality_scale))
+		var sides: int = maxi(9,roundi(22.0*r.active_quality_scale))
+		# Broken helicoidal sheets make gaps into the interior, so the funnel reads
+		# as a layered volume rather than a solid rotating cylinder.
+		for layer in range(2):
+			r.cast_layer = 0.5 if burning else 1.0
+			for y in range(rows):
+				var u: float = float(y)/float(rows)
+				var v: float = float(y+1)/float(rows)
+				for j in range(sides):
+					if posmod(j+y*2+layer*3,9) < 2: continue
+					var a: float = TAU*float(j)/float(sides)+u*8.0-t*13.0+float(layer)*1.8
+					var b: float = a+TAU/float(sides)
+					var c: float = b+(v-u)*8.0
+					var d: float = a+(v-u)*8.0
+					var ca: Vector3 = funnel_point(u,a,center,growth,layer)
+					var cb: Vector3 = funnel_point(u,b,center,growth,layer)
+					var cc: Vector3 = funnel_point(v,c,center,growth,layer)
+					var cd: Vector3 = funnel_point(v,d,center,growth,layer)
+					var color: Color = tint("#ff732d" if burning else "#bbd7de",tail*(0.66 if burning else 0.23)*(0.55+sin(u*PI)*0.45))
+					r._smooth_quad(ca,cb,cc,cd,Vector3(cos(a),0.2,sin(a)).normalized(),Vector3(cos(b),0.2,sin(b)).normalized(),Vector3(cos(c),0.2,sin(c)).normalized(),Vector3(cos(d),0.2,sin(d)).normalized(),color,u,v)
+		# Curved streaks orbit at several heights with independently shifting widths.
+		for band in range(4):
+			var path: Array[Vector3] = []
+			for j in range(15):
+				var f: float = float(j)/14.0
+				var u: float = (float(band)+f*0.65)/4.0
+				var angle: float = f*TAU*0.82+float(band)*1.8-t*15.0
+				path.append(funnel_point(u,angle,center,growth,1))
+			r.cast_layer = 1.0 if burning else 2.0
+			tube(path,0.024 if burning else 0.009,tint("#ffe3a1" if burning else "#e0eff1",tail*0.77),4)
+		r.cast_layer = 2.0
+		ground_ring(center,0.25+growth*0.27,0.035,tint("#dba27a" if burning else "#b6b99b",tail*0.48))
+		for i in range(7):
+			var f: float = fposmod(float(i)*0.17+t*0.9,1.0)
+			var a: float = t*21.0+float(i)*2.4
+			var p: Vector3 = funnel_point(f,a,center,growth,1)
+			var tangent: Vector3 = Vector3(-sin(a),0.25,cos(a))*0.07
+			r._tri(p-tangent,p+tangent,p+Vector3.UP*0.045,tint("#ffc463" if burning else "#a7be78",tail*0.9))
+	if t >= impact:
+		for target in targets.slice(0,4):
+			ground_ring(target,0.18+after*0.40,0.04,tint("#ffbf63" if burning else "#b7dae2",1.0-after))
+			for i in range(3):
+				var a: float = float(i)*TAU/3.0+t*8.0
+				var p: Vector3 = target+Vector3(cos(a),0.1,sin(a))*(0.13+after*0.3)
+				tube([p,p+Vector3.UP*(0.15+after*0.3)],0.016,tint("#f9bf6b" if burning else "#e0f3ee",1.0-after),3)
+	r.cast_layer = 1.0
+
+# Lightning is a swept 3D branching path with thin cool sheath and hot core.
+# Both jitter axes change with the original cast clock; no gameplay RNG calls.
+func branch(start: Vector3, finish: Vector3, seed_value: float, width: float, opacity: float, forks: int) -> void:
+	var forward: Vector3 = (finish-start).normalized()
+	var tangent: Vector3 = r._side(forward)
+	var up: Vector3 = forward.cross(tangent)
+	var path: Array[Vector3] = []
+	var steps: int = maxi(6,roundi(12.0*r.active_quality_scale))
+	var pulse: float = floorf(t*44.0)
+	for i in range(steps+1):
+		var u: float = float(i)/float(steps)
+		var wobble: Vector3 = tangent*sin(float(i)*19.1+seed_value+pulse*4.7)+up*cos(float(i)*13.7+seed_value*1.3+pulse*3.2)
+		path.append(start.lerp(finish,u)+wobble*sin(u*PI)*0.12)
+	r._tube(path,width*1.8,tint("#658bef",opacity*0.32),false,4)
+	r._tube(path,width*0.52,tint("#e9ffff",opacity),false,4)
+	for i in range(forks):
+		var index: int = clampi(2+i*2,1,path.size()-2)
+		var end: Vector3 = path[index]+(tangent*cos(float(i)*2.4)+up*sin(float(i)*2.4))*0.35+forward*0.23
+		var fork: Array[Vector3] = [path[index],path[index].lerp(end,0.5)+up*0.06,end]
+		tube(fork,width*0.35,tint("#b2cfff",opacity*0.75),3)
+
+func lightning_tree() -> void:
+	if not impact_only:
+		for i in range(2):
+			var a: float = t*12.0+float(i)*PI
+			branch(source+side*cos(a)*0.19,source+Vector3.UP*0.36+axis*sin(a)*0.14,float(i)*11.0,0.012,tail*head,1)
+	if t >= impact:
+		var opacity: float = (1.0-after)*(0.65+absf(sin(after*23.0))*0.35)
+		for target in targets.slice(0,5):
+			branch(target+Vector3(0.07,2.0,-0.04),target,17.0,0.031,opacity,3)
+			branch(target+Vector3(-0.33,1.2,0.31),target+Vector3.UP*0.24,61.0,0.012,opacity*0.64,2)
+			for i in range(4):
+				var a: float = TAU*float(i)/4.0+0.4
+				var end: Vector3 = Vector3(target.x,0.075,target.z)+Vector3(cos(a),0,sin(a))*(0.28+after*0.28)
+				branch(target,end,float(i)*5.0,0.011,opacity*0.72,1)
+			r.cast_layer = 2.0
+			ground_ring(target,0.09+after*0.24,0.018,tint("#bde8ff",opacity*0.45))
+	r.cast_layer = 1.0
+
+func ground_ring(target: Vector3, radius: float, width: float, color: Color) -> void:
+	var center: Vector3 = Vector3(target.x,0.065,target.z)
+	r._arc(center,radius,width,Vector3.UP,t*0.8,TAU,color,24)

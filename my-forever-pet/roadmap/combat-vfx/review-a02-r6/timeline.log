@@ -1,0 +1,8 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+DUNGEON_LANDSCAPE_CONNECTIONS region=0 links=0 ridge_vertices=0
+KINDRIA_FLOOR_ATLAS warmed=0 usec=673
+KINDRIA_FLOOR_AUDIO warmed=0 usec=2
+KINDRIA_CREATURE_WARM usec=23148 cache=35
+DUNGEON_FLOOR_BUILD region=0 floor=1 usec=77486 rocks=0 cached_rock_sets=0 landmarks=0 details=0 paired_spans=0 corners=0 terraces=0 floor_details=0 thresholds=0 exterior_vertices=2695 exterior_groups=0 exterior_static_batches=0 exterior_life=0
+KINDRIA_VFX_TIMELINE_RESULT scenarios=4 attempts=6 expected_confirmed_meshes=2 reactions=2 failures=0

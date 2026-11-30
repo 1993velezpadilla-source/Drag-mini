@@ -1,8 +1,9 @@
 extends Node3D
 # Authored combat geometry. Only reads the existing cast clock and confirmed results.
 # Meshes are batched by material family; no effect nodes are spawned during a cast.
-const VISUAL_REVISION: int = 5
+const VISUAL_REVISION: int = 6
 const Catalog = preload("res://combat_vfx_catalog.gd")
+const Phenomena = preload("res://combat_vfx_phenomena.gd")
 const WATER_SHADER = preload("res://combat_vfx_water.gdshader")
 const SURFACE_SHADER = preload("res://combat_vfx_surface.gdshader")
 const FIRE_SHADER = preload("res://combat_vfx_fire.gdshader")
@@ -22,6 +23,7 @@ var impact_visuals: Array[Dictionary]=[]
 var dropped_impact_visuals: int=0
 var queued_impact_visuals: int=0
 var catalog_renderer = Catalog.new()
+var phenomena_renderer = Phenomena.new()
 var render_meshes: Dictionary = {}
 var render_nodes: Dictionary = {}
 var render_materials: Dictionary = {}
@@ -176,14 +178,17 @@ func render_casts(casts: Array, world_reactions: Array = []) -> Dictionary:
 				targets=wave_targets[wave_index] if wave_index>=0 and wave_index<wave_targets.size() else []
 			if cast_phase >= impact and not targets.is_empty() and not bool(burst.get("mesh_launch_only",false)):
 				impacts += 1
-			match str(burst.id):
-				"eos_053": _fire(burst.points, cast_phase, impact, targets)
-				"eos_308": _water(burst.points, cast_phase, impact, targets)
-				"eos_129": _electric(burst.points, cast_phase, impact, targets)
-				"eos_182": _vine(burst.points, cast_phase, impact, targets)
-				"eos_028": _rock(burst.points, cast_phase, impact, targets)
-				"eos_234": _psychic(burst.points, cast_phase, impact, targets)
-				_: catalog_renderer.draw(self,burst,cast_phase,impact,targets)
+			if str(burst.id) in Phenomena.IDS:
+				phenomena_renderer.draw(self,burst,cast_phase,impact,targets)
+			else:
+				match str(burst.id):
+					"eos_053": _fire(burst.points, cast_phase, impact, targets)
+					"eos_308": _water(burst.points, cast_phase, impact, targets)
+					"eos_129": _electric(burst.points, cast_phase, impact, targets)
+					"eos_182": _vine(burst.points, cast_phase, impact, targets)
+					"eos_028": _rock(burst.points, cast_phase, impact, targets)
+					"eos_234": _psychic(burst.points, cast_phase, impact, targets)
+					_: catalog_renderer.draw(self,burst,cast_phase,impact,targets)
 			count += 1
 		# Buffer first: malformed paths and expired casts never open empty surfaces.
 		if vertices.is_empty():
