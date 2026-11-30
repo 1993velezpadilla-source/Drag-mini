@@ -398,6 +398,11 @@ var exterior_max_height=0.0
 var exterior_groups:Array[Vector2i]=[]
 var exterior_vistas:Array[Vector2i]=[]
 var habitat_tall:Array[Vector2i]=[]
+# A35.4 candidate trees are opt-in for debug review only.
+const WOODS_IMPORTED_TREE_IDS=["commontree1","commontree2","commontree3","commontree4","commontree5","pine1","pine5"]
+const WOODS_IMPORTED_TREE_CAP:int=12
+var woods_imported_tree_count:int=0
+var woods_imported_tree_counts:Dictionary={}
 var habitat_large:Array[Vector2i]=[]
 var vista_large:Array[Vector2i]=[]
 var scenic_bounds:Array[AABB]=[]
@@ -2251,6 +2256,16 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 	var ruin_placements:Array[Transform3D]=[]
 	var crystal_parts:Array=rock_parts(prefix+"_crystal_habitat.glb") if region==2 else rock_parts(prefix+"_oak_habitat.glb") if region==0 else []
 	var ruin_parts:Array=rock_parts(prefix+"_ruin_habitat.glb") if region==2 else []
+	var imported_parts:Dictionary={}
+	var imported_placements:Dictionary={}
+	woods_imported_tree_count=0
+	woods_imported_tree_counts.clear()
+	if region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_A35_TREE_REVIEW")=="1":
+		for id in WOODS_IMPORTED_TREE_IDS:
+			var parts:Array=rock_parts("res://assets/a35_candidates/a35_"+id+".glb")
+			if not parts.is_empty():
+				imported_parts[id]=parts
+				imported_placements[id]=[]
 	habitat_ground_candidates.assign(queue)
 	# Favor exterior behind rooms and sides. Tall assets farther from walkable
 	# tiles protect the camera's foreground view. No gameplay cells are edited.
@@ -2302,6 +2317,13 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 		if region==0 and not crystal_parts.is_empty():
 			variant=1 if woods_patch_variant(q,landscape_seed())!=0 else 0
 		var selected_parts:Array=crystal_parts if variant==1 else ruin_parts if variant==2 else tall_parts
+		# Preserve original canopy and wind-reactive models between candidates.
+		var imported_id:String=""
+		if not imported_parts.is_empty() and woods_imported_tree_count<WOODS_IMPORTED_TREE_CAP and habitat_tall.size()%3==1:
+			var candidate_id:String=WOODS_IMPORTED_TREE_IDS[woods_imported_tree_count%WOODS_IMPORTED_TREE_IDS.size()]
+			if imported_parts.has(candidate_id):
+				imported_id=candidate_id
+				selected_parts=imported_parts[imported_id]
 		if variant!=0:angle=float(posmod(q.x*11+q.y*7,12))*TAU/12.0
 		if region==0:angle=float(posmod(q.x*23+q.y*31+landscape_seed(),24))*TAU/24.0
 		var large=habitat_wide_clearance(q)
@@ -2329,7 +2351,11 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 			placement=Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(.82,.72,.82)),reduced_center)
 			bounds=measure_scenery(selected_parts,placement)
 			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
-		if variant==1:crystal_placements.append(placement)
+		if not imported_id.is_empty():
+			imported_placements[imported_id].append(placement)
+			woods_imported_tree_count+=1
+			woods_imported_tree_counts[imported_id]=int(woods_imported_tree_counts.get(imported_id,0))+1
+		elif variant==1:crystal_placements.append(placement)
 		elif variant==2:ruin_placements.append(placement)
 		else:tall_placements.append(placement)
 		habitat_variant_counts[variant]+=1
@@ -2339,6 +2365,12 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 	batch_exterior_parts(tall_parts,tall_placements)
 	batch_exterior_parts(crystal_parts,crystal_placements)
 	batch_exterior_parts(ruin_parts,ruin_placements)
+	for id in imported_parts:
+		var placements:Array[Transform3D]=[]
+		placements.assign(imported_placements[id])
+		batch_exterior_parts(imported_parts[id],placements)
+	if not imported_parts.is_empty():
+		print("KINDRIA_A35_IMPORTED_TREES count=",woods_imported_tree_count," variants=",woods_imported_tree_counts.size())
 func fill_habitat_understory(wall_cells:Dictionary):
 	if habitat_ground_candidates.is_empty():return
 	var prefix="res://assets/dungeon_"+["forest","reef","star"][region]
