@@ -317,6 +317,7 @@ const FX_FRAME_COUNT=12
 const FX_FRAME_SIZE=48
 var combat_fx_root:Node3D
 var combat_scope_shader:Shader
+var combat_scope_air_shader:Shader
 var combat_vfx_3d
 var combat_vfx_world
 const FX_LIGHT_CAP:int=2
@@ -19137,6 +19138,15 @@ func combat_vfx_confirmed_targets(results:Dictionary)->Array[Vector3]:
 # A40.19: visual coverage is distinct from the confirmed damage ledger.
 # Room casts fill only the actual origin room; floor casts fill all playable
 # cells, including corridors. No new hit, status, target or RNG is created.
+# Authored scope signatures, in catalogue order. Distinct from hit sparks.
+# Each entry controls spatial density, direction, height and movement.
+const COMBAT_SCOPE_SIGNATURES={
+	"lib_ground_1":0,"eos_082":1,"eos_101":2,"eos_230":3,"eos_270":4,
+	"eos_435":5,"eos_437":6,"eos_460":7,"eos_484":8,"eos_494":9,
+	"eos_521":10,"eos_538":11,"eos_079":12,"eos_483":13,"eos_010":14,
+	"eos_217":15,"eos_394":16,"eos_293":17,"eos_118":18,"eos_296":19,
+	"eos_043":20,"eos_456":21,"eos_054":22,"eos_450":23,"eos_274":24
+}
 func combat_scope_cells(event:Dictionary)->Array[Vector2i]:
 	var covered:Array[Vector2i]=[]
 	if run==null:return covered
@@ -19146,6 +19156,10 @@ func combat_scope_cells(event:Dictionary)->Array[Vector2i]:
 	if not pattern in ["room","floor"]:return covered
 	var source:Vector2i=event.get("from",Vector2i.ZERO)
 	if pattern=="room":
+		# Memento warps the player after resolving the attack. Its original
+		# primary target still identifies the affected room.
+		if bool(record.get("memento",false)) and not event.has("uid"):
+			source=event.get("to",source)
 		for room in run.rooms:
 			if not room.has_point(source):continue
 			for q in run.cells:
@@ -19165,6 +19179,8 @@ uniform vec4 secondary:source_color=vec4(.6,.2,.1,1.0);
 uniform float phase=0.0;
 uniform float peak=.55;
 uniform float family=0.0;
+uniform float signature=-1.0;
+uniform float status_only=0.0;
 uniform vec2 origin=vec2(0.0);
 uniform float reach=1.0;
 varying vec2 world_xz;
@@ -19216,15 +19232,128 @@ void fragment(){
   // Psychic, ghost, poison and other energy families.
   shape=pow(.5+.5*sin(d*7.0+sin(p.x*3.0-p.y*4.0)-phase*20.0),2.0);
  }
+ // Scope-specific motifs: fractures, sleet, time rings, scents and seals.
+ float spiral=atan(p.y,p.x+.0001)+d*1.7-phase*12.0;
+ if(signature==0.0) shape=1.0-smoothstep(.025,.16,abs(sin(p.x*3.0+sin(p.y*4.0)*1.4)));
+ if(signature==1.0) shape=pow(.5+.5*sin(p.x*9.0+p.y*2.0-phase*25.0),5.0);
+ if(signature==2.0) shape=pow(grain,6.0);
+ if(signature==3.0) shape=pow(.5+.5*sin(d*4.0-phase*31.0+sin(p.y*4.0)),2.0);
+ if(signature==4.0) shape=pow(.5+.5*sin(p.x*10.0+p.y*4.0-phase*40.0),5.0);
+ if(signature==5.0) shape=1.0-smoothstep(.04,.20,abs(sin(p.x*2.0-p.y*3.8+sin(p.y*6.0))));
+ if(signature==6.0) shape=pow(.5+.5*sin(spiral*2.0),3.0);
+ if(signature==7.0) shape=pow(.5+.5*sin(p.x*13.0+sin(p.y*12.0)*2.0-phase*18.0),7.0);
+ if(signature==8.0) shape=pow(.5+.5*sin(p.x*5.0)*cos(p.y*5.0),5.0);
+ if(signature==9.0) shape=pow(bands,8.0);
+ if(signature==10.0) shape=max(shape,1.0-smoothstep(.04,.18,abs(sin(p.y*5.0+sin(p.x*12.0-phase*29.0)))));
+ if(signature==11.0) shape=pow(.5+.5*sin(p.x*7.0)*cos(p.y*8.0),8.0);
+ if(signature==12.0) shape=pow(grain,9.0);
+ if(signature==13.0) shape=.35+.65*pow(.5+.5*sin(d*3.0-phase*7.0),2.0);
+ if(signature==14.0) shape=pow(.5+.5*sin(spiral),2.0);
+ if(signature==15.0) shape=pow(.5+.5*sin(d*4.0-phase*27.0),6.0);
+ if(signature==16.0) shape=pow(.5+.5*sin(spiral*3.0),8.0);
+ if(signature==17.0) shape=pow(.5+.5*sin(d*2.3-phase*11.0),7.0);
+ if(signature==18.0) shape=1.0-smoothstep(.04,.23,abs(sin(p.x*4.0+sin(p.y*5.0)*1.8)));
+ if(signature==19.0) shape=max(shape,pow(bands,5.0));
+ if(signature==20.0) shape=pow(.5+.5*sin(d*3.0+phase*14.0),4.0);
+ if(signature==21.0) shape=pow(.5+.5*sin(p.x*3.0+p.y*7.0-phase*31.0),4.0);
+ if(signature==22.0) shape=pow(.5+.5*sin(p.x*4.0+sin(p.y*4.0-phase*12.0)),6.0);
+ if(signature==23.0) shape=max(pow(abs(sin(p.x*5.0)),12.0),pow(abs(sin(p.y*5.0)),12.0));
+ if(signature==24.0) shape=pow(.5+.5*sin(spiral*4.0),4.0);
  ALBEDO=mix(secondary.rgb,primary.rgb,clamp(shape*.8+front*.35,0.0,1.0));
- ALPHA=clamp((.10+shape*.22+grain*.045+front*.18)*entered*fade,0.0,.49);
+ ALPHA=clamp((.10+shape*.22+grain*.045+front*.18)*entered*fade*mix(1.0,.65,status_only),0.0,.49);
 }"""
 	return combat_scope_shader
+
+# An additional world-space layer gives area attacks height, without
+# fabricating confirmed impacts. All instances are anchored to scope tiles.
+func combat_scope_air_material()->Shader:
+	if combat_scope_air_shader!=null:return combat_scope_air_shader
+	combat_scope_air_shader=Shader.new()
+	combat_scope_air_shader.code="""shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+uniform vec4 primary:source_color=vec4(1.0,.8,.3,1.0);
+uniform vec4 secondary:source_color=vec4(.6,.2,.1,1.0);
+uniform float phase=0.0;
+uniform float peak=.55;
+uniform float signature=0.0;
+uniform float status_only=0.0;
+varying float arrival;
+varying float seed_value;
+varying float life;
+void vertex(){
+ arrival=INSTANCE_CUSTOM.x*.66;
+ seed_value=INSTANCE_CUSTOM.y;
+ float advance=clamp(phase/max(peak,.05),0.0,1.0);
+ life=clamp((advance-arrival)/.34,0.0,1.0);
+ float t=phase*6.283;
+ float sway=sin(t*2.0+seed_value*19.0);
+ float height=sin(life*3.14159)*.25;
+ if(signature==11.0) height=(1.0-life)*.82;
+ if(signature==8.0||signature==18.0||signature==19.0) height*=.4;
+ if(signature==2.0||signature==4.0) height=(1.0-life)*.35;
+ VERTEX.y+=height;
+ VERTEX.x+=sway*.13;
+}
+void fragment(){
+ vec2 p=UV*2.0-1.0;
+ float advance=clamp(phase/max(peak,.05),0.0,1.0);
+ float fade=smoothstep(arrival,arrival+.13,advance)*(1.0-smoothstep(max(peak,.54),1.0,phase));
+ float cloud=1.0-smoothstep(.12,1.0,length(p));
+ float line=1.0-smoothstep(.06,.30,abs(p.x+sin(p.y*7.0+seed_value*6.28)*.18));
+ float shape=cloud;
+ if(signature==10.0||signature==5.0)shape=line*(1.0-smoothstep(.68,1.0,abs(p.y)));
+ else if(signature==11.0||signature==8.0||signature==18.0||signature==19.0)shape=cloud*pow(.5+.5*sin(p.y*7.0),2.0);
+ else if(signature==2.0||signature==4.0||signature==12.0||signature==7.0)shape=cloud*pow(.5+.5*sin(p.x*12.0+p.y*15.0+seed_value*9.0),5.0);
+ else if(signature==17.0||signature==23.0||signature==24.0||signature==9.0)shape=(1.0-smoothstep(.04,.18,abs(length(p)-.62)))*cloud;
+ ALBEDO=mix(secondary.rgb,primary.rgb,shape);
+ ALPHA=shape*fade*mix(.48,.30,status_only);
+}"""
+	return combat_scope_air_shader
+
+func build_combat_scope_air(parent:MultiMeshInstance3D,covered:Array[Vector2i],source:Vector2i,reach:float,style:Array,profile:Dictionary,signature:int,status_only:bool)->void:
+	var quad:=QuadMesh.new()
+	quad.size=Vector2(.78,1.05)
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_custom_data=true
+	mm.mesh=quad
+	# Two crossed vertical surfaces per tile, depth-tested against scenery.
+	mm.instance_count=covered.size()*2
+	for i in range(covered.size()):
+		var q:Vector2i=covered[i]
+		var seed_value:float=float(posmod(q.x*37+q.y*71+signature*13,101))/101.0
+		var arrival:float=clampf(Vector2(q-source).length()*1.4/reach,0.0,1.0)
+		for j in range(2):
+			var yaw:float=seed_value*TAU+float(j)*PI*.5
+			var center:Vector3=pos(q)+Vector3.UP*(.58+seed_value*.16)
+			var shape:=Vector3(.72+seed_value*.38,.78+seed_value*.35,1.0)
+			mm.set_instance_transform(i*2+j,Transform3D(Basis(Vector3.UP,yaw)*Basis.from_scale(shape),center))
+			mm.set_instance_custom_data(i*2+j,Color(arrival,seed_value,0.0,1.0))
+	var bounds:AABB=parent.multimesh.custom_aabb
+	mm.custom_aabb=bounds.grow(1.0).merge(AABB(bounds.position,Vector3(bounds.size.x,3.2,bounds.size.z)))
+	var material:=ShaderMaterial.new()
+	material.shader=combat_scope_air_material()
+	material.set_shader_parameter("primary",Color(style[1]))
+	material.set_shader_parameter("secondary",Color(style[2]))
+	material.set_shader_parameter("peak",clampf(float(profile.impact),.05,.98))
+	material.set_shader_parameter("signature",float(signature))
+	material.set_shader_parameter("status_only",1.0 if status_only else 0.0)
+	var air:=MultiMeshInstance3D.new()
+	air.name="ScopeAir"
+	air.multimesh=mm
+	air.material_override=material
+	air.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(air)
 
 func build_combat_scope_visual(event:Dictionary,style:Array,profile:Dictionary)->MultiMeshInstance3D:
 	var covered:Array[Vector2i]=combat_scope_cells(event)
 	if covered.is_empty():return null
 	var source:Vector2i=event.get("from",Vector2i.ZERO)
+	var id:String=str(event.get("fx",""))
+	var record:Dictionary=Rules.MOVE_LIBRARY.get(id,Rules.DEV_NATIVE_MOVES.get(id,{}))
+	var signature:int=int(COMBAT_SCOPE_SIGNATURES.get(id,-1))
+	var status_only:bool=str(record.get("category",""))=="status"
+	if bool(record.get("memento",false)) and not event.has("uid"):source=event.get("to",source)
 	var plane:=PlaneMesh.new()
 	plane.size=Vector2(1.4,1.4)
 	plane.subdivide_width=4;plane.subdivide_depth=4
@@ -19259,13 +19388,16 @@ func build_combat_scope_visual(event:Dictionary,style:Array,profile:Dictionary)-
 		"grass","bug":family=5.0
 		"flying","normal","fighting":family=6.0
 	material.set_shader_parameter("family",family)
+	material.set_shader_parameter("signature",float(signature))
+	material.set_shader_parameter("status_only",1.0 if status_only else 0.0)
 	var instance:=MultiMeshInstance3D.new()
 	instance.name="CombatScopeCoverage"
 	instance.multimesh=mm
 	instance.material_override=material
 	instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	combat_fx_root.add_child(instance)
-	print("KINDRIA_A40_19_SCOPE id=",event.get("fx","")," tiles=",covered.size()," confirmed_results=",event.get("results",{}).size())
+	build_combat_scope_air(instance,covered,source,reach,style,profile,signature,status_only)
+	print("KINDRIA_A40_20_SCOPE id=",event.get("fx","")," tiles=",covered.size()," confirmed_results=",event.get("results",{}).size())
 	return instance
 
 func combat_fx_spawn(event:Dictionary,launch_age:float=0.0)->void:
@@ -20204,7 +20336,10 @@ func combat_fx_update(dt:float)->void:
 			retire_combat_burst(burst)
 			combat_bursts.remove_at(k);continue
 		var scope=burst.get("scope_visual")
-		if is_instance_valid(scope):scope.material_override.set_shader_parameter("phase",clampf(t,0.0,1.0))
+		if is_instance_valid(scope):
+			scope.material_override.set_shader_parameter("phase",clampf(t,0.0,1.0))
+			var air=scope.get_node_or_null("ScopeAir")
+			if is_instance_valid(air):air.material_override.set_shader_parameter("phase",clampf(t,0.0,1.0))
 		if CombatVFX3D.is_remastered(str(burst.id)):
 			if CombatVFX3D.uses_catalog(str(burst.id)):burst["mesh_visual_phase"]=caster_wave_progress(float(burst.age),float(burst.duration),float(profile.impact),burst.impact_times)
 			remaining_casts=maxi(0,remaining_casts-1)
