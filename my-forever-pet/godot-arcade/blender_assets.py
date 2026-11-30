@@ -1850,9 +1850,11 @@ fall_foam=mat('woodland falling foam',(.53,.75,.72),.01,.42)
 for j in range(4):
  y=.25+j*.47
  for k in range(5):
-  x=(k-2)*.46+.09*math.sin(j*2+k)
-  z=-.68+.10*math.sin(k*1.7+j)
-  natural_rock((x,y,z),(.72,.57,.81),forestedge if (j+k)%3==0 else foreststone,8300+j*5+k)
+  # Irregular overlapping strata instead of a rectangular rock stack.
+  x=(k-2)*.43+.16*math.sin(j*1.6+k*1.9)
+  z=-.70+.15*math.sin(k*1.7+j)+.025*j
+  h=y+.075*math.sin(k*2.3+j)
+  natural_rock((x,h,z),(.67+.16*((k+j)%3)/2,.53+.13*((k+2*j)%4)/3,.77+.12*(k%2)),forestedge if (j+k)%3==0 else foreststone,8300+j*5+k)
 for i in range(9):
  a=pi*(.08+i*.105)
  x=1.03*math.cos(a);z=.43+.68*math.sin(a)
@@ -1882,11 +1884,16 @@ def spring_sheet(name,cx,top,bottom,z0,z1,width,seed):
  rows=25;cols=19;verts=[];faces=[]
  def sample(t,u):
   # Widen on the lower plunge, bow around the rock ledge, and break the edges.
-  spread=width*(.80+.20*t+.13*math.sin(t*pi))
-  edge=1+.09*math.sin(t*17+seed)*abs(u)**3
-  x=cx+u*spread*edge+.045*math.sin(t*4+seed)*math.sin(t*pi)
-  y=top-(top-bottom)*t**1.12+.013*math.sin(u*13+t*11)*math.sin(t*pi)
-  z=z0+(z1-z0)*(.32*t+.68*t*t)+.042*math.cos(u*10+seed)*math.sin(t*pi)
+  # A38.4: coherent gravity-driven sheet: narrow source, free-falling
+  # middle and fan-shaped contact. Preserve exact splash/source anchors.
+  spread=width*(.72+.28*t+.19*t*t+.08*math.sin(t*pi))
+  edge=1+.10*math.sin(t*13+seed)*abs(u)**3*math.sin(t*pi)
+  envelope=math.sin(t*pi)
+  x=cx+u*spread*edge+.040*math.sin(t*5+seed)*envelope
+  y=top-(top-bottom)*t**1.18+.018*math.sin(u*15+t*8)*envelope
+  # Corrugated 3D cross-section catches light without adding geometry.
+  groove=.021*math.cos(u*17+seed+t*3)+.016*math.sin(u*31-t*5)
+  z=z0+(z1-z0)*(.22*t+.78*t*t)+envelope*(groove+.042*(1-u*u))
   return (x,y,z)
  for j in range(rows):
   for i in range(cols):verts.append(sample(j/(rows-1),i/(cols-1)*2-1))
@@ -1896,13 +1903,14 @@ def spring_sheet(name,cx,top,bottom,z0,z1,width,seed):
  architectural_mesh(name,verts,faces,fall_stream)
  # Interrupted soft foam strips, not bright pipes or rails.
  for k in range(9):
-  u=-.83+k*.207;t0=.03+.12*((k*7)%4);t1=min(.99,t0+.34+.12*(k%3))
+  u=-.83+k*.207+.035*math.sin(k*2.39+seed)
+  t0=.025+.11*((k*7+seed)%5);t1=min(.99,t0+.22+.16*(k%3))
   vs=[];fs=[]
   for j in range(12):
    t=t0+(t1-t0)*j/11
-   half=.009+.019*math.sin(pi*j/11)
+   half=.004+.024*math.sin(pi*j/11)**1.6*(.72+.28*math.sin(k*2.1+t*8)**2)
    for side in [-1,1]:
-    x,y,z=sample(t,u+side*half);vs.append((x,y+.004,z+.018))
+    x,y,z=sample(t,u+side*half);vs.append((x,y+.003,z+.010))
   for j in range(11):fs.append((j*2,j*2+1,j*2+3,j*2+2))
   architectural_mesh('broken waterfall foam',vs,fs,fall_foam)
 spring_sheet('wide upper spring',-.10,2.07,1.12,-.45,.20,.60,1)
@@ -1928,8 +1936,8 @@ clear()
 # A37.3: independent smaller woodland spring, a sloping rock grotto
 # with a single broad spillway and the same lower splash anchor.
 for k in range(7):
- x=(k%4-1.5)*.39;y=.28+(k//4)*.45;z=-.42-.13*(k//4)
- natural_rock((x,y,z),(.65,.62,.65),foreststone if k%3 else forestedge,8800+k)
+ x=(k%4-1.5)*.39+.07*math.sin(k*2.4);y=.28+(k//4)*.45+.05*math.cos(k*1.9);z=-.42-.13*(k//4)+.08*math.sin(k)
+ natural_rock((x,y,z),(.59+.13*(k%3)/2,.57+.12*(k%2),.61+.10*((k+1)%3)/2),foreststone if k%3 else forestedge,8800+k)
 for side in [-1,1]:
  natural_rock((side*.70,.26,.27),(.65,.46,.86),forestedge,8810+side)
  natural_rock((side*.66,.47,.15),(.48,.18,.53),moss,8820+side)

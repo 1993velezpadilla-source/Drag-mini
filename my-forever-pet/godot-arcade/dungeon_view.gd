@@ -2160,6 +2160,16 @@ void fragment(){
  float filaments=smoothstep(.47,.81,broad)*smoothstep(.24,.76,fine);
  float cascade=smoothstep(.60,.86,water_noise(uv*vec2(.6,2.2)));
  float shimmer=.28*ripple+.48*filaments+.24*cascade;
+ // A38.4: separate the flowing core from irregular entrained white water.
+ // Use local-height advection, not screen-space or fixed repeating stripes.
+ float air=0.0;
+ if(is_falling){
+  vec2 threads=vec2(local_p.x*19.0+drift*.8,local_p.y*2.8+scene_time*3.1);
+  float broken=water_noise(threads);
+  float fine_threads=water_noise(threads*vec2(1.6,2.3)+vec2(0.0,scene_time*.42));
+  air=smoothstep(.48,.79,broken)*smoothstep(.25,.78,fine_threads);
+  shimmer=mix(shimmer,air,.37);
+ }
  // Pool-only expanding, broken ripples around the cascade landing point.
  if(!is_falling){
   vec2 pool_delta=vec2(local_p.x-.10,local_p.z-.65);
@@ -2186,14 +2196,17 @@ void fragment(){
   thermal_rim+=heat*ring_site;
   response_tint+=world_tints[i].rgb*hit*world_responses[i].w;
  }
- vec3 water_color=mix(base_color.rgb*.66,base_color.rgb*1.12,ripple);
- water_color=mix(water_color,vec3(.55,.77,.77),clamp(shimmer*(is_foam?.62:is_falling?.23:.11),0.0,.65));
+ vec3 water_color=mix(base_color.rgb*.58,base_color.rgb*1.18,ripple);
+ if(is_falling && !is_foam){
+  water_color=mix(water_color,vec3(.32,.58,.60),air*.34);
+ }
+ water_color=mix(water_color,vec3(.65,.83,.81),clamp(shimmer*(is_foam?.68:is_falling?.30:.12),0.0,.65));
  ALBEDO=mix(water_color,combat_tint.rgb,clamp(local_hit*combat_response.w*0.60,0.0,0.40));
  ALBEDO=mix(ALBEDO,response_tint/max(length(response_tint),0.001),clamp(length(response_tint)*0.60,0.0,0.40));
  thermal=clamp(thermal,0.0,1.0);
  float disturbance=thermal*(0.55+0.45*sin(local_p.x*39.0+local_p.z*27.0-scene_time*19.0));
  ALBEDO=mix(ALBEDO,vec3(0.80,0.66,0.45),clamp(thermal*0.16+thermal_rim*0.14,0.0,0.27));
- ROUGHNESS=clamp((is_foam?.64:.16)+.19*(1.0-ripple)+disturbance*.20,.16,.88);
+ ROUGHNESS=clamp((is_foam?.64:.15)+.19*(1.0-ripple)+air*.10+disturbance*.20,.15,.88);
  SPECULAR=is_foam?.22:.48;
  vec3 glint=mix(base_color.rgb,vec3(0.88,0.98,0.91),is_foam?0.52:0.23);
  EMISSION=glint*clamp(shimmer,0.0,1.5)*(is_foam?0.15:0.045)+vec3(1.0,0.42,0.14)*clamp(thermal_rim*0.18+disturbance*0.08,0.0,0.25);
