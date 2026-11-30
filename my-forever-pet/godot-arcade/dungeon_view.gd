@@ -318,6 +318,10 @@ const FX_FRAME_SIZE=48
 var combat_fx_root:Node3D
 var combat_scope_shader:Shader
 var combat_scope_air_shader:Shader
+var combat_aftermath_shader:Shader
+var combat_scope_aftermath:Array[Dictionary]=[]
+const COMBAT_AFTERMATH_CAP:int=6
+const COMBAT_AFTERMATH_LIFE:Dictionary={"fire":1.65,"dragon":1.55,"water":2.15,"ice":2.35,"ground":1.80,"rock":1.80,"steel":1.20,"electric":.85,"flying":1.25,"grass":1.40,"bug":1.05,"poison":1.80,"normal":.85,"fighting":.95}
 var combat_vfx_3d
 var combat_vfx_world
 const FX_LIGHT_CAP:int=2
@@ -6237,6 +6241,9 @@ func update_enemy_pixel(actor:Node3D,dt:float,motion:Vector3,body_dt:float=-1.0)
 		sprite.modulate=base_tint.lerp(Color("#ffb5c6"),hit_flash) if state=="hurt" else base_tint
 # Lightweight reusable pixel VFX: no per-frame node allocation, no camera-facing 3D creatures.
 func combat_fx_setup(parent:Node3D)->void:
+	for item in combat_scope_aftermath:
+		if is_instance_valid(item.node):item.node.hide();item.node.queue_free()
+	combat_scope_aftermath.clear()
 	for sound in fx_audio:
 		if is_instance_valid(sound):sound.stop()
 	response_slots.clear()
@@ -19451,6 +19458,135 @@ func build_combat_scope_air(parent:MultiMeshInstance3D,covered:Array[Vector2i],s
 # A40.21: encode exact affected cells plus a soft two-tile environmental
 # fringe. Red = influence, green = distance-based arrival. The mask never
 # participates in targeting, pathfinding, damage, or permanent destruction.
+func combat_aftermath_material()->Shader:
+	if combat_aftermath_shader!=null:return combat_aftermath_shader
+	combat_aftermath_shader=Shader.new()
+	combat_aftermath_shader.code="""shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+uniform vec4 primary:source_color=vec4(1.0,.8,.3,1.0);
+uniform vec4 secondary:source_color=vec4(.6,.2,.1,1.0);
+uniform float phase=0.0;
+uniform float family=0.0;
+uniform float airborne=0.0;
+varying vec2 world_xz;
+varying float seed_value;
+void vertex(){
+ world_xz=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
+ seed_value=INSTANCE_CUSTOM.y;
+ if(airborne>.5){
+  float drift=sin(seed_value*19.0+phase*4.0);
+  VERTEX.x+=drift*phase*.24;
+  VERTEX.y+=phase*(family==2.0?-.26:.35);
+ }
+}
+void fragment(){
+ float fade=smoothstep(0.0,.10,phase)*pow(max(0.0,1.0-phase),1.35);
+ vec2 p=world_xz;
+ vec2 cell=floor(p*7.0);
+ float noise=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5453);
+ float patch=smoothstep(.08,.82,.5+.5*sin(p.x*3.7+sin(p.y*4.1)*1.8)*cos(p.y*4.9));
+ float shape=patch;
+ vec3 pigment=secondary.rgb;
+ if(family==0.0){
+  // Darkened contact patches with intermittent amber embers.
+  float ember=step(.88,noise)*(.45+.55*sin(phase*22.0+noise*19.0));
+  shape=max(patch*.58,ember);
+  pigment=mix(vec3(.22,.14,.09),primary.rgb,clamp(ember,0.0,1.0));
+ }else if(family==1.0){
+  // Wet sheen dissipates rather than altering the terrain material.
+  float ripple=pow(.5+.5*sin(p.x*7.0+p.y*5.0-phase*14.0),8.0);
+  shape=patch*.72+ripple*.24;
+  pigment=mix(vec3(.16,.27,.29),primary.rgb,ripple*.52);
+ }else if(family==2.0){
+  float crystal=pow(abs(sin(p.x*11.0)*sin(p.y*11.0)),4.0);
+  shape=max(patch*.62,crystal);
+  pigment=mix(vec3(.65,.85,.95),primary.rgb,crystal*.42);
+ }else if(family==3.0){
+  float fissure=1.0-smoothstep(.03,.18,abs(sin(p.x*4.7+p.y*3.0+sin(p.y*7.0))));
+  shape=max(patch*.33,fissure);
+  pigment=mix(vec3(.25,.20,.15),secondary.rgb,patch*.4);
+ }else if(family==4.0){
+  shape=step(.82,noise)*pow(.5+.5*sin(phase*29.0+noise*12.0),4.0);
+  pigment=primary.rgb;
+ }else if(family==5.0){
+  shape=patch*.43;
+  pigment=mix(vec3(.45,.37,.17),secondary.rgb,.45);
+ }else{
+  shape=patch*.55;
+  pigment=mix(secondary.rgb,primary.rgb,noise*.25);
+ }
+ if(airborne>.5){
+  vec2 uv=UV*2.0-1.0;
+  float cloud=1.0-smoothstep(.06,1.0,length(uv));
+  float speck=pow(.5+.5*sin(uv.x*17.0+uv.y*19.0+seed_value*13.0),8.0);
+  shape=cloud*(.2+.8*speck);
+  if(family==5.0)shape=(1.0-smoothstep(.55,.95,abs(uv.x)*1.6+abs(uv.y)))*(.45+.55*speck);
+  if(family==1.0)shape=cloud*speck*.48;
+  if(family==4.0)shape=cloud*speck*pow(.5+.5*sin(phase*24.0+seed_value*11.0),3.0);
+  pigment=mix(secondary.rgb,primary.rgb,.55+speck*.30);
+ }
+ ALBEDO=pigment;
+ ALPHA=clamp(shape*fade*(airborne>.5?.29:.34),0.0,.35);
+}"""
+	return combat_aftermath_shader
+
+func combat_aftermath_family(element:String)->float:
+	match element:
+		"fire","dragon":return 0.0
+		"water":return 1.0
+		"ice":return 2.0
+		"ground","rock","steel","normal","fighting":return 3.0
+		"electric":return 4.0
+		"grass","flying","bug":return 5.0
+		_:return 6.0
+
+func combat_aftermath_surface(element:String,style:Array,airborne:bool)->ShaderMaterial:
+	var material:=ShaderMaterial.new()
+	material.shader=combat_aftermath_material()
+	material.set_shader_parameter("primary",Color(style[1]))
+	material.set_shader_parameter("secondary",Color(style[2]))
+	material.set_shader_parameter("family",combat_aftermath_family(element))
+	material.set_shader_parameter("airborne",1.0 if airborne else 0.0)
+	return material
+
+func queue_combat_scope_aftermath(burst:Dictionary,scope:MultiMeshInstance3D)->bool:
+	if not scope.has_meta("environment_scope") or not bool(burst.get("impacted",false)):return false
+	if float(burst.age)<float(burst.duration):return false
+	var data:Dictionary=scope.get_meta("environment_scope")
+	if bool(data.get("status_only",true)):return false
+	var element:String=str(burst.profile.get("element","normal"))
+	if not COMBAT_AFTERMATH_LIFE.has(element):return false
+	var life:float=float(COMBAT_AFTERMATH_LIFE[element])
+	var elapsed:float=maxf(0.0,float(burst.age)-float(burst.duration))
+	if elapsed>=life:return false
+	while combat_scope_aftermath.size()>=COMBAT_AFTERMATH_CAP:
+		var old:Dictionary=combat_scope_aftermath.pop_front()
+		if is_instance_valid(old.node):old.node.hide();old.node.queue_free()
+	var style:Array=combat_style(str(burst.id))
+	scope.material_override=combat_aftermath_surface(element,style,false)
+	scope.material_override.set_shader_parameter("phase",elapsed/life)
+	var air=scope.get_node_or_null("ScopeAir")
+	if is_instance_valid(air):
+		air.material_override=combat_aftermath_surface(element,style,true)
+		air.material_override.set_shader_parameter("phase",elapsed/life)
+	# Reuse the exact scope meshes; no new tiles, hit reactions or lights.
+	combat_scope_aftermath.append({"node":scope,"age":elapsed,"life":life,"element":element,"data":data})
+	return true
+
+func advance_combat_scope_aftermath(dt:float)->void:
+	for i in range(combat_scope_aftermath.size()-1,-1,-1):
+		var item:Dictionary=combat_scope_aftermath[i]
+		var node=item.node
+		item.age+=maxf(0.0,dt)
+		if not is_instance_valid(node) or float(item.age)>=float(item.life):
+			if is_instance_valid(node):node.hide();node.queue_free()
+			combat_scope_aftermath.remove_at(i)
+			continue
+		var phase:float=clampf(float(item.age)/float(item.life),0.0,1.0)
+		node.material_override.set_shader_parameter("phase",phase)
+		var air=node.get_node_or_null("ScopeAir")
+		if is_instance_valid(air):air.material_override.set_shader_parameter("phase",phase)
+
 func combat_scope_environment_mask(covered:Array[Vector2i],source:Vector2i,reach:float)->Dictionary:
 	if covered.is_empty():return {}
 	var low:Vector2i=covered[0]
@@ -19493,6 +19629,20 @@ func active_combat_scope_environment()->Dictionary:
 		best_score=score
 		var origin:Vector2=data.origin
 		best={"mask":data.mask,"rect":data.rect,"clock":Vector4(clampf(phase/peak,0.0,1.0),origin.x,origin.y,strength),"response":Vector4(.85 if element=="fire" else 0.0,response.y,response.z,response.w),"tint":data.tint}
+	# A weak, recovering material response persists after the cast. An
+	# active cast always has priority over this cosmetic tail.
+	if best.is_empty():
+		for item in combat_scope_aftermath:
+			if not is_instance_valid(item.node):continue
+			var phase:float=clampf(float(item.age)/float(item.life),0.0,1.0)
+			var strength:float=.24*smoothstep(0.0,.10,phase)*pow(1.0-phase,1.35)
+			if strength<=best_score:continue
+			best_score=strength
+			var data:Dictionary=item.data
+			var origin:Vector2=data.origin
+			var element:String=str(item.element)
+			var response:Vector4=environmental_response_sample(element,0.0,true)
+			best={"mask":data.mask,"rect":data.rect,"clock":Vector4(1.0,origin.x,origin.y,strength),"response":Vector4(.45 if element=="fire" else 0.0,response.y,response.z,response.w),"tint":data.tint}
 	return best
 
 func build_combat_scope_visual(event:Dictionary,style:Array,profile:Dictionary)->MultiMeshInstance3D:
@@ -20061,7 +20211,8 @@ func cast_has_pending_events(burst:Dictionary)->bool:
 
 func retire_combat_burst(burst:Dictionary)->void:
 	var scope=burst.get("scope_visual")
-	if is_instance_valid(scope):scope.hide();scope.queue_free()
+	if is_instance_valid(scope) and not queue_combat_scope_aftermath(burst,scope):
+		scope.hide();scope.queue_free()
 	if not cast_has_pending_events(burst):return
 	var record:Dictionary={"id":burst.id,"age":burst.age,"duration":burst.duration,"profile":burst.profile,"points":burst.points,"path_metrics":burst.get("path_metrics",PackedFloat64Array()),"environment_audio":burst.get("environment_audio",[]),"environment_audio_cursor":burst.get("environment_audio_cursor",0),"target_player":burst.get("target_player",false),"damage":burst.get("damage",0),"results":burst.get("results",{}).duplicate(true),"impact_waves":burst.impact_waves,"impact_times":burst.impact_times,"impact_cursor":burst.impact_cursor,"impacted":burst.impacted}
 	if retired_impacts.size()>=RETIRED_IMPACT_CAP:
@@ -20433,6 +20584,7 @@ func combat_fx_can_idle()->bool:
 	return (not is_instance_valid(combat_vfx_3d) or not combat_vfx_3d.has_pending_impacts()) and (not is_instance_valid(combat_vfx_world) or combat_vfx_world.is_empty()) and combat_bursts.is_empty() and delayed_combat_fx.is_empty() and retired_impacts.is_empty() and fx_reactions.is_empty() and fx_reaction_sparks.is_empty() and fx_residues.is_empty() and (run==null or run.charge_phase.is_empty()) and fx_cast_particles_used==0 and fx_lights_used==0 and fx_halos_used==0 and not fx_trail_had_geometry and not fx_arc_had_geometry and not fx_trail_started and fx_arc_segments==0 and not fx_collect_audio and not fx_flushing_audio and fx_frame_audio.is_empty()
 
 func combat_fx_update(dt:float)->void:
+	advance_combat_scope_aftermath(dt)
 	if is_instance_valid(combat_vfx_3d):combat_vfx_3d.advance_impacts(dt)
 	if is_instance_valid(combat_vfx_world):combat_vfx_world.advance(dt)
 	if combat_fx_can_idle():
