@@ -316,6 +316,7 @@ var fx_geometry_count:int=0
 const FX_FRAME_COUNT=12
 const FX_FRAME_SIZE=48
 var combat_fx_root:Node3D
+var combat_scope_shader:Shader
 var combat_vfx_3d
 var combat_vfx_world
 const FX_LIGHT_CAP:int=2
@@ -19133,6 +19134,139 @@ func combat_vfx_confirmed_targets(results:Dictionary)->Array[Vector3]:
 			targets.append(pos(cell)+Vector3.UP*.58)
 	return targets
 
+# A40.19: visual coverage is distinct from the confirmed damage ledger.
+# Room casts fill only the actual origin room; floor casts fill all playable
+# cells, including corridors. No new hit, status, target or RNG is created.
+func combat_scope_cells(event:Dictionary)->Array[Vector2i]:
+	var covered:Array[Vector2i]=[]
+	if run==null:return covered
+	var id:String=str(event.get("fx",""))
+	var record:Dictionary=Rules.MOVE_LIBRARY.get(id,Rules.DEV_NATIVE_MOVES.get(id,{}))
+	var pattern:String=str(record.get("pattern",""))
+	if not pattern in ["room","floor"]:return covered
+	var source:Vector2i=event.get("from",Vector2i.ZERO)
+	if pattern=="room":
+		for room in run.rooms:
+			if not room.has_point(source):continue
+			for q in run.cells:
+				if room.has_point(q):covered.append(q)
+			break
+	else:
+		for q in run.cells:covered.append(q)
+	return covered
+
+func combat_scope_material()->Shader:
+	if combat_scope_shader!=null:return combat_scope_shader
+	combat_scope_shader=Shader.new()
+	combat_scope_shader.code="""shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+uniform vec4 primary:source_color=vec4(1.0,.8,.3,1.0);
+uniform vec4 secondary:source_color=vec4(.6,.2,.1,1.0);
+uniform float phase=0.0;
+uniform float peak=.55;
+uniform float family=0.0;
+uniform vec2 origin=vec2(0.0);
+uniform float reach=1.0;
+varying vec2 world_xz;
+varying float wave_distance;
+void vertex(){
+ world_xz=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
+ wave_distance=clamp(length(world_xz-origin)/max(reach,1.0),0.0,1.0);
+ float advance=clamp(phase/max(peak,.05),0.0,1.0);
+ float ripple=sin(length(world_xz-origin)*5.0-phase*25.0);
+ float lift=(family==1.0?.10:family==4.0?.075:.035);
+ VERTEX.y+=lift*(.5+.5*ripple)*smoothstep(wave_distance*.62,wave_distance*.62+.15,advance);
+}
+void fragment(){
+ vec2 p=world_xz-origin;
+ float d=length(p);
+ float advance=clamp(phase/max(peak,.05),0.0,1.0);
+ // Every eligible tile is reached by the impact fraction, including
+ // distant rooms. The front is continuous in world coordinates.
+ float arrival=wave_distance*.66;
+ float entered=smoothstep(arrival,arrival+.22,advance);
+ float fade=1.0-smoothstep(max(peak,.54),1.0,phase);
+ float front=exp(-pow((advance-(arrival+.11))*7.0,2.0));
+ float bands=.5+.5*sin(d*6.0-phase*30.0);
+ float grain=.5+.5*sin(p.x*9.0+sin(p.y*7.0)*2.0+phase*18.0);
+ float shape=.5+.5*bands;
+ if(family==0.0){
+  // Fire: curling heat fronts.
+  shape=pow(.5+.5*sin(p.x*6.0+p.y*5.0+sin(p.y*9.0-phase*16.0)*2.0),2.0);
+ }else if(family==1.0){
+  // Water: broad, moving surface ripples.
+  shape=pow(bands,3.0);
+ }else if(family==2.0){
+  // Electric: branching zigzag patterns.
+  shape=1.0-smoothstep(.08,.28,abs(sin(p.x*5.0+sin(p.y*11.0+phase*28.0)*1.6)));
+ }else if(family==3.0){
+  // Ice: crystalline facets.
+  shape=pow(abs(sin(p.x*8.0)*sin(p.y*8.0)),3.0);
+ }else if(family==4.0){
+  // Ground / rock: expanding fault-like seams.
+  shape=1.0-smoothstep(.04,.20,abs(sin(p.x*3.6+p.y*4.1+sin(p.y*7.0))));
+ }else if(family==5.0){
+  // Grass / bug: organic tendril patterns.
+  shape=pow(.5+.5*sin(p.x*4.5+sin(p.y*5.0+phase*7.0)*2.4),4.0);
+ }else if(family==6.0){
+  // Flying / normal: traveling gust and shockwave ribbons.
+  shape=pow(.5+.5*sin(p.x*3.0+p.y*5.0-phase*28.0),4.0);
+ }else{
+  // Psychic, ghost, poison and other energy families.
+  shape=pow(.5+.5*sin(d*7.0+sin(p.x*3.0-p.y*4.0)-phase*20.0),2.0);
+ }
+ ALBEDO=mix(secondary.rgb,primary.rgb,clamp(shape*.8+front*.35,0.0,1.0));
+ ALPHA=clamp((.10+shape*.22+grain*.045+front*.18)*entered*fade,0.0,.49);
+}"""
+	return combat_scope_shader
+
+func build_combat_scope_visual(event:Dictionary,style:Array,profile:Dictionary)->MultiMeshInstance3D:
+	var covered:Array[Vector2i]=combat_scope_cells(event)
+	if covered.is_empty():return null
+	var source:Vector2i=event.get("from",Vector2i.ZERO)
+	var plane:=PlaneMesh.new()
+	plane.size=Vector2(1.4,1.4)
+	plane.subdivide_width=4;plane.subdivide_depth=4
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.mesh=plane
+	mm.instance_count=covered.size()
+	var reach:float=1.0
+	var bounds:=AABB(pos(covered[0])+Vector3(-.7,.015,-.7),Vector3(1.4,.4,1.4))
+	for i in range(covered.size()):
+		var q:Vector2i=covered[i]
+		var center:Vector3=pos(q)+Vector3.UP*.055
+		mm.set_instance_transform(i,Transform3D(Basis.IDENTITY,center))
+		reach=maxf(reach,Vector2(q-source).length()*1.4)
+		bounds=bounds.merge(AABB(center-Vector3(.7,.04,.7),Vector3(1.4,.4,1.4)))
+	mm.custom_aabb=bounds
+	var material:=ShaderMaterial.new()
+	material.shader=combat_scope_material()
+	material.set_shader_parameter("primary",Color(style[1]))
+	material.set_shader_parameter("secondary",Color(style[2]))
+	material.set_shader_parameter("peak",clampf(float(profile.impact),.05,.98))
+	material.set_shader_parameter("origin",Vector2(source)*1.4)
+	material.set_shader_parameter("reach",reach)
+	var element:String=str(profile.get("element","normal"))
+	var family:float=7.0
+	match element:
+		"fire":family=0.0
+		"water":family=1.0
+		"electric":family=2.0
+		"ice":family=3.0
+		"ground","rock","steel":family=4.0
+		"grass","bug":family=5.0
+		"flying","normal","fighting":family=6.0
+	material.set_shader_parameter("family",family)
+	var instance:=MultiMeshInstance3D.new()
+	instance.name="CombatScopeCoverage"
+	instance.multimesh=mm
+	instance.material_override=material
+	instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	combat_fx_root.add_child(instance)
+	print("KINDRIA_A40_19_SCOPE id=",event.get("fx","")," tiles=",covered.size()," confirmed_results=",event.get("results",{}).size())
+	return instance
+
 func combat_fx_spawn(event:Dictionary,launch_age:float=0.0)->void:
 	if not is_instance_valid(combat_fx_root):return
 	var id:String=str(event.get("fx","basic_strike"))
@@ -19160,6 +19294,7 @@ func combat_fx_spawn(event:Dictionary,launch_age:float=0.0)->void:
 	if not CombatVFX3D.is_remastered(id):cast_frames=combat_cast_frames(id)
 	combat_bursts.append({"frames":cast_frames,"id":id,"mode":style[0],"profile":profile,"target_player":event.get("target_player",false),"damage":event.get("damage",0),"impacted":false,"age":0.0,"duration":float(style[3]),"points":waypoints,"path_metrics":combat_path_metrics(waypoints),"tiles":tiles,"texture":null if CombatVFX3D.is_remastered(id) else combat_cast_frame(id,cast_frames,0),"cached_frame":0,"airborne_start":not event.has("uid") and release_charge_phase=="airborne","results":event.get("results",{}).duplicate(true),"confirmed_targets":combat_vfx_confirmed_targets(event.get("results",{}))})
 	var burst:Dictionary=combat_bursts[-1]
+	burst["scope_visual"]=build_combat_scope_visual(event,style,profile)
 	burst["lab_preview"]=event.get("lab_preview",false)
 	burst["impact_waves"]=cast_impact_waves(burst.results)
 	burst["impact_times"]=reaction_times(float(burst.duration),float(profile.impact),burst.impact_waves.size())
@@ -19638,6 +19773,8 @@ func cast_has_pending_events(burst:Dictionary)->bool:
 	return int(burst.get("impact_cursor",0))<burst.get("impact_times",[]).size() or int(burst.get("environment_audio_cursor",0))<burst.get("environment_audio",[]).size()
 
 func retire_combat_burst(burst:Dictionary)->void:
+	var scope=burst.get("scope_visual")
+	if is_instance_valid(scope):scope.hide();scope.queue_free()
 	if not cast_has_pending_events(burst):return
 	var record:Dictionary={"id":burst.id,"age":burst.age,"duration":burst.duration,"profile":burst.profile,"points":burst.points,"path_metrics":burst.get("path_metrics",PackedFloat64Array()),"environment_audio":burst.get("environment_audio",[]),"environment_audio_cursor":burst.get("environment_audio_cursor",0),"target_player":burst.get("target_player",false),"damage":burst.get("damage",0),"results":burst.get("results",{}).duplicate(true),"impact_waves":burst.impact_waves,"impact_times":burst.impact_times,"impact_cursor":burst.impact_cursor,"impacted":burst.impacted}
 	if retired_impacts.size()>=RETIRED_IMPACT_CAP:
@@ -20065,6 +20202,8 @@ func combat_fx_update(dt:float)->void:
 			# Keep any future cue independently of the expired visual lifetime.
 			retire_combat_burst(burst)
 			combat_bursts.remove_at(k);continue
+		var scope=burst.get("scope_visual")
+		if is_instance_valid(scope):scope.material_override.set_shader_parameter("phase",clampf(t,0.0,1.0))
 		if CombatVFX3D.is_remastered(str(burst.id)):
 			if CombatVFX3D.uses_catalog(str(burst.id)):burst["mesh_visual_phase"]=caster_wave_progress(float(burst.age),float(burst.duration),float(profile.impact),burst.impact_times)
 			remaining_casts=maxi(0,remaining_casts-1)
