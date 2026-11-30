@@ -93,6 +93,9 @@ func capture_daylight(view, source:Vector2i, has_biome_meshes:bool)->void:
 	for bounds in view.woods_atmosphere_bounds:
 		if not view.scenery_clear_of_floor(bounds) or view.obscures_vista_or_room(bounds):
 			push_error("Atmosphere obstructs playable floor or scenic focus");quit(2);return
+	if OS.get_environment("KINDRIA_A35_TREE_REVIEW")=="1":
+		if view.woods_imported_tree_count<=0 or view.woods_imported_tree_count>view.WOODS_IMPORTED_TREE_CAP or view.woods_imported_tree_counts.size()<2:
+			push_error("A35 imported tree placement coverage failed");quit(2);return
 	var camera_start:Transform3D=view.camera.global_transform
 	var old_hour:String=OS.get_environment("KINDRIA_TEST_LOCAL_HOUR")
 	var records:Array[Dictionary]=[]
@@ -116,7 +119,7 @@ func capture_daylight(view, source:Vector2i, has_biome_meshes:bool)->void:
 	var manifest:=FileAccess.open(output.path_join("daylight.json"),FileAccess.WRITE)
 	if manifest==null:
 		push_error("Daylight manifest write failed");quit(2);return
-	manifest.store_string(JSON.stringify({"source_commit":OS.get_environment("GITHUB_SHA"),"engine":Engine.get_version_info().string,"renderer":"gl_compatibility","seed":943,"source_cell":[source.x,source.y],"camera_position":[camera_start.origin.x,camera_start.origin.y,camera_start.origin.z],"authored_biome_meshes":has_biome_meshes,"physical_android":false,"art_approved":false,"atmosphere_shafts":shafts,"atmosphere_mist":mist,"phases":records},"\t"))
+	manifest.store_string(JSON.stringify({"source_commit":OS.get_environment("GITHUB_SHA"),"engine":Engine.get_version_info().string,"renderer":"gl_compatibility","seed":943,"source_cell":[source.x,source.y],"camera_position":[camera_start.origin.x,camera_start.origin.y,camera_start.origin.z],"authored_biome_meshes":has_biome_meshes,"physical_android":false,"art_approved":false,"atmosphere_shafts":shafts,"atmosphere_mist":mist,"imported_tree_count":view.woods_imported_tree_count,"imported_tree_variants":view.woods_imported_tree_counts,"phases":records},"\t"))
 	manifest.close()
 	print("KINDRIA_DAYLIGHT_CAPTURE_PASS phases=",records.size()," fixed_camera=true physical_android=false")
 	view.queue_free()
