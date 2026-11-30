@@ -12,6 +12,11 @@ var mouse_held=false
 var action_held=false
 var viewport:SubViewport
 var world:Node3D
+const LocalDaylight=preload("res://local_daylight.gd")
+var field_daylight_env:Environment
+var field_daylight_sun:DirectionalLight3D
+var field_daylight_poll:float=0.0
+var field_daylight_hour:float=-1.0
 var player:Node3D
 var trace:Node3D
 var wild:Node3D
@@ -129,6 +134,9 @@ func model(id:int,parent:Node3D)->Node3D:
 func build_world(companion:int,id:int,finale:bool):
 	var env=WorldEnvironment.new();env.environment=Environment.new();env.environment.background_mode=Environment.BG_COLOR;env.environment.background_color=[Color("#254d44"),Color("#16475d"),Color("#3b416c")][region];env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.environment.ambient_light_color=Color("#d9eaff");env.environment.ambient_light_energy=.8;world.add_child(env)
 	var sun=DirectionalLight3D.new();sun.light_color=Color("#fff2d2");sun.light_energy=1.25;sun.rotation_degrees=Vector3(-55,-30,0);sun.shadow_enabled=true;world.add_child(sun)
+	field_daylight_env=env.environment;field_daylight_sun=sun
+	field_daylight_poll=10.0
+	refresh_field_daylight(true)
 	camera=Camera3D.new();camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.keep_aspect=Camera3D.KEEP_WIDTH;camera.size=13.4;world.add_child(camera);camera_focus=Vector3(run.player.x,0,run.player.y);camera.position=camera_focus+Vector3(0,23,17);camera.look_at(camera_focus);camera.current=true
 	var ground=shape(BoxMesh.new(),Vector3(0,-.35,0),Vector3(22,.6,22),[Color("#547d4c"),Color("#427f91"),Color("#777eaa")][region],world)
 	var mat=ground.material_override.duplicate() as StandardMaterial3D
@@ -279,8 +287,29 @@ func aim(p:Vector2,dims:Vector2):
 	if absf(ray.y)<.001:return
 	var hit=origin+ray*(-origin.y/ray.y)
 	run.move_to(Vector2(hit.x,hit.z))
+func refresh_field_daylight(force:bool=false)->void:
+	if not is_instance_valid(field_daylight_env) or not is_instance_valid(field_daylight_sun):return
+	var hour:float=LocalDaylight.local_hour()
+	if not force and is_equal_approx(hour,field_daylight_hour):return
+	field_daylight_hour=hour
+	var profile:Dictionary=LocalDaylight.profile(hour)
+	var energy:Vector4=profile.energy
+	var sun_tint:Color=profile.sun
+	var ambient_tint:Color=profile.ambient
+	var background_tint:Color=profile.background
+	field_daylight_sun.light_color=Color("#fff2d2")*sun_tint
+	field_daylight_sun.light_energy=1.25*energy.x
+	field_daylight_sun.rotation_degrees=Vector3(energy.w-7.0,-30,0)
+	field_daylight_env.ambient_light_color=Color("#d9eaff")*ambient_tint
+	field_daylight_env.ambient_light_energy=.8*lerpf(.68,1.0,energy.x)
+	field_daylight_env.background_color=[Color("#254d44"),Color("#16475d"),Color("#3b416c")][region]*background_tint
+
 func _process(dt:float):
 	if not is_instance_valid(player) or notified:return
+	field_daylight_poll-=dt
+	if field_daylight_poll<=0.0:
+		field_daylight_poll=10.0
+		refresh_field_daylight()
 	run.tick(dt)
 	var moving=run.player.distance_to(last_position)>.005
 	player.position=Vector3(run.player.x,.1+(0.18 if run.burst_left>0 else 0.0),run.player.y)
