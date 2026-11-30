@@ -2,7 +2,7 @@ name: Kindria Android test APK
 on:
   push:
     branches: [feature/kindria-v27-1-validation]
-    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/local_daylight.gd', 'my-forever-pet/godot-arcade/woods_soundscape.gd', 'my-forever-pet/godot-arcade/test_scenery_fallback.gd', 'my-forever-pet/godot-arcade/live_pet_stage.gd', 'my-forever-pet/godot-arcade/hub.gd', 'my-forever-pet/godot-arcade/wild_field.gd', 'my-forever-pet/godot-arcade/combat_vfx*', 'my-forever-pet/godot-arcade/combat_fire_audio.gd', 'my-forever-pet/godot-arcade/test_combat_vfx*.gd', 'my-forever-pet/godot-arcade/cinematic_gauntlet.gd', 'my-forever-pet/godot-arcade/blender_assets.py', 'my-forever-pet/godot-arcade/bake_combat_frames.gd', 'my-forever-pet/godot-arcade/bake_combat_audio.gd', 'my-forever-pet/godot-arcade/test_combat_auxiliary_bake.gd', 'my-forever-pet/godot-arcade/build_whisperwood_mobile.sh', 'my-forever-pet/godot-arcade/import_whisperwood*.py', 'my-forever-pet/godot-arcade/prepare_whisperwood_trees.py', 'my-forever-pet/godot-arcade/select_whisperwood_understory.py', 'my-forever-pet/godot-arcade/split_whisperwood_rocks.py', 'my-forever-pet/godot-arcade/optimize_whisperwood_glb.py', 'my-forever-pet/godot-arcade/capture_combat_vfx.gd']
+    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/local_daylight.gd', 'my-forever-pet/godot-arcade/woods_soundscape.gd', 'my-forever-pet/godot-arcade/test_scenery_fallback.gd', 'my-forever-pet/godot-arcade/live_pet_stage.gd', 'my-forever-pet/godot-arcade/hub.gd', 'my-forever-pet/godot-arcade/wild_field.gd', 'my-forever-pet/godot-arcade/combat_vfx*', 'my-forever-pet/godot-arcade/combat_fire_audio.gd', 'my-forever-pet/godot-arcade/test_combat_vfx*.gd', 'my-forever-pet/godot-arcade/cinematic_gauntlet.gd', 'my-forever-pet/godot-arcade/blender_assets.py', 'my-forever-pet/godot-arcade/bake_combat_frames.gd', 'my-forever-pet/godot-arcade/bake_combat_audio.gd', 'my-forever-pet/godot-arcade/test_combat_auxiliary_bake.gd', 'my-forever-pet/godot-arcade/build_whisperwood_mobile.sh', 'my-forever-pet/godot-arcade/import_whisperwood*.py', 'my-forever-pet/godot-arcade/pack_whisperwood_terrain.py', 'my-forever-pet/godot-arcade/woods_pbr_floor.gdshader', 'my-forever-pet/godot-arcade/prepare_whisperwood_trees.py', 'my-forever-pet/godot-arcade/select_whisperwood_understory.py', 'my-forever-pet/godot-arcade/split_whisperwood_rocks.py', 'my-forever-pet/godot-arcade/optimize_whisperwood_glb.py', 'my-forever-pet/godot-arcade/capture_combat_vfx.gd']
   workflow_dispatch:
 concurrency:
   group: kindria-android-test-${{ github.ref }}
@@ -80,6 +80,15 @@ jobs:
           bash my-forever-pet/godot-arcade/build_whisperwood_mobile.sh 2>&1 | tee /tmp/kindria-a35-assets.log
           grep -F 'KINDRIA_A35_MOBILE_ASSETS_PASS models=28' /tmp/kindria-a35-assets.log
           cp my-forever-pet/godot-arcade/assets/a35_candidates/manifest.json /tmp/kindria-a35-assets.json
+      - name: Generate and verify licensed A35 PBR terrain for Android debug test
+        run: |
+          set -euo pipefail
+          game=my-forever-pet/godot-arcade
+          /usr/bin/python3 "$game/import_whisperwood_terrain.py" /tmp/kindria-a35-terrain 2>&1 | tee /tmp/kindria-a35-terrain-intake.log
+          grep -F "KINDRIA_A35_TERRAIN_PASS materials=3 maps=12" /tmp/kindria-a35-terrain-intake.log
+          /usr/bin/python3 "$game/pack_whisperwood_terrain.py" /tmp/kindria-a35-terrain/mobile "$game/assets/a35_terrain" 2>&1 | tee /tmp/kindria-a35-terrain-pack.log
+          grep -F "KINDRIA_A35_TERRAIN_PACK_PASS maps=9" /tmp/kindria-a35-terrain-pack.log
+          cp "$game/assets/a35_terrain/manifest.json" /tmp/kindria-a35-terrain.json
       - name: Bake panoramic cloudscape
         run: python3 my-forever-pet/godot-arcade/sky_panorama.py my-forever-pet/godot-arcade/assets/sky-panorama.png
       - name: Bake original runner music
@@ -119,9 +128,10 @@ jobs:
           G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
           game=my-forever-pet/godot-arcade
           mkdir -p /tmp/kindria-a35-review
-          KINDRIA_A35_TREE_REVIEW=1 KINDRIA_A35_PROP_REVIEW=1 KINDRIA_A35_UNDERSTORY_REVIEW=1 KINDRIA_TEST_LOCAL_HOUR=12.0 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path "$game" --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-a35-review --require-biome-assets --biome=0 --daylight-cycle > /tmp/kindria-a35-review.log 2>&1
+          KINDRIA_A35_TREE_REVIEW=1 KINDRIA_A35_PROP_REVIEW=1 KINDRIA_A35_UNDERSTORY_REVIEW=1 KINDRIA_A35_TERRAIN_REVIEW=1 KINDRIA_TEST_LOCAL_HOUR=12.0 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path "$game" --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output=/tmp/kindria-a35-review --require-biome-assets --biome=0 --daylight-cycle > /tmp/kindria-a35-review.log 2>&1
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/kindria-a35-review.log; then exit 1; fi
           grep -F 'KINDRIA_DAYLIGHT_CAPTURE_PASS phases=7 fixed_camera=true' /tmp/kindria-a35-review.log
+          grep -F 'KINDRIA_A35_PBR_FLOOR_ACTIVE materials=3 samplers=9' /tmp/kindria-a35-review.log
           python3 - <<'PY'
           import pathlib,json,os
           p=pathlib.Path('/tmp/kindria-a35-review/daylight.json')
@@ -303,6 +313,8 @@ jobs:
               'combat_gauntlet': 'passed',
               'candidate': 'Kindria A35 Forest Remaster Android debug test',
               'forest_asset_manifest': json.loads(Path('/tmp/kindria-a35-assets.json').read_text()),
+              'forest_pbr_manifest': json.loads(Path('/tmp/kindria-a35-terrain.json').read_text()),
+              'forest_pbr_android_debug_enabled': True,
               'forest_placement_review': json.loads(Path('/tmp/kindria-a35-review/daylight.json').read_text()),
               'vfx_visual_revision': 8,
               'vfx_3d_moves': 589,
@@ -340,6 +352,9 @@ jobs:
             /tmp/kindria-apk-living-world.log
             /tmp/kindria-a35-assets.log
             /tmp/kindria-a35-assets.json
+            /tmp/kindria-a35-terrain.json
+            /tmp/kindria-a35-terrain-intake.log
+            /tmp/kindria-a35-terrain-pack.log
             /tmp/kindria-a35-review.log
             /tmp/kindria-a35-review/
             /tmp/kindria-vfx-3d-audit.log

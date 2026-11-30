@@ -3309,8 +3309,13 @@ func floor_vertex_color(point:Vector2)->Color:
 	var edge:Color=[Color("#99937b"),Color("#82979f"),Color("#93879f")][region]
 	return edge.lerp(Color.WHITE,.28+.72*factor)
 func woods_pbr_review_material()->ShaderMaterial:
-	# Candidate only until actual fixed-camera comparisons are certified.
-	if region!=0 or not OS.is_debug_build() or OS.get_environment("KINDRIA_A35_TERRAIN_REVIEW")!="1":
+	# Debug desktop capture or explicitly tagged Android test export only.
+	# Missing resources retain the original procedural floor.
+	if region!=0 or not OS.is_debug_build():
+		return null
+	var review_enabled:bool=OS.get_environment("KINDRIA_A35_TERRAIN_REVIEW")=="1"
+	var lab_enabled:bool=OS.get_name()=="Android" and OS.has_feature("kindria_dev") and ResourceLoader.exists("res://assets/a35_terrain/path_albedo.jpg")
+	if not review_enabled and not lab_enabled:
 		return null
 	var material:=ShaderMaterial.new()
 	material.shader=preload("res://woods_pbr_floor.gdshader")
