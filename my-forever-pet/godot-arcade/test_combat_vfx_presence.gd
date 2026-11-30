@@ -7,7 +7,7 @@ func audit()->void:
 	var renderer=VFX.new();root.add_child(renderer)
 	await process_frame
 	var failures:Array[String]=[]
-	for id in ["eos_162","lib_fairy_3","eos_053","eos_291","eos_262","eos_157","eos_278","eos_230","eos_292","eos_276","eos_522","eos_517"]:
+	for id in ["eos_162","lib_fairy_3","eos_053","eos_291","eos_262","eos_157","eos_278","eos_230","eos_292","eos_276","eos_522","eos_517","eos_272","eos_041","eos_519","eos_524"]:
 		renderer.impact_visuals.clear()
 		var target=Vector3(1.4,0.58,0)
 		var burst:Dictionary={"id":id,"profile":{"impact":0.48},"points":[Vector3(0,0.58,0),target]}
@@ -45,7 +45,7 @@ func audit()->void:
 				if peak<1000 or peak>32000:failures.append("silent or clipped fire cue: "+key)
 				if hash(FireAudio.render(id,phase,variant))!=h:failures.append("nondeterministic fire cue: "+key)
 	print("KINDRIA_FIRE_FOLEY cues=",cue_hashes.size()," designs=",design_names.size()," failures=",failures.size())
-	print("KINDRIA_VFX_PRESENCE impacts=12 midlife=true failures=",failures.size())
+	print("KINDRIA_VFX_PRESENCE impacts=16 midlife=true failures=",failures.size())
 	for failure in failures:push_error(failure)
 	renderer.queue_free();await process_frame
 	quit(0 if failures.is_empty() else 1)
