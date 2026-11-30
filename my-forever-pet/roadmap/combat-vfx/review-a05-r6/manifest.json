@@ -1,0 +1,101 @@
+{
+  "source_parent_commit": "ea53d2f602dbdb275e1f6a39dd8e3b3d3b02b820",
+  "implementation_commit": "Commit containing this manifest; exact remote SHA is recorded by the following status checkpoint.",
+  "change": "Suppress legacy opaque gold attack torus when the move has a 3D route; preserve non-remastered fallback, actor pose, contact text and results.",
+  "staged": true,
+  "physical_android": false,
+  "authored_biome_meshes": false,
+  "engine": "Godot 4.7.2 GL Compatibility Mesa llvmpipe",
+  "moves": [
+    "eos_219",
+    "eos_291",
+    "eos_537",
+    "eos_259",
+    "eos_475",
+    "lib_fairy_3"
+  ],
+  "frames": 12,
+  "art_approved": 0,
+  "files": [
+    {
+      "file": "capture.json",
+      "bytes": 1599,
+      "sha256": "5ebcbf8999c1d731b9ead614a2f71932fd8a1249e2f5bff5ee99922f6c701363"
+    },
+    {
+      "file": "eos_219-cast.jpg",
+      "bytes": 40465,
+      "sha256": "aaad01d867e1652653b2150f17e46c0cefee3ad34ecf190dcc435b22414779ae"
+    },
+    {
+      "file": "eos_219-contact.jpg",
+      "bytes": 41230,
+      "sha256": "a1ec2fdbecdb3f4dd0633f6b4154267c284630d55c84fc272c38acc7af89a2eb"
+    },
+    {
+      "file": "eos_259-cast.jpg",
+      "bytes": 38573,
+      "sha256": "4cbb0d6df6d6c7f9b63d183b5827d92b135b00b8eebe6ad2f1be97d53ae318e3"
+    },
+    {
+      "file": "eos_259-contact.jpg",
+      "bytes": 39428,
+      "sha256": "82e6fd389d7fbe805ba9118e6f9c2d193d0373ccac5403da57374b197ccbb639"
+    },
+    {
+      "file": "eos_291-cast.jpg",
+      "bytes": 42578,
+      "sha256": "9d4dbf5a85ac63d9d4466c36e82cca738c726d23c2e5f3b144c7a2330afeebf2"
+    },
+    {
+      "file": "eos_291-contact.jpg",
+      "bytes": 42110,
+      "sha256": "9c3b88a67e13e8d0dd60deb8b38879516cef3e73a506463608e1f3d4a5578eda"
+    },
+    {
+      "file": "eos_475-cast.jpg",
+      "bytes": 39854,
+      "sha256": "08fdec57773ed3f749a6ff1c6ec9798ba3d46350363f17f6b1a3e22beb790690"
+    },
+    {
+      "file": "eos_475-contact.jpg",
+      "bytes": 39105,
+      "sha256": "3fb5588fbd2e7e337d914c875fed12a1b32026b5ea590301f0184db0cdb70cee"
+    },
+    {
+      "file": "eos_537-cast.jpg",
+      "bytes": 40160,
+      "sha256": "7a9bf83e584712e821e7b4da5a290d70df719331d822b63266f80dd207b0169e"
+    },
+    {
+      "file": "eos_537-contact.jpg",
+      "bytes": 40442,
+      "sha256": "c365ceaf45c491d99918445e7a7dc2faadb47bb437f1deeeb6519cf14e1e53d4"
+    },
+    {
+      "file": "lib_fairy_3-cast.jpg",
+      "bytes": 40126,
+      "sha256": "7c689efefdb671b103dc51d8a0284c25a75bbba7ccf740ca5c54529e9e8fa81b"
+    },
+    {
+      "file": "lib_fairy_3-contact.jpg",
+      "bytes": 39966,
+      "sha256": "3f7c9c8c969611c00d155b3293804a8c41795b5f72e0d03ad2303b61a0d75385"
+    },
+    {
+      "file": "six.log",
+      "bytes": 165,
+      "sha256": "1e2bed0323c2c9353438aae2b9c3eb740b867f5a5aad22933ffdbc98ccde4244"
+    },
+    {
+      "file": "timeline.log",
+      "bytes": 601,
+      "sha256": "83b76d14b38acb35b035cca7945c50dcbd413865a85fa5a14d78e7fd688b30e7"
+    },
+    {
+      "file": "visible.log",
+      "bytes": 879,
+      "sha256": "30693cab2c90d5daeae708573a08ff0292b8dc7b79ff6bddaaa4f52b8b636c81"
+    }
+  ]
+}

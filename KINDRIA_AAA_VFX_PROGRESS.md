@@ -4,12 +4,16 @@ Updated: 2026-11-29 (America/Puerto_Rico)
 Repository: `1993velezpadilla-source/Drag-mini`
 Branch: `feature/kindria-v27-1-validation`
 PR #17: open, draft. No merge or release.
-Latest verified implementation SHA before this batch: `54020274511982ecdc38290b54e4190a7679cf48`.
-This checkpoint: VFX-A04 / revision 6; resolve the implementation SHA from the commit containing this file. The next checkpoint must record the remote-confirmed SHA.
+Latest verified implementation SHA before this batch: `ea53d2f602dbdb275e1f6a39dd8e3b3d3b02b820`.
+This checkpoint: VFX-A05 / revision 6; resolve the implementation SHA from the commit containing this file. The next checkpoint must record the remote-confirmed SHA.
 
 ## Current phase
 
 A04 preserves the 20-move motion proof and CPU observations, and removes repeated Surf grid calculations. The renderer output matches A03 bit for bit in 128 checked cases (all five attributes). Twenty moves have individual new art iterations across all 18 families; 40 cast/contact JPGs and a 988-frame MP4 are now preserved in the repository. The inspected results still fall short of the requested AAA target; no attack is artistically approved.
+
+## A05 presentation correction
+
+The dungeon still drew a solid gold torus over every player contact. Remastered 3D casts now suppress that legacy fallback in both pose startup and frame updates. Existing contact text, actor animation and results are preserved. The reference regression now checks pose startup for all 589 IDs; local PASS. Existing timeline regression PASS. Twelve new cast/contact JPGs for six sample moves are in `review-a05-r6/` with metadata, logs and a SHA256 manifest. Fire Spin reads more clearly; Moon Prism remains too faint. No artistic approvals were added.
 
 ## Completed improvements and implemented attacks
 
@@ -72,6 +76,8 @@ Surf also has an inner liquid skin and side closures. Flamethrower's grid was re
 - `godot-arcade/benchmark_combat_vfx.gd`: reproducible synthetic CPU submission probe.
 - `roadmap/combat-vfx/tools/check_wave_surface_cache.py`: exact buffer comparison with the published A03 source.
 - `roadmap/combat-vfx/review-a04-r6/`: MP4, metadata, frame-sequence images, before/after CPU reports, cache-equivalence log and SHA256 manifest.
+- `godot-arcade/dungeon_view.gd` and `test_combat_vfx_3d.gd`: remove obsolete opaque ring from 3D casts and cover the 589-move startup path.
+- `roadmap/combat-vfx/review-a05-r6/`: 12 additional current source-tree captures plus metadata, logs and hashes.
 - This progress file, `roadmap/combat-vfx/README.md` and `AAA_HANDOFF.md`.
 
 All relative paths above are within `my-forever-pet` unless they name a workflow.
@@ -84,7 +90,7 @@ Local Godot 4.7.2:
 - World-reaction scheduler: 18 families / 3 biomes / wave and tile caps / cleanup: PASS.
 - Existing cast timeline: four scenarios, six attempts, expected confirmed meshes 2, reactions 2, zero failures.
 - Visible GL Compatibility (Mesa llvmpipe): 20 moves / 40 staged JPGs, no script/shader errors.
-- A02 revision 6 on Godot 4.4.1: [VFX review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46336352062). A03 CI pending after push.
+- A02 revision 6: [VFX review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46336352062). A03 on `5402027`: [VFX review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46337353697). A04 geometry/timing/cache/CPU step passed on Godot 4.4.1; the full render workflow is still running. A05 CI pending after push.
 
 VFX-A01 CI on `7a8a313`: [review GREEN](https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46333571812). It produced 589 move / 1,178 image captures and an 18-family staged showcase. Artifact `15339346539`, expires 2027-02-28. It was downloaded and 18 contact stills plus three full-size stills inspected; those are baseline evidence, not new AAA art approvals. Their capture metadata says no authored biome meshes and no physical Android capture.
 
@@ -103,7 +109,7 @@ CPU observations (Godot 4.7.2 headless, Xeon 8573C, 96 samples after 16 warmups)
 ## Pending attacks and known issues
 
 - 569 moves have not yet received individual redesigns in this remaster. All 589 still need final artistic acceptance.
-- All 20 new iterations need further material/volume and motion review. Several secondary-family cast silhouettes remain tiny or faint; contact composition is often dominated by the existing gold marker. Surf still looks thin from the side; Burrow Strike repeats mechanical seams. Do not expand these shortcomings through the remaining catalog.
+- All 20 new iterations need further material/volume and motion review. Several secondary-family cast silhouettes remain tiny or faint; the former solid gold contact marker was suppressed in A05, exposing several weak impacts that still need redesign. Surf still looks thin from the side; Burrow Strike repeats mechanical seams. Do not expand these shortcomings through the remaining catalog.
 - The staged dungeon has no authored biome meshes; terrain/vegetation response and shader lighting need a separate real-biome capture.
 - Custom sounds are pending. Existing timing and sounds are preserved.
 - No Blender-authored attack asset has been added in this batch. Current surfaces are editable procedural meshes in the live game renderer.
@@ -112,4 +118,4 @@ CPU observations (Godot 4.7.2 headless, Xeon 8573C, 96 samples after 16 warmups)
 
 ## Exact next development task
 
-VFX-A05: check the A04 remote source and CI, record its exact SHA, then correct weak silhouettes and impacts in the current 20. Priorities: Surf mass/foam and collapse, Twister floor contrast, repeated ground seams, metal/prism detail, and secondary-family contact visibility around the existing gold marker. Review new motion evidence before expanding more IDs. Build biome vegetation/surface bindings (currently only confirmed-tile ground feedback exists), add individually authored audio, and continue remaining 569 IDs in coherent committed batches. Never count a technical pass as artistic approval.
+VFX-A06: verify the A05 remote source and CI, record its exact SHA, and refine the current 20 before expanding more IDs. Priorities: Surf water mass/foam and natural collapse; Twister floor contrast; repeated ground seams; recognizable metal/prism detail; and stronger individually composed secondary-family impacts now that the opaque ring is gone. Capture A05+ motion and real-biome vegetation/surface responses. Add individually authored audio, measure physical Android performance, and continue the remaining 569 in coherent committed batches. No attack is artistically approved yet.

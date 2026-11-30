@@ -70,8 +70,8 @@
       "runtime_integrated": true,
       "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
       "visual_evidence": [
-        "review-a03-r6/eos_219-cast.jpg",
-        "review-a03-r6/eos_219-contact.jpg"
+        "review-a05-r6/eos_219-cast.jpg",
+        "review-a05-r6/eos_219-contact.jpg"
       ],
       "artistic_review": "revision_required",
       "review_notes": "Updated capture includes an inner skin and closed sides. Curl reads, but still has a blade-like side silhouette and requires a more convincing water mass and foam.",
@@ -108,11 +108,11 @@
       "runtime_integrated": true,
       "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
       "visual_evidence": [
-        "review-a03-r6/eos_291-cast.jpg",
-        "review-a03-r6/eos_291-contact.jpg"
+        "review-a05-r6/eos_291-cast.jpg",
+        "review-a05-r6/eos_291-contact.jpg"
       ],
       "artistic_review": "revision_required",
-      "review_notes": "Distinct fire funnel is implemented; needs motion and material review before acceptance.",
+      "review_notes": "After suppressing the legacy gold ring, the layered burning funnel reads clearly in the staged contact still. Needs full motion/material, real-biome and Android review before approval.",
       "artistically_approved": false,
       "performance_validation": "physical_android_pending",
       "sound_identity": "existing_audio_preserved_new_authored_sound_pending"
@@ -127,8 +127,8 @@
       "runtime_integrated": true,
       "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
       "visual_evidence": [
-        "review-a03-r6/eos_537-cast.jpg",
-        "review-a03-r6/eos_537-contact.jpg"
+        "review-a05-r6/eos_537-cast.jpg",
+        "review-a05-r6/eos_537-contact.jpg"
       ],
       "artistic_review": "revision_required",
       "review_notes": "Leaf veins are implemented; individual leaves are too small at the gameplay camera. Review storm coherence and material contrast.",
@@ -165,8 +165,8 @@
       "runtime_integrated": true,
       "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
       "visual_evidence": [
-        "review-a03-r6/eos_259-cast.jpg",
-        "review-a03-r6/eos_259-contact.jpg"
+        "review-a05-r6/eos_259-cast.jpg",
+        "review-a05-r6/eos_259-contact.jpg"
       ],
       "artistic_review": "revision_required",
       "review_notes": "Canopy is visible but subtle; panel volume and supportive reward need motion review.",
@@ -355,8 +355,8 @@
       "runtime_integrated": true,
       "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
       "visual_evidence": [
-        "review-a03-r6/eos_475-cast.jpg",
-        "review-a03-r6/eos_475-contact.jpg"
+        "review-a05-r6/eos_475-cast.jpg",
+        "review-a05-r6/eos_475-contact.jpg"
       ],
       "artistic_review": "revision_required",
       "review_notes": "Metal bands are distinct but small. Refine thickness, anisotropic glints and impact timing.",
@@ -374,11 +374,11 @@
       "runtime_integrated": true,
       "technical_validation": "local_godot_4.7.2_pass_ci_4.4.1_pending",
       "visual_evidence": [
-        "review-a03-r6/lib_fairy_3-cast.jpg",
-        "review-a03-r6/lib_fairy_3-contact.jpg"
+        "review-a05-r6/lib_fairy_3-cast.jpg",
+        "review-a05-r6/lib_fairy_3-contact.jpg"
       ],
       "artistic_review": "revision_required",
-      "review_notes": "Prism reads as a small generic crystal; requires more authored facets and a unique magical formation.",
+      "review_notes": "Contact remains too faint even after the obsolete opaque ring was suppressed. Rework prism fragmentation and refracted impact structure.",
       "artistically_approved": false,
       "performance_validation": "physical_android_pending",
       "sound_identity": "existing_audio_preserved_new_authored_sound_pending"

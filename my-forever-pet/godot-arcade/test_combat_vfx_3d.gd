@@ -214,6 +214,14 @@ func run_audit() -> void:
 	view.living_status_fx()
 	var ledger: Dictionary={Vector2i(1,0):{"damage":0,"misses":1},Vector2i(0,1):{"damage":0,"blocked":1},Vector2i(-1,0):{"damage":3,"hits":1}}
 	if view.combat_vfx_confirmed_targets(ledger).size()!=1:failures.append("miss/blocked ledger included as an impact target")
+	# The retired gold torus must not cover remastered contact geometry.
+	view.attack_fx=MeshInstance3D.new()
+	for move_id in VFX.MOVE_STYLE:
+		var pose: Dictionary=view.player_cast_sample(move_id,Vector2i.ZERO,Vector2i.RIGHT,0.0)
+		var contact_age: float=float(pose.duration)*float(pose.impact)+0.001
+		view.begin_player_cast_pose({"fx":move_id,"from":Vector2i.ZERO,"to":Vector2i.RIGHT,"results":{}},contact_age)
+		if view.attack_fx.visible:failures.append("legacy gold ring covered 3D move: "+move_id)
+	view.attack_fx.free()
 	view.free()
 	renderer.render_casts([])
 	for family in renderer.render_nodes:

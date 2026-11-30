@@ -16,6 +16,7 @@ Read the actual branch HEAD and these files before continuing. Source, evidence,
 - `combat_vfx_phenomena.gd`: continuous flame and water jets, 3D branching lightning, curling Surf, turbulent Twister and Fire Spin.
 - `combat_vfx_sculpted.gd`: 14 additional individual compositions (leaves, stones, ward canopy, blizzard crystals, soil furrow, acid, air helices, pressure bells, folded aura, insect membranes, spectral ribbons, dark pulse, articulated metal and moon prism).
 - [A03 originals and metadata](review-a03-r6/): 40 staged cast/contact JPGs for the 20 current iterations, plus [contact sheet](review-a03-r6/contact-sheet.jpg), [manifest](review-a03-r6/manifest.json) and test logs.
+- [A05 ring correction](review-a05-r6/): 12 later sample captures with the obsolete gold torus suppressed for 3D casts.
 - [A02 originals](review-a02-r6/): earlier six-move comparison evidence, retained.
 - [Motion and CPU evidence checkpoint](review-a04-r6/): source-stamped staged 20-move video, metadata and CPU measurements. It is software-rendered evidence, not physical Android gameplay.
 
@@ -23,7 +24,7 @@ The current surfaces are editable GDScript procedural meshes in the actual game 
 
 ## Current visual findings
 
-The new geometry is an iteration toward the requested stylized cartoon realism. The current images still fall short of the final target. Several secondary-family effects are too small/faint; impact composition often disappears behind the existing gold marker; Surf's side silhouette needs a more convincing water mass and foam; Twister needs better floor contrast; soil seams remain repetitive. Review in motion and fix these issues before copying them across more IDs. Sound identity, vegetation response, real-biome captures and Android performance remain pending.
+The new geometry is an iteration toward the requested stylized cartoon realism. The current images still fall short of the final target. Several secondary-family effects are too small/faint; A05 removes the obsolete solid gold marker from 3D casts, revealing weak secondary impact compositions; Surf's side silhouette needs a more convincing water mass and foam; Twister needs better floor contrast; soil seams remain repetitive. Review in motion and fix these issues before copying them across more IDs. Sound identity, vegetation response, real-biome captures and Android performance remain pending.
 
 The world reaction scheduler follows confirmed damage/status/healing result tiles with family/biome variations. Its current visible output is ground feedback. It does not yet bend real biome vegetation or establish full range/path surface interactions. It does not alter damage or terrain topology.
 

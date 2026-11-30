@@ -282,6 +282,7 @@ var player_cast_duration:float=.28
 var player_cast_waves:Array[float]=[]
 var player_cast_mode:String="contact"
 var player_cast_motion:String="contact"
+var player_cast_has_3d_visual:bool=false
 var player_cast_impact:float=.48
 var player_tile_cast:Dictionary={}
 # Full tile movement is reserved for body-travel attacks, not ranged projectiles.
@@ -16969,6 +16970,7 @@ func finish_tile_cast()->void:
 	player_tile_cast.clear()
 
 func begin_player_cast_pose(event:Dictionary,age:float=0.0)->void:
+	player_cast_has_3d_visual=CombatVFX3D.is_remastered(str(event.fx))
 	var sample:=player_cast_sample(str(event.fx),event.from,event.to,age)
 	regular_strike_pose=str(event.fx)=="basic_strike";empty_strike_pose=false
 	player_cast_duration=float(sample.duration);player_cast_mode=str(sample.role)
@@ -16982,7 +16984,7 @@ func begin_player_cast_pose(event:Dictionary,age:float=0.0)->void:
 		player_tile_cast={"kind":tile_kind,"points":tile_cast_route(event)}
 	if is_instance_valid(attack_fx):
 		attack_fx.position=pos(event.to)+Vector3(0,.24,0)
-		attack_fx.visible=player_impact_delay<=0.0 and attack_time>0.0
+		attack_fx.visible=not player_cast_has_3d_visual and player_impact_delay<=0.0 and attack_time>0.0
 
 func delayed_cast_can_replay(duration:float,age:float,dt:float,body_remaining:float)->bool:
 	# Compare the previous animation against the actual launch instant, not the end of the frame.
@@ -20921,7 +20923,7 @@ func _process(dt:float):
 		if regular_strike_pose:cast_offset=strike_lunge_offset(body_progress,player_cast_impact)
 		if releasing and release_charge_phase=="airborne":cast_offset.y=0.0
 		pet_pose.position+=pet.basis.inverse()*cast_offset_world(cast_offset,attack_direction)
-		attack_fx.visible=not empty_strike_pose and player_impact_delay<=0.0;attack_fx.scale=Vector3(1.1-phase*.42,.13,1.1-phase*.42)
+		attack_fx.visible=not player_cast_has_3d_visual and not empty_strike_pose and player_impact_delay<=0.0;attack_fx.scale=Vector3(1.1-phase*.42,.13,1.1-phase*.42)
 	else:attack_fx.hide()
 	if hit_time>0.0:
 		var reaction:=creature_hit_sample(1.0-hit_time/.24,run.transformed_species)
