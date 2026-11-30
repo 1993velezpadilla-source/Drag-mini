@@ -1342,10 +1342,19 @@ for i in range(8):
 export('dungeon_spring',4000)
 # A36: real folded leaf geometry instead of closed, smooth canopy blobs.
 # One mesh per foliage tint per crown; no object per leaf and no alpha overdraw.
+# A37.6: dedicated double-sided foliage materials and real leaf-local UVs.
+# Retain the existing moss PBR exclusively for ground and stone.
+crown_shade=mat('woodland crown shade',(.025,.090,.027),0,.85)
+crown_green=mat('woodland crown green',(.065,.185,.045),0,.78)
+crown_light=mat('woodland crown light',(.125,.255,.055),0,.76)
+crown_gold=mat('woodland crown gold',(.35,.19,.034),0,.79)
+for crown_material in [crown_shade,crown_green,crown_light,crown_gold]:
+ crown_material.use_backface_culling=False
 def woodland_crown(p,dimensions,seed,m):
  rng=random.Random(seed)
  rx,ry,rz=[d*.5 for d in dimensions]
- palettes=[leafdark,m,leafbright]
+ warm=('amber' in m.name or 'golden' in m.name)
+ palettes=[crown_shade,crown_gold if warm else crown_green,crown_light]
  batches=[([],[]) for _ in palettes]
  # Asymmetric spray centers create gaps and a fine, broken outer silhouette.
  centers=[]
@@ -1362,22 +1371,28 @@ def woodland_crown(p,dimensions,seed,m):
   y=p[1]+cy+ry*rng.uniform(-.46,.58)
   angle=math.atan2(z-p[2],x-p[0])+rng.uniform(-1.25,1.25)
   dx,dz=math.cos(angle),math.sin(angle);sx,sz=-dz,dx
-  length=min(rx,rz)*rng.uniform(.26,.47)
-  width=length*rng.uniform(.23,.38)
-  tilt=rng.uniform(-.45,.25)*length
+  length=min(rx,rz)*rng.uniform(.29,.52)
+  width=length*rng.uniform(.26,.40)
+  tilt=rng.uniform(-.57,.37)*length
+  roll=rng.uniform(-.31,.31)*length
   tint=0 if y<p[1]-ry*.14 else 2 if j%9==0 else 1
   verts,faces=batches[tint];k=len(verts)
-  verts.extend([(x,y,z),(x+dx*length*.30+sx*width,y+tilt*.3,z+dz*length*.30+sz*width),
-   (x+dx*length*.68+sx*width*.63,y+tilt*.68,z+dz*length*.68+sz*width*.63),
+  verts.extend([(x,y,z),(x+dx*length*.30+sx*width,y+tilt*.3+roll,z+dz*length*.30+sz*width),
+   (x+dx*length*.68+sx*width*.63,y+tilt*.68+roll*.63,z+dz*length*.68+sz*width*.63),
    (x+dx*length,y+tilt,z+dz*length),
-   (x+dx*length*.68-sx*width*.63,y+tilt*.68,z+dz*length*.68-sz*width*.63),
-   (x+dx*length*.30-sx*width,y+tilt*.3,z+dz*length*.30-sz*width),
+   (x+dx*length*.68-sx*width*.63,y+tilt*.68-roll*.63,z+dz*length*.68-sz*width*.63),
+   (x+dx*length*.30-sx*width,y+tilt*.3-roll,z+dz*length*.30-sz*width),
    (x+dx*length*.48,y+length*.13+tilt*.48,z+dz*length*.48)])
   faces.extend(tuple(k+i for i in (v,(v+1)%6,6)) for v in range(6))
  for material,(verts,faces) in zip(palettes,batches):
   if faces:
    material.use_backface_culling=False
-   architectural_mesh('individual folded woodland leaf sprays',verts,faces,material)
+   ob=architectural_mesh('individual folded woodland leaf sprays',verts,faces,material)
+   # Each seven-vertex leaflet has its own UV island, including the midrib.
+   uv=ob.data.uv_layers.active
+   leaf_uv=[(.5,0),(1,.30),(.815,.68),(.5,1),(.185,.68),(0,.30),(.5,.48)]
+   for loop in ob.data.loops:
+    uv.data[loop.index].uv=leaf_uv[loop.vertex_index%7]
 
 # Large backdrop silhouettes. These are placed ONLY beyond the walkable boundary.
 # Forest: branching ancient trunk, root flares and layered leaf canopy.

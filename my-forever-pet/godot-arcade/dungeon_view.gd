@@ -1950,7 +1950,7 @@ func exterior_chunks(placements:Array[Transform3D])->Dictionary:
 	return chunks
 # Only the original untextured Blender leaf materials are eligible for wind.
 # Keep bark, stone, moss-covered rocks and gameplay geometry static.
-const FOREST_WIND_MATERIALS=["forest leaf shadow","fern lime","amber woodland canopy","woodland spring leaf","woodland golden leaf"]
+const FOREST_WIND_MATERIALS=["forest leaf shadow","fern lime","amber woodland canopy","woodland spring leaf","woodland golden leaf","woodland crown shade","woodland crown green","woodland crown light","woodland crown gold"]
 # V26.30: the dungeon owns its visual identity, never the floor RNG.
 # Existing authored palettes remain available for future distinct dungeons.
 func landscape_seed()->int:
@@ -1983,6 +1983,7 @@ render_mode cull_disabled;
 uniform float scene_time=0.0;
 uniform vec4 base_color:source_color=vec4(0.1,0.3,0.1,1.0);
 uniform float leaf_roughness=0.8;
+uniform bool crown_leaf_uv=false;
 uniform vec4 forest_profile=vec4(1.0);
 uniform vec2 player_center=vec2(-999.0);
 uniform vec4 combat_pulse=vec4(0.0);
@@ -1992,11 +1993,13 @@ uniform vec4 world_pulses[4];
 uniform vec4 world_responses[4];
 uniform vec4 world_tints[4];
 varying float leaf_tip;
+varying vec3 leaf_local;
 varying float air_depth;
 varying float response_strength;
 varying vec3 response_tint;
 void vertex(){
  leaf_tip=smoothstep(0.04,0.65,VERTEX.y);
+ leaf_local=VERTEX;
  vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
  float breeze=sin(scene_time*1.12*forest_profile.w+wp.z*0.76+wp.x*0.27);
  float flutter=sin(scene_time*2.1*forest_profile.w+wp.x*1.13-wp.z*0.42);
@@ -2024,6 +2027,21 @@ void vertex(){
 }
 void fragment(){
  vec3 pigment=base_color.rgb*forest_profile.rgb*(0.96+leaf_tip*0.09);
+ if(crown_leaf_uv){
+  // Real leaf-local midrib and branching veins, filtered at camera distance.
+  float across=abs(UV.x-0.5);
+  float along=clamp(UV.y,0.0,1.0);
+  float fw=max(fwidth(UV.x),0.008);
+  float rib=(1.0-smoothstep(0.009,0.009+fw*1.7,across))*sin(along*3.141593);
+  float vein_phase=(along-across*0.67)*5.0;
+  float vein_dist=abs(fract(vein_phase+0.5)-0.5);
+  float vein=(1.0-smoothstep(0.025,0.025+max(fwidth(vein_phase),0.06),vein_dist))*smoothstep(0.06,0.20,across)*sin(along*3.141593);
+  float detail=1.0-smoothstep(0.08,0.30,max(fwidth(UV.x),fwidth(UV.y)));
+  float patch=sin(leaf_local.x*4.9+sin(leaf_local.z*3.8))*cos(leaf_local.z*4.3+leaf_local.y*2.7);
+  pigment*=mix(0.78,1.18,smoothstep(-0.75,0.75,patch));
+  pigment*=mix(0.84,1.10,smoothstep(0.0,0.9,along));
+  pigment=mix(pigment,pigment*vec3(1.32,1.24,0.81),detail*(rib*0.31+vein*0.13));
+ }
  pigment=mix(pigment,combat_tint.rgb,clamp(response_strength*combat_response.w*0.30,0.0,0.20));
  pigment=mix(pigment,response_tint/max(length(response_tint),0.001),clamp(length(response_tint)*0.30,0.0,0.20));
  // A low-opacity atmospheric color grade on distant foliage only.
@@ -2034,6 +2052,7 @@ void fragment(){
 	material.shader=shader
 	material.set_shader_parameter("base_color",original.albedo_color)
 	material.set_shader_parameter("leaf_roughness",original.roughness)
+	material.set_shader_parameter("crown_leaf_uv",name.begins_with("woodland crown "))
 	material.set_shader_parameter("forest_profile",landscape_wind())
 	material.set_shader_parameter("player_center",Vector2(-999.0,-999.0))
 	exterior_motion_materials[key]=material
