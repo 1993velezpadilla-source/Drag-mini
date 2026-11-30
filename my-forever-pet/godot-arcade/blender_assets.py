@@ -812,7 +812,7 @@ foreststone=mat('weathered olive limestone',(.11,.16,.095),0,.8)
 forestedge=mat('forest layered stone',(.19,.23,.14),0,.84)
 moss=mat('deep moss',(.045,.17,.025),0,.9)
 leafdark=mat('forest leaf shadow',(.025,.115,.055),0,.8)
-leafbright=mat('fern lime',(.115,.265,.045),0,.76)
+leafbright=mat('fern lime',(.085,.205,.045),0,.83)
 bark=mat('weathered roots',(.17,.065,.025),0,.88)
 cap=mat('mushroom ochre',(.63,.24,.055),0,.68)
 reefstone=mat('deep reef basalt',(.045,.13,.19),0,.78)
@@ -1774,109 +1774,90 @@ export('dungeon_star_life',1600)
 # Scenic focal points inspired by the approved visual brief. Built as actual
 # three-dimensional meshes, not reference-image billboards.
 clear()
-# A28: replace the old single drop and ellipsoid pool. A connected two-tier
-# ravine with independent water sheets, split channels and irregular banks.
-# Keep the established lower landing (.40,.64) for mist and spatial ambience.
-stream=mat('woodland turquoise stream',(.055,.44,.48),.12,.27)
-foam=mat('cascade pale highlights',(.56,.87,.90),.05,.32)
-fall_stream=mat('woodland falling sheet',(.07,.48,.51),.12,.24)
-fall_foam=mat('woodland falling foam',(.69,.91,.91),.02,.30)
-natural_rock((0,.14,.07),(2.70,.30,2.34),foreststone,2800)
-# Eroded cliff: tall side buttresses, staggered strata, and an inset ledge.
-for i,(p,size,m) in enumerate([
- ((-.79,1.05,-.55),(.94,2.12,1.03),forestedge),
- ((.82,.91,-.57),(.90,1.82,1.09),foreststone),
- ((-.29,1.62,-.66),(1.24,1.05,.88),foreststone),
- ((.31,1.20,-.36),(1.22,.40,.88),forestedge),
- ((-.76,2.08,-.57),(.89,.23,.74),moss),
- ((.82,1.77,-.55),(.79,.23,.76),moss),
- ((-.96,.42,.15),(.49,.64,1.10),moss),
- ((.96,.37,.20),(.49,.55,1.13),moss)]):
- natural_rock(p,size,m,2801+i)
-# A shallow irregular meshed pool, with separate stone shoreline.
-def woodland_pool(name,cx,y,cz,rx,rz,seed,m):
- verts=[(cx,y-.012,cz)];faces=[];n=24
- for band in range(1,4):
+# A37: new horseshoe ravine and broad, stepped spring. Preserve the
+# existing material IDs and lower splash anchor for live Godot motion/audio.
+stream=mat('woodland turquoise stream',(.035,.21,.23),.08,.32)
+foam=mat('cascade pale highlights',(.39,.67,.64),.01,.45)
+fall_stream=mat('woodland falling sheet',(.10,.31,.33),.08,.31)
+fall_foam=mat('woodland falling foam',(.53,.75,.72),.01,.42)
+# Layered fractured shelves, rather than two isolated vertical boulders.
+for j in range(4):
+ y=.25+j*.47
+ for k in range(5):
+  x=(k-2)*.46+.09*math.sin(j*2+k)
+  z=-.68+.10*math.sin(k*1.7+j)
+  natural_rock((x,y,z),(.72,.57,.81),forestedge if (j+k)%3==0 else foreststone,8300+j*5+k)
+for i in range(9):
+ a=pi*(.08+i*.105)
+ x=1.03*math.cos(a);z=.43+.68*math.sin(a)
+ natural_rock((x,.13,z),(.58,.39,.49),foreststone,8350+i)
+ if i%2==0:natural_rock((x,.30,z),(.39,.15,.34),moss,8360+i)
+for side in [-1,1]:
+ for j in range(3):
+  natural_rock((side*(.93+.06*math.sin(j)),.48+j*.54,-.16-j*.18),(.72,.69,.91),foreststone,8370+j+(side+1)*5)
+  natural_rock((side*.99,.75+j*.54,-.13-j*.18),(.55,.17,.58),moss,8390+j+(side+1)*5)
+# The source, catch basin and broad foreground pool are connected by
+# actual sculpted water surfaces, with an irregular shoreline.
+def spring_pool(name,cx,y,cz,rx,rz,seed):
+ n=40;verts=[(cx,y,cz)];faces=[]
+ for ring in range(1,5):
   for i in range(n):
-   a=i*2*pi/n
-   r=band/3*(1+.055*math.sin(a*5+seed)+.04*math.cos(a*3))
-   verts.append((cx+rx*r*math.cos(a),y+.006*math.sin(a*4+band),cz+rz*r*math.sin(a)))
+   a=i*2*pi/n;r=ring/4*(1+.065*math.sin(a*5+seed)+.038*math.cos(a*9))
+   verts.append((cx+rx*r*math.cos(a),y+.008*math.sin(a*3+ring),cz+rz*r*math.sin(a)))
  for i in range(n):faces.append((0,1+i,1+(i+1)%n))
- for j in range(2):
+ for ring in range(3):
   for i in range(n):
-   q=1+j*n+i;qn=1+j*n+(i+1)%n;faces.append((q,qn,qn+n,q+n))
- ob=architectural_mesh(name,verts,faces,m)
- ob.modifiers.new('shallow surface depth','SOLIDIFY').thickness=.012
- return ob
-woodland_pool('lower irregular turquoise basin',0,.345,.46,1.03,.74,2810,stream)
-woodland_pool('middle spill basin',.15,1.34,-.12,.59,.35,2811,stream)
-woodland_pool('high source basin',-.25,2.17,-.67,.52,.29,2812,stream)
-# Separate gravity-aligned channels flow around rock noses, not a single curtain.
-def woodland_fall(name,x0,x1,y0,y1,z0,z1,w0,w1,seed):
- rows=15;cols=9;verts=[];faces=[]
+   q=1+ring*n+i;k=1+ring*n+(i+1)%n;faces.append((q,k,k+n,q+n))
+ architectural_mesh(name,verts,faces,stream)
+spring_pool('spring source',-.12,2.06,-.61,.70,.32,8401)
+spring_pool('wide fractured ledge',.02,1.12,-.04,.79,.39,8402)
+spring_pool('deep horseshoe plunge pool',.10,.31,.55,1.16,.70,8403)
+def spring_sheet(name,cx,top,bottom,z0,z1,width,seed):
+ rows=25;cols=19;verts=[];faces=[]
  def sample(t,u):
-  bend=1-math.exp(-7*t)
-  # A33: scalloped sheet edges and gravity-driven widening toward the plunge.
-  edge=1+.075*math.sin(t*13+seed)*math.sin(t*pi)*(abs(u)**2)
-  x=x0+(x1-x0)*t+u*(w0+(w1-w0)*t**3)*edge+.018*math.sin(t*pi*2+seed)
-  y=y0+(y1-y0)*t**1.18+.009*math.sin(u*11+t*14)*math.sin(t*pi)
-  z=z0+(z1-z0)*(.55*bend+.45*t**3)+(.014*math.sin(u*12+seed)+.009*math.sin(t*19+u*9))*math.sin(t*pi)
+  # Widen on the lower plunge, bow around the rock ledge, and break the edges.
+  spread=width*(.80+.20*t+.13*math.sin(t*pi))
+  edge=1+.09*math.sin(t*17+seed)*abs(u)**3
+  x=cx+u*spread*edge+.045*math.sin(t*4+seed)*math.sin(t*pi)
+  y=top-(top-bottom)*t**1.12+.013*math.sin(u*13+t*11)*math.sin(t*pi)
+  z=z0+(z1-z0)*(.32*t+.68*t*t)+.042*math.cos(u*10+seed)*math.sin(t*pi)
   return (x,y,z)
  for j in range(rows):
   for i in range(cols):verts.append(sample(j/(rows-1),i/(cols-1)*2-1))
  for j in range(rows-1):
   for i in range(cols-1):
    q=j*cols+i;faces.append((q,q+1,q+cols+1,q+cols))
- ob=architectural_mesh(name,verts,faces,fall_stream)
- ob.modifiers.new('thin flowing membrane','SOLIDIFY').thickness=.009
- # Stagger the foam veins: interrupted thin streams instead of three parallel rails.
- for k in range(3):
-  path=[]
-  start=[.035,.13,.25][k];end=[.79,.96,.92][k]
-  lane=[-.56,.04,.57][k]
-  for j in range(8):
-   t=start+(end-start)*j/7
-   u=lane+.075*math.sin(t*12+seed+k*1.8)*math.sin(pi*j/7)
-   x,y,z=sample(t,u)
-   path.append((x,y+.008,z+.022))
-  tube(path,[.003,.008,.013,.011,.014,.010,.007,.002],fall_foam,5)
-woodland_fall('upper angled ribbon',-.31,.12,2.19,1.35,-.59,.15,.30,.37,2)
-woodland_fall('main lower broad ribbon',.14,.18,1.38,.36,.05,.65,.36,.46,5)
-woodland_fall('left narrow spillway',-.47,-.58,1.36,.36,-.06,.63,.12,.18,7)
-# A33: irregular broken concentric foam arcs at the two real lower plunge sites.
-# Ten strips, five cross sections each: identical triangle count to A28.
-for k in range(10):
- main=k<7;i=k if main else k-7
- cx,cz=(.18,.65) if main else (-.58,.63)
- radii=[.12,.19,.27,.33,.39,.47,.55] if main else [.08,.15,.22]
- r=radii[i];a=(.42+i*1.79) if main else (.15+i*1.94)
- span=.64+.18*(i%3);width=.028+.010*(i%3)
- verts=[];faces=[]
- for j in range(5):
-  t=j/4;ang=a+(t-.5)*span
-  # The arc tapers at both ends and sits above the actual pool surface.
-  w=width*(.22+.78*math.sin(pi*t))
-  rr=r*(1+.045*math.sin(ang*5+k))
-  for edge in [-1,1]:
-   rad=rr+edge*w*.5
-   verts.append((cx+rad*math.cos(ang),.365+.003*math.sin(j*1.8+k),cz+rad*.58*math.sin(ang)))
- for j in range(4):faces.append((2*j,2*j+1,2*j+3,2*j+2))
- architectural_mesh('plunge pool broken foam arc',verts,faces,foam)
-# Roots, ferns, hanging cliff vegetation and small flower clusters.
-tube([(-1.07,.23,.13),(-.89,.34,.38),(-.67,.31,.61),(-.37,.24,.81)],[.14,.12,.09,.025],bark,9)
-tube([(-.88,.33,.39),(-.74,.48,.37),(-.61,.54,.29)],[.05,.031,.012],bark,6)
-for i,(x,y,z) in enumerate([(-.89,.30,.26),(.86,.29,.38),(-.94,.36,.71),(.83,.31,.77),(-.78,1.10,-.13),(.84,1.28,-.18),(-.74,2.10,-.36),(.79,1.79,-.32)]):
- leaf_rosette((x,y,z),2840+i,leafdark,leafbright,.34+.04*(i%3),fronds=4,pairs=3)
- if i>=4:
-  for j in range(3):
-   a=j*2.2+i
-   crown_leaf((x+.07*math.cos(a),y-.06-j*.07,z+.06),a,.18,.058,leafbright if j==0 else leafdark)
-for x,z in [(-.73,.55),(.78,.49),(-.44,.91),(.55,.85)]:
- for k in range(5):
-  ang=k*2*pi/5
-  crown_leaf((x,.32,z),ang,.095,.039,white)
- ball((x,.35,z),(.07,.045,.07),gold)
-export('dungeon_forest_vista',9500)
+ architectural_mesh(name,verts,faces,fall_stream)
+ # Interrupted soft foam strips, not bright pipes or rails.
+ for k in range(9):
+  u=-.83+k*.207;t0=.03+.12*((k*7)%4);t1=min(.99,t0+.34+.12*(k%3))
+  vs=[];fs=[]
+  for j in range(12):
+   t=t0+(t1-t0)*j/11
+   half=.009+.019*math.sin(pi*j/11)
+   for side in [-1,1]:
+    x,y,z=sample(t,u+side*half);vs.append((x,y+.004,z+.018))
+  for j in range(11):fs.append((j*2,j*2+1,j*2+3,j*2+2))
+  architectural_mesh('broken waterfall foam',vs,fs,fall_foam)
+spring_sheet('wide upper spring',-.10,2.07,1.12,-.45,.20,.60,1)
+spring_sheet('broad lower plunge',.10,1.13,.32,.16,.65,.67,4)
+spring_sheet('secondary side cascade',-.79,1.18,.32,-.05,.60,.15,7)
+# Broken foam fans and expanding rings in the same lower landing region.
+for k in range(15):
+ r=.12+.058*k;a=k*2.399963;span=.55+.15*(k%4);vs=[];fs=[]
+ for j in range(10):
+  t=j/9;ang=a+(t-.5)*span;w=.006+.017*math.sin(t*pi)
+  for side in [-1,1]:
+   rr=r+side*w;vs.append((.10+rr*math.cos(ang),.323,.65+rr*.55*math.sin(ang)))
+ for j in range(9):fs.append((j*2,j*2+1,j*2+3,j*2+2))
+ architectural_mesh('broken spring ripples',vs,fs,foam)
+for i in range(12):
+ side=-1 if i%2 else 1;j=i//2
+ x=side*(.77+.11*math.sin(i));y=.32+(j%3)*.53;z=.22-.19*(j%3)
+ leaf_rosette((x,y,z),8450+i,leafdark,leafbright,.26+.055*(i%3),fronds=4,pairs=3)
+ if j%2==0:
+  woods_ivy(x,y,z,.34,8460+i)
+export('dungeon_forest_vista',20000)
 clear()
 # Hollow sponge tubes, layered plate coral and shell bed; no solid cylinders.
 natural_rock((0,.17,0),(2.75,.40,2.20),reefstone,2900)
@@ -1951,7 +1932,7 @@ clear()
 autumn=mat('amber woodland canopy',(.46,.20,.045),0,.78)
 # Ancient split-trunk oak with asymmetric, overlapping sprays. The canopy
 # silhouettes use visible leaf tips on outer edges, not only on the top.
-spring_leaf=mat('woodland spring leaf',(.18,.34,.065),0,.82)
+spring_leaf=mat('woodland spring leaf',(.095,.235,.055),0,.86)
 gold_leaf=mat('woodland golden leaf',(.54,.29,.045),0,.82)
 tube([(0,.02,0),(-.12,.58,.06),(-.07,1.18,-.07),(.10,1.78,-.11),(.22,2.23,.04)],[.29,.25,.19,.13,.045],bark,12)
 for i in range(6):
@@ -2040,6 +2021,33 @@ woods_shrub((-.55,.03,.31),4110,.39,3)
 woods_shrub((.42,.04,-.43),4111,.35,2)
 woods_bloom((-.48,.04,.48),4112,.14)
 export('dungeon_forest_oak_habitat',12000)
+# A37 original additional species: tall tiered birch-like woodland and
+# wide low spreading hornbeam. Each has independently authored branch topology.
+clear()
+for i in range(2):
+ x=-.24+i*.48;h=2.65-.37*i;lean=-.18 if i==0 else .22
+ tube([(x,0,0),(x,.48,.02),(x+lean*.42,1.03,.06),(x+lean*.72,1.70,-.03),(x+lean,h,0)],[.17,.14,.105,.067,.016],bark,12)
+ for j in range(4):
+  ang=j*2.39+i;reach=.38+.10*(j%2);y=h*(.54+.115*j)
+  dx,dz=math.cos(ang),math.sin(ang)
+  tube([(x+lean*.5,y-.38,0),(x+reach*.63*dx,y-.09,reach*.63*dz),(x+reach*dx,y+.14,reach*dz)],[.065,.037,.009],bark,7)
+  woodland_crown((x+reach*dx,y+.14,reach*dz),(.68,.64,.62),8600+i*11+j,leafdark)
+ woodland_crown((x+lean,h,.02),(.65,.69,.59),8620+i,leafdark)
+ for j in range(3):
+  a=j*2.1+i;tube([(x,.18,0),(x+.28*math.cos(a),.05,.28*math.sin(a)),(x+.48*math.cos(a),.01,.48*math.sin(a))],[.08,.044,.009],bark,7)
+export('dungeon_forest_tall_habitat',12000)
+clear()
+tube([(0,0,0),(-.08,.43,.06),(.05,.86,.02),(.13,1.31,-.09)],[.28,.22,.16,.055],bark,13)
+for i in range(6):
+ a=i*2*pi/6+.2;dx,dz=math.cos(a),math.sin(a)
+ reach=.65+.10*math.sin(i*2.1);y=1.30+.19*math.cos(i*1.7)
+ tube([(.02,.58,0),(.35*dx,.96,.35*dz),(reach*dx,y,reach*dz)],[.13,.072,.018],bark,9)
+ woodland_crown((reach*dx,y+.13,reach*dz),(1.00,.65,.91),8700+i,leafdark)
+ tube([(0,.25,0),(.39*dx,.08,.39*dz),(.74*dx,.015,.74*dz)],[.13,.072,.014],bark,8)
+woodland_crown((.12,1.78,-.06),(1.24,.77,1.15),8710,leafdark)
+woods_shrub((-.37,.03,.43),8720,.31,2)
+export('dungeon_forest_spreading_habitat',10000)
+
 clear()
 # Lower fern-and-flower glade: no repeated blue mushrooms in every patch.
 for i,(x,z) in enumerate([(-.32,-.12),(.29,-.23),(.04,.34)]):
