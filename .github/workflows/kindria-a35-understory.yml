@@ -1,0 +1,58 @@
+name: Kindria A35 understory species
+on:
+  push:
+    branches: [feature/kindria-v27-1-validation]
+    paths:
+      - '.github/workflows/kindria-a35-understory.yml'
+      - 'my-forever-pet/godot-arcade/select_whisperwood_understory.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plants:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify source archive and classify actual plants
+        run: |
+          set -euo pipefail
+          game=my-forever-pet/godot-arcade
+          python3 "$game/import_whisperwood_cc0.py" --output /tmp/woods-source
+          python3 "$game/select_whisperwood_understory.py" /tmp/woods-source /tmp/woods-plants 2>&1 | tee /tmp/woods-plant-select.log
+          grep -F KINDRIA_A35_PLANT_SELECT_PASS /tmp/woods-plant-select.log
+      - name: Install Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y blender python3-numpy python3-pil
+      - name: Convert plants to mobile geometry and render previews
+        run: |
+          set -euo pipefail
+          game=my-forever-pet/godot-arcade
+          blender -b -t 4 --python-exit-code 1 -P "$game/prepare_whisperwood_trees.py" -- /tmp/woods-plants /tmp/woods-plant-raw 2>&1 | tee /tmp/woods-plant-convert.log
+          /usr/bin/python3 "$game/optimize_whisperwood_glb.py" /tmp/woods-plant-raw /tmp/woods-plant-mobile 2>&1 | tee /tmp/woods-plant-textures.log
+          blender -b -t 4 --python-exit-code 1 -P "$game/review_whisperwood_trees.py" -- /tmp/woods-plant-mobile 2>&1 | tee /tmp/woods-plant-render.log
+          grep -F KINDRIA_A35_REVIEW_PASS /tmp/woods-plant-render.log
+          python3 - <<'PY'
+          import json,pathlib,hashlib
+          root=pathlib.Path('/tmp/woods-plant-mobile')
+          d=json.loads((root/'trees.json').read_text())
+          families=d['provenance']['plant_families']
+          caps={'fern':900,'flower':700,'shrub':1300,'fungus':650,'grass':700}
+          assert len(d['candidates'])>=6 and len(set(families.values()))>=2
+          assert set(families)=={r['id'] for r in d['candidates']}
+          assert len({r['sha256'] for r in d['candidates']})==len(families)
+          for r in d['candidates']:
+              assert 0<r['triangles_mobile']<=caps[families[r['id']]]
+              assert hashlib.sha256((root/r['file']).read_bytes()).hexdigest()==r['sha256']
+              assert (root/'previews'/(r['id']+'.png')).stat().st_size>1000
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kindria-A35-Understory-${{ github.sha }}
+          retention-days: 90
+          path: |
+            /tmp/woods-plant-mobile/
+            /tmp/woods-plants/provenance.json
+            /tmp/woods-plant-*.log
