@@ -37,6 +37,9 @@ var ground=Vector3(0,0.09,1.7)
 var sole_offset=0.0
 var environment:Environment
 var night_state=false
+const LocalDaylight=preload("res://local_daylight.gd")
+var room_daylight_hour:float=-1.0
+var room_daylight_poll:float=0.0
 var contact_mesh:MeshInstance3D
 var reaction_time=0.0
 var reaction_kind=""
@@ -169,6 +172,25 @@ func set_night(night:bool):
 	light_key.light_energy=0.38 if night else 0.72
 	light_key.light_color=Color("#b9caff") if night else Color("#ffe3ba")
 	environment.ambient_light_energy=0.23 if night else 0.33
+# Keep indoor practical lights and purchased themes; only daylight changes.
+func refresh_room_daylight(force:bool=false)->void:
+	if not is_instance_valid(light_key) or not is_instance_valid(environment):return
+	var hour:float=LocalDaylight.local_hour()
+	if not force and is_equal_approx(hour,room_daylight_hour):return
+	room_daylight_hour=hour
+	var profile:Dictionary=LocalDaylight.profile(hour)
+	var energy:Vector4=profile.energy
+	var sun_tint:Color=profile.sun
+	var ambient_tint:Color=profile.ambient
+	var background_tint:Color=profile.background
+	night_state=hour<5.0 or hour>=19.5
+	light_key.light_energy=lerpf(.38,.72,clampf((energy.x-.27)/.73,0.0,1.0))
+	light_key.light_color=Color("#ffe3ba")*sun_tint
+	light_key.rotation_degrees=Vector3(energy.w-7.0,-35,0)
+	environment.ambient_light_color=[Color("#d4deed"),Color("#afddff"),Color("#d0b4ff")][clampi(theme_index,0,2)]*ambient_tint
+	environment.ambient_light_energy=lerpf(.23,.33,clampf((energy.x-.27)/.73,0.0,1.0))
+	environment.background_color=Color("#192a49")*background_tint
+
 func mesh(parent:Node3D,path:String,p:Vector3)->Node3D:
 	if not ResourceLoader.exists(path): return null
 	var packed=load(path) as PackedScene
@@ -193,6 +215,7 @@ func set_room_lighting(index:int):
 	accent_light.light_color=[Color("#ffbe91"),Color("#65d9ff"),Color("#c18aff")][theme_index]
 	accent_light.light_energy=[1.0,1.35,1.5][theme_index]
 	environment.ambient_light_color=[Color("#d4deed"),Color("#afddff"),Color("#d0b4ff")][theme_index]
+	refresh_room_daylight(true)
 func set_installation(id:int):
 	var key=active_room+":"+str(id)
 	if key==decor_key: return
@@ -474,6 +497,10 @@ func update_growth_cinematic(dt:float)->void:
 
 func _process(dt:float):
 	if not is_instance_valid(avatar) or not is_visible_in_tree(): return
+	room_daylight_poll-=dt
+	if room_daylight_poll<=0.0:
+		room_daylight_poll=10.0
+		refresh_room_daylight()
 	elapsed+=dt
 	reaction_time=maxf(0,reaction_time-dt)
 	for i in range(fx_nodes.size()):
