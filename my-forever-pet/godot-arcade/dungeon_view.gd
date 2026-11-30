@@ -65,7 +65,8 @@ var daylight_fill:DirectionalLight3D
 var daylight_poll:float=0.0
 var daylight_last_sample:float=-1.0
 var woods_atmosphere:Vector4=Vector4(0.0,1.0,0.0,1.0)
-var woods_soundscape:Node
+var woods_soundscape:WoodsSoundscape
+var woods_audio_suspended:bool=false
 var geometry:Node3D
 var actors:Node3D
 var pet:Node3D
@@ -20579,7 +20580,9 @@ func show_held_attack()->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_RESUMED or what==NOTIFICATION_APPLICATION_FOCUS_IN:
 		daylight_poll=0.0
+		woods_audio_suspended=false
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT or what==NOTIFICATION_APPLICATION_PAUSED:
+		woods_audio_suspended=true
 		if is_instance_valid(woods_soundscape):woods_soundscape.set_active(false)
 		path.clear();strike_pending=false;reset_joystick();cancel_native_combat()
 		touch_feedback(strike_touch_button,false);strike_touch_button=null
@@ -21133,7 +21136,7 @@ func update_actor_frame(dt:float)->void:
 
 func _process(dt:float):
 	if is_instance_valid(woods_soundscape):
-		woods_soundscape.set_active(not notified and is_visible_in_tree())
+		woods_soundscape.set_active(not notified and not woods_audio_suspended and is_visible_in_tree())
 	if notified or not is_instance_valid(pet):return
 	if is_instance_valid(woods_soundscape):
 		woods_soundscape.advance(dt,attack_time>0.0 or not combat_bursts.is_empty() or not delayed_combat_fx.is_empty())
