@@ -156,7 +156,27 @@ jobs:
               p=root/row['file']
               assert p.stat().st_size>1000
               row['sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
+          # A40.10: validate actual generated layers, not their configured caps.
+          geometry=data['a40_geometry']
+          assert len(geometry)==3 and {r['seed'] for r in geometry}=={943,1837,4093}
+          for row in geometry:
+              assert row['reserved_cell_overlap']==0,row
+              for name,layer in row['layers'].items():
+                  assert layer['invalid_vertices']==0 and layer['unsafe_triangles']==0,(row['seed'],name,layer)
+                  if layer['present']:
+                      assert layer['triangles']>0,(row['seed'],name,layer)
+          assert sum(r['layers']['WoodsMicrodetails']['triangles'] for r in geometry)>0
+          assert sum(r['layers']['WoodsBotanicalArchitecture']['moving_vertices'] for r in geometry)>0
+          assert sum(r['verified_pools'] for r in geometry)>0
+          assert sum(r['layers']['WoodsWaterSurfaceFoam']['triangles'] for r in geometry)>0
+          assert sum(r['dragonflies'] for r in geometry)>0
+          for seed in {r['seed'] for r in rows}:
+              for site in {r['site'] for r in rows if r['seed']==seed}:
+                  group=[r for r in rows if r['seed']==seed and r['site']==site]
+                  assert len(group)==3 and len({r['sha256'] for r in group})==3,(seed,site)
           (root/'composition.json').write_text(json.dumps(data,indent=2))
+          (root/'a40-geometry-gate.json').write_text(json.dumps({'source_commit':os.environ['GITHUB_SHA'],'technical_pass':True,'art_approved':False,'physical_android':False,'geometry':geometry},indent=2))
+          print('KINDRIA_A40_GEOMETRY_GATE_PASS layouts=3')
           PY
       - name: Capture all 23 Fire moves on authored Whisperwood geometry
         env:
