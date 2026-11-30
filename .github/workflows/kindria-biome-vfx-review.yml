@@ -74,6 +74,34 @@ jobs:
           git diff -- my-forever-pet/godot-arcade/project.godot > /tmp/biome-import-settings.patch
           xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path my-forever-pet/godot-arcade --editor --import --quit > /tmp/biome-import.log 2>&1
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/biome-import.log; then exit 1; fi
+      - name: Capture seven local daylight phases on identical authored terrain
+        run: |
+          set -euo pipefail
+          out=/tmp/biome-daylight
+          mkdir -p "$out"
+          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_combat_vfx.gd -- --output="$out" --require-biome-assets --biome=0 --daylight-cycle > /tmp/biome-daylight.log 2>&1
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/biome-daylight.log; then exit 1; fi
+          grep -F 'KINDRIA_DAYLIGHT_CAPTURE_PASS phases=7 fixed_camera=true' /tmp/biome-daylight.log
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path('/tmp/biome-daylight')
+          data=json.loads((root/'daylight.json').read_text())
+          assert data['source_commit']==os.environ['GITHUB_SHA']
+          assert data['authored_biome_meshes'] and not data['physical_android']
+          rows=data['phases']
+          assert [r['hour'] for r in rows]==[4,6,8,12,16,18.5,21]
+          assert len(list(root.glob('*.png')))==7
+          hashes={}
+          for row in rows:
+              p=root/row['file']
+              assert p.stat().st_size>1000
+              hashes[p.name]=hashlib.sha256(p.read_bytes()).hexdigest()
+          assert len(set(hashes.values()))==7
+          assert rows[3]['sun_energy']>rows[2]['sun_energy']>rows[-1]['sun_energy']
+          assert rows[0]['dawn_mist']>rows[3]['dawn_mist']
+          assert rows[-1]['night_life']>rows[3]['night_life']
+          (root/'sha256.json').write_text(json.dumps(hashes,indent=2))
+          PY
       - name: Capture all 23 Fire moves on authored Whisperwood geometry
         env:
           BIOME: ${{ matrix.biome }}
@@ -133,6 +161,8 @@ jobs:
           retention-days: 90
           path: |
             /tmp/biome-review/
+            /tmp/biome-daylight/
+            /tmp/biome-daylight.log
             /tmp/biome-motion/whisperwood-fire.mp4
             /tmp/biome-motion/capture.json
             /tmp/biome-motion.log
