@@ -32,6 +32,15 @@ static func profile(hour:float)->Dictionary:
 	var background_tint:Color=DAYLIGHT_BACKGROUND_TINT[index]
 	return {"energy":energy.lerp(following,blend),"sun":sun_tint.lerp(DAYLIGHT_SUN_TINT[index+1],blend),"ambient":ambient_tint.lerp(DAYLIGHT_AMBIENT_TINT[index+1],blend),"background":background_tint.lerp(DAYLIGHT_BACKGROUND_TINT[index+1],blend)}
 
+# x: nocturnal life; y: daylight insects/pollen; z: dawn mist; w: canopy sunlight.
+# All weights are continuous at midnight and are purely presentational.
+static func atmosphere(hour:float)->Vector4:
+	var h:float=fposmod(hour,24.0)
+	var day:float=smoothstep(5.0,7.5,h)*(1.0-smoothstep(17.0,19.5,h))
+	var night:float=1.0-day
+	var dawn:float=smoothstep(2.0,4.5,h)*(1.0-smoothstep(6.0,8.5,h))
+	return Vector4(night,day,dawn,day)
+
 static func local_hour()->float:
 	if OS.is_debug_build():
 		var value:String=OS.get_environment("KINDRIA_TEST_LOCAL_HOUR")
