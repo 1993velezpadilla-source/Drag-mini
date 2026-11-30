@@ -6,7 +6,7 @@ func audit()->void:
 	var renderer=VFX.new();root.add_child(renderer)
 	await process_frame
 	var failures:Array[String]=[]
-	for id in ["eos_162","lib_fairy_3"]:
+	for id in ["eos_162","lib_fairy_3","eos_053","eos_291"]:
 		renderer.impact_visuals.clear()
 		var target=Vector3(1.4,0.58,0)
 		var burst:Dictionary={"id":id,"profile":{"impact":0.48},"points":[Vector3(0,0.58,0),target]}
@@ -20,11 +20,12 @@ func audit()->void:
 		for v in vertices:lo=lo.min(v);hi=hi.max(v)
 		if id=="eos_162" and hi.y<0.95:failures.append("midlife confirmed funnel lost its vertical volume")
 		if id=="lib_fairy_3" and maxf(hi.x-lo.x,hi.z-lo.z)<1.0:failures.append("lunar fragments collapsed into the old small crown")
+		if id in ["eos_053","eos_291"] and hi.y-lo.y<0.30:failures.append("fire impact lost vertical flame volume: "+id)
 		if int(stats.vertex_count)>VFX.MAX_VERTICES_PER_FAMILY:failures.append("impact exceeded its family budget")
 		renderer.advance_impacts(life)
 		renderer.render_casts([])
 		if renderer.has_pending_impacts() or mesh.get_surface_count()!=0:failures.append("impact geometry survived expiry")
-	print("KINDRIA_VFX_PRESENCE impacts=2 midlife=true failures=",failures.size())
+	print("KINDRIA_VFX_PRESENCE impacts=4 midlife=true failures=",failures.size())
 	for failure in failures:push_error(failure)
 	renderer.queue_free();await process_frame
 	quit(0 if failures.is_empty() else 1)
