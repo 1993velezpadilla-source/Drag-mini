@@ -56,6 +56,13 @@ var camera_pose_writes:int=0
 var camera_pose_skips:int=0
 var living_neutral_fast_samples:int=0
 var world:Node3D
+# Local civil time drives presentation only; gameplay clocks remain independent.
+var daylight_environment:Environment
+var daylight_sun:DirectionalLight3D
+var daylight_fill:DirectionalLight3D
+var daylight_poll:float=0.0
+var daylight_last_sample:float=-1.0
+var daylight_test_hour:float=-1.0
 var geometry:Node3D
 var actors:Node3D
 var pet:Node3D
@@ -915,6 +922,68 @@ func lab_end_drag()->void:
 		strike_pending=false
 		if is_instance_valid(attack_button):attack_button.hide()
 
+# Interpolated keyframes: hour, sunlight, ambient, fill, solar elevation.
+# Midnight endpoints are identical. Daytime at noon retains the authored look.
+const DAYLIGHT_HOURS=[0.0,4.0,5.0,6.0,7.0,8.0,11.0,14.0,16.0,17.5,18.5,19.5,21.0,24.0]
+const DAYLIGHT_ENERGIES=[
+	Vector4(.30,1.40,1.38,-42),Vector4(.27,1.35,1.35,-39),Vector4(.32,1.38,1.35,-34),
+	Vector4(.61,1.12,1.15,-29),Vector4(.86,1.04,1.05,-35),Vector4(.97,1.0,1.0,-42),
+	Vector4(1.0,1.0,1.0,-48),Vector4(1.0,1.0,1.0,-48),Vector4(.94,1.02,1.06,-40),
+	Vector4(.80,1.08,1.12,-32),Vector4(.58,1.19,1.22,-29),Vector4(.33,1.38,1.37,-36),
+	Vector4(.30,1.40,1.38,-42),Vector4(.30,1.40,1.38,-42)]
+const DAYLIGHT_SUN_TINT=[
+	Color("#8dafff"),Color("#829ff4"),Color("#a1b1ed"),Color("#ffc0a0"),Color("#ffdfae"),Color("#fff0d7"),
+	Color.WHITE,Color.WHITE,Color("#ffe7bd"),Color("#ffcb8d"),Color("#ffa489"),Color("#a7b6f4"),Color("#8dafff"),Color("#8dafff")]
+const DAYLIGHT_AMBIENT_TINT=[
+	Color("#8da6ef"),Color("#889ee8"),Color("#9bafea"),Color("#d9c2d8"),Color("#eee0e0"),Color("#f6f0ed"),
+	Color.WHITE,Color.WHITE,Color("#f4e8dd"),Color("#e7cbd6"),Color("#c3b4e3"),Color("#9aa9ee"),Color("#8da6ef"),Color("#8da6ef")]
+const DAYLIGHT_BACKGROUND_TINT=[
+	Color("#354674"),Color("#35426a"),Color("#4a5278"),Color("#998084"),Color("#d3bca0"),Color("#e9ddc5"),
+	Color.WHITE,Color.WHITE,Color("#edd8b0"),Color("#c28d79"),Color("#88617f"),Color("#475580"),Color("#354674"),Color("#354674")]
+
+func daylight_profile(hour:float)->Dictionary:
+	var h:float=fposmod(hour,24.0)
+	var index:int=0
+	while index<DAYLIGHT_HOURS.size()-2 and h>=DAYLIGHT_HOURS[index+1]:
+		index+=1
+	var blend:float=smoothstep(float(DAYLIGHT_HOURS[index]),float(DAYLIGHT_HOURS[index+1]),h)
+	var energy:Vector4=DAYLIGHT_ENERGIES[index]
+	var following:Vector4=DAYLIGHT_ENERGIES[index+1]
+	var sun_tint:Color=DAYLIGHT_SUN_TINT[index]
+	var ambient_tint:Color=DAYLIGHT_AMBIENT_TINT[index]
+	var background_tint:Color=DAYLIGHT_BACKGROUND_TINT[index]
+	return {"energy":energy.lerp(following,blend),"sun":sun_tint.lerp(DAYLIGHT_SUN_TINT[index+1],blend),"ambient":ambient_tint.lerp(DAYLIGHT_AMBIENT_TINT[index+1],blend),"background":background_tint.lerp(DAYLIGHT_BACKGROUND_TINT[index+1],blend)}
+
+func daylight_local_hour()->float:
+	if OS.is_debug_build() and daylight_test_hour>=0.0:return daylight_test_hour
+	var clock:Dictionary=Time.get_time_dict_from_system(false)
+	return float(clock.hour)+float(clock.minute)/60.0+float(clock.second)/3600.0
+
+func refresh_daylight(force:bool=false)->void:
+	if not is_instance_valid(daylight_environment) or not is_instance_valid(daylight_sun) or not is_instance_valid(daylight_fill):return
+	var hour:float=daylight_local_hour()
+	if not force and is_equal_approx(hour,daylight_last_sample):return
+	daylight_last_sample=hour
+	var profile:Dictionary=daylight_profile(hour)
+	var energy:Vector4=profile.energy
+	var sun_base:Color=[Color("#ffe5ac"),Color("#a6e5ff"),Color("#dccbff")][region]
+	var ambient_base:Color=[Color("#a9c7bd"),Color("#a0cbdc"),Color("#b4afd9")][region]
+	# At night the existing sun becomes a cool moon key. Keep ambient and
+	# fill above a readability floor; no new shadow casters or combat lights.
+	daylight_sun.light_color=sun_base*profile.sun
+	daylight_sun.light_energy=float([1.14,.90,.95][region])*energy.x
+	daylight_sun.rotation_degrees=Vector3(energy.w,-35,0)
+	daylight_environment.ambient_light_color=ambient_base*profile.ambient
+	daylight_environment.ambient_light_energy=float([.25,.36,.32][region])*energy.y
+	daylight_environment.background_color=palette[2].darkened(.55)*profile.background
+	daylight_fill.light_energy=(.17 if region==0 else .23)*energy.z
+
+func update_daylight(dt:float)->void:
+	daylight_poll-=dt
+	if daylight_poll>0.0:return
+	daylight_poll=10.0
+	refresh_daylight()
+
 func build_ui():
 	load_control_preferences()
 	var base=VBoxContainer.new();hud_base=base;add_child(base);base.set_anchors_and_offsets_preset(PRESET_FULL_RECT);base.add_theme_constant_override("separation",0)
@@ -948,6 +1017,14 @@ func build_ui():
 	var env=WorldEnvironment.new();env.environment=Environment.new();env.environment.background_mode=Environment.BG_COLOR;env.environment.background_color=palette[2].darkened(.55);env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.environment.ambient_light_color=[Color("#a9c7bd"),Color("#a0cbdc"),Color("#b4afd9")][region];env.environment.ambient_light_energy=[.25,.36,.32][region];world.add_child(env)
 	var sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-48,-35,0);sun.light_color=[Color("#ffe5ac"),Color("#a6e5ff"),Color("#dccbff")][region];sun.light_energy=[1.14,.90,.95][region];sun.shadow_enabled=true;world.add_child(sun)
 	var fill=DirectionalLight3D.new();fill.rotation_degrees=Vector3(-35,145,0);fill.light_color=Color("#82b7bf") if region==0 else palette[3];fill.light_energy=.17 if region==0 else .23;fill.shadow_enabled=false;world.add_child(fill)
+	daylight_environment=env.environment;daylight_sun=sun;daylight_fill=fill
+	# Explicit debug-only fixed time for reproducible CI captures, never a release setting.
+	if OS.is_debug_build():
+		var test_value:String=OS.get_environment("KINDRIA_TEST_LOCAL_HOUR")
+		if test_value.is_valid_float() and float(test_value)>=0.0 and float(test_value)<24.0:
+			daylight_test_hour=float(test_value)
+	daylight_poll=10.0
+	refresh_daylight(true)
 	camera=Camera3D.new();camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.keep_aspect=Camera3D.KEEP_WIDTH;camera.size=DUNGEON_CAMERA_WIDTH;world.add_child(camera);camera.current=true
 	# SubViewport audio is disabled by default. Listen near the tactical focus, not the distant camera.
 	var listener:=AudioListener3D.new();camera.add_child(listener);listener.position=Vector3(0,0,-10.0);listener.make_current()
@@ -20515,6 +20592,8 @@ func show_held_attack()->void:
 		hold_info.text=held_attack_description(hold_move);hold_info.show()
 
 func _notification(what:int)->void:
+	if what==NOTIFICATION_APPLICATION_RESUMED or what==NOTIFICATION_APPLICATION_FOCUS_IN:
+		daylight_poll=0.0
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT or what==NOTIFICATION_APPLICATION_PAUSED:
 		path.clear();strike_pending=false;reset_joystick();cancel_native_combat()
 		touch_feedback(strike_touch_button,false);strike_touch_button=null
@@ -21092,6 +21171,7 @@ func _process(dt:float):
 		elif attack_time<=0.0 and not hold_active and not hold_release_pending and utility_drag_kind.is_empty() and native_aim_pointer==-2 and field_pointer==-2 and strike_pointer==-2:
 			set_combat_facing(strike_buffer_direction)
 			request_strike()
+	update_daylight(dt)
 	update_living_ambient(dt)
 	update_house_landing_fx(dt)
 	update_exterior_world(dt)
