@@ -1,0 +1,50 @@
+name: Kindria A36 high fidelity forest source review
+on:
+  push:
+    branches: [feature/kindria-v27-1-validation]
+    paths:
+      - '.github/workflows/kindria-a36-hifi-trees.yml'
+      - 'my-forever-pet/godot-arcade/import_whisperwood_hifi.py'
+      - 'my-forever-pet/godot-arcade/prepare_whisperwood_hifi.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: sudo apt-get update -qq && sudo apt-get install -y blender python3-numpy
+      - name: Download and hash actual 2K source assets
+        run: |
+          set -euo pipefail
+          python3 my-forever-pet/godot-arcade/import_whisperwood_hifi.py /tmp/a36-source | tee /tmp/a36-intake.log
+          grep -F 'KINDRIA_A36_HIFI_INTAKE_PASS 2' /tmp/a36-intake.log
+      - name: Import and normalize without reducing geometry
+        run: |
+          set -euo pipefail
+          blender -b -t 4 --python-exit-code 1 -P my-forever-pet/godot-arcade/prepare_whisperwood_hifi.py -- /tmp/a36-source /tmp/a36-review | tee /tmp/a36-geometry.log
+          python3 - <<'PY'
+          import json,pathlib
+          d=json.loads(pathlib.Path('/tmp/a36-review/trees.json').read_text())
+          assert len(d['candidates'])==2 and not d['active_gameplay']
+          assert all(r['triangles_source']==r['triangles_review']>0 for r in d['candidates'])
+          PY
+      - name: Render actual source trees in Blender
+        run: |
+          set -euo pipefail
+          blender -b -t 4 --python-exit-code 1 -P my-forever-pet/godot-arcade/review_whisperwood_trees.py -- /tmp/a36-review | tee /tmp/a36-render.log
+          grep -F 'KINDRIA_A35_REVIEW_PASS 2' /tmp/a36-render.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kindria-A36-Hifi-Source-Review-${{ github.sha }}
+          path: |
+            /tmp/a36-source/provenance.json
+            /tmp/a36-review/trees.json
+            /tmp/a36-review/previews/
+            /tmp/a36-*.log
+          if-no-files-found: warn
+          retention-days: 90
