@@ -1012,6 +1012,72 @@ def solid_stump(x,z,r,h,seed):
    for off in [-.014,.014]:verts.append(disk_point(ang+off*(j+1),rr,.015))
   for j in range(4):faces.append((j*2,j*2+1,j*2+3,j*2+2))
   architectural_mesh('radial weather split',verts,faces,growthring)
+# A30: distinct botanical forms with small shared meshes and restrained color.
+woods_pink=mat('woodland wild rose petals',(.64,.16,.29),0,.78)
+woods_lilac=mat('woodland violet blossoms',(.31,.17,.53),0,.76)
+woods_cream=mat('woodland ivory blossoms',(.83,.77,.49),0,.81)
+woods_fungus=mat('woodland luminous blue mushroom',(.035,.26,.39),0,.47)
+woods_gills=mat('woodland luminous pale gills',(.18,.53,.68),0,.61)
+for material,colour,energy in [(woods_fungus,(.025,.27,.47),.55),(woods_gills,(.12,.47,.63),.38)]:
+ bs=material.node_tree.nodes.get('Principled BSDF')
+ emission=bs.inputs.get('Emission Color')
+ if emission is None:emission=bs.inputs.get('Emission')
+ if emission is not None:emission.default_value=(*colour,1)
+ strength=bs.inputs.get('Emission Strength')
+ if strength is not None:strength.default_value=energy
+def woods_leaf(p,a,length,width,m,drop=0.0):
+ # Broad serrated leaf with raised midrib and folded sides. 8 triangles.
+ dx,dz=math.cos(a),math.sin(a);sx,sz=-dz,dx
+ def q(t,w,y):return (p[0]+dx*length*t+sx*width*w,p[1]+length*y-drop*t,p[2]+dz*length*t+sz*width*w)
+ verts=[q(0,0,0),q(.28,.72,.08),q(.48,1,.07),q(.72,.66,.035),q(1,0,-.03),
+        q(.72,-.66,.035),q(.48,-1,.07),q(.28,-.72,.08),q(.46,0,.19)]
+ return architectural_mesh('folded woodland broadleaf',verts,[(i,(i+1)%8,8) for i in range(8)],m)
+def woods_shrub(p,seed,spread=.38,layers=3):
+ rng=random.Random(seed)
+ for j in range(layers):
+  y=p[1]+spread*(.17+j*.34)
+  for i in range(6):
+   a=i*2*pi/6+j*.65+rng.uniform(-.16,.16)
+   reach=spread*(1-j*.17)
+   x=p[0]+reach*.23*math.cos(a);z=p[2]+reach*.23*math.sin(a)
+   woods_leaf((x,y,z),a,reach*rng.uniform(.76,1.14),reach*.27,leafbright if (i+j)%4==0 else leafdark,reach*.12)
+def woods_bloom(p,seed,scale=.10,m=None):
+ rng=random.Random(seed);m=m or [woods_pink,woods_lilac,woods_cream][seed%3]
+ # Five broad petals, a raised golden center and stem rooted in the ground.
+ x,y,z=p
+ h=scale*rng.uniform(.75,1.15)
+ tube([(x,y,z),(x+.013,y+h*.65,z),(x+.025,y+h,z+.012)],[.012,.009,.006],leafdark,5)
+ for i in range(5):
+  a=i*2*pi/5+seed*.3
+  woods_leaf((x+.025,y+h,z+.012),a,scale*.72,scale*.27,m,-scale*.16)
+ ball((x+.025,y+h+.022,z+.012),(scale*.42,scale*.20,scale*.42),gold)
+def woods_ivy(x,y,z,length,seed):
+ # Hanging garland conforms to a bank face; each leaf is real geometry.
+ path=[]
+ for i in range(5):
+  t=i/4
+  path.append((x+.045*math.sin(t*4+seed),y-length*t,z+.018*math.sin(t*pi)))
+ tube(path,[.012,.011,.009,.007,.004],leafdark,5)
+ for i in range(4):
+  p=path[i];a=0.15 if i%2==0 else pi-.15
+  woods_leaf(p,a,.12+.02*(i%2),.053,leafdark if i%2 else leafbright,.085)
+def woods_glow_mushroom(x,y,z,h,seed):
+ # Sculpted umbrella cap with underside and soft emissive gills.
+ tube([(x,y,z),(x+.025,y+h*.55,z),(x+.04,y+h,z)],[h*.11,h*.085,h*.06],woods_gills,7)
+ n=14;verts=[];faces=[]
+ r=h*.53
+ for level,(rr,dy) in enumerate([(0.08,.20),(.47,.16),(1.0,-.015),(.86,-.07),(.12,-.05)]):
+  for i in range(n):
+   a=i*2*pi/n;w=1+.06*math.sin(a*5+seed)
+   verts.append((x+.04+r*rr*w*math.cos(a),y+h+h*dy,z+r*rr*w*math.sin(a)))
+ for j in range(4):
+  for i in range(n):
+   a=j*n+i;b=j*n+(i+1)%n;faces.append((a,b,b+n,a+n))
+ faces.extend([tuple(reversed(range(n))),tuple(range(4*n,5*n))])
+ architectural_mesh('sculpted luminous woodland cap',verts,faces,woods_fungus)
+ for i in range(8):
+  a=i*2*pi/8
+  tube([(x+.04+r*.18*math.cos(a),y+h-h*.052,z+r*.18*math.sin(a)),(x+.04+r*.80*math.cos(a),y+h-h*.062,z+r*.80*math.sin(a))],[.009,.004],woods_gills,5)
 def forest_architecture(width,seed,style=0):
  # A28: intertwined forest boundary, with root buttresses and broad layered
  # undergrowth. Retain the tile envelope and clear walkable face (+Z).
@@ -1042,6 +1108,12 @@ def forest_architecture(width,seed,style=0):
   for j in range(3):
    a=j*2*pi/3+k*.7
    blades((xx,.45,.22),a,.20+.04*(j%2),.055,leafbright if j%2 else leafdark)
+ # A30: join the upper moss lip and vertical wall with vines and blooms.
+ for k in range(3 if width>2 else 2):
+  xx=(k-(1 if width>2 else .5))*width*.30
+  woods_ivy(xx,.58,.35,.28+.05*(k%2),seed+k)
+  woods_shrub((xx,.55,-.10),seed+200+k,.23,2)
+  woods_bloom((xx+.07,.58,.09),seed+300+k,.105)
  if style!=2:
   for k in range(2):
    xx=width*.18+k*.10;h=.14+.05*k
@@ -1118,12 +1190,16 @@ for biome,build in architecture.items():
   clear();build(1.34,2000+variant*13,variant)
   export('dungeon_%s_rock_%d'%(biome,variant),10500)
  clear();build(1.34,2050,1);export('dungeon_%s_wall'%biome,10500)
-# Replace small edge clusters with the new language; these do not serve as walls.
+# A30: a compact layered shrub patch, with three botanical species.
 clear()
-for k in range(4):
- a=k*pi*.5;leaf_rosette((.18*math.cos(a),.05,.18*math.sin(a)),2100+k,leafdark,leafbright,.52)
-for x in [-.21,.19]:
- cyl((x,.16,.16),.035,.028,.22,cream);ball((x,.29,.16),(.28,.13,.28),cap)
+for k in range(3):
+ a=k*2*pi/3
+ woods_shrub((.18*math.cos(a),.035,.18*math.sin(a)),2100+k,.34+.04*(k%2),3)
+ leaf_rosette((.19*math.cos(a),.04,.19*math.sin(a)),2115+k,leafdark,leafbright,.35,fronds=3,pairs=3)
+for k,(x,z) in enumerate([(-.22,.19),(.19,.15),(.11,-.25)]):
+ woods_bloom((x,.07,z),2110+k,.12)
+woods_glow_mushroom(-.27,.02,-.11,.26,2119)
+woods_glow_mushroom(-.16,.02,-.21,.18,2120)
 export('dungeon_forest_cluster',5500)
 clear()
 for k in range(7):
@@ -1830,23 +1906,18 @@ clear()
 # low flowering plants join the spaces between mature trees.
 for i in range(5):
  a=i*2*pi/5+.13*math.sin(i*1.7);x=(.39+.06*(i%2))*math.cos(a);z=(.36+.04*(i%3))*math.sin(a)
- leaf_rosette((x,.035,z),3100+i,leafdark,leafbright,.29+.07*(i%3),fronds=3,pairs=3)
+ leaf_rosette((x,.035,z),3100+i,leafdark,leafbright,.29+.07*(i%3),fronds=2,pairs=3)
  for j in range(5):
   ang=a+j*2*pi/5
   crown_leaf((x,.045+.022*(j%2),z),ang,.22+.035*(j%3),.075,leafbright if j%3==0 else leafdark)
  for j in range(3):
   ang=a+j*1.7;crown_leaf((x+.20*math.cos(ang),.022,z+.20*math.sin(ang)),ang,.17,.055,autumn)
-for k,(x,z) in enumerate([(-.29,.19),(.32,-.12)]):
- y=.18+.04*k
- for j in range(5):
-  a=j*2*pi/5+k*.3;crown_leaf((x,y,z),a,.10+.015*k,.044,white if k==0 else gold_leaf)
- ball((x,y+.02,z),(.08,.035,.08),gold)
+for k,(x,z) in enumerate([(-.29,.19),(.32,-.12),(.08,.36)]):
+ woods_bloom((x,.025,z),3120+k,.12+.025*(k%2))
 tube([(-.59,.04,-.33),(-.16,.07,-.21),(.18,.05,-.36)],[.053,.039,.012],bark,6)
 # Small forest-floor fungi: curved stems, wide caps, distinct heights and colors.
-for j,(x,z) in enumerate([(-.48,-.18),(-.35,-.24),(.39,.20)]):
- h=.10+.045*j
- tube([(x,.025,z),(x+.016,h*.65,z),(x+.028,h,z)],[.026,.018,.013],cream,6)
- ball((x+.028,h,z),(.15+.04*j,.065+.01*j,.14+.035*j),cap if j!=1 else gold_leaf)
+for j,(x,z) in enumerate([(-.48,-.18),(-.35,-.24)]):
+ woods_glow_mushroom(x,.025,z,.16+.055*j,3130+j)
 export('dungeon_forest_understory',2600)
 clear()
 # Broad sloping limestone shelves, with coral colonies rooted on real ledges.
