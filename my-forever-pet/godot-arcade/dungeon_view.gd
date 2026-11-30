@@ -1981,6 +1981,7 @@ uniform float scene_time=0.0;
 uniform vec4 base_color:source_color=vec4(0.1,0.6,0.7,1.0);
 uniform bool is_foam=false;
 uniform bool is_falling=false;
+uniform vec4 woods_heat=vec4(0.0);
 uniform vec4 combat_pulse=vec4(0.0);
 uniform vec4 combat_response=vec4(0.0);
 uniform vec4 combat_tint:source_color=vec4(1.0);
@@ -2011,19 +2012,27 @@ void fragment(){
  float ring=1.0-smoothstep(0.07,0.26,abs(distance_to_hit-combat_pulse.z*reach));
  shimmer+=ring*local_hit*combat_response.z*0.6;
  vec3 response_tint=vec3(0.0);
+ float thermal=0.0;
+ float thermal_rim=0.0;
  for(int i=0;i<4;i++){
   float distance_to_site=length(world_xz-world_pulses[i].xy);
   float reach_site=max(world_responses[i].x,0.01);
   float hit=world_pulses[i].w*(1.0-smoothstep(reach_site*0.72,reach_site,distance_to_site));
   float ring_site=1.0-smoothstep(0.07,0.26,abs(distance_to_site-world_pulses[i].z*reach_site));
   shimmer+=ring_site*hit*world_responses[i].z*0.6;
+  float heat=woods_heat[i]*hit;
+  thermal+=heat;
+  thermal_rim+=heat*ring_site;
   response_tint+=world_tints[i].rgb*hit*world_responses[i].w;
  }
  ALBEDO=mix(base_color.rgb*(0.76+shimmer*0.37),combat_tint.rgb,clamp(local_hit*combat_response.w*0.60,0.0,0.40));
  ALBEDO=mix(ALBEDO,response_tint/max(length(response_tint),0.001),clamp(length(response_tint)*0.60,0.0,0.40));
- ROUGHNESS=0.24+0.20*(1.0-ripple);
+ thermal=clamp(thermal,0.0,1.0);
+ float disturbance=thermal*(0.55+0.45*sin(local_p.x*39.0+local_p.z*27.0-scene_time*19.0));
+ ALBEDO=mix(ALBEDO,vec3(0.80,0.66,0.45),clamp(thermal*0.16+thermal_rim*0.14,0.0,0.27));
+ ROUGHNESS=clamp(0.24+0.20*(1.0-ripple)+disturbance*0.26,0.24,0.72);
  vec3 glint=mix(base_color.rgb,vec3(0.88,0.98,0.91),is_foam?0.52:0.23);
- EMISSION=glint*clamp(shimmer,0.0,1.5)*(is_foam?0.36:0.16);
+ EMISSION=glint*clamp(shimmer,0.0,1.5)*(is_foam?0.36:0.16)+vec3(1.0,0.42,0.14)*clamp(thermal_rim*0.18+disturbance*0.08,0.0,0.25);
 }"""
 	var material=ShaderMaterial.new();material.shader=shader
 	material.set_shader_parameter("base_color",original.albedo_color)
@@ -2380,16 +2389,19 @@ func confirmed_material_sites()->Array[Dictionary]:
 		var phase:float=clampf(float(event.age)/maxf(0.001,float(event.duration)),0.0,1.0)
 		if phase>=1.0 or int(event.biome)!=region:continue
 		var response:Vector4=environmental_response_sample(str(event.family),phase)
+		var heat:float=0.0
 		response.x=WORLD_MATERIAL_RADIUS
 		if region==0 and str(event.family)=="fire" and CombatVFX3D.WOODS_FIRE_LIGHT_PROFILES.has(str(event.move_id)):
 			var fire_profile:Vector3=CombatVFX3D.WOODS_FIRE_LIGHT_PROFILES[str(event.move_id)]
 			var power:float=clampf(fire_profile.x/1.10,0.40,1.65)
+			heat=power*pow(1.0-phase,1.4)
 			response.y*=power
 			response.z*=power
 			response.w*=power
 			if str(event.move_id) in ["eos_047","eos_223"]:
 				response.y*=0.15
 				response.z*=0.15
+				heat=0.0
 		var strength:float=maxf(absf(response.y),maxf(response.z,response.w))
 		var tint:Color=CombatVFX3D._world_reaction_color(str(event.family),region)
 		for center in event.centers:
@@ -2400,7 +2412,7 @@ func confirmed_material_sites()->Array[Dictionary]:
 			if duplicate>=0:
 				if float(selected[duplicate].score)>=score:continue
 				selected.remove_at(duplicate)
-			var site:Dictionary={"at":center,"score":score,"pulse":Vector4(center.x,center.z,phase,1.0),"response":response,"tint":tint}
+			var site:Dictionary={"at":center,"score":score,"pulse":Vector4(center.x,center.z,phase,1.0),"response":response,"tint":tint,"heat":heat}
 			var slot:int=0
 			while slot<selected.size() and float(selected[slot].score)>=score:slot+=1
 			if slot<WORLD_MATERIAL_SITES:selected.insert(slot,site)
@@ -2460,15 +2472,24 @@ func build_cascade_ambience(placements:Array[Transform3D])->void:
 	shader.code="""shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 uniform float scene_time=0.0;
+uniform vec4 world_pulses[4];
+uniform vec4 woods_heat=vec4(0.0);
+varying float thermal;
 varying float phase;
 varying float foam;
 void vertex(){
  phase=fract(scene_time*mix(0.31,0.70,INSTANCE_CUSTOM.y)+INSTANCE_CUSTOM.x);
  foam=INSTANCE_CUSTOM.y;
- VERTEX.xy*=mix(0.55,1.45,phase);
+ vec2 at=(MODEL_MATRIX*vec4(0.0,0.0,0.0,1.0)).xz;
+ thermal=0.0;
+ for(int i=0;i<4;i++){
+  thermal+=woods_heat[i]*world_pulses[i].w*(1.0-smoothstep(0.0,0.85,length(at-world_pulses[i].xy)));
+ }
+ thermal=clamp(thermal,0.0,1.0);
+ VERTEX.xy*=mix(0.55,1.45,phase)*(1.0+thermal*(1.0-foam)*0.35);
  if(foam<0.5){
   VERTEX.x+=sin(phase*3.14+INSTANCE_CUSTOM.x*6.28)*0.16;
-  VERTEX.y+=phase*0.43;
+  VERTEX.y+=phase*(0.43+thermal*0.28);
  }
 }
 void fragment(){
@@ -2479,7 +2500,8 @@ void fragment(){
  float detail=0.8+0.2*sin(p.x*9.0+p.y*5.0+phase*5.0);
  float ring=(1.0-smoothstep(0.04,0.18,abs(r-0.76)))*(0.72+0.28*sin(p.x*8.0+p.y*5.0));
  ALBEDO=mix(vec3(0.78,0.93,0.91),vec3(0.92,1.0,0.98),foam);
- ALPHA=fade*mix(edge*detail*0.22,ring*0.40,foam);
+ ALBEDO=mix(ALBEDO,vec3(1.0,0.87,0.73),thermal*0.12);
+ ALPHA=fade*mix(edge*detail*(0.22+thermal*0.16),ring*0.40,foam);
 }"""
 	cascade_fx_material=ShaderMaterial.new()
 	cascade_fx_material.shader=shader
@@ -2534,12 +2556,17 @@ func update_exterior_world(dt:float):
 	var world_pulses:Array[Vector4]=[]
 	var world_responses:Array[Vector4]=[]
 	var world_tints:Array[Vector4]=[]
+	var heat:=Vector4.ZERO
 	for i in range(WORLD_MATERIAL_SITES):
 		var site:Dictionary=sites[i] if i<sites.size() else {}
+		heat[i]=float(site.get("heat",0.0))
 		world_pulses.append(site.get("pulse",Vector4.ZERO))
 		world_responses.append(site.get("response",Vector4.ZERO))
 		var site_tint:Color=site.get("tint",Color.BLACK)
 		world_tints.append(Vector4(site_tint.r,site_tint.g,site_tint.b,site_tint.a))
+	if is_instance_valid(cascade_fx) and cascade_fx_material!=null:
+		set_fx_uniform(cascade_fx_material,&"world_pulses",world_pulses)
+		set_fx_uniform(cascade_fx_material,&"woods_heat",heat)
 	for kind in exterior_motion_materials:
 		var material:ShaderMaterial=exterior_motion_materials[kind]
 		var uniform_cache:Dictionary=fx_uniform_cache(material)
@@ -2550,6 +2577,8 @@ func update_exterior_world(dt:float):
 		set_fx_uniform_cached(material,uniform_cache,"world_pulses",world_pulses)
 		set_fx_uniform_cached(material,uniform_cache,"world_responses",world_responses)
 		set_fx_uniform_cached(material,uniform_cache,"world_tints",world_tints)
+		if str(kind) in ["stream","foam","cascade","cascade_foam"]:
+			set_fx_uniform_cached(material,uniform_cache,"woods_heat",heat)
 		if run.starter_woods and str(kind).begins_with("forest_wind:"):
 			var center:Vector3=pet.position if is_instance_valid(pet) else pos(run.player)
 			set_fx_uniform_cached(material,uniform_cache,&"player_center",Vector2(center.x,center.z))
@@ -16210,10 +16239,19 @@ func combat_environment_surface_allowed(results:Dictionary,cell:Vector2i,damage:
 	if results.is_empty() and damage>0:return true
 	return element in SURFACE_TERRAIN_ELEMENTS
 
+func woods_fire_surface_cue(phase:String,at:Vector3)->String:
+	if region!=0 or phase!="env_ember":return phase
+	for sound in cascade_sounds:
+		if not is_instance_valid(sound):continue
+		var delta:Vector2=Vector2(sound.position.x-at.x,sound.position.z-at.z)
+		if delta.length_squared()<=0.85*0.85:return "env_steam"
+	return phase
+
 func combat_environment_audio_sample(kind:String,t:float,p:float,noise:float,body:float,slow:float)->float:
 	var high:float=noise-body
 	match kind:
 		"ember":return high*.36*pow(absf(sin(t*TAU*37.0)),8.0)+body*.42
+		"steam":return high*.62*pow(1.0-p,1.35)*(0.80+0.20*sin(t*TAU*23.0))+body*.30*sin(p*PI)
 		"splash":return high*.44*pow(1.0-p,1.5)+sin(TAU*(530.0*t-240.0*t*p)+sin(TAU*31.0*t)*1.8)*.23
 		"crystal":return (sin(TAU*1970.0*t)*.25+sin(TAU*3127.0*t)*.19)*pow(1.0-p,1.3)+high*.28*pow(absf(sin(p*PI*4.0)),5.0)
 		"gravel","dig":return body*.48+high*.32*pow(absf(sin(p*PI*(5.0 if kind=="dig" else 3.0))),4.0)+slow*.36
@@ -16355,7 +16393,7 @@ func combat_environment_sound(phase:String,variant:int)->AudioStreamWAV:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=posmod(hash(key),2147483647)
 	var rate:int=22050
-	var count:int=int(rate*(.22 if kind in ["dig","wind","vanish","ember"] else .16))
+	var count:int=int(rate*(.22 if kind in ["dig","wind","vanish","ember","steam"] else .16))
 	var bytes:=PackedByteArray()
 	bytes.resize(count*2)
 	var body:float=0.0
@@ -16396,7 +16434,9 @@ func dispatch_environment_audio(burst:Dictionary)->void:
 			if not combat_environment_surface_allowed(burst.get("results",{}),cell,int(burst.get("damage",0)),str(profile.element)):continue
 		# Terrain anchors are the actual landing/exit tile, even when an actor evades.
 		if anchor_kind!="travel":at.y=.08
-		play_combat_sound(str(burst.id),str(cue.phase),at,false,age)
+		var phase_name:String=str(cue.phase)
+		if anchor_kind=="surface" and str(profile.element)=="fire":phase_name=woods_fire_surface_cue(phase_name,at)
+		play_combat_sound(str(burst.id),phase_name,at,false,age)
 	burst["environment_audio_cursor"]=cursor
 
 # V19.9: use actual outcome tags, never an unconfirmed status chance.
