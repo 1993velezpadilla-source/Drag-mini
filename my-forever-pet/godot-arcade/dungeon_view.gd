@@ -3613,6 +3613,39 @@ func woods_ecology_pigment(base:Color,weights:Vector4,variation:float,depth:floa
 	result=result.lerp(Color("#394b32"),weights.z*.30*light)
 	return result
 
+# A40.15: sculpt only free exterior ground. Existing model footprints,
+# walkable cells, terraces and water retain their original terrain datum.
+func woods_sculpt_protection(low:Vector2i,width:int,depth:int)->Dictionary:
+	var protection:Dictionary={}
+	for bounds in scenic_bounds:
+		var start:=Vector2(bounds.position.x,bounds.position.z)/1.4
+		var finish:=Vector2(bounds.end.x,bounds.end.z)/1.4
+		var lo:=Vector2i(maxi(low.x,floori(start.x)-2),maxi(low.y,floori(start.y)-2))
+		var hi:=Vector2i(mini(low.x+width-1,ceili(finish.x)+2),mini(low.y+depth-1,ceili(finish.y)+2))
+		for z in range(lo.y,hi.y+1):
+			for x in range(lo.x,hi.x+1):
+				var p:=Vector2(x,z)
+				var offset:=Vector2(maxf(maxf(start.x-p.x,p.x-finish.x),0.0),maxf(maxf(start.y-p.y,p.y-finish.y),0.0))
+				var weight:float=1.0-smoothstep(.15,1.65,offset.length())
+				if weight>0.0:
+					var q:=Vector2i(x,z)
+					protection[q]=maxf(protection.get(q,0.0),weight)
+	return protection
+
+func woods_sculpt_delta(q:Vector2i,distance:int,support:float,ridge:float,protection:float,moisture:float,sculpt:FastNoiseLite,detail:FastNoiseLite)->float:
+	# A continuous world-space field: rounded knolls, eroded gullies and
+	# smaller shoulders. No random draws from gameplay or loot streams.
+	var freedom:float=smoothstep(2.0,5.0,float(distance))*(1.0-clampf(maxf(support,protection),0.0,1.0))
+	freedom*=1.0-clampf(ridge*.85,0.0,1.0)
+	freedom*=1.0-smoothstep(.08,.48,moisture)
+	if freedom<=0.0:return 0.0
+	var macro:float=sculpt.get_noise_2d(q.x,q.y)
+	var grain:float=detail.get_noise_2d(q.x,q.y)
+	var knoll:float=smoothstep(.03,.66,macro)*.48
+	var gully:float=smoothstep(.02,.60,-macro)*.58
+	var shoulder:float=grain*.13
+	return clampf(knoll-gully+shoulder,-.68,.54)*freedom
+
 func build_exterior_surface():
 	build_landscape_connections()
 	# The procedural terrain is a connected landscape, not a flat colored void.
@@ -3635,6 +3668,12 @@ func build_exterior_surface():
 	var broad=FastNoiseLite.new();broad.seed=noise.seed+991;broad.frequency=.075
 	var ecology:Dictionary=woods_ecology_field(noise) if region==0 else {}
 	var ecology_peak:=Vector4.ZERO
+	var sculpt:=FastNoiseLite.new();sculpt.seed=noise.seed+4177;sculpt.frequency=.105;sculpt.fractal_octaves=2
+	var sculpt_detail:=FastNoiseLite.new();sculpt_detail.seed=noise.seed+7841;sculpt_detail.frequency=.24;sculpt_detail.fractal_octaves=2
+	var sculpt_protection:Dictionary=woods_sculpt_protection(low,width,depth) if region==0 else {}
+	var sculpt_cells:int=0
+	var sculpt_min:float=0.0
+	var sculpt_max:float=0.0
 	for y in range(depth):
 		for x in range(width):
 			var q=low+Vector2i(x,y)
@@ -3671,6 +3710,16 @@ func build_exterior_surface():
 					h=lerpf(h,shoulder,ridge*.86*(1.0-support*.65))
 					h-=depth_factor*(1.0-maxf(support,ridge))*(.22 if region==0 else .43)
 				h=minf(h,-.35)
+			var sculpt_change:float=0.0
+			if region==0 and not near and not habitat_tall.has(q) and not habitat_low.has(q) and not terrace_cells.has(q):
+				var sculpt_weights:Vector4=ecology.get(q,Vector4.ZERO)
+				var delta:float=woods_sculpt_delta(q,distance,support,ridge,sculpt_protection.get(q,0.0),sculpt_weights.z,sculpt,sculpt_detail)
+				var sculpted:float=minf(h+delta,-.35)
+				sculpt_change=sculpted-h
+				h=sculpted
+				if absf(sculpt_change)>.005:sculpt_cells+=1
+				sculpt_min=minf(sculpt_min,sculpt_change)
+				sculpt_max=maxf(sculpt_max,sculpt_change)
 			# Reserved tree and understory anchors use the same contact datum
 			# as their earlier placement pass. The playable plane stays untouched.
 			if region==0 and not near and (habitat_tall.has(q) or habitat_low.has(q)):
@@ -3690,6 +3739,10 @@ func build_exterior_surface():
 				# forest roots; retain the existing contact shadow below.
 				var woodland:float=smoothstep(-.36,.46,broad.get_noise_2d(q.x-18.0,q.y+27.0))
 				color=color.lerp(Color("#52673a"),woodland*.24*(.65+.35*support))
+				# Eroded gullies expose warm mineral soil, while raised shoulders
+				# retain a soft moss tint. Keep ecology/PBR moisture independent.
+				color=color.lerp(Color("#79674c"),smoothstep(.04,.45,-sculpt_change)*.30)
+				color=color.lerp(Color("#77834b"),smoothstep(.03,.38,sculpt_change)*.23)
 			elif region==1:
 				color=color.lerp(Color("#719b8d"),ridge*.55)
 			color=color.lerp(distant,depth_factor*.75*(1.0-ridge*.50))
@@ -3756,6 +3809,7 @@ func build_exterior_surface():
 			anchor_count+=1
 			max_contact_error=maxf(max_contact_error,absf(heights[local.y*width+local.x]-woods_contact_height(q,noise)))
 		print("KINDRIA_A40_CONTACT anchors=",anchor_count," max_terrain_datum_error=",max_contact_error)
+		print("KINDRIA_A40_15_SCULPT cells=",sculpt_cells," min_delta=",sculpt_min," max_delta=",sculpt_max," protected_vertices=",sculpt_protection.size()," max_height=",exterior_max_height)
 		print("KINDRIA_A40_3_ECOLOGY cells=",ecology.size()," canopy=",ecology_peak.x," understory=",ecology_peak.y," moisture=",ecology_peak.z," mineral=",ecology_peak.w)
 		build_woods_groundcover(low,width,depth,heights)
 		build_woods_distant_canopy(low,width,depth,heights)
@@ -4153,6 +4207,16 @@ func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFlo
 		var family:int=posmod(q.x*31+q.y*17+landscape_seed(),7)
 		if weights.z>.15 and family<4:family=2
 		elif weights.x>.25 and family==0:family=1
+		# Root silhouettes follow actual exposed banks instead of being
+		# distributed independently of the relief. Respect the existing
+		# footprint, clearance checks and root budget.
+		var slope_x:float=woods_micro_height(origin+Vector2(.40,0),low,width,depth,heights)-woods_micro_height(origin-Vector2(.40,0),low,width,depth,heights)
+		var slope_z:float=woods_micro_height(origin+Vector2(0,.40),low,width,depth,heights)-woods_micro_height(origin-Vector2(0,.40),low,width,depth,heights)
+		var bank:=Vector2(slope_x,slope_z)
+		if weights.z<=.15 and bank.length()>.12 and family in [0,1,4] and root_count<32:
+			family=1
+			axis=-bank.normalized()
+			cross_axis=Vector2(-axis.y,axis.x)
 		if family==0 and log_count<26:
 			var centers:=PackedVector3Array()
 			for j in range(5):
