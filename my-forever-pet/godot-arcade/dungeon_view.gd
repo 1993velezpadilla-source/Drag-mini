@@ -407,6 +407,10 @@ const WOODS_IMPORTED_PROP_CAP:int=18
 var woods_imported_prop_counts:Dictionary={}
 var woods_imported_understory_counts:Dictionary={}
 const WOODS_IMPORTED_UNDERSTORY_CAP:int=36
+# Only Android debug test exports opt in automatically; desktop review uses explicit flags.
+func woods_asset_review_enabled(flag:String)->bool:
+	if region!=0 or not OS.is_debug_build():return false
+	return OS.get_environment(flag)=="1" or (OS.get_name()=="Android" and ResourceLoader.exists("res://assets/a35_candidates/a35_commontree1.glb"))
 var habitat_large:Array[Vector2i]=[]
 var vista_large:Array[Vector2i]=[]
 var scenic_bounds:Array[AABB]=[]
@@ -2264,7 +2268,7 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 	var imported_placements:Dictionary={}
 	woods_imported_tree_count=0
 	woods_imported_tree_counts.clear()
-	if region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_A35_TREE_REVIEW")=="1":
+	if woods_asset_review_enabled("KINDRIA_A35_TREE_REVIEW"):
 		for id in WOODS_IMPORTED_TREE_IDS:
 			var parts:Array=rock_parts("res://assets/a35_candidates/a35_"+id+".glb")
 			if not parts.is_empty():
@@ -2389,7 +2393,7 @@ func fill_habitat_understory(wall_cells:Dictionary):
 	var moss_parts:Array=rock_parts(prefix+"_moss_understory.glb") if region==0 else []
 	var prop_parts:Dictionary={}
 	var prop_placements:Dictionary={}
-	if region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_A35_PROP_REVIEW")=="1":
+	if woods_asset_review_enabled("KINDRIA_A35_PROP_REVIEW"):
 		for id in ["root_cluster_01","tree_stump_02"]:
 			var parts:Array=rock_parts("res://assets/a35_candidates/a35_"+id+".glb")
 			if not parts.is_empty():
@@ -2398,7 +2402,7 @@ func fill_habitat_understory(wall_cells:Dictionary):
 	var understory_parts:Dictionary={}
 	var understory_placements:Dictionary={}
 	var understory_ids:Array[String]=[]
-	if region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_A35_UNDERSTORY_REVIEW")=="1":
+	if woods_asset_review_enabled("KINDRIA_A35_UNDERSTORY_REVIEW"):
 		for family in ["fern","flower","shrub","fungus","grass","rock"]:
 			var limit:int={"fern":1,"flower":5,"shrub":1,"fungus":2,"grass":4,"rock":6}[family]
 			for i in range(1,limit+1):
