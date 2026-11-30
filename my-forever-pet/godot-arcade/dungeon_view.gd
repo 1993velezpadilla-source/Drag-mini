@@ -420,6 +420,8 @@ var scenic_bounds:Array[AABB]=[]
 var vista_focus_points:Array[Vector3]=[]
 var habitat_variant_counts:Array[int]=[0,0,0]
 var woods_actual_species:Dictionary={}
+const WOODS_CANOPY_SHADOW_CAP:int=12
+var woods_canopy_shadow_count:int=0
 var woods_young_grove_count:int=0
 var woods_groundcover_count:int=0
 var woods_carpet_count:int=0
@@ -974,6 +976,9 @@ func refresh_daylight(force:bool=false)->void:
 	daylight_sun.light_color=sun_base*profile.sun
 	daylight_sun.light_energy=float([1.14,.90,.95][region])*energy.x
 	daylight_sun.rotation_degrees=Vector3(energy.w,-35,0)
+	if region==0:
+		# The key follows local time; changing azimuth also moves tree shadows.
+		daylight_sun.rotation_degrees.y=lerpf(-78.0,43.0,clampf((hour-5.0)/14.0,0.0,1.0))
 	daylight_environment.ambient_light_color=ambient_base*profile.ambient
 	daylight_environment.ambient_light_energy=float([.25,.36,.32][region])*energy.y
 	daylight_environment.background_color=palette[2].darkened(.55)*profile.background
@@ -1017,6 +1022,10 @@ func build_ui():
 	world=Node3D.new();viewport.add_child(world)
 	var env=WorldEnvironment.new();env.environment=Environment.new();env.environment.background_mode=Environment.BG_COLOR;env.environment.background_color=palette[2].darkened(.55);env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.environment.ambient_light_color=[Color("#a9c7bd"),Color("#a0cbdc"),Color("#b4afd9")][region];env.environment.ambient_light_energy=[.25,.36,.32][region];world.add_child(env)
 	var sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-48,-35,0);sun.light_color=[Color("#ffe5ac"),Color("#a6e5ff"),Color("#dccbff")][region];sun.light_energy=[1.14,.90,.95][region];sun.shadow_enabled=true;world.add_child(sun)
+	if region==0:
+		sun.directional_shadow_max_distance=26.0
+		sun.shadow_bias=.06
+		sun.shadow_normal_bias=.35
 	var fill=DirectionalLight3D.new();fill.rotation_degrees=Vector3(-35,145,0);fill.light_color=Color("#82b7bf") if region==0 else palette[3];fill.light_energy=.17 if region==0 else .23;fill.shadow_enabled=false;world.add_child(fill)
 	daylight_environment=env.environment;daylight_sun=sun;daylight_fill=fill
 	daylight_poll=10.0
@@ -2178,16 +2187,29 @@ void fragment(){
 		material.set_shader_parameter("is_falling",kind=="cascade" or kind=="cascade_foam")
 	exterior_motion_materials[kind]=material
 	return material
-func batch_exterior_parts(parts:Array,placements:Array[Transform3D]):
-	for chunk in exterior_chunks(placements).values():
+func batch_exterior_parts(parts:Array,placements:Array[Transform3D],cast_canopy:bool=false):
+	# Use the actual authored leaf silhouettes for nearby dappled shadows.
+	# A bounded subset casts shadows; remaining instances retain all geometry.
+	var shadowed:Array[Transform3D]=[]
+	var unshadowed:Array[Transform3D]=[]
+	for placement in placements:
+		var q:=Vector2i(roundi(placement.origin.x/1.4),roundi(placement.origin.z/1.4))
+		if region==0 and cast_canopy and woods_canopy_shadow_count<WOODS_CANOPY_SHADOW_CAP and int(exterior_distances.get(q,99))<=5:
+			shadowed.append(placement)
+			woods_canopy_shadow_count+=1
+		else:unshadowed.append(placement)
+	for chunk in exterior_chunks(unshadowed).values():
 		batch_parts(parts,chunk,false,true)
+		exterior_static_batches+=parts.size()
+	for chunk in exterior_chunks(shadowed).values():
+		batch_parts(parts,chunk,true,true)
 		exterior_static_batches+=parts.size()
 func build_exterior_world(wall_cells:Dictionary):
 	# Multi-source BFS provides exact distance bands in O(cells + exterior area).
 	# No decoration is added to the gameplay graph.
 	exterior_static_batches=0;exterior_motion_batches=0;exterior_motion_materials.clear()
 	exterior_groups.clear();exterior_vistas.clear();habitat_tall.clear();habitat_large.clear();vista_large.clear();scenic_bounds.clear();vista_focus_points.clear();habitat_variant_counts.assign([0,0,0]);habitat_low.clear();habitat_ground_candidates.clear();exterior_distances.clear();exterior_life.clear();exterior_life_parts.clear();exterior_life_centers.clear();exterior_clock=0.0
-	woods_actual_species.clear();woods_young_grove_count=0;woods_groundcover_count=0;woods_carpet_count=0;woods_hero_vista_count=0;woods_secondary_vista_count=0
+	woods_actual_species.clear();woods_canopy_shadow_count=0;woods_young_grove_count=0;woods_groundcover_count=0;woods_carpet_count=0;woods_hero_vista_count=0;woods_secondary_vista_count=0
 	var queue:Array[Vector2i]=[]
 	for q in run.cells:
 		exterior_distances[q]=0;queue.append(q)
@@ -2310,9 +2332,11 @@ func build_exterior_world(wall_cells:Dictionary):
 		exterior_groups.append(q)
 		if exterior_life_centers.size()<12:exterior_life_centers.append(center)
 	batch_exterior_parts(parts,placements)
-	batch_exterior_parts(young_parts,young_placements)
+	batch_exterior_parts(young_parts,young_placements,true)
 	woods_young_grove_count=young_placements.size()
-	if region==0:print("KINDRIA_A37_YOUNG_GROVES count=",woods_young_grove_count)
+	if region==0:
+		print("KINDRIA_A37_YOUNG_GROVES count=",woods_young_grove_count)
+		print("KINDRIA_A37_CANOPY_SHADOWS count=",woods_canopy_shadow_count," cap=",WOODS_CANOPY_SHADOW_CAP)
 	if exterior_life_centers.is_empty():
 		for q in exterior_vistas:
 			if exterior_life_centers.size()>=12:break
@@ -2473,13 +2497,13 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 		scenic_bounds.append(bounds)
 		habitat_tall.append(q)
 		if large:habitat_large.append(q)
-	batch_exterior_parts(tall_parts,tall_placements)
-	batch_exterior_parts(crystal_parts,crystal_placements)
+	batch_exterior_parts(tall_parts,tall_placements,true)
+	batch_exterior_parts(crystal_parts,crystal_placements,true)
 	batch_exterior_parts(ruin_parts,ruin_placements)
 	for id in woods_species:
 		var placements:Array[Transform3D]=[]
 		placements.assign(woods_species_placements[id])
-		batch_exterior_parts(woods_species[id],placements)
+		batch_exterior_parts(woods_species[id],placements,true)
 		print("KINDRIA_A37_TREE_SPECIES ",id," count=",placements.size())
 	for id in imported_parts:
 		var placements:Array[Transform3D]=[]
