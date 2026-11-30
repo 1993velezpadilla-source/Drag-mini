@@ -60,6 +60,23 @@ func audit()->void:
 		for pulse in material.get_shader_parameter("world_pulses"):
 			if pulse!=Vector4.ZERO:failures.append("expired material retained a pulse")
 	if ledger!=results or before!=[view.run.turns,view.run.hp,view.run.attack_serial,view.run.player]:failures.append("visual binding mutated gameplay")
+	# Same tile, same age: a strong fire move must move foliage more than a
+	# small projectile; a solar status ceremony must not imitate a blast.
+	var amplitudes: Dictionary = {}
+	for id in ["eos_262","eos_272","eos_223","eos_047"]:
+		view.combat_vfx_world.clear()
+		view.combat_vfx_world.queue_wave(id,"fire",0,{Vector2i.ZERO:{"effects":1} if id in ["eos_223","eos_047"] else {"damage":1}})
+		var fire_sites: Array = view.confirmed_material_sites()
+		if fire_sites.size()!=1:failures.append("missing Fire material site: "+id);continue
+		var fire_response: Vector4 = fire_sites[0].response
+		amplitudes[id]=absf(fire_response.y)
+		if fire_response.x>0.68:failures.append("Fire response escaped cell")
+	if amplitudes.size()==4:
+		if amplitudes.eos_272<=amplitudes.eos_262:failures.append("fire material intensity not differentiated")
+		if amplitudes.eos_223>=amplitudes.eos_262 or amplitudes.eos_047>=amplitudes.eos_262:failures.append("status ceremony displaced foliage like a damaging attack")
+	view.combat_vfx_world.clear()
+	view.update_exterior_world(0.0)
+	print("KINDRIA_WOODS_FIRE_MATERIALS profiles=",amplitudes.size()," failures=",failures.size())
 	view.free()
 	print("KINDRIA_VFX_MATERIAL_REACTIONS materials=6 sites=4 failures=",failures.size())
 	for failure in failures:push_error(failure)
