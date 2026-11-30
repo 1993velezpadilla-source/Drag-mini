@@ -424,6 +424,7 @@ var woods_botanical_hosts:Array[Dictionary]=[]
 var woods_water_hosts:Array[Dictionary]=[]
 var woods_micro_cells:Dictionary={}
 var woods_botanical_cells:Dictionary={}
+var woods_canopy_hosts:Array[Dictionary]=[]
 var vista_focus_points:Array[Vector3]=[]
 var habitat_variant_counts:Array[int]=[0,0,0]
 var woods_actual_species:Dictionary={}
@@ -2340,7 +2341,7 @@ func batch_exterior_parts(parts:Array,placements:Array[Transform3D],cast_canopy:
 		batch_parts(parts,chunk,true,true)
 		exterior_static_batches+=parts.size()
 func build_exterior_world(wall_cells:Dictionary):
-	woods_botanical_hosts.clear();woods_micro_cells.clear();woods_botanical_cells.clear();woods_water_hosts.clear()
+	woods_botanical_hosts.clear();woods_micro_cells.clear();woods_botanical_cells.clear();woods_water_hosts.clear();woods_canopy_hosts.clear()
 	# Multi-source BFS provides exact distance bands in O(cells + exterior area).
 	# No decoration is added to the gameplay graph.
 	exterior_static_batches=0;exterior_motion_batches=0;exterior_motion_materials.clear()
@@ -3758,6 +3759,7 @@ func build_exterior_surface():
 		print("KINDRIA_A40_3_ECOLOGY cells=",ecology.size()," canopy=",ecology_peak.x," understory=",ecology_peak.y," moisture=",ecology_peak.z," mineral=",ecology_peak.w)
 		build_woods_groundcover(low,width,depth,heights)
 		build_woods_distant_canopy(low,width,depth,heights)
+		build_woods_canopy_links(low,width,depth,heights)
 		# Give specialized wet-bank flora priority over generic litter.
 		build_woods_water_ecosystem(low,width,depth,heights)
 		build_woods_botanical_architecture(low,width,depth,heights,ecology)
@@ -3829,10 +3831,115 @@ func build_woods_distant_canopy(low:Vector2i,width:int,depth:int,heights:PackedF
 		if is_broad:broad_placements.append(placement)
 		else:narrow_placements.append(placement)
 		selected_cells.append(q)
+		woods_canopy_hosts.append({"parts":parts,"placement":placement,"cell":q})
+		scenic_bounds.append(bounds)
+		woods_botanical_cells[q]=true
 	batch_exterior_parts(narrow,narrow_placements)
 	batch_exterior_parts(broad,broad_placements)
 	woods_distant_grove_count=selected_cells.size()
 	print("KINDRIA_A37_DISTANT_CANOPY count=",woods_distant_grove_count," narrow=",narrow_placements.size()," broad=",broad_placements.size()," cap=",WOODS_DISTANT_GROVE_CAP)
+
+# A40.14: crown-to-crown composition using measured foliage meshes.
+# Crown projections may overlap; lower stem/ground footprints may not.
+func woods_crown_bounds(parts:Array,placement:Transform3D)->AABB:
+	var crown:=AABB()
+	var found:bool=false
+	for part in parts:
+		var source:Mesh=part.mesh
+		var label:String=String(part.get("node_name","")).to_lower()
+		for i in range(source.get_surface_count()):
+			var m:Material=source.surface_get_material(i)
+			if m!=null:label+=" "+String(m.resource_name).to_lower()
+		if not ("crown" in label or "canopy" in label or "foliage" in label or "leaf sprays" in label):continue
+		var bounds:AABB=(placement*part.transform)*source.get_aabb()
+		crown=crown.merge(bounds) if found else bounds
+		found=true
+	return crown
+
+func woods_crown_gap(a:AABB,b:AABB)->float:
+	var dx:float=maxf(0.0,maxf(a.position.x-b.end.x,b.position.x-a.end.x))
+	var dz:float=maxf(0.0,maxf(a.position.z-b.end.z,b.position.z-a.end.z))
+	return Vector2(dx,dz).length()
+
+func woods_canopy_placement_safe(bounds:AABB,crown:AABB,crowns:Array[AABB])->bool:
+	if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):return false
+	# Allow only shallow foliage overlaps. Reject any intersection involving
+	# the lower portion of either silhouette or an unrelated scenic object.
+	var foot:=AABB(bounds.position,Vector3(bounds.size.x,minf(bounds.size.y,.65),bounds.size.z))
+	for old in scenic_bounds:
+		if not old.intersects(bounds):continue
+		if old.intersects(foot):return false
+		var overlap:AABB=old.intersection(bounds)
+		if overlap.size.x<=0.0 or overlap.size.z<=0.0:continue
+		var crown_only:bool=false
+		for previous in crowns:
+			if previous.grow(.04).encloses(overlap) and crown.grow(.04).encloses(overlap):
+				var area:float=overlap.size.x*overlap.size.z
+				var cap:float=minf(previous.size.x*previous.size.z,crown.size.x*crown.size.z)*.20
+				if area<=cap:crown_only=true;break
+		if not crown_only:return false
+	return true
+
+func build_woods_canopy_links(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
+	var young:Array=rock_parts("res://assets/dungeon_forest_young_grove.glb")
+	var broad:Array=rock_parts("res://assets/dungeon_forest_distant_spreading.glb")
+	if young.is_empty() or broad.is_empty():return
+	var crowns:Array[AABB]=[]
+	for host in woods_botanical_hosts+woods_canopy_hosts:
+		var crown:=woods_crown_bounds(host.parts,host.placement)
+		if crown.has_volume():crowns.append(crown)
+	if crowns.size()<2:return
+	var candidates:Array[Vector2i]=woods_balanced_cells(habitat_ground_candidates,[3,4,5,6,7,8,9])
+	var used:Dictionary={}
+	var young_placements:Array[Transform3D]=[]
+	var broad_placements:Array[Transform3D]=[]
+	var connected:int=0
+	var sectors:Dictionary={}
+	for q in candidates:
+		if used.size()>=48:break
+		if used.has(q) or woods_botanical_cells.has(q) or run.cells.has(q) or habitat_tall.has(q) or habitat_low.has(q) or terrace_cells.has(q) or exterior_groups.has(q) or landmark_cells.has(q):continue
+		var local:Vector2i=q-low
+		if local.x<2 or local.y<2 or local.x>=width-2 or local.y>=depth-2:continue
+		var safe:bool=true
+		for vista in exterior_vistas:
+			if Vector2(q-vista).length_squared()<(12.0 if vista_large.has(vista) else 8.0):safe=false;break
+		if not safe:continue
+		for old in used:
+			if Vector2(q-old).length_squared()<3.0:safe=false;break
+		if not safe:continue
+		var band:int=int(exterior_distances.get(q,99))
+		var use_broad:bool=band>=6 and posmod(q.x*19+q.y*31+landscape_seed(),3)==0
+		var parts:Array=broad if use_broad else young
+		var size_value:float=lerpf(.78,1.12,float(posmod(q.x*29+q.y*17,11))/10.0)
+		var angle:float=float(posmod(q.x*37+q.y*13,24))*TAU/24.0
+		var center:=Vector3(q.x*1.4,0.0,q.y*1.4)
+		var placement:=Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(size_value,size_value*(1.05 if use_broad else .92),size_value)),center)
+		placement=woods_seat_vegetation(parts,placement,heights[local.y*width+local.x],.065)
+		var bounds:=measure_scenery(parts,placement)
+		var crown:=woods_crown_bounds(parts,placement)
+		if not crown.has_volume():continue
+		var nearest:float=INF
+		var second:float=INF
+		for previous in crowns:
+			var gap:float=woods_crown_gap(crown,previous)
+			if gap<nearest:second=nearest;nearest=gap
+			elif gap<second:second=gap
+		# A real bridge should be between two existing crown silhouettes,
+		# not a new isolated tree in an arbitrary empty exterior cell.
+		if nearest>1.30 or second>2.20:continue
+		if not woods_canopy_placement_safe(bounds,crown,crowns):continue
+		if use_broad:broad_placements.append(placement)
+		else:young_placements.append(placement)
+		if nearest<=.45 and second<=1.0:connected+=1
+		crowns.append(crown)
+		scenic_bounds.append(bounds)
+		woods_canopy_hosts.append({"parts":parts,"placement":placement,"cell":q})
+		woods_botanical_cells[q]=true
+		used[q]=true
+		sectors[Vector2i(floori(float(q.x)/4.0),floori(float(q.y)/4.0))]=true
+	batch_exterior_parts(young,young_placements)
+	batch_exterior_parts(broad,broad_placements)
+	print("KINDRIA_A40_14_CANOPY_LINKS total=",used.size()," strong_links=",connected," sectors=",sectors.size()," young=",young_placements.size()," broad=",broad_placements.size())
 
 # A40.12: connect mature canopy with a second, low-to-mid silhouette
 # layer. Real authored meshes, spatially balanced, no gameplay obstruction.
