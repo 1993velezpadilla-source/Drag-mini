@@ -178,6 +178,15 @@ func verify_scenery()->void:
 			failures.append("nature loop mode")
 		sound_checks+=1
 	print("KINDRIA_NATURE_AUDIO checks=",sound_checks," failures=",failures.size())
+	# A34.3: never exceed eight shafts and eight fog cards.
+	var mist_checks:int=0
+	for shafts in range(-2,19):
+		for mist in range(-2,19):
+			var actual:int=view.woods_atmosphere_slot_count(shafts,mist)
+			if actual!=clampi(shafts,0,8)+clampi(mist,0,8) or actual<0 or actual>16:
+				failures.append("Woods atmosphere slot budget")
+			mist_checks+=1
+	print("KINDRIA_WOODS_ATMOSPHERE_BUDGET checks=",mist_checks," failures=",failures.size())
 	print("KINDRIA_SCENERY_FALLBACK layouts=384 candidates=",candidates," clusters=",selected," checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)
 	view.free()
