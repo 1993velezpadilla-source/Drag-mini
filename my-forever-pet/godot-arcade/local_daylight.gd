@@ -56,6 +56,16 @@ static func woods_lighting(hour:float)->Vector4:
 	# x azimuth; y key scale; z ambient scale; w soft canopy sun strength.
 	return Vector4(azimuth,lerpf(1.0,1.08,golden),lerpf(1.12,.94,daylight),clampf(daylight*(1.0+.13*golden),0.0,1.0))
 
+# x real shadow opacity, y depth bias, z normal bias, w dapple contrast.
+# Keep softer moonlight and low-angle keys readable; preserve actual shadow
+# casting geometry and keep the cosmetic overlay subordinate to the sun.
+static func woods_shadow_profile(hour:float)->Vector4:
+	var h:float=fposmod(hour,24.0)
+	var air:=atmosphere(h)
+	var elevation:float=absf(float(profile(h).energy.w))
+	var low_sun:float=air.y*(1.0-smoothstep(29.0,48.0,elevation))
+	return Vector4(lerpf(.46,.88,air.y)-.10*low_sun,lerpf(.065,.045,air.y)+.015*low_sun,lerpf(.38,.28,air.y)+.08*low_sun,lerpf(.48,1.0,air.y)-.12*low_sun)
+
 static func local_hour()->float:
 	if OS.is_debug_build():
 		var value:String=OS.get_environment("KINDRIA_TEST_LOCAL_HOUR")

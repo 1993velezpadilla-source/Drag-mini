@@ -1011,6 +1011,10 @@ func refresh_daylight(force:bool=false)->void:
 		var cinematic:Vector4=LocalDaylight.woods_lighting(hour)
 		daylight_sun.rotation_degrees.y=cinematic.x
 		daylight_sun.light_energy*=cinematic.y
+		var shadow_profile:Vector4=LocalDaylight.woods_shadow_profile(hour)
+		daylight_sun.shadow_opacity=shadow_profile.x
+		daylight_sun.shadow_bias=shadow_profile.y
+		daylight_sun.shadow_normal_bias=shadow_profile.z
 		daylight_environment.ambient_light_energy*=cinematic.z
 		woods_atmosphere.w=cinematic.w
 		# Warm path-side fill at night, cooler complementary daylight fill.
@@ -1075,7 +1079,8 @@ func build_ui():
 	var env=WorldEnvironment.new();env.environment=Environment.new();env.environment.background_mode=Environment.BG_COLOR;env.environment.background_color=palette[2].darkened(.55);env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.environment.ambient_light_color=[Color("#a9c7bd"),Color("#a0cbdc"),Color("#b4afd9")][region];env.environment.ambient_light_energy=[.25,.36,.32][region];world.add_child(env)
 	var sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-48,-35,0);sun.light_color=[Color("#ffe5ac"),Color("#a6e5ff"),Color("#dccbff")][region];sun.light_energy=[1.14,.90,.95][region];sun.shadow_enabled=true;world.add_child(sun)
 	if region==0:
-		sun.directional_shadow_max_distance=26.0
+		sun.directional_shadow_max_distance=32.0
+		sun.directional_shadow_blend_splits=true
 		sun.shadow_bias=.06
 		sun.shadow_normal_bias=.35
 	var fill=DirectionalLight3D.new();fill.rotation_degrees=Vector3(-35,145,0);fill.light_color=Color("#82b7bf") if region==0 else palette[3];fill.light_energy=.17 if region==0 else .23;fill.shadow_enabled=false;world.add_child(fill)
@@ -5959,6 +5964,7 @@ uniform vec2 key_direction=vec2(1.0,0.0);
 uniform vec4 key_tint:source_color=vec4(1.0,.91,.57,1.0);
 uniform float twilight=0.0;
 uniform float key_elevation=.70;
+uniform float canopy_contrast=1.0;
 varying vec2 p;
 void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;}
 void fragment(){
@@ -5977,14 +5983,14 @@ void fragment(){
  leaf*=1.0-smoothstep(.15,.65,length(fwidth(q))*6.0);
  float shafts=smoothstep(0.15,1.25,sin(q.x*0.46+q.y*0.81)+0.32*sin(q.x*1.24-q.y*0.6));
  float sun=smoothstep(0.40,1.43,n+leaf*.24)*shafts;
- float shadow=(1.0-smoothstep(-1.36,-0.13,n))*0.19;
+ float shadow=(1.0-smoothstep(-1.36,-0.13,n))*0.14*canopy_contrast;
  float penumbra=smoothstep(0.12,1.0,n)*shafts;
  vec3 shade=mix(vec3(.075,.115,.18),vec3(.08,.17,.12),canopy_daylight);
  vec3 lit=mix(vec3(.32,.46,.73),key_tint.rgb,.75+.25*canopy_daylight);
  ALBEDO=mix(shade,lit,max(sun,penumbra*.42));
  // The overlay remains bounded so tactical tiles and sprite silhouettes
  // retain contrast even when the sun is near the horizon.
- ALPHA=max(shadow*mix(.45,1.0,canopy_daylight),min(.30,sun*.23+penumbra*.07)*mix(.18,1.0,canopy_daylight));
+ ALPHA=clamp(max(shadow*mix(.45,1.0,canopy_daylight),min(.26,sun*.19+penumbra*.07)*mix(.18,1.0,canopy_daylight)*canopy_contrast),0.0,.26);
 }""")
 	elif region==1:
 		# Animated nearest/second-nearest cellular edges. A single bounded 3x3
@@ -6090,6 +6096,7 @@ func update_living_ambient(dt:float):
 		set_fx_uniform(forest_light_overlay.material_override,&"key_elevation",woods_cinematic_elevation)
 		set_fx_uniform(forest_light_overlay.material_override,&"key_tint",woods_cinematic_tint)
 		set_fx_uniform(forest_light_overlay.material_override,&"twilight",woods_cinematic_twilight)
+		set_fx_uniform(forest_light_overlay.material_override,&"canopy_contrast",LocalDaylight.woods_shadow_profile(daylight_last_sample).w)
 	var player_center:=pos(run.player)
 	var recheck_range:bool=ambient_range_recheck(player_center)
 	var primary_mesh:MultiMesh=ambient_batches[0].multimesh

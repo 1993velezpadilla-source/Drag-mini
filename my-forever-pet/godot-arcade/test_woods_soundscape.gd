@@ -81,6 +81,16 @@ func verify()->void:
 			for combat in [false,true]:
 				var reflect:=Soundscape.reflection_profile(zone,combat)
 				check(reflect.is_finite() and reflect.x>=.179 and reflect.x<=.501 and reflect.y>=.539 and reflect.y<=.851 and reflect.z>=0.0 and reflect.z<=.106 and reflect.w>=12.0 and reflect.w<=38.0,"bounded outdoor reverb")
+	var noon_shadow:=Soundscape.Clock.woods_shadow_profile(12.0)
+	var night_shadow:=Soundscape.Clock.woods_shadow_profile(0.0)
+	check(noon_shadow.x>night_shadow.x and noon_shadow.w>night_shadow.w,"day and night shadow contrast")
+	check(night_shadow.is_equal_approx(Soundscape.Clock.woods_shadow_profile(24.0)),"shadow midnight continuity")
+	var previous_shadow:=night_shadow
+	for minute in range(1441):
+		var shadow:=Soundscape.Clock.woods_shadow_profile(float(minute)/60.0)
+		check(shadow.is_finite() and shadow.x>=.45 and shadow.x<=.89 and shadow.y>=.044 and shadow.y<=.081 and shadow.z>=.279 and shadow.z<=.461 and shadow.w>=.47 and shadow.w<=1.001,"shadow profile bounds")
+		check(shadow.distance_to(previous_shadow)<.04,"smooth local hour shadows")
+		previous_shadow=shadow
 	for hour in range(1441):
 		var h:float=float(hour)/60.0
 		var mix:Vector3=Soundscape.mix_for_hour(h)
