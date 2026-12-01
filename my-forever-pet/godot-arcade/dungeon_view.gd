@@ -467,6 +467,8 @@ var woods_ambient:MultiMeshInstance3D
 var woods_ambient_material:ShaderMaterial
 var woods_dragonflies:MultiMeshInstance3D
 var woods_dragonfly_material:ShaderMaterial
+var woods_butterflies:MultiMeshInstance3D
+var woods_butterfly_material:ShaderMaterial
 const WOODS_ATMOSPHERE_CAP:int=8
 var woods_atmosphere_batch:MultiMeshInstance3D
 var woods_atmosphere_material:ShaderMaterial
@@ -3237,6 +3239,8 @@ func cascade_sound_loop()->AudioStreamWAV:
 func clear_cascade_ambience()->void:
 	woods_dragonflies=null
 	woods_dragonfly_material=null
+	woods_butterflies=null
+	woods_butterfly_material=null
 	woods_ambient=null
 	woods_ambient_material=null
 	woods_atmosphere_batch=null
@@ -3355,6 +3359,7 @@ func build_woods_grounded_air(low:Vector2i,width:int,depth:int,heights:PackedFlo
 			if Vector2(previous.x-center.x,previous.z-center.z).length_squared()<4.0:spaced=false;break
 		if spaced:anchors.append(center)
 	build_woods_ambient(anchors)
+	build_woods_butterflies(anchors)
 	build_woods_atmosphere(low,width,depth,heights,ecology)
 	print("KINDRIA_A40_18_AIR anchors=",anchors.size()," motes=",woods_ambient_count(anchors.size())," air_layers=",woods_atmosphere_bounds.size())
 
@@ -3588,6 +3593,10 @@ void fragment(){
 
 func update_exterior_world(dt:float):
 	exterior_clock+=clampf(dt,0.0,.25)
+	if is_instance_valid(woods_butterflies) and woods_butterfly_material!=null:
+		set_fx_uniform(woods_butterfly_material,&"scene_time",exterior_clock)
+		set_fx_uniform(woods_butterfly_material,&"daylight_life",woods_atmosphere.y)
+		set_fx_uniform(woods_butterfly_material,&"twilight",woods_cinematic_twilight)
 	if is_instance_valid(woods_dragonflies) and woods_dragonfly_material!=null:
 		set_fx_uniform(woods_dragonfly_material,&"scene_time",exterior_clock)
 		set_fx_uniform(woods_dragonfly_material,&"daylight_life",woods_atmosphere.y)
@@ -5289,6 +5298,114 @@ func build_woods_water_ecosystem(low:Vector2i,width:int,depth:int,heights:Packed
 
 # A40.8: sculpted dragonflies, not camera-facing particles. Separate
 # body and wing weights let the wing roots stay joined during animation.
+# A44.1: folded butterfly wing meshes and articulated body.
+func woods_butterfly_mesh()->ArrayMesh:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var spine:=PackedVector3Array([Vector3(0,0,-.076),Vector3(0,0,-.028),Vector3(0,0,.027),Vector3(0,0,.084)])
+	woods_micro_tube(st,spine,PackedFloat32Array([.009,.015,.013,.004]),Color("#392a24"),Color("#736045"),10)
+	for side in [-1.0,1.0]:
+		var sign_value:float=float(side)
+		for pair in range(2):
+			var root:=Vector3(sign_value*.009,.004,-.027 if pair==0 else .022)
+			var outline:=PackedVector3Array()
+			var span:float=.145 if pair==0 else .108
+			var length_value:float=.072 if pair==0 else .058
+			for k in range(17):
+				var angle:float=-PI*.5+PI*float(k)/16.0
+				var swell:float=pow(maxf(0.0,cos(angle)),.72)
+				var scallop:float=1.0-.065*pow(.5+.5*cos(angle*10.0),3.0)
+				outline.append(root+Vector3(sign_value*span*swell*scallop,.009*swell,length_value*sin(angle)))
+			var center:=root+Vector3(sign_value*span*.43,.014,0)
+			for k in range(outline.size()-1):
+				for vtx in [center,outline[k],outline[k+1]]:
+					var weight:float=clampf((absf(vtx.x)-.009)/span,0.0,1.0)
+					st.set_normal(Vector3.UP)
+					st.set_color(Color("#d9a84a").lerp(Color("#754025"),smoothstep(.62,.96,weight)))
+					st.set_uv(Vector2(weight,1.0))
+					st.add_vertex(vtx)
+			for k in [3,6,10,13]:
+				var tip:Vector3=outline[k]+Vector3.UP*.001
+				for vtx in [root+Vector3.UP*.002,tip,tip.lerp(center,.08)+Vector3(0,.001,.0015)]:
+					st.set_normal(Vector3.UP)
+					st.set_color(Color("#563822"))
+					st.set_uv(Vector2(clampf((absf(vtx.x)-.009)/span,0.0,1.0),1.0))
+					st.add_vertex(vtx)
+		woods_micro_tube(st,PackedVector3Array([Vector3(sign_value*.006,.006,-.069),Vector3(sign_value*.018,.023,-.098),Vector3(sign_value*.035,.026,-.117)]),PackedFloat32Array([.003,.002,.001]),Color("#392a24"),Color("#736045"),6)
+	return st.commit()
+
+func build_woods_butterflies(anchors:Array[Vector3])->void:
+	if region!=0 or anchors.is_empty() or not is_instance_valid(geometry):return
+	var transforms:Array[Transform3D]=[]
+	var seeds:Array[Color]=[]
+	for i in range(anchors.size()):
+		var anchor:Vector3=anchors[i]
+		for j in range(2):
+			var phase:float=float(i*2+j)*2.399963
+			var center:Vector3=anchor+Vector3(cos(phase)*.30,.85+float(j)*.36,sin(phase)*.30)
+			# Conservative swept bounds include rotation, wings and orbit.
+			var bounds:=AABB(center-Vector3(.65,.32,.65),Vector3(1.30,.64,1.30))
+			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+			transforms.append(Transform3D(Basis(Vector3.UP,phase),center))
+			seeds.append(Color(float(posmod(i*37+j*17,97))/97.0,float(posmod(i+j,3))*.5,.8+.2*float(j),1.0))
+	if transforms.is_empty():return
+	var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
+uniform float scene_time=0.0;
+uniform float daylight_life=1.0;
+uniform float twilight=0.0;
+varying float wing;
+varying float weight;
+varying float species;
+void vertex(){
+ wing=UV.y;
+ weight=UV.x;
+ species=INSTANCE_CUSTOM.y;
+ float seed=INSTANCE_CUSTOM.x*6.283185;
+ float phase=scene_time*.72*INSTANCE_CUSTOM.z+seed;
+ float active=smoothstep(.02,.34,daylight_life);
+ float flap=sin(scene_time*20.0+seed*4.0)*.85+.20;
+ float span=max(abs(VERTEX.x)-.009,0.0);
+ VERTEX.x=mix(VERTEX.x,sign(VERTEX.x)*(.009+span*cos(flap)),wing);
+ VERTEX.y+=wing*span*sin(flap);
+ float yaw=sin(phase)*.8+cos(phase*1.7)*.34;
+ mat2 turn=mat2(vec2(cos(yaw),sin(yaw)),vec2(-sin(yaw),cos(yaw)));
+ VERTEX.xz=turn*VERTEX.xz;
+ NORMAL.xz=turn*NORMAL.xz;
+ VERTEX*=mix(.001,1.0,active);
+ VERTEX+=vec3(sin(phase)*.32,sin(phase*1.6)*.12,cos(phase*1.3)*.28);
+}
+void fragment(){
+ vec3 tint=COLOR.rgb;
+ vec3 pattern=mix(vec3(.91,.54,.22),vec3(.43,.68,.93),smoothstep(.0,.5,species));
+ pattern=mix(pattern,vec3(.82,.69,.37),smoothstep(.5,1.0,species));
+ float edge=smoothstep(.55,.98,weight);
+ ALBEDO=mix(tint,mix(pattern,vec3(.20,.13,.09),edge),wing*.52);
+ ROUGHNESS=.66;
+ SPECULAR=.28;
+ EMISSION=ALBEDO*wing*twilight*.025;
+}"""
+	woods_butterfly_material=ShaderMaterial.new()
+	woods_butterfly_material.shader=shader
+	woods_butterfly_material.set_shader_parameter("daylight_life",woods_atmosphere.y)
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_custom_data=true
+	mm.mesh=woods_butterfly_mesh()
+	mm.instance_count=transforms.size()
+	for i in range(transforms.size()):
+		mm.set_instance_transform(i,transforms[i])
+		mm.set_instance_custom_data(i,seeds[i])
+	woods_butterflies=MultiMeshInstance3D.new()
+	woods_butterflies.name="WhisperwoodButterflies"
+	woods_butterflies.multimesh=mm
+	woods_butterflies.material_override=woods_butterfly_material
+	woods_butterflies.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	woods_butterflies.extra_cull_margin=.65
+	geometry.add_child(woods_butterflies)
+	print("KINDRIA_A44_WILDLIFE butterflies=",transforms.size()," anchors=",anchors.size())
+
 func woods_dragonfly_mesh()->ArrayMesh:
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
