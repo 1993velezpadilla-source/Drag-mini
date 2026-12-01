@@ -7,6 +7,10 @@ const RATE:int=16000
 const PREMIUM_NATURE_PATHS:Array[String]=["res://assets/whisperwood_audio/wind.wav","res://assets/whisperwood_audio/birds.wav","res://assets/whisperwood_audio/crickets.wav","res://assets/whisperwood_audio/leaves.wav"]
 const CASCADE_RECORDING:String="res://assets/whisperwood_audio/waterfall.wav"
 var premium_cascade:AudioStreamWAV
+# x canopy enclosure, y water proximity. Smooth independent weights.
+var zone_mix:Vector2=Vector2.ZERO
+var zone_target:Vector2=Vector2.ZERO
+var zone_timer:float=0.0
 var scope_texture:Texture2D
 var scope_image:Image
 var reaction_leaf_wait:float=0.0
@@ -176,6 +180,9 @@ func set_active(active:bool)->void:
 				player.stop()
 				player.volume_db=-80.0
 		gains=Vector3.ZERO
+		zone_mix=Vector2.ZERO
+		zone_target=Vector2.ZERO
+		zone_timer=0.0
 		reaction_leaf_gain=0.0
 		reaction_leaf_wait=0.0
 		scope_texture=null
@@ -241,6 +248,40 @@ func update_voice_depth(player,focus:Vector3,world:Node3D)->void:
 	var profile:=depth_profile(Vector2(at.x-focus.x,at.z-focus.z).length())
 	player.set_meta("woods_depth_gain",profile.x)
 	player.attenuation_filter_cutoff_hz=profile.y
+
+# Canopy density comes from actual accepted tree placements, not random zones.
+# Water proximity comes from existing cascade emitters at verified landings.
+static func zone_sample(focus:Vector3,canopies:Array,water:Array)->Vector2:
+	var cover:float=0.0
+	for at in canopies:
+		if not at is Vector3:continue
+		var d:=Vector2(at.x-focus.x,at.z-focus.z).length()
+		cover+=1.0-smoothstep(1.5,6.5,d)
+	var wet:float=0.0
+	for at in water:
+		if not at is Vector3:continue
+		var d:=Vector2(at.x-focus.x,at.z-focus.z).length()
+		wet=maxf(wet,1.0-smoothstep(1.5,9.0,d))
+	return Vector2(smoothstep(0.0,4.5,cover),wet)
+
+# Wind is more exposed in open clearings, leaves increase beneath canopy,
+# and insects have a subtle preference for humid waterside habitat.
+static func zone_gains(zone:Vector2)->Vector4:
+	var z:=zone.clamp(Vector2.ZERO,Vector2.ONE)
+	return Vector4(lerpf(1.18,.72,z.x),lerpf(.84,1.13,z.x),lerpf(.88,1.16,z.y),lerpf(.58,1.25,z.x))
+
+func sample_current_zone(focus:Vector3,world:Node3D)->Vector2:
+	var view:=get_parent()
+	var canopies:Array[Vector3]=[]
+	var water:Array[Vector3]=[]
+	if is_instance_valid(view) and "woods_canopy_hosts" in view:
+		for host in view.get("woods_canopy_hosts"):
+			var placement:Transform3D=host.get("placement",Transform3D.IDENTITY)
+			if host.has("placement"):canopies.append(placement.origin)
+	for player in cascade_players():
+		if is_instance_valid(player) and not player.is_queued_for_deletion():
+			water.append(world.to_local(player.global_position))
+	return zone_sample(focus,canopies,water)
 
 func position_event(player,kind:int)->bool:
 	if not player is AudioStreamPlayer3D:return true
@@ -385,12 +426,16 @@ func advance(dt:float,combat_active:bool=false)->void:
 	bird_wait-=delta
 	cricket_wait-=delta
 	leaf_wait-=delta
+	zone_timer+=delta
 	reaction_leaf_wait=maxf(0.0,reaction_leaf_wait-delta)
 	if not leaves.playing:reaction_leaf_gain=0.0
 	# Quiet ambience under combat; ramp gains at 10 Hz, not each frame.
 	if mix_timer>=.1:
-		var mix_target:Vector3=target*(.40 if combat_active else 1.0)
-		gains=gains.lerp(mix_target,1.0-exp(-mix_timer*2.0))
+		var mix_dt:float=mix_timer
+		zone_mix=zone_mix.lerp(zone_target,1.0-exp(-mix_dt*1.5))
+		var habitat:=zone_gains(zone_mix)
+		var mix_target:Vector3=target*Vector3(habitat.x,habitat.y,habitat.z)*(.40 if combat_active else 1.0)
+		gains=gains.lerp(mix_target,1.0-exp(-mix_dt*2.0))
 		cascade_gain=lerpf(cascade_gain,cascade_mix(combat_active),1.0-exp(-mix_timer*3.0))
 		var reaction_blend:float=1.0-exp(-mix_timer*5.0)
 		mix_timer=0.0
@@ -400,10 +445,13 @@ func advance(dt:float,combat_active:bool=false)->void:
 			var pet:Node3D=view.get("pet") as Node3D
 			if is_instance_valid(pet):
 				var focus:=world.to_local(pet.global_position)
+				if zone_timer>=.35:
+					zone_target=sample_current_zone(focus,world)
+					zone_timer=0.0
 				for voice_player in [birds,crickets,leaves]:
 					if is_instance_valid(voice_player) and voice_player.playing:update_voice_depth(voice_player,focus,world)
 		apply_gain(wind,gains.x);apply_gain(birds,gains.y);apply_gain(crickets,gains.z)
-		apply_gain(leaves,maxf(gains.x*.72,reaction_leaf_gain))
+		apply_gain(leaves,maxf(gains.x*.72*habitat.w,reaction_leaf_gain))
 		var context:=current_reaction_context()
 		var cascades:=cascade_players()
 		for index in range(cascades.size()):
