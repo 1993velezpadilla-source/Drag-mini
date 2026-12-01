@@ -2061,6 +2061,21 @@ func woods_art_profile(floor_id:int)->Vector4:
 func woods_ground_pigment(floor_id:int)->Color:
 	return [Color("#929b77"),Color("#78968a"),Color("#a09470")][clampi(floor_id-1,0,2)]
 
+# Shared, locally baked 4K maps. Missing assets leave the original animated
+# materials fully operational. No runtime downloads or per-instance textures.
+func bind_woods_surface_maps(material:ShaderMaterial,family:String)->void:
+	var root:String="res://assets/whisperwood_surfaces/"+family
+	var surface_path:String=root+"_surface.png"
+	var normal_path:String=root+"_normal.png"
+	if not ResourceLoader.exists(surface_path) or not ResourceLoader.exists(normal_path):return
+	var surface_map:Texture2D=load(surface_path) as Texture2D
+	var normal_map:Texture2D=load(normal_path) as Texture2D
+	if surface_map==null or normal_map==null:return
+	if surface_map.get_width()!=normal_map.get_width() or surface_map.get_height()!=normal_map.get_height():return
+	material.set_shader_parameter("premium_surface",surface_map)
+	material.set_shader_parameter("premium_normal",normal_map)
+	material.set_shader_parameter("premium_detail",1.0)
+
 func forest_wind_material(original:StandardMaterial3D)->ShaderMaterial:
 	var name:String=original.resource_name.to_lower()
 	if region!=0 or name not in FOREST_WIND_MATERIALS or original.albedo_texture!=null:return null
@@ -2073,6 +2088,9 @@ uniform float scene_time=0.0;
 uniform vec4 base_color:source_color=vec4(0.1,0.3,0.1,1.0);
 uniform float leaf_roughness=0.8;
 uniform bool crown_leaf_uv=false;
+uniform sampler2D premium_surface:hint_default_white,filter_linear_mipmap,repeat_enable;
+uniform sampler2D premium_normal:hint_normal,filter_linear_mipmap,repeat_enable;
+uniform float premium_detail=0.0;
 uniform vec4 forest_profile=vec4(1.0);
 uniform vec4 forest_air=vec4(0.0,1.0,0.0,1.0);
 uniform vec2 player_center=vec2(-999.0);
@@ -2182,7 +2200,14 @@ void fragment(){
  vec3 air_tint=mix(vec3(.17,.25,.35),vec3(.32,.42,.31),forest_air.y);
  air_tint=mix(air_tint,vec3(.32,.40,.39),forest_air.z*.55);
  ALBEDO=mix(pigment,air_tint,air_depth*(.10+.06*forest_air.z));
- ROUGHNESS=leaf_roughness;
+ vec2 detail_uv=crown_leaf_uv?UV:leaf_local.xz*2.0;
+ vec3 fine_surface=texture(premium_surface,detail_uv).rgb;
+ ALBEDO*=mix(1.0,.70+.36*fine_surface.r,premium_detail);
+ ROUGHNESS=mix(leaf_roughness,fine_surface.g,premium_detail*.55);
+ if(crown_leaf_uv && premium_detail>0.0){
+  NORMAL_MAP=texture(premium_normal,UV).rgb;
+  NORMAL_MAP_DEPTH=.32*premium_detail;
+ }
 }"""
 	var material:=ShaderMaterial.new()
 	material.shader=shader
@@ -2191,6 +2216,7 @@ void fragment(){
 	material.set_shader_parameter("crown_leaf_uv",name.begins_with("woodland crown "))
 	material.set_shader_parameter("forest_profile",landscape_wind())
 	material.set_shader_parameter("player_center",Vector2(-999.0,-999.0))
+	bind_woods_surface_maps(material,"leaf")
 	exterior_motion_materials[key]=material
 	return material
 
@@ -2294,6 +2320,9 @@ uniform float scene_time=0.0;
 uniform vec4 base_color:source_color=vec4(0.1,0.6,0.7,1.0);
 uniform bool is_foam=false;
 uniform bool is_falling=false;
+uniform sampler2D premium_surface:hint_default_white,filter_linear_mipmap,repeat_enable;
+uniform sampler2D premium_normal:hint_normal,filter_linear_mipmap,repeat_enable;
+uniform float premium_detail=0.0;
 uniform vec4 woods_heat=vec4(0.0);
 uniform vec4 combat_pulse=vec4(0.0);
 uniform vec4 combat_response=vec4(0.0);
@@ -2364,7 +2393,10 @@ void fragment(){
  float drift=water_noise(uv*.47+vec2(.2,scene_time*.16));
  float broad=water_noise(uv+vec2(drift*.83,0.0));
  float fine=water_noise(uv*vec2(2.3,1.7)+vec2(drift*.45,-scene_time*.7));
- float ripple=mix(broad,fine,.35);
+ vec2 premium_uv=uv*vec2(.17,.09)+vec2(drift*.07,0.0);
+ vec3 flow_detail=texture(premium_surface,premium_uv).rgb;
+ vec2 capillary_normal=texture(premium_normal,premium_uv).rg*2.0-1.0;
+ float ripple=mix(mix(broad,fine,.35),flow_detail.b,premium_detail*.23);
  float filaments=smoothstep(.47,.81,broad)*smoothstep(.24,.76,fine);
  float cascade=smoothstep(.60,.86,water_noise(uv*vec2(.6,2.2)));
  float shimmer=.28*ripple+.48*filaments+.24*cascade;
@@ -2434,7 +2466,7 @@ void fragment(){
   vec3 pressure=(VIEW_MATRIX*vec4(radial.x,0.0,radial.y,0.0)).xyz/max(length(radial),.20);
   pressure-=n*dot(n,pressure);
   float pressure_strength=broad_hit*scope_response.z*broad_oscillation*(is_falling?.09:.20);
-  NORMAL=normalize(n+amplitude*(tangent_x*wave_x+tangent_flow*wave_flow)+pressure*pressure_strength);
+  NORMAL=normalize(n+amplitude*(tangent_x*wave_x+tangent_flow*wave_flow)+pressure*pressure_strength+premium_detail*.095*(tangent_x*capillary_normal.x+tangent_flow*capillary_normal.y));
  }
  vec3 water_color=mix(base_color.rgb*.58,base_color.rgb*1.18,ripple);
  if(!is_falling && !is_foam){
@@ -2452,7 +2484,8 @@ void fragment(){
  thermal=clamp(thermal,0.0,1.0);
  float disturbance=thermal*(0.55+0.45*sin(local_p.x*39.0+local_p.z*27.0-scene_time*19.0));
  ALBEDO=mix(ALBEDO,vec3(0.80,0.66,0.45),clamp(thermal*0.16+thermal_rim*0.14,0.0,0.27));
- ROUGHNESS=clamp((is_foam?.64:.15)+.19*(1.0-ripple)+air*.10+disturbance*.20,.15,.88);
+ ALBEDO*=mix(1.0,.78+.29*flow_detail.r,premium_detail);
+ ROUGHNESS=clamp((is_foam?.64:.15)+.19*(1.0-ripple)+air*.10+disturbance*.20+premium_detail*(flow_detail.g-.25)*.20,.15,.88);
  SPECULAR=is_foam?.22:.48;
  vec3 glint=mix(base_color.rgb,vec3(0.88,0.98,0.91),is_foam?0.52:0.23);
  EMISSION=glint*clamp(shimmer,0.0,1.5)*(is_foam?0.15:0.045)+vec3(1.0,0.42,0.14)*clamp(thermal_rim*0.18+disturbance*0.08,0.0,0.25);
@@ -2462,6 +2495,7 @@ void fragment(){
 	if kind!="kelp":
 		material.set_shader_parameter("is_foam",kind=="foam" or kind=="cascade_foam")
 		material.set_shader_parameter("is_falling",kind=="cascade" or kind=="cascade_foam")
+		bind_woods_surface_maps(material,"water")
 	exterior_motion_materials[kind]=material
 	return material
 func batch_exterior_parts(parts:Array,placements:Array[Transform3D],cast_canopy:bool=false):
