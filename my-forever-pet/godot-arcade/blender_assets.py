@@ -987,6 +987,41 @@ def dungeon_surface(m,tint,seed,kind):
 for m,c,seed,kind in [(foreststone,(.29,.34,.27),431,'woods_stone'),(forestedge,(.35,.39,.30),432,'woods_stone'),(reefstone,(.14,.30,.36),433,'reef'),(reefedge,(.22,.43,.47),434,'reef'),(astralstone,(.25,.20,.34),435,'stone'),(astraledge,(.35,.30,.47),436,'stone'),(bark,(.265,.185,.115),437,'woods_bark'),(moss,(.15,.32,.11),438,'woods_moss'),(coral,(.70,.29,.24),439,'coral'),(coral2,(.44,.20,.43),440,'coral')]:
  dungeon_surface(m,c,seed,kind)
 # Organic rock silhouette: irregular profiles, rounded bevels and outward normals.
+def sculpt_rock_moss(rock,seed):
+ # A42.2: moss is an offset relief mesh extracted from the actual rock
+ # surface. No detached spheres, no new collision, no separate placement.
+ mesh=rock.data
+ verts=[];faces=[];source_faces=[];index={}
+ phase=seed*.173
+ for face in mesh.polygons:
+  center=face.center
+  x,y,z=center.x,center.y,center.z
+  patch=.50+.24*math.sin(x*7.7+phase+math.sin(y*4))+.19*math.cos(y*9.1-z*5.2+phase)
+  if z<-.08 or face.normal.z<.20 or patch<.52:continue
+  indices=[]
+  for vi in face.vertices:
+   if vi not in index:
+    vertex=mesh.vertices[vi];co=vertex.co
+    grain=.5+.5*math.sin(co.x*43+phase)*math.cos(co.y*39-co.z*21)
+    thickness=.009+.017*grain
+    index[vi]=len(verts)
+    verts.append(tuple(co+vertex.normal*thickness))
+   indices.append(index[vi])
+  faces.append(tuple(indices));source_faces.append(face.index)
+ if not faces:return
+ overlay=bpy.data.meshes.new('surface-conforming sculpted moss');overlay.from_pydata(verts,[],faces);overlay.update()
+ obj=bpy.data.objects.new('surface-conforming sculpted moss',overlay);bpy.context.collection.objects.link(obj)
+ obj.location=rock.location.copy();obj.rotation_euler=rock.rotation_euler.copy();obj.scale=rock.scale.copy()
+ obj.data.materials.append(moss)
+ uv=overlay.uv_layers.new(name='Moss surface UV')
+ src_uv=mesh.uv_layers.active
+ for face,source_index in zip(overlay.polygons,source_faces):
+  face.use_smooth=True
+  source=mesh.polygons[source_index]
+  for li,si in zip(face.loop_indices,source.loop_indices):
+   uv.data[li].uv=src_uv.data[si].uv
+ return obj
+
 def natural_rock(p,size,m,seed,premium=False):
  rng=random.Random(seed)
  bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=5 if premium else 2,radius=1,location=v(p))
@@ -1018,6 +1053,7 @@ def natural_rock(p,size,m,seed,premium=False):
   axis=max(range(3),key=lambda i:abs(face.normal[i]));axes=[i for i in range(3) if i!=axis]
   for li in face.loop_indices:
    co=o.data.vertices[o.data.loops[li].vertex_index].co;uv.data[li].uv=(co[axes[0]]*.45+.5,co[axes[1]]*.45+.5)
+ if premium and m in (foreststone,forestedge):sculpt_rock_moss(o,seed)
  return o
 def fern_frond(p,a,length,m,pairs=5):
  # Compound fern: a curved central rachis and eight individually shaped pinnae.
