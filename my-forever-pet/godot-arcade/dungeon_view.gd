@@ -3111,7 +3111,13 @@ func score_vista(bounds:AABB,focus:Vector3)->float:
 	var side_preference=1.0-absf(absf(delta.x)-2.8)/half_width
 	# Reward a readable off-center landmark, not a centered foreground obstruction.
 	var front_penalty=maxf(0.0,delta.z-1.0)*.10
-	return visible*5.0+side_preference-absf(screen_y-1.6)*.23-front_penalty
+	var score:float=visible*5.0+side_preference-absf(screen_y-1.6)*.23-front_penalty
+	# A44.21: soft composition preference, never a new placement veto.
+	# Use fixed portrait reference aspects so a device resize cannot change
+	# procedural placement or move authored landmarks during gameplay.
+	if region==0:
+		score+=RenderQuality.portrait_vista_bonus(bounds,focus,DUNGEON_CAMERA_WIDTH,camera_up)
+	return score
 func camera_ray_blocked(bounds:AABB,target:Vector3)->bool:
 	# Orthographic sight lines are parallel at every player location.
 	# Only test forward from the target toward the camera.

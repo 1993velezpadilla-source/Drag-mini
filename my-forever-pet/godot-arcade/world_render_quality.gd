@@ -24,3 +24,23 @@ static func portrait_settings_rect(screen:Vector2)->Rect2:
 	var top:float=minf(74.0,safe.y*.18)
 	var height:float=minf(510.0,safe.y-top-8.0)
 	return Rect2(Vector2(safe.x-width-8.0,top),Vector2(width,height))
+
+# Orthographic AABB projection, independent of render pixels. Average the
+# visible area over compact and tall portrait gameplay fields.
+static func portrait_vista_bonus(bounds:AABB,focus:Vector3,width:float,up:Vector3)->float:
+	var delta:=bounds.get_center()-focus
+	var half:=bounds.size*.5
+	var center_y:float=delta.dot(up)
+	var extent_y:float=absf(up.x)*half.x+absf(up.y)*half.y+absf(up.z)*half.z
+	var half_width:float=width*.5
+	var x_overlap:float=maxf(0.0,minf(delta.x+half.x,half_width)-maxf(delta.x-half.x,-half_width))
+	var x_fraction:float=clampf(x_overlap/maxf(.01,half.x*2.0),0.0,1.0)
+	var coverage:float=0.0
+	for aspect in [1.15,1.45,1.75]:
+		var half_height:float=half_width*float(aspect)
+		var overlap:float=maxf(0.0,minf(center_y+extent_y,half_height)-maxf(center_y-extent_y,-half_height))
+		coverage+=clampf(overlap/maxf(.01,2.0*extent_y),0.0,1.0)*x_fraction/3.0
+	# Encourage upper/side framing, not a bright landmark behind the actor.
+	var upper:float=smoothstep(-.4,1.6,center_y)*(1.0-smoothstep(3.5,7.0,center_y))
+	var side:float=smoothstep(.6,2.4,absf(delta.x))*(1.0-smoothstep(3.8,6.2,absf(delta.x)))
+	return coverage*(.60+.26*upper+.18*side)

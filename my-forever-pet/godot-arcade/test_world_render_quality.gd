@@ -16,6 +16,18 @@ func verify()->void:
 			check(panel.position.x>=8.0 and panel.position.y>=0.0,"portrait menu top and left inside screen")
 			check(panel.end.x<=screen.x-8.0 and panel.end.y<=screen.y-8.0,"portrait menu right and bottom inside screen")
 			check(panel.size.x<=290.0 and panel.size.y<=510.0 and panel.size.y>=300.0,"bounded settings scrolling area")
+	var up:=Vector3(0,Dungeon.DUNGEON_CAMERA_OFFSET.z,-Dungeon.DUNGEON_CAMERA_OFFSET.y).normalized()
+	var framed:=AABB(Vector3(1.8,0.0,-3.5),Vector3(2.0,2.0,2.0))
+	var framed_score:=Quality.portrait_vista_bonus(framed,Vector3.ZERO,10.4,up)
+	check(framed_score>Quality.portrait_vista_bonus(AABB(Vector3(9,0,-3.5),framed.size),Vector3.ZERO,10.4,up),"portrait framing prefers visible landmark")
+	check(framed_score>Quality.portrait_vista_bonus(AABB(Vector3(1.8,0,15),framed.size),Vector3.ZERO,10.4,up),"portrait framing prefers upper visible area")
+	for x in range(-12,13):
+		for z in range(-16,17):
+			var bounds:=AABB(Vector3(float(x),-.4,float(z)),Vector3(2,3,2))
+			var score:=Quality.portrait_vista_bonus(bounds,Vector3.ZERO,10.4,up)
+			check(is_finite(score) and score>=0.0 and score<=1.041,"bounded portrait scenic bonus")
+			var offset:=Vector3(27,4,-18)
+			check(is_equal_approx(score,Quality.portrait_vista_bonus(AABB(bounds.position+offset,bounds.size),offset,10.4,up)),"world translation invariance")
 	var vp:=SubViewport.new()
 	vp.own_world_3d=true
 	root.add_child(vp)
