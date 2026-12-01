@@ -1,0 +1,115 @@
+name: Kindria REA combat research
+on:
+  push:
+    branches: [tools/kindria-rea-portable]
+    paths: [.github/workflows/kindria-rea-combat-research.yml]
+  pull_request:
+    branches: [tools/rea-portable-validation-base]
+    paths: [.github/workflows/kindria-rea-combat-research.yml]
+  workflow_dispatch:
+    inputs:
+      authorized_run_id:
+        description: "Optional run ID containing an authorized, separately supplied binary"
+        required: false
+        type: string
+      authorized_artifact:
+        description: "Exact input artifact name"
+        required: false
+        type: string
+      binary_path:
+        description: "Relative path inside input artifact"
+        required: false
+        type: string
+      function_name:
+        description: "Known symbol or address to examine using REA"
+        required: false
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rea:
+    if: github.ref == 'refs/heads/tools/kindria-rea-portable' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'tools/kindria-rea-portable')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: my-forever-pet-rea-portable-linux-x64
+          run-id: 46671451407
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/portable
+      - name: Restore certified REA rather than reinstalling
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/portable"
+          sha256sum -c SHA256SUMS
+          tar -xzf my-forever-pet-rea-portable-linux-x64.tar.gz
+          echo "REA=$RUNNER_TEMP/portable/kindria-rea-portable/bin/rea" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/evidence"
+      - name: Check actual portable runtime and analyze original combat fixture
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/evidence"
+          "$REA" --version | tee "$out/version.txt"
+          "$REA" doctor --provider ghidra --json > "$out/doctor.json"
+          cat > "$RUNNER_TEMP/combat_fixture.c" <<'EOF'
+          /* Original research fixture, NOT Nintendo code or Kindria runtime. */
+          #include <stdint.h>
+          __attribute__((noinline)) int room_target(int caster, int target, int same_room, int friendly, int policy) {
+              if (!same_room) return 0;
+              if (policy == 0) return caster != target && !friendly;
+              if (policy == 1) return caster != target;
+              if (policy == 2) return 1;
+              return 0;
+          }
+          __attribute__((noinline)) int impact_event(int hit, int immune, int category) {
+              if (!hit) return 0;
+              if (immune) return 1;
+              return category == 2 ? 2 : 3;
+          }
+          __attribute__((noinline)) int charge_phase(int turn, int charge_turns) {
+              return turn < charge_turns ? 0 : 1;
+          }
+          int main(int argc, char **argv) {
+              return room_target(1,argc,1,0,0)+impact_event(argc,0,0)+charge_phase(argc,2);
+          }
+          EOF
+          gcc -g -O0 -fno-inline -o "$RUNNER_TEMP/combat_fixture" "$RUNNER_TEMP/combat_fixture.c"
+          sha256sum "$RUNNER_TEMP/combat_fixture" > "$out/fixture-sha256.txt"
+          for symbol in room_target impact_event charge_phase; do
+            "$REA" function "$RUNNER_TEMP/combat_fixture" "$symbol" --provider ghidra --json > "$out/$symbol.json"
+            python3 -m json.tool "$out/$symbol.json" >/dev/null
+            grep -q "$symbol" "$out/$symbol.json"
+          done
+          printf '%s\n' 'Self-authored ELF fixture only; not a commercial game or actual Kindria runtime.' > "$out/SCOPE.txt"
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.authorized_run_id != '' && inputs.authorized_artifact != '' && inputs.binary_path != '' && inputs.function_name != ''
+        with:
+          run-id: ${{ inputs.authorized_run_id }}
+          name: ${{ inputs.authorized_artifact }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/authorized-input
+      - name: Analyze authorized input (no binary execution)
+        if: github.event_name == 'workflow_dispatch' && inputs.authorized_run_id != '' && inputs.authorized_artifact != '' && inputs.binary_path != '' && inputs.function_name != ''
+        env:
+          RELATIVE_BINARY: ${{ inputs.binary_path }}
+          SYMBOL: ${{ inputs.function_name }}
+        run: |
+          set -euo pipefail
+          root="$(realpath "$RUNNER_TEMP/authorized-input")"
+          bin="$(realpath "$root/$RELATIVE_BINARY")"
+          [[ "$bin" == "$root/"* && -f "$bin" ]]
+          [[ "$SYMBOL" != -* ]]
+          sha256sum "$bin" > "$RUNNER_TEMP/evidence/authorized-sha256.txt"
+          file "$bin" > "$RUNNER_TEMP/evidence/authorized-format.txt"
+          "$REA" function "$bin" "$SYMBOL" --provider ghidra --json > "$RUNNER_TEMP/evidence/authorized-function.json"
+          python3 -m json.tool "$RUNNER_TEMP/evidence/authorized-function.json" >/dev/null
+          printf '%s\n' 'User-supplied authorized research input; no asset import or runtime integration.' > "$RUNNER_TEMP/evidence/AUTHORIZED-SCOPE.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kindria-rea-combat-evidence
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: error
+          retention-days: 90
