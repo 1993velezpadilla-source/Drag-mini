@@ -479,6 +479,8 @@ const CASCADE_MIST_COUNT:int=6
 const CASCADE_FOAM_COUNT:int=4
 var cascade_fx:MultiMeshInstance3D
 var cascade_fx_material:ShaderMaterial
+var woods_spray:MultiMeshInstance3D
+var woods_spray_material:ShaderMaterial
 var cascade_sounds:Array[AudioStreamPlayer3D]=[]
 var cascade_loop:AudioStreamWAV
 var floor_surface:MeshInstance3D
@@ -3251,6 +3253,8 @@ func clear_cascade_ambience()->void:
 	cascade_sounds.clear()
 	cascade_fx=null
 	cascade_fx_material=null
+	woods_spray=null
+	woods_spray_material=null
 
 func build_cascade_ambience(placements:Array[Transform3D])->void:
 	if region!=0 or not run.starter_woods or placements.is_empty():return
@@ -3598,6 +3602,9 @@ void fragment(){
 
 func update_exterior_world(dt:float):
 	exterior_clock+=clampf(dt,0.0,.25)
+	if is_instance_valid(woods_spray) and woods_spray_material!=null:
+		set_fx_uniform(woods_spray_material,&"scene_time",exterior_clock)
+		set_fx_uniform(woods_spray_material,&"forest_air",woods_atmosphere)
 	if is_instance_valid(woods_butterflies) and woods_butterfly_material!=null:
 		set_fx_uniform(woods_butterfly_material,&"scene_time",exterior_clock)
 		set_fx_uniform(woods_butterfly_material,&"daylight_life",woods_atmosphere.y)
@@ -5244,17 +5251,95 @@ func woods_water_foam_arc(st:SurfaceTool,faces:PackedVector3Array,placement:Tran
 			st.add_vertex(strip[i])
 	return true
 
+# A44.3: real droplets start and land on the authored pool surface.
+# Use the existing world-space surface hit test and validate swept bounds.
+func append_woods_spray(faces:PackedVector3Array,placement:Transform3D,transforms:Array[Transform3D],seeds:Array[Color])->void:
+	var start_probe:Vector3=placement*Vector3(.10,.325,.65)
+	var start_hit:Variant=woods_water_surface_hit(faces,start_probe)
+	if start_hit==null:return
+	var start:Vector3=start_hit
+	for j in range(16):
+		var angle:float=float(j)*2.399963
+		var radius:float=.20+.28*float(j%5)/4.0
+		var probe:Vector3=placement*Vector3(.10+cos(angle)*radius,.325,.65+sin(angle)*radius)
+		var end_hit:Variant=woods_water_surface_hit(faces,probe)
+		if end_hit==null:continue
+		var endpoint:Vector3=end_hit
+		var delta:Vector3=endpoint-start
+		var distance:float=Vector2(delta.x,delta.z).length()
+		if distance<.04 or distance>.85 or absf(delta.y)>.14:continue
+		var rise:float=.12+.22*float(j%7)/6.0
+		var lower:=Vector3(minf(start.x,endpoint.x)-.04,minf(start.y,endpoint.y)-.04,minf(start.z,endpoint.z)-.04)
+		var upper:=Vector3(maxf(start.x,endpoint.x)+.04,maxf(start.y,endpoint.y)+rise+.05,maxf(start.z,endpoint.z)+.04)
+		var bounds:=AABB(lower,upper-lower)
+		if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+		var direction:=Vector3(delta.x,0,delta.z).normalized()
+		var basis:=Basis(direction,Vector3.UP,direction.cross(Vector3.UP))
+		transforms.append(Transform3D(basis,start+Vector3.UP*.012))
+		# Custom data: phase, distance, apex rise, endpoint elevation.
+		seeds.append(Color(float(posmod(j*37+transforms.size()*13,97))/97.0,distance,rise,delta.y))
+
+func build_woods_spray(transforms:Array[Transform3D],seeds:Array[Color])->void:
+	if transforms.is_empty():return
+	var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+render_mode diffuse_burley,specular_schlick_ggx;
+uniform float scene_time=0.0;
+uniform vec4 forest_air=vec4(0.0,1.0,0.0,1.0);
+varying float life;
+void vertex(){
+ float seed=INSTANCE_CUSTOM.x;
+ life=fract(scene_time*(1.12+seed*.52)+seed);
+ float fade=smoothstep(0.0,.08,life)*(1.0-smoothstep(.84,1.0,life));
+ VERTEX*=max(.001,fade)*mix(.62,1.0,seed);
+ VERTEX.y*=1.0+.65*abs(1.0-2.0*life);
+ VERTEX.x+=INSTANCE_CUSTOM.y*life;
+ VERTEX.y+=4.0*INSTANCE_CUSTOM.z*life*(1.0-life)+INSTANCE_CUSTOM.w*life;
+}
+void fragment(){
+ float fresnel=pow(1.0-abs(dot(normalize(NORMAL),normalize(VIEW))),3.0);
+ vec3 water=mix(vec3(.32,.53,.67),vec3(.66,.87,.84),forest_air.y);
+ ALBEDO=mix(water,vec3(.88,.96,.97),fresnel*.65);
+ ROUGHNESS=.16;
+ SPECULAR=.58;
+ EMISSION=water*.025;
+}"""
+	woods_spray_material=ShaderMaterial.new()
+	woods_spray_material.shader=shader
+	woods_spray_material.set_shader_parameter("forest_air",woods_atmosphere)
+	var droplet:=SphereMesh.new()
+	droplet.radius=.016;droplet.height=.032;droplet.radial_segments=12;droplet.rings=6
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_custom_data=true
+	mm.mesh=droplet
+	mm.instance_count=transforms.size()
+	for i in range(transforms.size()):
+		mm.set_instance_transform(i,transforms[i])
+		mm.set_instance_custom_data(i,seeds[i])
+	woods_spray=MultiMeshInstance3D.new()
+	woods_spray.name="WhisperwoodBallisticSpray"
+	woods_spray.multimesh=mm
+	woods_spray.material_override=woods_spray_material
+	woods_spray.extra_cull_margin=1.0
+	woods_spray.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	geometry.add_child(woods_spray)
+	print("KINDRIA_A44_SPRAY droplets=",transforms.size())
+
 func build_woods_water_ecosystem(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
 	var foam:=SurfaceTool.new();foam.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var plants:=SurfaceTool.new();plants.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var arcs:int=0
 	var reeds:int=0
 	var pools:int=0
+	var spray_transforms:Array[Transform3D]=[]
+	var spray_seeds:Array[Color]=[]
 	for host in woods_water_hosts:
 		var faces:=woods_water_pool_faces(host)
 		if faces.is_empty():continue
 		pools+=1
 		var placement:Transform3D=host.placement
+		append_woods_spray(faces,placement,spray_transforms,spray_seeds)
 		for j in range(20):
 			var r:float=.26+.036*float(j)
 			var angle:float=float(j)*2.399963
@@ -5299,6 +5384,7 @@ func build_woods_water_ecosystem(low:Vector2i,width:int,depth:int,heights:Packed
 		if material==null:material=woods_botanical_motion_material()
 		node.material_override=material;node.extra_cull_margin=.25
 		geometry.add_child(node)
+	build_woods_spray(spray_transforms,spray_seeds)
 	print("KINDRIA_A40_7_WATER pools=",pools," surface_foam_arcs=",arcs," bank_reeds=",reeds)
 
 # A40.8: sculpted dragonflies, not camera-facing particles. Separate
