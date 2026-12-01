@@ -1,0 +1,1022 @@
+{
+  "revision": "A45.2",
+  "source_blob": "e9d48e169de85400e9c0ff493d274f624a43d0b2",
+  "scope": "original choreography briefs, not extracted animations; mechanics and implementation unchanged",
+  "area_count": 25,
+  "area": [
+    {
+      "id": "eos_010",
+      "name": "Scent Trace",
+      "reference_key": "SWEET_SCENT",
+      "kindria": {
+        "category": "status",
+        "scope": "room",
+        "pp": 22,
+        "power": 0,
+        "acc1": 100,
+        "acc2": 100,
+        "reference_range": "All enemies in the room",
+        "description": "Lowers evasion by 1 stage(s)."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Scent release",
+        "coverage": "Pink pollen drifting in branching air currents",
+        "impact": "Scent halo on affected actors",
+        "audio": "Airy floral exhale"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_043",
+      "name": "Last Eclipse",
+      "reference_key": "MEMENTO",
+      "kindria": {
+        "category": "status",
+        "scope": "room",
+        "pp": 15,
+        "power": 0,
+        "acc1": 100,
+        "acc2": 100,
+        "reference_range": "All enemies in the room",
+        "description": "Halves attack. Halves sp attack. Reduces the user to one HP and warps them after a successful effect."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Dark core collapse",
+        "coverage": "Shadow tendrils sweep through room",
+        "impact": "Debuff sigils; caster collapse/warp only on ledger event",
+        "audio": "Low reversed breath"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_054",
+      "name": "Scent Reveal",
+      "reference_key": "ODOR_SLEUTH",
+      "kindria": {
+        "category": "status",
+        "scope": "room",
+        "pp": 22,
+        "power": 0,
+        "acc1": 100,
+        "acc2": 100,
+        "reference_range": "All enemies in the room",
+        "description": "Applies exposed (chance 100% after a hit)."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Scent pulse",
+        "coverage": "Amber tracking ribbons spread across floor",
+        "impact": "Exposure marker only on confirmed actors",
+        "audio": "Short sniff and airy shimmer"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_079",
+      "name": "Slumber Spores",
+      "reference_key": "SPORE",
+      "kindria": {
+        "category": "status",
+        "scope": "room",
+        "pp": 12,
+        "power": 0,
+        "acc1": 88,
+        "acc2": 100,
+        "reference_range": "All enemies in the room",
+        "description": "Applies sleep (chance 100% after a hit)."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Spore bloom",
+        "coverage": "Bioluminescent pollen cloud fills room",
+        "impact": "Sleep motes on affected targets",
+        "audio": "Soft spores and muted chime"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_082",
+      "name": "Silver Wind",
+      "reference_key": "SILVER_WIND",
+      "kindria": {
+        "category": "special",
+        "scope": "room",
+        "pp": 7,
+        "power": 6,
+        "acc1": 88,
+        "acc2": 70,
+        "reference_range": "All enemies in the room",
+        "description": "Deals special bug damage."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Wing vibration",
+        "coverage": "Silver insect-scale gusts follow room footprint",
+        "impact": "Localized cutting gust",
+        "audio": "Flutter and metallic air"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_101",
+      "name": "Powder Snow",
+      "reference_key": "POWDER_SNOW",
+      "kindria": {
+        "category": "special",
+        "scope": "room",
+        "pp": 10,
+        "power": 4,
+        "acc1": 125,
+        "acc2": 90,
+        "reference_range": "All enemies in the room",
+        "description": "Deals special ice damage."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Frost breath",
+        "coverage": "Low snow mist with sparkling ice dust",
+        "impact": "Frost burst per hit",
+        "audio": "Fine granular ice"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_118",
+      "name": "Tectonic Pulse",
+      "reference_key": "EARTHQUAKE",
+      "kindria": {
+        "category": "physical",
+        "scope": "room",
+        "pp": 10,
+        "power": 5,
+        "acc1": 80,
+        "acc2": 65,
+        "reference_range": "All in the room except user",
+        "description": "Deals physical ground damage."
+      },
+      "reference_target_hint": "All in the room except user",
+      "authored_choreography": {
+        "anticipation": "Ground compression",
+        "coverage": "Seismic waves follow floor geometry",
+        "impact": "Rock jolts on ledger-confirmed hits including allies if applicable",
+        "audio": "Sub-bass rumble and rock crack"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_217",
+      "name": "Dread Growl",
+      "reference_key": "GROWL",
+      "kindria": {
+        "category": "status",
+        "scope": "room",
+        "pp": 20,
+        "power": 0,
+        "acc1": 100,
+        "acc2": 100,
+        "reference_range": "All enemies in the room",
+        "description": "Lowers attack by 1 stage(s)."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Deep growl",
+        "coverage": "Concentric pressure waves across room",
+        "impact": "Attack-down cue without damage flash",
+        "audio": "Layered creature growl"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_230",
+      "name": "Heat Wave",
+      "reference_key": "HEAT_WAVE",
+      "kindria": {
+        "category": "special",
+        "scope": "room",
+        "pp": 8,
+        "power": 10,
+        "acc1": 100,
+        "acc2": 80,
+        "reference_range": "All enemies in the room",
+        "description": "Deals special fire damage."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Heat accumulation",
+        "coverage": "Broad rolling thermal front with embers and shimmer",
+        "impact": "Localized hot-air bursts",
+        "audio": "Rising flame roar and dry crackle"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_270",
+      "name": "Blizzard",
+      "reference_key": "BLIZZARD",
+      "kindria": {
+        "category": "special",
+        "scope": "room",
+        "pp": 7,
+        "power": 24,
+        "acc1": 80,
+        "acc2": 84,
+        "reference_range": "All enemies in the room",
+        "description": "Deals special ice damage. Applies freeze (chance 10% after a hit)."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Cold vortex forms",
+        "coverage": "Whiteout gust with directional snow and ice",
+        "impact": "Localized ice impact; freeze only on confirmed status",
+        "audio": "Howling wind and shards"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_274",
+      "name": "Dizzy Waltz",
+      "reference_key": "TEETER_DANCE",
+      "kindria": {
+        "category": "status",
+        "scope": "room",
+        "pp": 15,
+        "power": 0,
+        "acc1": 100,
+        "acc2": 100,
+        "reference_range": "All Pokémon in the room",
+        "description": "Applies confusion (chance 100% after a hit)."
+      },
+      "reference_target_hint": "All Pokémon in the room",
+      "authored_choreography": {
+        "anticipation": "Rhythmic pose",
+        "coverage": "Intersecting colorful rhythmic waves",
+        "impact": "Confusion spirals on affected actors",
+        "audio": "Syncopated percussion"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_293",
+      "name": "Final Refrain",
+      "reference_key": "PERISH_SONG",
+      "kindria": {
+        "category": "status",
+        "scope": "floor",
+        "pp": 15,
+        "power": 0,
+        "acc1": 15,
+        "acc2": 125,
+        "reference_range": "All enemies on the floor",
+        "description": "Applies perish (chance 100% after a hit)."
+      },
+      "reference_target_hint": "All enemies on the floor",
+      "authored_choreography": {
+        "anticipation": "Ominous vocal pulse",
+        "coverage": "Visible floor-wide resonance, no hidden actor reveal",
+        "impact": "Perish marker only on confirmed visible affected actors",
+        "audio": "Distant layered harmonic"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_296",
+      "name": "Seismic Surge",
+      "reference_key": "MAGNITUDE",
+      "kindria": {
+        "category": "physical",
+        "scope": "room",
+        "pp": 15,
+        "power": 0,
+        "acc1": 100,
+        "acc2": 100,
+        "reference_range": "All in the room except user",
+        "description": "Deals variable ground damage based on a randomly selected magnitude."
+      },
+      "reference_target_hint": "All in the room except user",
+      "authored_choreography": {
+        "anticipation": "Ground pressure",
+        "coverage": "Magnitude-scaled ripple using resolved magnitude",
+        "impact": "Ground jolt with resolved strength",
+        "audio": "Variable rumble"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_394",
+      "name": "Vacuum Arc",
+      "reference_key": "VACUUM_CUT",
+      "kindria": {
+        "category": "special",
+        "scope": "room",
+        "pp": 7,
+        "power": 0,
+        "acc1": 100,
+        "acc2": 100,
+        "reference_range": "All enemies in the room",
+        "description": "Deals 35 fixed damage."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Air compression",
+        "coverage": "Transparent cutting arcs fill room",
+        "impact": "Fixed-damage impact only where confirmed",
+        "audio": "Sharp air slice"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_435",
+      "name": "Spacial Rend",
+      "reference_key": "SPACIAL_REND",
+      "kindria": {
+        "category": "special",
+        "scope": "room",
+        "pp": 5,
+        "power": 15,
+        "acc1": 100,
+        "acc2": 80,
+        "reference_range": "All enemies in the room",
+        "description": "Deals special dragon damage."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Spatial seam",
+        "coverage": "Luminous warped seams across room",
+        "impact": "Space-fold snap at hit targets",
+        "audio": "Glassy distortion"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_437",
+      "name": "Ominous Wind",
+      "reference_key": "OMINOUS_WIND",
+      "kindria": {
+        "category": "special",
+        "scope": "room",
+        "pp": 8,
+        "power": 6,
+        "acc1": 88,
+        "acc2": 88,
+        "reference_range": "All enemies in the room",
+        "description": "Deals special ghost damage."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Spectral gathering",
+        "coverage": "Ghostly gust with wisps through room",
+        "impact": "Ethereal contact burst",
+        "audio": "Hollow wind"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_450",
+      "name": "Recovery Seal",
+      "reference_key": "HEAL_BLOCK",
+      "kindria": {
+        "category": "status",
+        "scope": "room",
+        "pp": 16,
+        "power": 0,
+        "acc1": 125,
+        "acc2": 100,
+        "reference_range": "All enemies in the room",
+        "description": "Applies heal block (chance 100% after a hit)."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Psychic seal",
+        "coverage": "Angular translucent seal pulses across room",
+        "impact": "Recovery-block icon only on confirmed status",
+        "audio": "Muted metallic lock"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_456",
+      "name": "Clear Gust",
+      "reference_key": "DEFOG",
+      "kindria": {
+        "category": "status",
+        "scope": "room",
+        "pp": 14,
+        "power": 0,
+        "acc1": 100,
+        "acc2": 88,
+        "reference_range": "All enemies in the room",
+        "description": "Lowers evasion by 1 stage(s). Clears fog and supported enemy wards."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Wind gathering",
+        "coverage": "Broad clearing gust across room",
+        "impact": "Ward dissipation only when ledger confirms",
+        "audio": "Clean sweeping air"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_460",
+      "name": "Attack Order",
+      "reference_key": "ATTACK_ORDER",
+      "kindria": {
+        "category": "physical",
+        "scope": "room",
+        "pp": 10,
+        "power": 11,
+        "acc1": 100,
+        "acc2": 80,
+        "reference_range": "All enemies in the room",
+        "description": "Deals physical bug damage."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Summon insect swarm",
+        "coverage": "Swarm paths to resolved targets across room",
+        "impact": "Physical stinging impacts",
+        "audio": "Layered wings"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_483",
+      "name": "Night Veil",
+      "reference_key": "DARK_VOID",
+      "kindria": {
+        "category": "status",
+        "scope": "room",
+        "pp": 8,
+        "power": 0,
+        "acc1": 88,
+        "acc2": 100,
+        "reference_range": "All enemies in the room",
+        "description": "Applies sleep (chance 100% after a hit)."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Dark sphere forms",
+        "coverage": "Shadow fog flows through room",
+        "impact": "Sleep cue only on affected actors",
+        "audio": "Low soft drone"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_484",
+      "name": "Earth Power",
+      "reference_key": "EARTH_POWER",
+      "kindria": {
+        "category": "special",
+        "scope": "room",
+        "pp": 8,
+        "power": 9,
+        "acc1": 100,
+        "acc2": 88,
+        "reference_range": "All enemies in the room",
+        "description": "Deals special ground damage."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Underground energy",
+        "coverage": "Cracks and luminous pressure across room floor",
+        "impact": "Eruption at hit locations",
+        "audio": "Earth pressure and stone burst"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_494",
+      "name": "Roar Of Time",
+      "reference_key": "ROAR_OF_TIME",
+      "kindria": {
+        "category": "special",
+        "scope": "room",
+        "pp": 4,
+        "power": 24,
+        "acc1": 100,
+        "acc2": 80,
+        "reference_range": "All enemies in the room",
+        "description": "Deals special dragon damage."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Temporal charge",
+        "coverage": "Expanding layered time-distortion front",
+        "impact": "Impact freeze-frame illusion without simulation changes",
+        "audio": "Deep clocklike resonance"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_521",
+      "name": "Discharge",
+      "reference_key": "DISCHARGE",
+      "kindria": {
+        "category": "special",
+        "scope": "room",
+        "pp": 8,
+        "power": 9,
+        "acc1": 100,
+        "acc2": 70,
+        "reference_range": "All enemies in the room",
+        "description": "Deals special electric damage."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Electrical charge",
+        "coverage": "Room-wide branching storm field",
+        "impact": "Descending bolts per confirmed target; miss cue distinct",
+        "audio": "Thunder transient and electrical tails"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "eos_538",
+      "name": "Draco Meteor",
+      "reference_key": "DRACO_METEOR",
+      "kindria": {
+        "category": "special",
+        "scope": "room",
+        "pp": 5,
+        "power": 14,
+        "acc1": 100,
+        "acc2": 80,
+        "reference_range": "All enemies in the room",
+        "description": "Deals special dragon damage."
+      },
+      "reference_target_hint": "All enemies in the room",
+      "authored_choreography": {
+        "anticipation": "Meteor energy gathers",
+        "coverage": "Meteor shower over eligible room footprint",
+        "impact": "Descending individual meteor impacts",
+        "audio": "Air rush and rocky explosions"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    },
+    {
+      "id": "lib_ground_1",
+      "name": "Fissure Slam",
+      "reference_key": "EARTHQUAKE",
+      "kindria": {
+        "category": "physical",
+        "scope": "room",
+        "pp": 10,
+        "power": 5,
+        "acc1": 80,
+        "acc2": 65,
+        "reference_range": null,
+        "description": "Deals physical ground damage."
+      },
+      "reference_target_hint": null,
+      "authored_choreography": {
+        "anticipation": "Stone tension",
+        "coverage": "Fissure propagation along valid room geometry",
+        "impact": "Localized rock burst",
+        "audio": "Stone fracture and rumble"
+      },
+      "required_tests": [
+        "scope_boundary",
+        "per_target_hit_miss_immunity",
+        "ally_policy_from_ledger",
+        "empty_cast",
+        "portrait_visibility",
+        "audio_sync",
+        "no_simulation_mutation"
+      ],
+      "status": "authored_spec_not_runtime_implemented"
+    }
+  ],
+  "reference_table_checks": [
+    {
+      "id": "eos_521",
+      "reference": {
+        "pp": 8,
+        "power": 9,
+        "acc1": 100,
+        "acc2": 70,
+        "category": "special",
+        "pattern": "room"
+      },
+      "kindria": {
+        "pp": 8,
+        "power": 9,
+        "acc1": 100,
+        "acc2": 70,
+        "category": "special",
+        "pattern": "room"
+      },
+      "differences": [],
+      "source": "https://mysterydungeonwiki.com/wiki/Explorers_of_Sky:List_of_Moves",
+      "verification": "public_table_only"
+    },
+    {
+      "id": "eos_118",
+      "reference": {
+        "pp": 10,
+        "power": 5,
+        "acc1": 80,
+        "acc2": 65,
+        "category": "physical",
+        "pattern": "room"
+      },
+      "kindria": {
+        "pp": 10,
+        "power": 5,
+        "acc1": 80,
+        "acc2": 65,
+        "category": "physical",
+        "pattern": "room"
+      },
+      "differences": [],
+      "source": "https://mysterydungeonwiki.com/wiki/Explorers_of_Sky:List_of_Moves",
+      "verification": "public_table_only"
+    },
+    {
+      "id": "eos_262",
+      "reference": {
+        "pp": 15,
+        "power": 7,
+        "acc1": 100,
+        "acc2": 88,
+        "category": "special",
+        "pattern": "corner_front"
+      },
+      "kindria": {
+        "pp": 15,
+        "power": 7,
+        "acc1": 100,
+        "acc2": 88,
+        "category": "special",
+        "pattern": "corner_front"
+      },
+      "differences": [],
+      "source": "https://mysterydungeonwiki.com/wiki/Explorers_of_Sky:List_of_Moves",
+      "verification": "public_table_only"
+    },
+    {
+      "id": "eos_484",
+      "reference": {
+        "pp": 8,
+        "power": 9,
+        "acc1": 100,
+        "acc2": 88,
+        "category": "special",
+        "pattern": "room"
+      },
+      "kindria": {
+        "pp": 8,
+        "power": 9,
+        "acc1": 100,
+        "acc2": 88,
+        "category": "special",
+        "pattern": "room"
+      },
+      "differences": [],
+      "source": "https://mysterydungeonwiki.com/wiki/Explorers_of_Sky:List_of_Moves",
+      "verification": "public_table_only"
+    },
+    {
+      "id": "eos_293",
+      "reference": {
+        "pp": 15,
+        "power": 0,
+        "acc1": 15,
+        "acc2": 125,
+        "category": "status",
+        "pattern": "floor"
+      },
+      "kindria": {
+        "pp": 15,
+        "power": 0,
+        "acc1": 15,
+        "acc2": 125,
+        "category": "status",
+        "pattern": "floor"
+      },
+      "differences": [],
+      "source": "https://mysterydungeonwiki.com/wiki/Explorers_of_Sky:List_of_Moves",
+      "verification": "public_table_only"
+    },
+    {
+      "id": "eos_008",
+      "reference": {
+        "pp": 12,
+        "power": 12,
+        "acc1": 100,
+        "acc2": 100,
+        "category": "physical",
+        "pattern": "front"
+      },
+      "kindria": {
+        "pp": 12,
+        "power": 12,
+        "acc1": 125,
+        "acc2": 100,
+        "category": "physical",
+        "pattern": "front"
+      },
+      "differences": [
+        "acc1"
+      ],
+      "source": "https://mysterydungeonwiki.com/wiki/Explorers_of_Sky:List_of_Moves",
+      "verification": "public_table_only"
+    },
+    {
+      "id": "eos_156",
+      "reference": {
+        "pp": 12,
+        "power": 12,
+        "acc1": 125,
+        "acc2": 100,
+        "category": "physical",
+        "pattern": "front"
+      },
+      "kindria": {
+        "pp": 12,
+        "power": 12,
+        "acc1": 125,
+        "acc2": 100,
+        "category": "physical",
+        "pattern": "front"
+      },
+      "differences": [],
+      "source": "https://mysterydungeonwiki.com/wiki/Explorers_of_Sky:List_of_Moves",
+      "verification": "public_table_only"
+    },
+    {
+      "id": "eos_222",
+      "reference": {
+        "pp": 14,
+        "power": 6,
+        "acc1": 88,
+        "acc2": 87,
+        "category": "physical",
+        "pattern": "front"
+      },
+      "kindria": {
+        "pp": 14,
+        "power": 6,
+        "acc1": 88,
+        "acc2": 87,
+        "category": "physical",
+        "pattern": "front"
+      },
+      "differences": [],
+      "source": "https://mysterydungeonwiki.com/wiki/Explorers_of_Sky:List_of_Moves",
+      "verification": "public_table_only"
+    },
+    {
+      "id": "eos_487",
+      "reference": {
+        "pp": 13,
+        "power": 3,
+        "acc1": 88,
+        "acc2": 80,
+        "category": "physical",
+        "pattern": "front"
+      },
+      "kindria": {
+        "pp": 13,
+        "power": 3,
+        "acc1": 88,
+        "acc2": 80,
+        "category": "physical",
+        "pattern": "front"
+      },
+      "differences": [],
+      "source": "https://mysterydungeonwiki.com/wiki/Explorers_of_Sky:List_of_Moves",
+      "verification": "public_table_only"
+    }
+  ],
+  "open_questions": [
+    "Validate actual runtime ally policy for Earthquake, Magnitude, Teeter Dance against ledger.",
+    "Check Dive charge and water conditions in gameplay code and independently sourced evidence.",
+    "Verify secondary status probabilities, recovery, and stat modifiers rather than infer from generic descriptions.",
+    "0 reference strikes denotes a variable or special case requiring explicit verification, not zero hits."
+  ],
+  "source_urls": [
+    "https://wiki.skytemple.org/Animation_Tables",
+    "https://github.com/UsernameFodder/pmdsky-debug",
+    "https://github.com/UsernameFodder/damage-eos",
+    "https://mysterydungeonwiki.com/wiki/Rescue_Team_DX:List_of_Moves"
+  ]
+}
