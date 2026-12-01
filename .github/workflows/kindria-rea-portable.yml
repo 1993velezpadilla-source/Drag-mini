@@ -1,7 +1,10 @@
-name: Kindria REA portable lab
+name: My Forever Pet REA portable lab
 on:
   push:
     branches: [tools/kindria-rea-portable]
+    paths: [.github/workflows/kindria-rea-portable.yml]
+  pull_request:
+    branches: [tools/rea-portable-validation-base]
     paths: [.github/workflows/kindria-rea-portable.yml]
   workflow_dispatch:
 permissions:
@@ -11,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   portable:
-    if: github.ref == 'refs/heads/tools/kindria-rea-portable'
+    if: github.ref == 'refs/heads/tools/kindria-rea-portable' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'tools/kindria-rea-portable')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -47,7 +50,7 @@ jobs:
           EOF
           chmod +x "$root/bin/rea"
           cat > "$root/README.txt" <<'EOF'
-          Kindria REA Portable — Linux x86_64 / Ubuntu 24.04 compatible
+          My Forever Pet REA Portable — Linux x86_64 / Ubuntu 24.04 compatible
           REA 6.10.1, Ghidra 12.2, Temurin Java 25 and Node 24.
           Extract archive, then run ./bin/rea --version or ./bin/rea doctor --provider ghidra --json.
           No installation of Node, Java, REA or Ghidra should be needed after extraction.
@@ -83,13 +86,18 @@ jobs:
           done
           mv "$relocated" "$root"
           mkdir -p "$RUNNER_TEMP/dist"
-          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/dist/kindria-rea-portable-linux-x64.tar.gz" kindria-rea-portable
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/dist/my-forever-pet-rea-portable-linux-x64.tar.gz" kindria-rea-portable
           cd "$RUNNER_TEMP/dist"
-          sha256sum kindria-rea-portable-linux-x64.tar.gz > SHA256SUMS
-          du -h kindria-rea-portable-linux-x64.tar.gz
+          sha256sum my-forever-pet-rea-portable-linux-x64.tar.gz > SHA256SUMS
+          du -h my-forever-pet-rea-portable-linux-x64.tar.gz
+          stat -c "%s bytes" my-forever-pet-rea-portable-linux-x64.tar.gz | tee SIZE.txt
+          sha256sum -c SHA256SUMS
+          mkdir -p "$RUNNER_TEMP/archive-check"
+          tar -xzf my-forever-pet-rea-portable-linux-x64.tar.gz -C "$RUNNER_TEMP/archive-check"
+          env -u JAVA_HOME -u GHIDRA_INSTALL_DIR PATH=/usr/bin:/bin "$RUNNER_TEMP/archive-check/kindria-rea-portable/bin/rea" --version
       - uses: actions/upload-artifact@v4
         with:
-          name: kindria-rea-portable-linux-x64
+          name: my-forever-pet-rea-portable-linux-x64
           path: ${{ runner.temp }}/dist/
           compression-level: 0
           if-no-files-found: error
