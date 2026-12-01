@@ -24094,7 +24094,7 @@ func touch(event:InputEvent):
 
 func world_tap(point:Vector2)->void:
 	if area.size.x<=0 or viewport.size.x<=0:return
-	var screen=point*Vector2(viewport.size)/area.size
+	var screen=RenderQuality.field_to_render(point,area.size,viewport.size)
 	var origin=camera.project_ray_origin(screen);var ray=camera.project_ray_normal(screen)
 	if absf(ray.y)<.001:return
 	var hit=origin+ray*(-origin.y/ray.y)

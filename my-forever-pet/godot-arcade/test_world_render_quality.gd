@@ -1,0 +1,51 @@
+extends SceneTree
+const Quality=preload("res://world_render_quality.gd")
+const Dungeon=preload("res://dungeon_view.gd")
+var checks:int=0
+var failures:Array[String]=[]
+func check(ok:bool,message:String)->void:
+	checks+=1
+	if not ok:failures.append(message)
+func _initialize()->void:
+	call_deferred("verify")
+func verify()->void:
+	var vp:=SubViewport.new()
+	vp.own_world_3d=true
+	root.add_child(vp)
+	var camera:=Camera3D.new()
+	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	camera.keep_aspect=Camera3D.KEEP_WIDTH
+	camera.size=Dungeon.DUNGEON_CAMERA_WIDTH
+	vp.add_child(camera)
+	camera.current=true
+	camera.position=Dungeon.DUNGEON_CAMERA_OFFSET
+	camera.look_at(Vector3.ZERO)
+	for field in [Vector2(540,700),Vector2(540,960),Vector2(797,1024),Vector2(411,620),Vector2(720,720),Vector2(960,540)]:
+		for native_scale in [1.0,1.5,2.0,3.0,4.0]:
+			var reference:Dictionary={}
+			for mode in range(3):
+				var size:=Quality.target_size(field,native_scale,mode)
+				vp.size=size
+				await process_frame
+				check(vp.size==size,"actual viewport size")
+				check(maxi(size.x,size.y)==(2560 if mode==1 else 3840 if mode==2 else mini(3840,roundi(maxf(field.x,field.y)*native_scale))),"long edge")
+				check(absf(float(size.x)/size.y-field.x/field.y)<.003,"aspect retained")
+				check(camera.size==Dungeon.DUNGEON_CAMERA_WIDTH,"camera width unchanged")
+				for y in range(-3,4):
+					for x in range(-3,4):
+						var tile:=Vector2i(x,y)
+						var at:=Vector3(float(x)*1.4,0,float(y)*1.4)
+						var projected:=camera.unproject_position(at)
+						var point:=Quality.render_to_field(projected,field,size)
+						var screen:=Quality.field_to_render(point,field,size)
+						var origin:=camera.project_ray_origin(screen)
+						var ray:=camera.project_ray_normal(screen)
+						var hit:=origin+ray*(-origin.y/ray.y)
+						check(Vector2i(roundi(hit.x/1.4),roundi(hit.z/1.4))==tile,"camera ray round-trip")
+						check(screen.distance_to(projected)<.002,"touch mapping round-trip")
+						if mode==0:reference[tile]=point
+						else:check(point.distance_to(reference[tile])<1.5,"logical projection stays stable")
+	vp.free()
+	print("KINDRIA_A44_17_RENDER checks=",checks," failures=",failures.size())
+	for failure in failures:push_error(failure)
+	quit(0 if failures.is_empty() else 1)

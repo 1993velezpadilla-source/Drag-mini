@@ -8,3 +8,10 @@ static func target_size(logical:Vector2,native_scale:float,mode:int)->Vector2i:
 	elif mode==2:edge=3840.0
 	var result:=safe*(edge/longest)
 	return Vector2i(maxi(2,roundi(result.x)),maxi(2,roundi(result.y)))
+
+# Shared by touch ray picking and projected aim markers.
+static func field_to_render(point:Vector2,field:Vector2,target:Vector2i)->Vector2:
+	return point*Vector2(target)/field.max(Vector2.ONE)
+
+static func render_to_field(point:Vector2,field:Vector2,target:Vector2i)->Vector2:
+	return point*field/Vector2(target).max(Vector2.ONE)
