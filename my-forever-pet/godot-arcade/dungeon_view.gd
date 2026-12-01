@@ -6175,6 +6175,8 @@ func update_living_ambient(dt:float):
 	ambient_clock+=delta
 	for material in biome_light_materials:set_fx_uniform(material,&"scene_time",ambient_clock)
 	if region==0 and is_instance_valid(forest_light_overlay):
+		# Share the exterior clock even when the HUD ambient layer is rebuilt.
+		set_fx_uniform(forest_light_overlay.material_override,&"scene_time",exterior_clock)
 		set_fx_uniform(forest_light_overlay.material_override,&"canopy_daylight",woods_atmosphere.w)
 		set_fx_uniform(forest_light_overlay.material_override,&"key_direction",woods_cinematic_direction)
 		set_fx_uniform(forest_light_overlay.material_override,&"key_elevation",woods_cinematic_elevation)
