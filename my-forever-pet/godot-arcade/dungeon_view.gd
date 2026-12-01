@@ -3328,6 +3328,8 @@ uniform float scene_time=0.0;
 uniform vec4 world_pulses[4];
 uniform vec4 woods_heat=vec4(0.0);
 uniform float dawn_mist=0.0;
+uniform vec4 cascade_key_tint:source_color=vec4(1.0,.84,.58,1.0);
+uniform float cascade_twilight=0.0;
 uniform sampler2D scope_mask:hint_default_black,filter_linear,repeat_disable;
 uniform vec4 scope_rect=vec4(0.0,0.0,1.0,1.0);
 uniform vec4 scope_clock=vec4(0.0);
@@ -3349,10 +3351,14 @@ vec2 mist_scope(vec2 at){
 varying float thermal;
 varying float phase;
 varying float foam;
+varying float cascade_gust;
 void vertex(){
  phase=fract(scene_time*mix(0.31,0.70,INSTANCE_CUSTOM.y)+INSTANCE_CUSTOM.x);
  foam=INSTANCE_CUSTOM.y;
  vec2 at=(MODEL_MATRIX*vec4(0.0,0.0,0.0,1.0)).xz;
+ // The same travelling front used by forest haze and airborne life.
+ float front=dot(at,vec2(.894427,.447214))*.53-scene_time*.61;
+ cascade_gust=clamp(.52+.30*sin(front)+.18*sin(front*.47+1.4),0.0,1.0);
  thermal=0.0;
  for(int i=0;i<4;i++){
   thermal+=woods_heat[i]*world_pulses[i].w*(1.0-smoothstep(0.0,0.85,length(at-world_pulses[i].xy)));
@@ -3378,8 +3384,11 @@ void fragment(){
  float ring=(1.0-smoothstep(0.04,0.18,abs(r-0.76)))*(0.72+0.28*sin(p.x*8.0+p.y*5.0));
  ALBEDO=mix(vec3(0.65,0.77,0.73),vec3(0.86,0.95,0.91),foam);
  ALBEDO=mix(ALBEDO,vec3(1.0,0.87,0.73),thermal*0.12);
+ ALBEDO=mix(ALBEDO,cascade_key_tint.rgb,clamp(cascade_twilight*.18,0.0,.18));
  ALBEDO=mix(ALBEDO,scope_tint.rgb,scope_light*.24);
- ALPHA=clamp(fade*mix(edge*(0.26+thermal*0.16+dawn_mist*0.13)*(1.0-pressure*.20),ring*(.29+pressure*.10),foam),0.0,.55);
+ // Gusts thin the airborne mist, not the contact foam or ballistic spray.
+ float mist_retention=1.0-.20*cascade_gust;
+ ALPHA=clamp(fade*mix(edge*(0.26+thermal*0.16+dawn_mist*0.13)*(1.0-pressure*.20)*mist_retention,ring*(.29+pressure*.10),foam),0.0,.55);
 }"""
 	cascade_fx_material=ShaderMaterial.new()
 	cascade_fx_material.shader=shader
@@ -3446,7 +3455,7 @@ func build_woods_grounded_air(low:Vector2i,width:int,depth:int,heights:PackedFlo
 		for previous in anchors:
 			if Vector2(previous.x-center.x,previous.z-center.z).length_squared()<4.0:spaced=false;break
 		if spaced:anchors.append(center)
-	build_woods_ambient(anchors)
+	build_woods_ambient(anchors,ecology)
 	build_woods_butterflies(anchors)
 	build_woods_atmosphere(low,width,depth,heights,ecology)
 	print("KINDRIA_A40_18_AIR anchors=",anchors.size()," motes=",woods_ambient_count(anchors.size())," air_layers=",woods_atmosphere_bounds.size())
@@ -3454,7 +3463,7 @@ func build_woods_grounded_air(low:Vector2i,width:int,depth:int,heights:PackedFlo
 func woods_ambient_count(anchors:int)->int:
 	return clampi(anchors,0,WOODS_AMBIENT_ANCHOR_CAP)*WOODS_AMBIENT_PER_ANCHOR
 
-func build_woods_ambient(anchors:Array[Vector3])->void:
+func build_woods_ambient(anchors:Array[Vector3],ecology:Dictionary={})->void:
 	if region!=0 or anchors.is_empty() or not is_instance_valid(geometry):return
 	var shader:=Shader.new()
 	shader.code="""shader_type spatial;
@@ -3476,9 +3485,11 @@ vec2 woods_breeze(vec2 p,float t){
 varying float mote_kind;
 varying float life;
 varying float seed_value;
+varying float local_moisture;
 void vertex(){
  mote_kind=INSTANCE_CUSTOM.y;
  seed_value=INSTANCE_CUSTOM.z;
+ local_moisture=clamp(INSTANCE_CUSTOM.w,0.0,1.0);
  bool is_leaf=mote_kind>.75;
  bool is_firefly=mote_kind>.25 && !is_leaf;
  life=fract(scene_time*(is_leaf?.075:is_firefly?.10:.13)*(0.75+seed_value*.5)+INSTANCE_CUSTOM.x);
@@ -3518,11 +3529,15 @@ void fragment(){
   float echo=pow(.5+.5*sin(clock*2.7-1.45),10.0)*.27;
   float core=1.0-smoothstep(.0,.23,length(p));
   ALBEDO=mix(vec3(.54,.80,.25),vec3(1.0,.96,.53),core);
-  ALPHA=fade*(glow*.25+core*.70)*clamp(flash+echo,0.0,1.0)*night_life*rest;
+  // Damp sheltered banks favor the nocturnal ambient-light composition.
+  float wet_activity=mix(.72,1.0,local_moisture);
+  ALPHA=fade*(glow*.25+core*.70)*clamp(flash+echo,0.0,1.0)*night_life*rest*wet_activity;
  }else{
   ALBEDO=mix(vec3(.92,.84,.47),key_tint.rgb,twilight*.7);
   float pollen_grain=.80+.20*sin(seed_value*22.0+scene_time*1.9);
-  ALPHA=fade*glow*(.40+.12*twilight)*daylight_life*pollen_grain;
+  // Dry air carries more visible pollen; wet banks retain their mist.
+  float dry_activity=mix(1.0,.42,local_moisture);
+  ALPHA=fade*glow*(.40+.12*twilight)*daylight_life*pollen_grain*dry_activity;
  }
 }"""
 	woods_ambient_material=ShaderMaterial.new()
@@ -3543,7 +3558,9 @@ void fragment(){
 		mm.set_instance_transform(i,Transform3D(facing_basis,anchor+offset))
 		# Distinct pollen, nocturnal fireflies, and falling leaves.
 		var kind:float=1.0 if j==4 else .5 if j>=2 else 0.0
-		mm.set_instance_custom_data(i,Color(float(posmod(i*37,97))/97.0,kind,float(posmod(i*13,31))/31.0,1.0))
+		var q:=Vector2i(roundi(anchor.x/1.4),roundi(anchor.z/1.4))
+		var weights:Vector4=ecology.get(q,Vector4.ZERO)
+		mm.set_instance_custom_data(i,Color(float(posmod(i*37,97))/97.0,kind,float(posmod(i*13,31))/31.0,clampf(weights.z,0.0,1.0)))
 	woods_ambient=MultiMeshInstance3D.new()
 	woods_ambient.name="WhisperwoodAirborneLife"
 	woods_ambient.multimesh=mm
@@ -3750,6 +3767,8 @@ func update_exterior_world(dt:float):
 	if is_instance_valid(cascade_fx) and cascade_fx_material!=null:
 		set_fx_uniform(cascade_fx_material,&"scene_time",exterior_clock)
 		set_fx_uniform(cascade_fx_material,&"dawn_mist",woods_atmosphere.z)
+		set_fx_uniform(cascade_fx_material,&"cascade_key_tint",woods_cinematic_tint)
+		set_fx_uniform(cascade_fx_material,&"cascade_twilight",woods_cinematic_twilight)
 	# Select the strongest live local reaction, not the last visited tile.
 	var reaction:Dictionary=exterior_response_pick(fx_residues) if not exterior_motion_materials.is_empty() and not fx_residues.is_empty() else {}
 	var pulse:Vector4=reaction.get("pulse",Vector4.ZERO)
