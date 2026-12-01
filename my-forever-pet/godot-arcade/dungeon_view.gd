@@ -2157,6 +2157,8 @@ uniform vec3 forest_focus=vec3(0.0);
 uniform float forest_focus_valid=0.0;
 uniform vec4 forest_depth_tint:source_color=vec4(1.0,.84,.58,1.0);
 uniform float forest_depth_twilight=0.0;
+// World-space direction from foliage toward the existing sun/moon key.
+uniform vec3 forest_key_to_light=vec3(0.0,1.0,0.0);
 uniform vec4 combat_pulse=vec4(0.0);
 uniform vec4 combat_response=vec4(0.0);
 uniform vec4 combat_tint:source_color=vec4(1.0);
@@ -2287,9 +2289,25 @@ void fragment(){
  vec3 fine_surface=texture(premium_surface,detail_uv).rgb;
  ALBEDO*=mix(1.0,.70+.36*fine_surface.r,premium_detail);
  ROUGHNESS=mix(leaf_roughness,fine_surface.g,premium_detail*.55);
- if(crown_leaf_uv && premium_detail>0.0){
-  NORMAL_MAP=texture(premium_normal,UV).rgb;
-  NORMAL_MAP_DEPTH=.32*premium_detail*(1.0-air_depth*.25);
+ if(crown_leaf_uv){
+  // Bounded thin-leaf transmission approximation: backlit leaf tissue
+  // receives a little warm key light, without adding a scene light.
+  vec3 key_view=normalize((VIEW_MATRIX*vec4(forest_key_to_light,0.0)).xyz);
+  vec3 surface_normal=normalize(NORMAL);
+  float backlit=clamp(-dot(surface_normal,key_view),0.0,1.0);
+  float daylight=clamp(forest_air.y,0.0,1.0);
+  float mist=clamp(forest_air.z,0.0,1.0);
+  float edge_leaf=smoothstep(.04,.32,abs(UV.x-.5));
+  float attack_color=clamp(response_strength*abs(combat_response.w)+length(response_tint),0.0,1.0);
+  float transmission=backlit*(.35+.65*edge_leaf)*(.06+.94*daylight)*(1.0-air_depth*.45)*(1.0-attack_color*.80);
+  EMISSION=clamp(base_color.rgb,vec3(0.0),vec3(1.0))*forest_depth_tint.rgb*transmission*.075;
+  // Morning moisture changes the leaf surface response, not its geometry.
+  ROUGHNESS=clamp(ROUGHNESS*(1.0-mist*.18),.22,1.0);
+  SPECULAR=mix(.34,.48,mist);
+  if(premium_detail>0.0){
+   NORMAL_MAP=texture(premium_normal,UV).rgb;
+   NORMAL_MAP_DEPTH=.32*premium_detail*(1.0-air_depth*.25);
+  }
  }
 }"""
 	var material:=ShaderMaterial.new()
@@ -3848,6 +3866,8 @@ func update_exterior_world(dt:float):
 				set_fx_uniform_cached(material,uniform_cache,&"forest_focus_valid",1.0)
 				set_fx_uniform_cached(material,uniform_cache,&"forest_depth_tint",woods_cinematic_tint)
 				set_fx_uniform_cached(material,uniform_cache,&"forest_depth_twilight",woods_cinematic_twilight)
+				if is_instance_valid(daylight_sun):
+					set_fx_uniform_cached(material,uniform_cache,&"forest_key_to_light",daylight_sun.global_transform.basis.z.normalized())
 				if run.starter_woods:
 					set_fx_uniform_cached(material,uniform_cache,&"player_center",Vector2(center.x,center.z))
 	if exterior_life.is_empty():return
