@@ -72,6 +72,7 @@ var woods_cinematic_tint:Color=Color("#ffe9bd")
 var woods_cinematic_direction:Vector2=Vector2.RIGHT
 var woods_cinematic_elevation:float=.70
 var woods_cinematic_twilight:float=0.0
+var woods_rock_surface_material:ShaderMaterial
 var woods_soundscape:WoodsSoundscape
 var woods_audio_suspended:bool=false
 var geometry:Node3D
@@ -1059,6 +1060,8 @@ func refresh_daylight(force:bool=false)->void:
 			if ground_material.shader==preload("res://woods_exterior_ground.gdshader"):
 				ground_material.set_shader_parameter("forest_air",woods_atmosphere)
 				ground_material.set_shader_parameter("key_tint",woods_cinematic_tint)
+		if is_instance_valid(woods_rock_surface_material):
+			woods_rock_surface_material.set_shader_parameter("dawn_mist",woods_atmosphere.z)
 		# Preserve the existing minimum ambient and fill energy for pixel sprites.
 		daylight_sun.light_color=daylight_sun.light_color.lerp(woods_cinematic_tint,woods_cinematic_twilight*.18)
 
@@ -2617,6 +2620,7 @@ func batch_exterior_parts(parts:Array,placements:Array[Transform3D],cast_canopy:
 		batch_parts(parts,chunk,true,true)
 		exterior_static_batches+=parts.size()
 func build_exterior_world(wall_cells:Dictionary):
+	woods_rock_surface_material=null
 	woods_botanical_hosts.clear();woods_micro_cells.clear();woods_botanical_cells.clear();woods_water_hosts.clear();woods_canopy_hosts.clear()
 	# Multi-source BFS provides exact distance bands in O(cells + exterior area).
 	# No decoration is added to the gameplay graph.
@@ -4611,11 +4615,11 @@ func woods_micro_height(at:Vector2,low:Vector2i,width:int,depth:int,heights:Pack
 func woods_micro_point(at:Vector2,lift:float,low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->Vector3:
 	return Vector3(at.x,woods_micro_height(at,low,width,depth,heights)+lift,at.y)
 
-func woods_micro_vertex(st:SurfaceTool,at:Vector3,normal:Vector3,tint:Color,mobility:float=0.0)->void:
+func woods_micro_vertex(st:SurfaceTool,at:Vector3,normal:Vector3,tint:Color,mobility:float=0.0,surface_data:float=0.0)->void:
 	st.set_normal(normal)
 	st.set_color(tint)
-	# UV.x is the botanical bend weight; zero pins rigid geometry.
-	st.set_uv(Vector2(clampf(mobility,0.0,1.0),0.0))
+	# UV.x is botanical bend weight; UV.y is optional rigid surface metadata.
+	st.set_uv(Vector2(clampf(mobility,0.0,1.0),clampf(surface_data,0.0,1.0)))
 	st.add_vertex(at)
 
 func woods_micro_tube(st:SurfaceTool,centers:PackedVector3Array,radii:PackedFloat32Array,bark:Color,moss:Color,sides:int,bend_weights:PackedFloat32Array=PackedFloat32Array())->void:
@@ -4680,7 +4684,7 @@ func woods_micro_fungus(st:SurfaceTool,at:Vector2,size_value:float,tint:Color,lo
 
 # A40.16: sealed, asymmetric stone meshes with embedded bases, mineral
 # strata and discontinuous moss on upward-facing surfaces.
-func woods_rock_triangle(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,inside:Vector3,stone:Color,moss:Color,patch:float)->void:
+func woods_rock_triangle(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,inside:Vector3,stone:Color,moss:Color,patch:float,moisture:float=0.0)->void:
 	var normal:Vector3=(c-a).cross(b-a).normalized()
 	var second:Vector3=b
 	var third:Vector3=c
@@ -4696,7 +4700,8 @@ func woods_rock_triangle(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,inside:Vec
 		var contact:float=1.0-smoothstep(-.22,.08,point.y-inside.y)
 		var grain:float=.5+.5*sin(point.x*12.7+sin(point.z*8.3))*cos(point.z*11.1+point.y*6.2)
 		var shade:Color=tint.darkened(contact*.15).lightened(grain*.045)
-		woods_micro_vertex(st,point,normal,shade)
+		# Zero UV.y is reserved for the roots sharing this static mesh.
+		woods_micro_vertex(st,point,normal,shade,0.0,.25+.75*clampf(moisture,0.0,1.0))
 
 func woods_sculpt_rock(st:SurfaceTool,at:Vector2,radius:Vector2,rise:float,yaw:float,seed_value:int,low:Vector2i,width:int,depth:int,heights:PackedFloat32Array,moisture:float)->void:
 	var rng:=RandomNumberGenerator.new()
@@ -4736,14 +4741,46 @@ func woods_sculpt_rock(st:SurfaceTool,at:Vector2,radius:Vector2,rise:float,yaw:f
 			var band:Color=stone.darkened(.17) if j in [1,3] else stone.lightened(.05)
 			band=band.lerp(stone,rng.randf_range(.05,.45))
 			var patch:float=clampf(rng.randf_range(.12,.92)+moisture*.28,0.0,1.0)
-			woods_rock_triangle(st,rings[j][k],rings[j+1][k],rings[j+1][next],core,band,moss,patch)
-			woods_rock_triangle(st,rings[j][k],rings[j+1][next],rings[j][next],core,band,moss,patch*.85)
+			woods_rock_triangle(st,rings[j][k],rings[j+1][k],rings[j+1][next],core,band,moss,patch,moisture)
+			woods_rock_triangle(st,rings[j][k],rings[j+1][next],rings[j][next],core,band,moss,patch*.85,moisture)
 	var top:=Vector3(at.x+drift.x,top_y,at.y+drift.y)
 	var bottom:=Vector3(at.x,base_y,at.y)
 	for k in range(sides):
 		var next:int=(k+1)%sides
-		woods_rock_triangle(st,rings[6][k],top,rings[6][next],core,stone.lightened(.07),moss,rng.randf_range(.45,.98))
-		woods_rock_triangle(st,rings[0][k],bottom,rings[0][next],core,stone.darkened(.24),moss,0.0)
+		woods_rock_triangle(st,rings[6][k],top,rings[6][next],core,stone.lightened(.07),moss,rng.randf_range(.45,.98),moisture)
+		woods_rock_triangle(st,rings[0][k],bottom,rings[0][next],core,stone.darkened(.24),moss,0.0,moisture)
+
+# Static surface shading only: no new triangles, collision or placement changes.
+func build_woods_rock_surface_material()->ShaderMaterial:
+	var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+render_mode diffuse_burley,specular_schlick_ggx;
+uniform float dawn_mist=0.0;
+varying vec3 surface_world;
+void vertex(){
+ surface_world=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+}
+void fragment(){
+ float rock=step(.125,UV.y);
+ float local_moisture=clamp((UV.y-.25)/.75,0.0,1.0);
+ float wet=clamp((local_moisture*1.8+clamp(dawn_mist,0.0,1.0)*.32)*rock,0.0,.75);
+ // Two scales of continuous mineral strata, filtered in screen space.
+ float phase=surface_world.y*31.0+sin(surface_world.x*5.4+surface_world.z*3.1)*1.25;
+ float fine_phase=dot(surface_world,vec3(29.0,17.0,23.0));
+ float strata=sin(phase)*(1.0-smoothstep(.6,2.8,fwidth(phase)));
+ float grain=sin(fine_phase)*(1.0-smoothstep(.6,2.8,fwidth(fine_phase)));
+ // Roots preserve their existing baked bark ridges and moss pigment.
+ float variation=1.0+rock*(strata*.075+grain*.035);
+ float moss_hint=smoothstep(.025,.13,COLOR.g-COLOR.r);
+ vec3 pigment=COLOR.rgb*variation*(1.0-wet*.15);
+ ALBEDO=pigment;
+ ROUGHNESS=mix(.91,.49,wet*(1.0-.50*moss_hint));
+ SPECULAR=mix(.30,.48,wet*(1.0-.55*moss_hint));
+}"""
+	var material:=ShaderMaterial.new()
+	material.shader=shader
+	material.set_shader_parameter("dawn_mist",woods_atmosphere.z)
+	return material
 
 func build_woods_rock_formations(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array,ecology:Dictionary)->void:
 	var st:=SurfaceTool.new()
@@ -4820,10 +4857,8 @@ func build_woods_rock_formations(low:Vector2i,width:int,depth:int,heights:Packed
 	var detail:=MeshInstance3D.new()
 	detail.name="WoodsSculptedRockFormations"
 	detail.mesh=st.commit()
-	var material:=StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo=true
-	material.roughness=.92
-	detail.material_override=material
+	woods_rock_surface_material=build_woods_rock_surface_material()
+	detail.material_override=woods_rock_surface_material
 	geometry.add_child(detail)
 	print("KINDRIA_A40_16_ROCKS groups=",accepted.size()," stones=",stones," banks=",banks," roots=",roots)
 
