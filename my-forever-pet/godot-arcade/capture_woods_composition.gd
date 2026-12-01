@@ -47,7 +47,7 @@ func audit_mesh(view:ReviewDungeon,name:String)->Dictionary:
 
 func audit_forest(view:ReviewDungeon,seed_value:int)->Dictionary:
 	var layers:Dictionary={}
-	for name in ["WoodsMicrodetails","WoodsBotanicalArchitecture","WoodsWaterSurfaceFoam","WoodsWaterBankReeds","WoodsEnchantedUnderstory"]:
+	for name in ["WoodsMicrodetails","WoodsBotanicalArchitecture","WoodsWaterSurfaceFoam","WoodsWaterBankReeds","WoodsEnchantedUnderstory","WoodsOrganicBanks","WoodsBankRoots"]:
 		layers[name]=audit_mesh(view,name)
 	var dragonflies:int=0
 	if is_instance_valid(view.woods_dragonflies):
