@@ -74,7 +74,7 @@ def flower(p,s=1):
 def export(name,maxtri):
  # Forest-only ceiling for the dense authored hero geometry; actual counts
  # remain independently measured and must pass the GLB audit.
- if name.startswith('dungeon_forest_'):maxtri=int(maxtri*8)
+ if name.startswith('dungeon_forest_'):maxtri=int(maxtri*16)
  # Dense individual leaf blades and water sheets require larger measured
  # forest-only ceilings; the actual geometry is still audited after export.
  bpy.ops.object.select_all(action='SELECT')
@@ -764,19 +764,19 @@ def tube(points,radii,m,sides=8,premium=False):
    limit=segment.length*.85
    if ta.length>limit:ta=ta.normalized()*limit
    if tb.length>limit:tb=tb.normalized()*limit
-   for j in range(10):
-    t=j/10;t2=t*t;t3=t2*t
+   for j in range(12):
+    t=j/12;t2=t*t;t3=t2*t
     path.append(a*(2*t3-3*t2+1)+ta*(t3-2*t2+t)+b*(-2*t3+3*t2)+tb*(t3-t2))
     radii.append(old_radii[i]*(1-t)+old_radii[i+1]*t)
   path.append(old_path[-1]);radii.append(old_radii[-1])
-  sides=max(sides,64 if max(radii)>=.22 else 48 if max(radii)>=.12 else 28)
+  sides=max(sides,80 if max(radii)>=.22 else 56 if max(radii)>=.12 else 36)
  elif woody and max(radii)>=.12:
   old_path=path;old_radii=radii;path=[];radii=[]
   for i in range(len(old_path)-1):
    path.extend([old_path[i],old_path[i].lerp(old_path[i+1],.5)])
    radii.extend([old_radii[i],(old_radii[i]+old_radii[i+1])*.5])
   path.append(old_path[-1]);radii.append(old_radii[-1])
-  sides=max(sides,18 if max(radii)>=.22 else 12)
+  sides=max(sides,28 if max(radii)>=.22 else 20)
  verts=[];faces=[];frame=None
  for i,(p,r) in enumerate(zip(path,radii)):
   tangent=(path[min(i+1,len(path)-1)]-path[max(i-1,0)]).normalized()
@@ -882,11 +882,12 @@ def dungeon_surface(m,tint,seed,kind):
  rng=np.random.default_rng(seed)
  woods=kind in ('woods_bark','woods_stone','woods_moss')
  # A39.6: full-resolution woodland material maps. Other biomes and Pet Dash unchanged.
- size=int(os.environ.get('KINDRIA_WOODS_TEXTURE_EDGE','2048')) if woods else 256
- assert size in (1024,2048,3072) if woods else size==256
- yy,xx=np.mgrid[0:size,0:size].astype(np.float32)*(2*pi/size)
+ size=int(os.environ.get('KINDRIA_WOODS_TEXTURE_EDGE','4096')) if woods else 256
+ assert size in (1024,2048,3072,4096) if woods else size==256
+ axis=np.arange(size,dtype=np.float32)*(2*pi/size)
+ yy,xx=axis[:,None],axis[None,:]
  def waves(freq,count):
-  field=np.zeros_like(xx)
+  field=np.zeros((size,size),dtype=np.float32)
   for i in range(count):
    kx,ky=rng.integers(-freq,freq+1,2)
    if not kx and not ky:kx=1
@@ -895,7 +896,7 @@ def dungeon_surface(m,tint,seed,kind):
  broad=waves(3,10);medium=waves(12,12);fine=waves(32,16)
  if woods:
   # New high-frequency authored relief, not a resampled 1K image.
-  fine=fine*.78+waves(128,12)*.22
+  fine=fine*.74+waves(128,12)*.20+waves(256,8)*.06
  if kind=='woods_bark':
   # Nested winding bark plates, dark fissures, and fine longitudinal ridges.
   warp=1.4*np.sin(2*yy)+.52*np.sin(5*yy+xx)+.36*np.sin(3*xx+yy)
@@ -1234,7 +1235,7 @@ def woods_tropical(p,seed,span,kind='lobed'):
   start=(x+.05*dx,y+.035,z+.05*dz)
   joint=(x+.16*length*dx,y+rise*.64,z+.16*length*dz)
   tube([start,(x+.09*length*dx,y+rise*.31,z+.09*length*dz),joint],[.014,.010,.006],leafdark,7)
-  vs=[];fs=[];rows=33;cols=9
+  vs=[];fs=[];rows=41;cols=13
   for i in range(rows):
    t=i/(rows-1)
    silhouette=max(.018,math.sin(pi*t)**(.67 if kind=='lance' else .48))
@@ -1303,7 +1304,7 @@ def woods_ivy(x,y,z,length,seed):
 def woods_glow_mushroom(x,y,z,h,seed):
  # Sculpted umbrella cap with underside and soft emissive gills.
  tube([(x,y,z),(x+.025,y+h*.55,z),(x+.04,y+h,z)],[h*.11,h*.085,h*.06],woods_gills,7)
- n=28;verts=[];faces=[]
+ n=40;verts=[];faces=[]
  r=h*.53
  for level,(rr,dy) in enumerate([(0.08,.20),(.47,.16),(1.0,-.015),(.86,-.07),(.12,-.05)]):
   for i in range(n):
@@ -1321,7 +1322,7 @@ def woods_glow_mushroom(x,y,z,h,seed):
 # All dimensions are in Godot world coordinates; +Z is the playable face.
 def forest_eroded_bank(width,seed,style):
  half=width*.5
- steps=97 if width>2 else 65
+ steps=129 if width>2 else 89
  verts=[];faces=[]
  # Closely spaced strata define a recessed bank face and irregular ledges.
  profile=[(-.045,-.48),(-.045,.48),(.045,.495),(.12,.50),(.17,.47),(.22,.41),(.26,.39),(.31,.30),(.37,.29),(.41,.23),(.48,.12),(.52,.01),(.54,-.12),(.51,-.25),(.42,-.43),(.20,-.46)]
@@ -1355,7 +1356,7 @@ def forest_outcrop(p,dimensions,seed,material):
  # Closed irregular boulder, broad planes and weathered ledges.
  # Rings deliberately vary in offset and radius to avoid identical globes.
  rng=random.Random(seed);verts=[];faces=[]
- rx,ry,rz=[d*.5 for d in dimensions];n=40
+ rx,ry,rz=[d*.5 for d in dimensions];n=56
  phase=rng.uniform(0,2*pi)
  levels=[(-.90,.45),(-.72,.68),(-.54,.91),(-.34,.95),(-.10,1.0),(.13,.94),(.28,.92),(.39,.87),(.57,.73),(.80,.55),(.92,.35),(1.0,.16)]
  for k,(h,r) in enumerate(levels):
@@ -1648,9 +1649,9 @@ def woodland_crown(p,dimensions,seed,m,form='broadleaf',premium=False):
   else:
    height=.36*math.sin(j*1.73)
   centers.append((rx*radial*math.cos(a),ry*height,rz*radial*math.sin(a)))
- for j in range(256 if premium else 112):
+ for j in range(320 if premium else 160):
   cx,cy,cz=centers[j%len(centers)]
-  inner=j<32 or (premium and (112<=j<144 or 176<=j<208))
+  inner=j<32 or (premium and (112<=j<144 or 176<=j<208 or 256<=j<288))
   a=rng.uniform(0,2*pi)
   radial=math.sqrt(rng.random())*(.42 if inner else .36)
   factor=.42 if inner else 1.0
@@ -1674,11 +1675,11 @@ def woodland_crown(p,dimensions,seed,m,form='broadleaf',premium=False):
   roll=rng.uniform(-.36,.36)*length
   tint=0 if inner or y<p[1]-ry*.18 else 2 if j%7==0 else 1
   verts,faces,uvs=batches[tint];k=len(verts)
-  if premium:
+  if premium or j<112:
    # A42: sculpt the actual leaf blade with a curved rib, asymmetric
    # serration and folded cross-section; preserve the original tip.
    # Single vertices at both ends prevent degenerate triangles.
-   rows=5;cols=5
+   rows=7 if premium else 3;cols=7 if premium else 5
    verts.append((x,y,z));uvs.append((.5,0.0))
    for row in range(1,rows+1):
     t=row/(rows+1)
@@ -2163,7 +2164,7 @@ for side in [-1,1]:
 # The source, catch basin and broad foreground pool are connected by
 # actual sculpted water surfaces, with an irregular shoreline.
 def spring_pool(name,cx,y,cz,rx,rz,seed):
- n=120;rings=14;verts=[(cx,y,cz)];faces=[]
+ n=160;rings=20;verts=[(cx,y,cz)];faces=[]
  for ring in range(1,rings+1):
   for i in range(n):
    a=i*2*pi/n;t=ring/rings
@@ -2180,7 +2181,7 @@ spring_pool('spring source',-.12,2.06,-.61,.70,.32,8401)
 spring_pool('wide fractured ledge',.02,1.12,-.04,.79,.39,8402)
 spring_pool('deep horseshoe plunge pool',.10,.31,.55,1.16,.70,8403)
 def spring_sheet(name,cx,top,bottom,z0,z1,width,seed):
- rows=89;cols=65;verts=[];faces=[]
+ rows=121;cols=89;verts=[];faces=[]
  def sample(t,u):
   # Widen on the lower plunge, bow around the rock ledge, and break the edges.
   # A38.4: coherent gravity-driven sheet: narrow source, free-falling
@@ -2203,8 +2204,8 @@ def spring_sheet(name,cx,top,bottom,z0,z1,width,seed):
    q=j*cols+i;faces.append((q,q+1,q+cols+1,q+cols))
  architectural_mesh(name,verts,faces,fall_stream)
  # Interrupted soft foam strips, not bright pipes or rails.
- for k in range(25):
-  u=-.88+k*(1.76/24)+.018*math.sin(k*2.39+seed)
+ for k in range(33):
+  u=-.88+k*(1.76/32)+.014*math.sin(k*2.39+seed)
   t0=.025+.11*((k*7+seed)%5);t1=min(.99,t0+.22+.16*(k%3))
   vs=[];fs=[]
   for j in range(36):
