@@ -1,0 +1,9 @@
+# A44.33 — Enchanted Terrain (2026-12-01)
+
+Branch `feature/kindria-v27-1-validation`. Source `f533a08c11bf8c3714ba003273a09b0366070437`, remote commit verified. Prior A44.32 checkpoint `ef93b049523dedd661dfdc9249a4813defa083eb`.
+
+Default Woods exterior previously used the generic terrain material when optional A35 PBR resources were unavailable. A44.33 adds a dedicated default shader using existing runtime albedo and normal maps, continuous world-space three-scale moss blending, preserved vertex ecology/contact pigment, moisture-dependent material response and local-hour atmospheric palette. Optional PBR branch and other biomes remain unchanged. Default walkable floor receives a restrained moss-margin tint without changing geometry, navigation or item positions. No new assets or runtime external downloads. No claim that walls have been geometrically remodeled yet.
+
+Numerical sample: 43,659 scalar combinations, zero bound failures; moss weights .20–.96, roughness .718354–.91. Not a Godot render or regression suite. A44.32 presentation run 46698525047, integration run 46698525076 and combat VFX run 46698525045 succeeded; authored biome captures were cancelled (46698525253, 46698571634); Android run 46698525088 failed. A44.33 actual shader compilation, density, and screenshot inspection pending. Previous verified A44.30 capture artifact: https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46678911674/artifacts/15506833530; permanent Drive backup not verified. No new binary artifacts produced this turn.
+
+Next: inspect current authored biome CI and compare same-seed 4K frames. Improve visible wall-foot transition geometry and ground-layer continuity without obstructing tactical cells. Keep concept image as art reference only. Do not claim art or Android approval until verified.
