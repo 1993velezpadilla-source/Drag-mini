@@ -3266,6 +3266,24 @@ uniform float scene_time=0.0;
 uniform vec4 world_pulses[4];
 uniform vec4 woods_heat=vec4(0.0);
 uniform float dawn_mist=0.0;
+uniform sampler2D scope_mask:hint_default_black,filter_linear,repeat_disable;
+uniform vec4 scope_rect=vec4(0.0,0.0,1.0,1.0);
+uniform vec4 scope_clock=vec4(0.0);
+uniform vec4 scope_response=vec4(0.0);
+uniform vec4 scope_tint:source_color=vec4(1.0);
+varying float scope_light;
+varying float pressure;
+vec2 mist_scope(vec2 at){
+ if(scope_clock.w<=0.0)return vec2(0.0);
+ vec2 uv=(at-scope_rect.xy)/max(scope_rect.zw,vec2(.001));
+ if(any(lessThan(uv,vec2(0.0)))||any(greaterThanEqual(uv,vec2(1.0))))return vec2(0.0);
+ ivec2 dims=textureSize(scope_mask,0);
+ ivec2 cell=clamp(ivec2(floor(uv*vec2(dims))),ivec2(0),dims-ivec2(1));
+ vec2 exact=texelFetch(scope_mask,cell,0).rg;
+ if(exact.r<=0.0)return vec2(0.0);
+ float arrival=exact.g*.66;
+ return vec2(exact.r*smoothstep(arrival,arrival+.22,scope_clock.x)*scope_clock.w,arrival);
+}
 varying float thermal;
 varying float phase;
 varying float foam;
@@ -3277,10 +3295,13 @@ void vertex(){
  for(int i=0;i<4;i++){
   thermal+=woods_heat[i]*world_pulses[i].w*(1.0-smoothstep(0.0,0.85,length(at-world_pulses[i].xy)));
  }
- thermal=clamp(thermal,0.0,1.0);
+ float broad=mist_scope(at).x;
+ thermal=clamp(thermal+broad*max(scope_response.x,0.0),0.0,1.0);
+ scope_light=clamp(broad*scope_response.w,0.0,1.0);
+ pressure=clamp(broad*abs(scope_response.y),0.0,1.0);
  VERTEX.xy*=mix(0.55,1.45,phase)*(1.0+thermal*(1.0-foam)*0.35);
  if(foam<0.5){
-  VERTEX.x+=sin(phase*3.14+INSTANCE_CUSTOM.x*6.28)*0.16;
+  VERTEX.x+=sin(phase*3.14+INSTANCE_CUSTOM.x*6.28)*(0.16+pressure*.08);
   VERTEX.y+=phase*(0.43+thermal*0.28);
  }
 }
@@ -3295,7 +3316,8 @@ void fragment(){
  float ring=(1.0-smoothstep(0.04,0.18,abs(r-0.76)))*(0.72+0.28*sin(p.x*8.0+p.y*5.0));
  ALBEDO=mix(vec3(0.65,0.77,0.73),vec3(0.86,0.95,0.91),foam);
  ALBEDO=mix(ALBEDO,vec3(1.0,0.87,0.73),thermal*0.12);
- ALPHA=fade*mix(edge*(0.26+thermal*0.16+dawn_mist*0.13),ring*0.29,foam);
+ ALBEDO=mix(ALBEDO,scope_tint.rgb,scope_light*.24);
+ ALPHA=clamp(fade*mix(edge*(0.26+thermal*0.16+dawn_mist*0.13)*(1.0-pressure*.20),ring*(.29+pressure*.10),foam),0.0,.55);
 }"""
 	cascade_fx_material=ShaderMaterial.new()
 	cascade_fx_material.shader=shader
@@ -3649,6 +3671,13 @@ func update_exterior_world(dt:float):
 		set_fx_uniform(cascade_fx_material,&"world_pulses",world_pulses)
 		set_fx_uniform(cascade_fx_material,&"woods_heat",heat)
 	var scope_environment:Dictionary=active_combat_scope_environment() if not exterior_motion_materials.is_empty() or is_instance_valid(woods_atmosphere_batch) else {}
+	if is_instance_valid(cascade_fx) and cascade_fx_material!=null:
+		set_fx_uniform(cascade_fx_material,&"scope_clock",scope_environment.get("clock",Vector4.ZERO))
+		if not scope_environment.is_empty():
+			set_fx_uniform(cascade_fx_material,&"scope_mask",scope_environment.mask)
+			set_fx_uniform(cascade_fx_material,&"scope_rect",scope_environment.rect)
+			set_fx_uniform(cascade_fx_material,&"scope_response",scope_environment.response)
+			set_fx_uniform(cascade_fx_material,&"scope_tint",scope_environment.tint)
 	if is_instance_valid(woods_atmosphere_batch) and woods_atmosphere_material!=null:
 		set_fx_uniform(woods_atmosphere_material,&"scope_clock",scope_environment.get("clock",Vector4.ZERO))
 		set_fx_uniform(woods_atmosphere_material,&"scope_motion",scope_environment.get("motion",Vector2.ZERO))
@@ -5276,8 +5305,8 @@ func append_woods_spray(faces:PackedVector3Array,placement:Transform3D,transform
 		var direction:=Vector3(delta.x,0,delta.z).normalized()
 		var basis:=Basis(direction,Vector3.UP,direction.cross(Vector3.UP))
 		transforms.append(Transform3D(basis,start+Vector3.UP*.012))
-		# Custom data: phase, distance, apex rise, endpoint elevation.
-		seeds.append(Color(float(posmod(j*37+transforms.size()*13,97))/97.0,distance,rise,delta.y))
+		# Custom data: phase, distance, apex rise, normalized endpoint elevation.
+		seeds.append(Color(float(posmod(j*37+transforms.size()*13,97))/97.0,distance,rise,(delta.y+.14)/.28))
 
 func build_woods_spray(transforms:Array[Transform3D],seeds:Array[Color])->void:
 	if transforms.is_empty():return
@@ -5294,7 +5323,7 @@ void vertex(){
  VERTEX*=max(.001,fade)*mix(.62,1.0,seed);
  VERTEX.y*=1.0+.65*abs(1.0-2.0*life);
  VERTEX.x+=INSTANCE_CUSTOM.y*life;
- VERTEX.y+=4.0*INSTANCE_CUSTOM.z*life*(1.0-life)+INSTANCE_CUSTOM.w*life;
+ VERTEX.y+=4.0*INSTANCE_CUSTOM.z*life*(1.0-life)+(INSTANCE_CUSTOM.w*.28-.14)*life;
 }
 void fragment(){
  float fresnel=pow(1.0-abs(dot(normalize(NORMAL),normalize(VIEW))),3.0);
