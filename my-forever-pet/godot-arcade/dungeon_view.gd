@@ -2153,6 +2153,10 @@ uniform float premium_detail=0.0;
 uniform vec4 forest_profile=vec4(1.0);
 uniform vec4 forest_air=vec4(0.0,1.0,0.0,1.0);
 uniform vec2 player_center=vec2(-999.0);
+uniform vec3 forest_focus=vec3(0.0);
+uniform float forest_focus_valid=0.0;
+uniform vec4 forest_depth_tint:source_color=vec4(1.0,.84,.58,1.0);
+uniform float forest_depth_twilight=0.0;
 uniform vec4 combat_pulse=vec4(0.0);
 uniform vec4 combat_response=vec4(0.0);
 uniform vec4 combat_tint:source_color=vec4(1.0);
@@ -2244,7 +2248,13 @@ void vertex(){
  float proximity=(1.0-smoothstep(0.20,1.65,length(away)))*(1.0-smoothstep(0.48,0.95,VERTEX.y));
  vec3 local_away=inverse(mat3(MODEL_MATRIX))*vec3(away.x,0.0,away.y);
  VERTEX+=local_away*(proximity*leaf_tip*0.12/max(length(away),0.2));
- air_depth=smoothstep(7.0,18.0,length(wp.xz-CAMERA_POSITION_WORLD.xz));
+ // Camera-space depth relative to the active Moxie, not distance to the
+ // elevated camera itself. A radial guard preserves nearby foliage color.
+ float old_depth=smoothstep(7.0,18.0,length(wp.xz-CAMERA_POSITION_WORLD.xz));
+ float depth_delta=-(VIEW_MATRIX*vec4(wp-forest_focus,0.0)).z;
+ float backdrop=smoothstep(2.5,12.0,depth_delta);
+ float near_guard=smoothstep(3.0,7.0,length(wp.xz-forest_focus.xz));
+ air_depth=mix(old_depth,backdrop*near_guard,forest_focus_valid);
 }
 void fragment(){
  vec3 pigment=base_color.rgb*forest_profile.rgb*(0.96+leaf_tip*0.09);
@@ -2257,26 +2267,29 @@ void fragment(){
   float vein_phase=(along-across*0.67)*5.0;
   float vein_dist=abs(fract(vein_phase+0.5)-0.5);
   float vein=(1.0-smoothstep(0.025,0.025+max(fwidth(vein_phase),0.06),vein_dist))*smoothstep(0.06,0.20,across)*sin(along*3.141593);
-  float detail=1.0-smoothstep(0.08,0.30,max(fwidth(UV.x),fwidth(UV.y)));
+  float detail=(1.0-smoothstep(0.08,0.30,max(fwidth(UV.x),fwidth(UV.y))))*(1.0-air_depth*.35);
   float patch=sin(leaf_local.x*4.9+sin(leaf_local.z*3.8))*cos(leaf_local.z*4.3+leaf_local.y*2.7);
   pigment*=mix(0.78,1.18,smoothstep(-0.75,0.75,patch));
   pigment*=mix(0.84,1.10,smoothstep(0.0,0.9,along));
   pigment=mix(pigment,pigment*vec3(1.32,1.24,0.81),detail*(rib*0.31+vein*0.13));
  }
+ // Color separation is limited to distant background foliage. Keep
+ // combat tint after atmospheric pigment blending to preserve its cue.
+ vec3 air_tint=mix(vec3(.17,.25,.35),vec3(.32,.42,.31),forest_air.y);
+ air_tint=mix(air_tint,vec3(.32,.40,.39),clamp(forest_air.z*.55,0.0,.55));
+ air_tint=mix(air_tint,forest_depth_tint.rgb*.48,clamp(forest_depth_twilight*.26,0.0,.26));
+ float depth_strength=air_depth*(.16+.10*clamp(forest_air.z,0.0,1.0));
+ pigment=mix(pigment,air_tint,depth_strength);
  pigment=mix(pigment,combat_tint.rgb,clamp(response_strength*combat_response.w*0.30,0.0,0.20));
  pigment=mix(pigment,response_tint/max(length(response_tint),0.001),clamp(length(response_tint)*0.30,0.0,0.20));
- // A39.9: keep near leaf pigment rich, soften distant silhouettes
- // toward the same time-dependent palette as the exterior air.
- vec3 air_tint=mix(vec3(.17,.25,.35),vec3(.32,.42,.31),forest_air.y);
- air_tint=mix(air_tint,vec3(.32,.40,.39),forest_air.z*.55);
- ALBEDO=mix(pigment,air_tint,air_depth*(.10+.06*forest_air.z));
+ ALBEDO=pigment;
  vec2 detail_uv=crown_leaf_uv?UV:leaf_local.xz*2.0;
  vec3 fine_surface=texture(premium_surface,detail_uv).rgb;
  ALBEDO*=mix(1.0,.70+.36*fine_surface.r,premium_detail);
  ROUGHNESS=mix(leaf_roughness,fine_surface.g,premium_detail*.55);
  if(crown_leaf_uv && premium_detail>0.0){
   NORMAL_MAP=texture(premium_normal,UV).rgb;
-  NORMAL_MAP_DEPTH=.32*premium_detail;
+  NORMAL_MAP_DEPTH=.32*premium_detail*(1.0-air_depth*.25);
  }
 }"""
 	var material:=ShaderMaterial.new()
@@ -3829,9 +3842,14 @@ func update_exterior_world(dt:float):
 			set_fx_uniform_cached(material,uniform_cache,"woods_heat",heat)
 		if str(kind).begins_with("forest_wind:") or str(kind) in ["botanical_motion","water_ecosystem_foam"]:
 			set_fx_uniform_cached(material,uniform_cache,&"forest_air",woods_atmosphere)
-			if run.starter_woods and str(kind).begins_with("forest_wind:"):
+			if str(kind).begins_with("forest_wind:"):
 				var center:Vector3=pet.position if is_instance_valid(pet) else pos(run.player)
-				set_fx_uniform_cached(material,uniform_cache,&"player_center",Vector2(center.x,center.z))
+				set_fx_uniform_cached(material,uniform_cache,&"forest_focus",center)
+				set_fx_uniform_cached(material,uniform_cache,&"forest_focus_valid",1.0)
+				set_fx_uniform_cached(material,uniform_cache,&"forest_depth_tint",woods_cinematic_tint)
+				set_fx_uniform_cached(material,uniform_cache,&"forest_depth_twilight",woods_cinematic_twilight)
+				if run.starter_woods:
+					set_fx_uniform_cached(material,uniform_cache,&"player_center",Vector2(center.x,center.z))
 	if exterior_life.is_empty():return
 	if region==0:
 		for batch in exterior_life:
