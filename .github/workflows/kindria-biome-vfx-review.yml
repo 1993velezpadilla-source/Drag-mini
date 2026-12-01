@@ -49,11 +49,15 @@ jobs:
         run: |
           set -euo pipefail
           blender -b -t 4 --python-exit-code 1 -P my-forever-pet/godot-arcade/blender_assets.py -- my-forever-pet/godot-arcade/assets > /tmp/biome-export.log 2>&1
-          python3 my-forever-pet/godot-arcade/audit_catalog.py my-forever-pet/godot-arcade/assets > /tmp/biome-audit.log 2>&1
+          python3 my-forever-pet/godot-arcade/audit_catalog.py my-forever-pet/godot-arcade/assets 2>&1 | tee /tmp/biome-audit.log
           python3 - <<'PY'
           import json
           from pathlib import Path
           d=json.loads(Path('my-forever-pet/godot-arcade/assets/catalog-audit.json').read_text())['assets']
+          stairs=d['dungeon_stairs']
+          assert stairs['technical_pass'] and stairs['byte_cap']==48_000_000
+          assert stairs['verified_woods_texture_edges']==[4096,4096,4096],stairs
+          print('KINDRIA_A44_12_STAIRS_4K',stairs['bytes'],stairs['triangles'])
           variants=['dungeon_forest_oak_habitat','dungeon_forest_fern_understory','dungeon_forest_moss_understory']
           assert all(d[n]['technical_pass'] for n in variants)
           assert len({d[n]['sha256'] for n in variants})==3
