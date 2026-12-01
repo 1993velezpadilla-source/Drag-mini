@@ -15,6 +15,8 @@ on:
       - 'my-forever-pet/godot-arcade/woods_soundscape.gd'
       - 'my-forever-pet/godot-arcade/capture_combat_vfx.gd'
       - 'my-forever-pet/godot-arcade/capture_woods_composition.gd'
+      - 'my-forever-pet/godot-arcade/capture_woods_ultra.gd'
+      - 'my-forever-pet/godot-arcade/world_render_quality.gd'
   workflow_dispatch:
 permissions:
   contents: read
@@ -119,6 +121,43 @@ jobs:
           git diff -- my-forever-pet/godot-arcade/project.godot > /tmp/biome-import-settings.patch
           xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --rendering-method gl_compatibility --audio-driver Dummy --path my-forever-pet/godot-arcade --editor --import --quit > /tmp/biome-import.log 2>&1
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/biome-import.log; then exit 1; fi
+      - name: Capture raw Native, 2K and 4K gameplay field
+        run: |
+          set -euo pipefail
+          out=/tmp/woods-ultra
+          mkdir -p "$out"
+          xvfb-run -a -s '-screen 0 720x1280x24' /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path my-forever-pet/godot-arcade --rendering-method gl_compatibility --audio-driver Dummy --script res://capture_woods_ultra.gd -- --output="$out" 2>&1 | tee /tmp/woods-ultra.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/woods-ultra.log; then exit 1; fi
+          grep -Fx 'KINDRIA_A44_18_ULTRA_CAPTURE_PASS captures=11' /tmp/woods-ultra.log
+          /usr/bin/python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          from PIL import Image,ImageStat
+          root=Path('/tmp/woods-ultra')
+          data=json.loads((root/'capture.json').read_text())
+          assert data['source_commit']==os.environ['GITHUB_SHA']
+          assert data['raw_subviewport'] and not data['resized_after_render']
+          rows=data['captures']
+          assert len(rows)==11 and {r['site'] for r in rows}=={'spawn','room','vista'}
+          assert len({r['file'] for r in rows})==11
+          for row in rows:
+              path=root/row['file']
+              with Image.open(path) as im:
+                  assert im.size==(row['width'],row['height'])
+                  assert max(im.size)=={1:2560,2:3840}.get(row['mode'],max(im.size))
+                  assert abs(im.width/im.height-row['field_size'][0]/row['field_size'][1])<.003
+                  assert max(ImageStat.Stat(im.convert('RGB')).stddev)>8,(path,'flat image')
+              row['sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
+              row['bytes']=path.stat().st_size
+          assert len({r['sha256'] for r in rows})==11
+          for site in ('spawn','room','vista'):
+              noon=[r for r in rows if r['site']==site and r['hour']==12]
+              assert {r['mode'] for r in noon}=={0,1,2}
+              assert len({r['camera_width'] for r in noon})==1
+              assert len({tuple(r['cell']) for r in noon})==1
+          assert {r['hour'] for r in rows if r['site']=='vista' and r['mode']==2}=={6,12,21}
+          (root/'capture.json').write_text(json.dumps(data,indent=2))
+          PY
       - name: Capture seven local daylight phases on identical authored terrain
         run: |
           set -euo pipefail
@@ -265,6 +304,8 @@ jobs:
             /tmp/biome-daylight.log
             /tmp/woods-composition/
             /tmp/woods-composition.log
+            /tmp/woods-ultra/
+            /tmp/woods-ultra.log
             /tmp/biome-motion/whisperwood-fire.mp4
             /tmp/biome-motion/capture.json
             /tmp/biome-motion.log
