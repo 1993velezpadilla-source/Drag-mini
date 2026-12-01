@@ -4465,6 +4465,7 @@ func build_exterior_surface():
 		build_woods_botanical_architecture(low,width,depth,heights,ecology)
 		build_woods_gap_gardens(low,width,depth,heights)
 		build_woods_microdetails(low,width,depth,heights,ecology)
+		build_woods_enchanted_understory(low,width,depth,heights,ecology)
 		build_woods_dragonflies()
 		build_woods_grounded_air(low,width,depth,heights,ecology)
 	print("DUNGEON_LANDSCAPE_CONNECTIONS region=",region," links=",landscape_links.size()," ridge_vertices=",landscape_ridge_weights.size())
@@ -4644,6 +4645,80 @@ func build_woods_canopy_links(low:Vector2i,width:int,depth:int,heights:PackedFlo
 
 # A40.12: connect mature canopy with a second, low-to-mid silhouette
 # layer. Real authored meshes, spatially balanced, no gameplay obstruction.
+# A44.32: the concept's continuous forest floor comes from real layered
+# 3D plants, not from changing the tactical grid or hiding gaps with fog.
+func build_woods_enchanted_understory(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array,ecology:Dictionary)->void:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var all_cells:Array[Vector2i]=[]
+	for q in exterior_distances:all_cells.append(q)
+	all_cells.sort_custom(func(a:Vector2i,b:Vector2i):return a.y<b.y or (a.y==b.y and a.x<b.x))
+	var candidates:Array[Vector2i]=woods_balanced_cells(all_cells,[1,2,3,4,5,6,7,8,9])
+	var offsets:Array[Vector2]=[Vector2.ZERO,Vector2(-.34,-.34),Vector2(.34,.34),Vector2(-.34,.34),Vector2(.34,-.34)]
+	var placed:Dictionary={}
+	var sectors:Dictionary={}
+	var accepted:int=0
+	var ferns:int=0
+	var rosettes:int=0
+	var blooms:int=0
+	# First establish mid-height silhouettes, then weave smaller plants into
+	# the remaining subcell pockets. Existing plants and rocks stay intact.
+	for pass_index in range(2):
+		for q in candidates:
+			if accepted>=360 or (pass_index==0 and accepted>=180):break
+			if run.cells.has(q) or habitat_tall.has(q) or habitat_low.has(q) or terrace_cells.has(q) or exterior_groups.has(q) or landmark_cells.has(q) or woods_botanical_cells.has(q) or woods_micro_cells.has(q) or placed.has(q):continue
+			var local:Vector2i=q-low
+			if local.x<1 or local.y<1 or local.x>=width-1 or local.y>=depth-1:continue
+			var weights:Vector4=ecology.get(q,Vector4.ZERO)
+			var rng:=RandomNumberGenerator.new()
+			rng.seed=landscape_seed()*96179+q.x*179+q.y*359+pass_index*5323
+			var size_value:float=rng.randf_range(.27,.34) if pass_index==0 else rng.randf_range(.15,.21)
+			var radius:float=.56 if pass_index==0 else .40
+			var angle:float=rng.randf_range(0.0,TAU)
+			var family:int=posmod(q.x*13+q.y*29+landscape_seed(),5)
+			for j in range(offsets.size()):
+				var offset:Vector2=offsets[posmod(j+q.x*3+q.y*5,offsets.size())]
+				var at:=Vector2(q)*1.4+offset
+				var base:=woods_micro_point(at,-.022,low,width,depth,heights)
+				# Includes the existing botanical shader's .12-unit motion
+				# bound, not just the rest-pose leaf silhouette.
+				var bounds:=AABB(base-Vector3(radius,.04,radius),Vector3(radius*2.0,.48 if pass_index==0 else .32,radius*2.0))
+				if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+				var safe:bool=true
+				for scenic in scenic_bounds:
+					if scenic.intersects(bounds):safe=false;break
+				if not safe:continue
+				if family<=1 or weights.z>.18:
+					woods_botanical_fern(st,base,angle,size_value,weights.z>.10)
+					ferns+=1
+				else:
+					var tint:Color=Color("#456f35").lerp(Color("#92ad51"),rng.randf_range(.25,.83))
+					# Broad hosta-like foliage with real folded blade geometry.
+					for k in range(8):
+						var yaw:float=angle+float(k)*TAU/8.0
+						var axis:=Vector3(cos(yaw),0.0,sin(yaw))
+						var side:=Vector3(-axis.z,0.0,axis.x)
+						var tip:=base+axis*size_value*rng.randf_range(.68,.98)+Vector3.UP*size_value*rng.randf_range(.42,.78)
+						woods_botanical_blade(st,base,tip,side,size_value*.24,tint.lightened(.04*float(k%3)),0.0,.72)
+					rosettes+=1
+					if family==4:
+						var palette:Array[Color]=[Color("#d9c4eb"),Color("#edb4b8"),Color("#efe6bb")]
+						woods_floor_flower(st,at,size_value*.90,angle,palette[posmod(q.x*17+q.y*7,3)],low,width,depth,heights)
+						blooms+=1
+				placed[q]=true
+				sectors[Vector2i(floori(float(q.x)/4.0),floori(float(q.y)/4.0))]=true
+				scenic_bounds.append(bounds)
+				accepted+=1
+				break
+	if accepted>0:
+		var detail:=MeshInstance3D.new()
+		detail.name="WoodsEnchantedUnderstory"
+		detail.mesh=st.commit()
+		detail.material_override=woods_botanical_motion_material()
+		detail.extra_cull_margin=.16
+		geometry.add_child(detail)
+	print("KINDRIA_A44_32_UNDERSTORY cells=",accepted," sectors=",sectors.size()," ferns=",ferns," rosettes=",rosettes," blooms=",blooms)
+
 func build_woods_gap_gardens(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
 	var young:Array=rock_parts("res://assets/dungeon_forest_young_grove.glb")
 	var fern:Array=rock_parts("res://assets/dungeon_forest_fern_understory.glb")
