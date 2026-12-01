@@ -3,6 +3,8 @@ extends Node
 # Three fixed voices, generated once per dungeon instance, no gameplay RNG.
 const Clock=preload("res://local_daylight.gd")
 const RATE:int=16000
+# Reviewed, locally bundled CC0 recordings; never download at runtime.
+const PREMIUM_NATURE_PATHS:Array[String]=["res://assets/whisperwood_audio/wind.wav","res://assets/whisperwood_audio/birds.wav","res://assets/whisperwood_audio/crickets.wav"]
 const WIND_SECONDS:float=2.0
 const BIRD_SECONDS:float=1.10
 const CRICKET_SECONDS:float=1.55
@@ -79,7 +81,18 @@ static func make_clip(kind:int)->AudioStreamWAV:
 
 func voice(kind:int)->AudioStreamPlayer:
 	var player:=AudioStreamPlayer.new()
-	player.stream=make_clip(kind)
+	var path:String=PREMIUM_NATURE_PATHS[kind]
+	var recorded:AudioStreamWAV=load(path) as AudioStreamWAV if ResourceLoader.exists(path) else null
+	if recorded!=null:
+		var clip:AudioStreamWAV=recorded.duplicate() as AudioStreamWAV
+		if kind==0:
+			clip.loop_mode=AudioStreamWAV.LOOP_FORWARD
+			clip.loop_begin=0
+			clip.loop_end=roundi(clip.get_length()*clip.mix_rate)
+		else:
+			clip.loop_mode=AudioStreamWAV.LOOP_DISABLED
+		player.stream=clip
+	else:player.stream=make_clip(kind)
 	player.volume_db=-80.0
 	add_child(player)
 	return player
