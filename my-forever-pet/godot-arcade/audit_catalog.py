@@ -46,13 +46,19 @@ for name,m in sorted(metrics.items()):
    assert n%3==0 and n>0,name
    count+=n//3
  assert count==m['triangles'] and count<=m['triangle_cap'],(name,count,m)
- limit=192_000_000 if name.startswith('dungeon_forest_') else 24_000_000
- assert len(data)==m['bytes'] and len(data)<limit,(name,len(data),limit)
- # Woods PBR contract: these authored materials must carry actual embedded
- # albedo, normal and roughness textures in the generated glTF.
+ # Only the shared stairs asset may use the premium single-material budget
+ # outside the forest namespace. It embeds the same 4K limestone as the
+ # authored forest. Keep every other non-forest asset at the old ceiling.
  woods_materials={'weathered olive limestone','forest layered stone','weathered roots','deep moss'}
+ premium_materials={mat.get('name') for mat in mats}&woods_materials
+ if name=='dungeon_stairs':
+  assert premium_materials=={'weathered olive limestone'},(name,premium_materials)
+ limit=192_000_000 if name.startswith('dungeon_forest_') else 48_000_000 if name=='dungeon_stairs' else 24_000_000
+ assert len(data)==m['bytes'] and len(data)<limit,(name,len(data),limit)
+ # Woods PBR contract: independently check actual embedded resolution,
+ # including the shared stairs, instead of reducing authored texture size.
  texture_edges=[]
- if name.startswith('dungeon_forest_'):
+ if name.startswith('dungeon_forest_') or name=='dungeon_stairs':
   expected=int(os.environ.get('KINDRIA_WOODS_TEXTURE_EDGE','4096'))
   assert expected in (1024,2048,3072,4096)
   bin_length,bin_kind=struct.unpack_from('<I4s',data,20+size)
@@ -68,11 +74,13 @@ for name,m in sorted(metrics.items()):
     dims=embedded_image_size(g,data,info,bin_start)
     assert dims==(expected,expected),(name,mat.get('name'),dims,expected)
     texture_edges.append(dims[0])
+ if name=='dungeon_stairs':
+  assert len(texture_edges)==3,(name,texture_edges)
  for im in g.get('images',[]):
   assert 'bufferView' in im and 0<=im['bufferView']<len(g['bufferViews']),name
  for buf in g.get('buffers',[]): assert 'uri' not in buf,name
  low=[min(b[0][i] for b in bounds) for i in range(3)]
  high=[max(b[1][i] for b in bounds) for i in range(3)]
- out[name]={'sha256':hashlib.sha256(data).hexdigest(),'triangles':count,'cap':m['triangle_cap'],'materials':len(mats),'images':len(g.get('images',[])),'verified_woods_texture_edges':texture_edges,'mesh_local_bounds':[low,high],'technical_pass':True,'art_approved':False,'android_approved':False}
+ out[name]={'sha256':hashlib.sha256(data).hexdigest(),'triangles':count,'cap':m['triangle_cap'],'bytes':len(data),'byte_cap':limit,'materials':len(mats),'images':len(g.get('images',[])),'verified_woods_texture_edges':texture_edges,'mesh_local_bounds':[low,high],'technical_pass':True,'art_approved':False,'android_approved':False}
  print('PET_GLTF_AUDIT_PASS',name,count,len(mats))
 (root/'catalog-audit.json').write_text(json.dumps({'assets':out,'count':len(out),'scope':'technical validation only; no visual or device approval'},indent=2))
