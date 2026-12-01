@@ -50,6 +50,9 @@ var dev_drag_index:int=-1
 var dev_target_uid:int=10000
 
 var viewport:SubViewport
+var render_display:TextureRect
+var render_quality:int=0
+const RenderQuality=preload("res://world_render_quality.gd")
 var camera:Camera3D
 var camera_pose_valid:bool=false
 var camera_pose_position:Vector3
@@ -687,6 +690,14 @@ func lab_settings_overlay()->void:
 	add_child(dev_settings_panel);dev_settings_panel.z_index=20
 	var stack:=VBoxContainer.new();dev_settings_panel.add_child(stack)
 	label(stack,"Dungeon settings",16,Color("#c6e8dd"))
+	label(stack,"World graphics",14,hud_accent_color())
+	var graphics_choice:=OptionButton.new();stack.add_child(graphics_choice)
+	graphics_choice.add_item("Native display",0)
+	graphics_choice.add_item("2K render",1)
+	graphics_choice.add_item("4K render · experimental",2)
+	graphics_choice.select(render_quality)
+	graphics_choice.item_selected.connect(func(index:int):
+		render_quality=clampi(index,0,2);apply_world_render_quality();save_control_preferences())
 	label(stack,"Moxie controls",14,hud_accent_color())
 	var strike_choice:=OptionButton.new();stack.add_child(strike_choice)
 	strike_choice.add_item("Strike · On panel",0);strike_choice.add_item("Strike · Floating bubble",1)
@@ -1073,8 +1084,13 @@ func build_ui():
 	lab_build_settings(h)
 	add_hud_ornament(header)
 	area=Control.new();area.size_flags_vertical=SIZE_EXPAND_FILL;area.clip_contents=true;base.add_child(area)
-	var holder=SubViewportContainer.new();holder.stretch=true;holder.stretch_shrink=1;holder.mouse_filter=MOUSE_FILTER_IGNORE;area.add_child(holder);holder.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	viewport=SubViewport.new();viewport.own_world_3d=true;viewport.audio_listener_enable_3d=true;viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS;holder.add_child(viewport)
+	# Independent render target; UI and manual ray picking stay in logical units.
+	viewport=SubViewport.new();viewport.own_world_3d=true;viewport.audio_listener_enable_3d=true;viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS;viewport.size=Vector2i(540,960);area.add_child(viewport)
+	render_display=TextureRect.new();render_display.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;render_display.stretch_mode=TextureRect.STRETCH_SCALE;render_display.mouse_filter=MOUSE_FILTER_IGNORE;render_display.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	render_display.texture=viewport.get_texture();area.add_child(render_display);render_display.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	area.resized.connect(apply_world_render_quality)
+	get_viewport().size_changed.connect(apply_world_render_quality)
+	apply_world_render_quality.call_deferred()
 	world=Node3D.new();viewport.add_child(world)
 	var env=WorldEnvironment.new();env.environment=Environment.new();env.environment.background_mode=Environment.BG_COLOR;env.environment.background_color=palette[2].darkened(.55);env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.environment.ambient_light_color=[Color("#a9c7bd"),Color("#a0cbdc"),Color("#b4afd9")][region];env.environment.ambient_light_energy=[.25,.36,.32][region];world.add_child(env)
 	var sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-48,-35,0);sun.light_color=[Color("#ffe5ac"),Color("#a6e5ff"),Color("#dccbff")][region];sun.light_energy=[1.14,.90,.95][region];sun.shadow_enabled=true;world.add_child(sun)
@@ -1256,9 +1272,21 @@ func strike_available()->bool:
 	var active:Button=panel_strike if strike_on_panel else attack_button
 	return not notified and not run.finished and is_instance_valid(active) and active.is_visible_in_tree() and not active.disabled and run.charged_move_id.is_empty() and not controls_modal()
 
+func apply_world_render_quality()->void:
+	if not is_instance_valid(viewport) or not is_instance_valid(area) or area.size.x<=1.0 or area.size.y<=1.0:return
+	# Actual window pixels relative to logical UI; 2K/4K are long-edge
+	# targets for the playable field, never an aspect-ratio stretch.
+	var root_size:=get_viewport().get_visible_rect().size
+	var window_size:=Vector2(get_window().size)
+	var scale:float=minf(window_size.x/maxf(1.0,root_size.x),window_size.y/maxf(1.0,root_size.y))
+	var desired:=RenderQuality.target_size(area.size,scale,render_quality)
+	if viewport.size!=desired:viewport.size=desired
+	viewport.msaa_3d=Viewport.MSAA_4X if render_quality>0 else Viewport.MSAA_2X
+
 func load_control_preferences()->void:
 	var prefs:=ConfigFile.new()
 	if prefs.load("user://kindria_hud.cfg")!=OK:return
+	render_quality=clampi(int(prefs.get_value("graphics","world_quality",0)),0,2)
 	strike_on_panel=bool(prefs.get_value("combat","strike_on_panel",false))
 	movement_joystick=bool(prefs.get_value("combat","movement_joystick",false))
 	field_aim_enabled=bool(prefs.get_value("combat","field_aim",false))
@@ -1269,6 +1297,7 @@ func load_control_preferences()->void:
 
 func save_control_preferences()->void:
 	var prefs:=ConfigFile.new();prefs.load("user://kindria_hud.cfg")
+	prefs.set_value("graphics","world_quality",render_quality)
 	prefs.set_value("combat","strike_on_panel",strike_on_panel)
 	prefs.set_value("combat","movement_joystick",movement_joystick)
 	prefs.set_value("combat","field_aim",field_aim_enabled)

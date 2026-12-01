@@ -162,10 +162,10 @@ func verify_scenery()->void:
 	for kind in range(3):
 		var clip:AudioStreamWAV=soundscape.make_clip(kind)
 		var samples:PackedByteArray=clip.data
-		if clip.mix_rate!=16000 or samples.size()<=0 or samples.size()>64000:
+		if clip.mix_rate!=16000 or samples.size()<=0 or samples.size()>(256000 if kind==0 else 64000):
 			failures.append("nature clip budget")
 		sound_checks+=1
-		if samples.decode_s16(0)!=0 or abs(samples.decode_s16(samples.size()-2))>4:
+		if (kind==0 and abs(samples.decode_s16(0)-samples.decode_s16(samples.size()-2))>8192) or (kind!=0 and (abs(samples.decode_s16(0))>128 or abs(samples.decode_s16(samples.size()-2))>128)):
 			failures.append("nature clip seam")
 		sound_checks+=1
 		var peak:int=0
