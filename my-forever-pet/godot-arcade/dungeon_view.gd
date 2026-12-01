@@ -3853,10 +3853,15 @@ func woods_sculpt_delta(q:Vector2i,distance:int,support:float,ridge:float,protec
 	if freedom<=0.0:return 0.0
 	var macro:float=sculpt.get_noise_2d(q.x,q.y)
 	var grain:float=detail.get_noise_2d(q.x,q.y)
-	var knoll:float=smoothstep(.03,.66,macro)*.48
+	# Domain-warped drainage cuts connect across the forest rather than
+	# making isolated pits. Sample world coordinates, not room-local UVs.
+	var warp:float=detail.get_noise_2d(q.x*.57+19.0,q.y*.57-11.0)
+	var drainage:float=absf(sculpt.get_noise_2d(q.x+warp*2.1+37.0,q.y-warp*1.7-23.0))
+	var channel:float=(1.0-smoothstep(.035,.22,drainage))*smoothstep(.06,.53,-macro)
+	var knoll:float=smoothstep(.03,.66,macro)*.53
 	var gully:float=smoothstep(.02,.60,-macro)*.58
 	var shoulder:float=grain*.13
-	return clampf(knoll-gully+shoulder,-.68,.54)*freedom
+	return clampf(knoll-gully-channel*.21+shoulder,-.82,.59)*freedom
 
 func build_exterior_surface():
 	build_landscape_connections()
@@ -4402,14 +4407,14 @@ func woods_rock_triangle(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,inside:Vec
 func woods_sculpt_rock(st:SurfaceTool,at:Vector2,radius:Vector2,rise:float,yaw:float,seed_value:int,low:Vector2i,width:int,depth:int,heights:PackedFloat32Array,moisture:float)->void:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=seed_value
-	var sides:int=11
+	var sides:int=24
 	var axis:=Vector2(cos(yaw),sin(yaw))
 	var side:=Vector2(-axis.y,axis.x)
 	var offsets:=PackedVector2Array()
 	var minimum:float=woods_micro_height(at,low,width,depth,heights)
 	for k in range(sides):
 		var angle:float=float(k)*TAU/float(sides)
-		var irregular:float=rng.randf_range(.79,1.0)
+		var irregular:float=.89+.066*sin(angle*3.0+float(posmod(seed_value,97))*.17)+.035*cos(angle*7.0+float(posmod(seed_value,31))*.27)
 		var offset:Vector2=(axis*cos(angle)*radius.x+side*sin(angle)*radius.y)*irregular
 		offsets.append(offset)
 		minimum=minf(minimum,woods_micro_height(at+offset,low,width,depth,heights))
@@ -4420,21 +4425,21 @@ func woods_sculpt_rock(st:SurfaceTool,at:Vector2,radius:Vector2,rise:float,yaw:f
 	var stone:Color=Color("#66665b").lerp(Color("#817463"),rng.randf())
 	var moss:Color=Color("#53643a").lerp(Color("#829354"),moisture*.65+rng.randf()*.25)
 	var drift:Vector2=axis*radius.x*rng.randf_range(-.16,.16)
-	for j in range(4):
+	for j in range(7):
 		var ring:=PackedVector3Array()
-		var fraction:float=[0.0,.30,.70,.91][j]
-		var breadth:float=[.78,1.0,.80,.46][j]
+		var fraction:float=[0.0,.15,.30,.50,.70,.84,.91][j]
+		var breadth:float=[.78,.90,1.0,.93,.80,.65,.46][j]
 		for k in range(sides):
 			var offset:Vector2=offsets[k]*breadth+drift*fraction
 			var py:float=lerpf(base_y,top_y,fraction)
-			if j>0:py+=rng.randf_range(-.045,.045)*rise
+			if j>0:py+=(.027*sin(float(k)*TAU/float(sides)*4.0+fraction*3.0)+.012*cos(float(k)*TAU/float(sides)*9.0-fraction*5.0))*rise
 			ring.append(Vector3(at.x+offset.x,py,at.y+offset.y))
 		rings.append(ring)
 	var core:=Vector3(at.x,(base_y+top_y)*.5,at.y)
-	for j in range(3):
+	for j in range(6):
 		for k in range(sides):
 			var next:int=(k+1)%sides
-			var band:Color=stone.darkened(.17) if j==1 else stone.lightened(.05)
+			var band:Color=stone.darkened(.17) if j in [1,3] else stone.lightened(.05)
 			band=band.lerp(stone,rng.randf_range(.05,.45))
 			var patch:float=clampf(rng.randf_range(.12,.92)+moisture*.28,0.0,1.0)
 			woods_rock_triangle(st,rings[j][k],rings[j+1][k],rings[j+1][next],core,band,moss,patch)
@@ -4443,7 +4448,7 @@ func woods_sculpt_rock(st:SurfaceTool,at:Vector2,radius:Vector2,rise:float,yaw:f
 	var bottom:=Vector3(at.x,base_y,at.y)
 	for k in range(sides):
 		var next:int=(k+1)%sides
-		woods_rock_triangle(st,rings[3][k],top,rings[3][next],core,stone.lightened(.07),moss,rng.randf_range(.45,.98))
+		woods_rock_triangle(st,rings[6][k],top,rings[6][next],core,stone.lightened(.07),moss,rng.randf_range(.45,.98))
 		woods_rock_triangle(st,rings[0][k],bottom,rings[0][next],core,stone.darkened(.24),moss,0.0)
 
 func build_woods_rock_formations(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array,ecology:Dictionary)->void:
