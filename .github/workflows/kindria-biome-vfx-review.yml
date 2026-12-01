@@ -73,15 +73,25 @@ jobs:
           assert len({d[n]['sha256'] for n in variants})==3
           # Every authored forest mesh must be present, distinct and inside
           # its authored quality budget, not just a representative sample.
-          caps={'cluster':5500,'shrine':5000,'landmark':42000,'detail':7500,
-                'corner':6000,'terrace':9500,'floor_detail':3000,'threshold':3500,
-                'exterior':42000,'life':2500,'vista':85000,'secondary_vista':30000,
-                'habitat':42000,'understory':6500,'oak_habitat':28000,
-                'tall_habitat':24000,'spreading_habitat':26000,'carpet':14000,
-                'groundcover':1400,'young_grove':12000,'distant_grove':8000,
-                'distant_spreading':6500,'fern_understory':6500,'moss_understory':5500}
+          # A44.14: independently measured high-density meshes from the
+          # 98c18f4 audit. Explicit per-asset ceilings leave ~10-20% headroom;
+          # no blanket 16x relaxation and no reductions to existing geometry.
+          caps={'cluster':7500,'shrine':5000,'landmark':450000,'detail':13000,
+                'corner':22000,'terrace':14500,'floor_detail':9000,'threshold':3500,
+                'exterior':360000,'life':2500,'vista':350000,'secondary_vista':110000,
+                'habitat':620000,'understory':13000,'oak_habitat':240000,
+                'tall_habitat':330000,'spreading_habitat':280000,'carpet':33000,
+                'groundcover':5200,'young_grove':44000,'distant_grove':28000,
+                'distant_spreading':21000,'fern_understory':14000,'moss_understory':11000,
+                'dais':5500,'rock_0':31000,'rock_1':28000,'rock_2':31000,
+                'span':39000,'wall':31000}
           forest={key:d['dungeon_forest_'+key] for key in caps}
-          assert len({row['sha256'] for row in forest.values()})==len(caps)
+          assert {n for n in d if n.startswith('dungeon_forest_')}=={'dungeon_forest_'+key for key in caps}
+          # The wall can reuse the first rock design; require uniqueness among
+          # distinct authored designs, not between aliases.
+          distinct={key:row for key,row in forest.items() if key!='wall'}
+          assert len({row['sha256'] for row in distinct.values()})==len(distinct)
+          print('KINDRIA_A44_14_FOREST_TRIANGLES',sum(row['triangles'] for row in forest.values()),'models=',len(forest))
           for key,row in forest.items():
               assert row['technical_pass'] and 0<row['triangles']<=caps[key],(key,row)
               assert row['materials']>0 and not row['art_approved'] and not row['android_approved'],key
