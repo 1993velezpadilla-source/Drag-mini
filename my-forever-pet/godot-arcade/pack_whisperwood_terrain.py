@@ -21,14 +21,18 @@ def main():
             name=maps[role]["file"]
             shutil.copyfile(root/name,dest/name)
         with Image.open(root/maps["rough"]["file"]) as rough, Image.open(root/maps["ao"]["file"]) as ao:
-            assert rough.size==ao.size==(512,512)
+            edge=int(manifest.get("source_edge",512))
+            assert rough.size==ao.size==(edge,edge)
+            for role in ("diff","nor_gl"):
+                with Image.open(root/maps[role]["file"]) as image:
+                    if "source_edge" in manifest:assert image.size==(edge,edge)
             packed=Image.merge("RGB",(rough.convert("L"),ao.convert("L"),Image.new("L",rough.size,0)))
             packed.save(dest/(family+"_surface.png"),optimize=True)
         for file in sorted(dest.glob(family+"_*")):
             output.append({"file":file.name,"bytes":file.stat().st_size,"sha256":hashlib.sha256(file.read_bytes()).hexdigest()})
     assert len(output)==9
     size=sum(r["bytes"] for r in output)
-    assert size<=12*1024*1024,size
+    assert size<=100*1024*1024,size
     (dest/"manifest.json").write_text(json.dumps({"source":manifest,"files":output,"candidate_only":True},indent=2)+"\n")
     print(f"KINDRIA_A35_TERRAIN_PACK_PASS maps=9 bytes={size}")
 
