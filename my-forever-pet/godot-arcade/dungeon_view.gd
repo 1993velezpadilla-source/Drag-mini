@@ -1061,7 +1061,7 @@ func refresh_daylight(force:bool=false)->void:
 		woods_cinematic_elevation=clampf(absf(ray.normalized().y),.15,1.0)
 		if is_instance_valid(exterior_surface) and exterior_surface.material_override is ShaderMaterial:
 			var ground_material:=exterior_surface.material_override as ShaderMaterial
-			if ground_material.shader==preload("res://woods_exterior_ground.gdshader"):
+			if ground_material.shader==preload("res://woods_exterior_ground.gdshader") or ground_material.shader.resource_name=="WoodsEnchantedTerrain":
 				ground_material.set_shader_parameter("forest_air",woods_atmosphere)
 				ground_material.set_shader_parameter("key_tint",woods_cinematic_tint)
 		if is_instance_valid(woods_rock_surface_material):
@@ -4441,6 +4441,7 @@ func build_exterior_surface():
 	if region==2:material.albedo_texture=null;material.normal_enabled=false
 	# Use real forest-floor textures on the surrounding terrain as well.
 	var woods_material:=woods_exterior_pbr_material() if region==0 else null
+	if region==0 and woods_material==null:woods_material=woods_enchanted_ground_material()
 	exterior_surface.material_override=woods_material if woods_material!=null else star_cloud_material() if region==2 else material
 	geometry.add_child(exterior_surface)
 	exterior_surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -6174,6 +6175,67 @@ func floor_vertex_color(point:Vector2)->Color:
 		var grain:float=.5+.5*sin(point.x*.91+sin(point.y*.73))*cos(point.y*.81+sin(point.x*.57))
 		edge=edge.lerp(Color("#82906b"),grain*.38)
 	return edge.lerp(Color.WHITE,.28+.72*factor)
+# A44.33: original runtime texture plus a continuous moss/humus field.
+# This is the default Woods exterior, including builds without CC0 assets.
+func woods_enchanted_ground_material()->ShaderMaterial:
+	var shader:=Shader.new()
+	shader.resource_name="WoodsEnchantedTerrain"
+	shader.code="""shader_type spatial;
+render_mode diffuse_burley,specular_schlick_ggx;
+uniform sampler2D ground_color:source_color,filter_linear_mipmap,repeat_enable;
+uniform sampler2D ground_normal:hint_normal,filter_linear_mipmap,repeat_enable;
+uniform vec4 forest_air=vec4(0.0,1.0,0.0,1.0);
+uniform vec4 key_tint:source_color=vec4(1.0,.91,.75,1.0);
+varying vec3 ground_world;
+void vertex(){
+ ground_world=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+}
+void fragment(){
+ vec2 p=ground_world.xz;
+ // Large connected moss carpets with finer irregular edge pockets.
+ float broad=sin(p.x*.39+sin(p.y*.47))*cos(p.y*.43+sin(p.x*.31));
+ float middle=sin(p.x*1.21+sin(p.y*.83))*cos(p.y*1.17-sin(p.x*.91));
+ float edge=sin(p.x*3.8+sin(p.y*3.1))*cos(p.y*3.6-sin(p.x*2.7));
+ float wet=clamp(COLOR.a,0.0,1.0);
+ float moss=smoothstep(-.46,.48,broad*.62+middle*.28+edge*.10+wet*.26);
+ // A modest green bias joins isolated clumps without turning all soil into grass.
+ moss=.20+.76*moss;
+ vec2 uv=p*.26;
+ vec3 tex=texture(ground_color,uv).rgb;
+ float luminance=dot(tex,vec3(.2126,.7152,.0722));
+ float detail=clamp(.66+luminance*1.35,.66,1.26);
+ vec3 humus=vec3(.104,.084,.043);
+ vec3 green=vec3(.075,.153,.049);
+ vec3 base=mix(humus,green,moss);
+ // Vertex pigments retain the terrain's ecological/contact differences.
+ vec3 terrain_tint=clamp(COLOR.rgb*1.70,vec3(.12),vec3(1.0));
+ ALBEDO=base*mix(vec3(.62),terrain_tint,.70)*detail;
+ // Preserve mineral/litter color in the exposed parts of the moss carpet.
+ ALBEDO=mix(ALBEDO,tex*terrain_tint,.18*(1.0-moss));
+ float damp=clamp(wet*.74+forest_air.z*.07,0.0,.81);
+ ALBEDO*=mix(vec3(1.0),vec3(.79,.88,.82),damp);
+ vec3 n=normalize(NORMAL);
+ vec3 ax=(VIEW_MATRIX*vec4(1.0,0.0,0.0,0.0)).xyz;
+ vec3 az=(VIEW_MATRIX*vec4(0.0,0.0,1.0,0.0)).xyz;
+ ax-=n*dot(n,ax);
+ az-=n*dot(n,az);
+ vec2 slope=(texture(ground_normal,uv).xy*2.0-1.0)*(.30+.10*moss)*(1.0-.20*damp);
+ NORMAL=normalize(n+ax*slope.x+az*slope.y);
+ ROUGHNESS=mix(.91,.65,damp*(1.0-.45*moss));
+ SPECULAR=mix(.18,.30,damp);
+ float air_depth=smoothstep(9.0,28.0,length(ground_world-CAMERA_POSITION_WORLD));
+ vec3 air=mix(vec3(.10,.16,.25),vec3(.23,.31,.24),forest_air.y);
+ air=mix(air,key_tint.rgb,forest_air.z*.07);
+ ALBEDO=mix(ALBEDO,air,air_depth*(.08+.10*forest_air.z));
+}"""
+	var material:=ShaderMaterial.new()
+	material.shader=shader
+	material.set_shader_parameter("ground_color",terrain_texture)
+	material.set_shader_parameter("ground_normal",terrain_normal)
+	material.set_shader_parameter("forest_air",woods_atmosphere)
+	material.set_shader_parameter("key_tint",woods_cinematic_tint)
+	return material
+
 func woods_exterior_pbr_material()->ShaderMaterial:
 	if region!=0 or not OS.is_debug_build():return null
 	var review_enabled:bool=OS.get_environment("KINDRIA_A35_TERRAIN_REVIEW")=="1"
@@ -6279,6 +6341,12 @@ void fragment() {
 		vec3 moss_tint = vec3(0.78,0.97,0.91);
 		ALBEDO *= mix(vec3(1.0),moss_tint,shade*0.16);
 		ALBEDO *= mix(vec3(1.0),vec3(1.12,1.07,0.91),gaps*0.30);
+		// Connected moss margins soften the room boundary without concealing tiles.
+		float broad_moss=sin(ground_uv.x*.39+sin(ground_uv.y*.47))*cos(ground_uv.y*.43+sin(ground_uv.x*.31));
+		float fine_moss=sin(ground_uv.x*1.21+sin(ground_uv.y*.83))*cos(ground_uv.y*1.17-sin(ground_uv.x*.91));
+		float moss_margin=smoothstep(-.38,.54,broad_moss*.69+fine_moss*.31+edge*.75);
+		vec3 moss_color=vec3(.087,.148,.058)*COLOR.rgb;
+		ALBEDO=mix(ALBEDO,moss_color,moss_margin*(.18+.18*edge));
 	}
 	NORMAL_MAP = texture(ground_normal,uv).rgb;
 	NORMAL_MAP_DEPTH = enchanted_woods ? 0.22 : 0.32;
