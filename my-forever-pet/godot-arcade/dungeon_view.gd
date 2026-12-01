@@ -1064,6 +1064,12 @@ func refresh_daylight(force:bool=false)->void:
 			if ground_material.shader==preload("res://woods_exterior_ground.gdshader") or ground_material.shader.resource_name=="WoodsEnchantedTerrain":
 				ground_material.set_shader_parameter("forest_air",woods_atmosphere)
 				ground_material.set_shader_parameter("key_tint",woods_cinematic_tint)
+		if is_instance_valid(geometry):
+			var bank:=geometry.get_node_or_null("WoodsOrganicBanks") as MeshInstance3D
+			if bank!=null and bank.material_override is ShaderMaterial:
+				var bank_material:=bank.material_override as ShaderMaterial
+				bank_material.set_shader_parameter("forest_air",woods_atmosphere)
+				bank_material.set_shader_parameter("key_tint",woods_cinematic_tint)
 		if is_instance_valid(woods_rock_surface_material):
 			woods_rock_surface_material.set_shader_parameter("dawn_mist",woods_atmosphere.z)
 		for material in woods_bark_materials.values():
@@ -1936,41 +1942,95 @@ func batch_parts(parts:Array,placements:Array[Transform3D],shadows:bool=true,ani
 				if region==0:instance.extra_cull_margin=1.0
 				exterior_motion_batches+=1
 func woods_boundary_foundation(points:Array[Vector3])->void:
-	# One irregular earthen bank mesh; no square platform below each rock.
+	# A44.34: layered, irregular earth banks replace the repeated straight
+	# pedestal sides. All rings and root tips stay inside the wall cell.
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var roots:=SurfaceTool.new()
+	roots.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var root_count:int=0
+	const SIDES:int=20
 	for p in points:
 		var q:=Vector2i(roundi(p.x/1.4),roundi(p.z/1.4))
 		var top:=Vector3(p.x,-.035,p.z)
-		var lower:=Vector3(p.x,-.68,p.z)
-		var upper_ring:Array[Vector3]=[]
-		var lower_ring:Array[Vector3]=[]
-		for i in range(12):
-			var angle:float=float(i)*TAU/12.0+PI/12.0
-			var radius:float=.58+.07*float(posmod(q.x*17+q.y*31+i*11,7))/6.0
-			var offset:=Vector3(cos(angle)*radius,0,sin(angle)*radius)
-			upper_ring.append(top+offset)
-			lower_ring.append(lower+offset*.93)
-		for i in range(12):
-			var j:int=(i+1)%12
-			for vertex in [top,upper_ring[i],upper_ring[j],upper_ring[i],lower_ring[i],lower_ring[j],upper_ring[i],lower_ring[j],upper_ring[j]]:
-				var blend:float=smoothstep(-.68,-.035,vertex.y)
-				var pigment:float=.5+.5*sin(vertex.x*.91+sin(vertex.z*.73))*cos(vertex.z*.81+sin(vertex.x*.57))
-				var earth:Color=Color("#393b2b").lerp(Color("#4b4e32"),pigment)
-				var bank_top:Color=Color("#655638").lerp(Color("#647747"),pigment)
-				st.set_color(earth.lerp(bank_top,blend))
-				st.set_uv(Vector2(vertex.x,vertex.z)*.45+Vector2(vertex.y,vertex.y))
-				st.add_vertex(vertex)
+		var rings:Array[PackedVector3Array]=[]
+		var rng:=RandomNumberGenerator.new()
+		rng.seed=landscape_seed()*27179+q.x*311+q.y*617+80233
+		var phase:float=rng.randf_range(0.0,TAU)
+		var ring_heights:Array[float]=[-.035,-.14,-.34,-.60,-.87]
+		var ring_radii:Array[float]=[.57,.54,.56,.61,.64]
+		for j in range(ring_heights.size()):
+			var ring:=PackedVector3Array()
+			for i in range(SIDES):
+				var angle:float=float(i)*TAU/float(SIDES)+PI/float(SIDES)
+				var wave:float=.58*sin(angle*3.0+phase+float(j)*.33)+.42*sin(angle*7.0-phase*.73+float(j)*.49)
+				var radius:float=clampf(ring_radii[j]+wave*.045,.48,.65)
+				var lift:float=sin(angle*4.0+phase+float(j)*.7)*.027 if j>0 else 0.0
+				ring.append(Vector3(p.x+cos(angle)*radius,ring_heights[j]+lift,p.z+sin(angle)*radius))
+			rings.append(ring)
+		for i in range(SIDES):
+			var k:int=(i+1)%SIDES
+			woods_bank_vertex(st,top,phase)
+			woods_bank_vertex(st,rings[0][i],phase)
+			woods_bank_vertex(st,rings[0][k],phase)
+			for j in range(rings.size()-1):
+				for vertex in [rings[j][i],rings[j+1][i],rings[j+1][k],rings[j][i],rings[j+1][k],rings[j][k]]:
+					woods_bank_vertex(st,vertex,phase)
+		# Roots follow actual bank-ring vertices, with a small outward
+		# offset. Only on non-walkable-facing sides; no new collision.
+		for i in range(0,SIDES,5):
+			if posmod(q.x*17+q.y*29+i+landscape_seed(),3)==0:continue
+			var angle:float=float(i)*TAU/float(SIDES)+PI/float(SIDES)
+			var radial:=Vector3(cos(angle),0.0,sin(angle))
+			var side:=Vector2i(roundi(radial.x),roundi(radial.z))
+			if run.cells.has(q+side):continue
+			var centers:=PackedVector3Array()
+			var radii:=PackedFloat32Array([.026,.030,.023,.012])
+			var bounds:=AABB()
+			for j in range(4):
+				var vertex:Vector3=rings[j][i]
+				var radius:float=minf(.65-radii[j]*1.10,Vector2(vertex.x-p.x,vertex.z-p.z).length()+.009)
+				var center:=Vector3(p.x+radial.x*radius,vertex.y,p.z+radial.z*radius)
+				centers.append(center)
+				var guard:float=radii[j]*1.10
+				var local_bounds:=AABB(center-Vector3.ONE*guard,Vector3.ONE*guard*2.0)
+				bounds=local_bounds if j==0 else bounds.merge(local_bounds)
+			if not scenery_clear_of_floor(bounds):continue
+			woods_micro_tube(roots,centers,radii,Color("#684b32"),Color("#79954d"),9)
+			root_count+=1
 	st.generate_normals()
 	var bank:=MeshInstance3D.new()
+	bank.name="WoodsOrganicBanks"
 	bank.mesh=st.commit()
-	var material:=terrain_mat(Color.WHITE).duplicate() as StandardMaterial3D
-	material.vertex_color_use_as_albedo=true
-	material.cull_mode=BaseMaterial3D.CULL_DISABLED
-	material.normal_enabled=false
-	bank.material_override=material
+	var bank_material:=woods_enchanted_ground_material()
+	# The terrain shader normally culls its back faces; the closed bank
+	# sides are visible from all camera directions.
+	bank_material.shader.code=bank_material.shader.code.replace("render_mode diffuse_burley,specular_schlick_ggx;","render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;")
+	bank.material_override=bank_material
 	bank.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	geometry.add_child(bank)
+	if root_count>0:
+		var root_mesh:=MeshInstance3D.new()
+		root_mesh.name="WoodsBankRoots"
+		root_mesh.mesh=roots.commit()
+		var root_material:=StandardMaterial3D.new()
+		root_material.vertex_color_use_as_albedo=true
+		root_material.roughness=.88
+		root_material.cull_mode=BaseMaterial3D.CULL_DISABLED
+		root_mesh.material_override=root_material
+		geometry.add_child(root_mesh)
+	print("KINDRIA_A44_34_ORGANIC_BANKS cells=",points.size()," root_strands=",root_count)
+
+func woods_bank_vertex(st:SurfaceTool,vertex:Vector3,phase:float)->void:
+	var blend:float=smoothstep(-.74,-.035,vertex.y)
+	var pigment:float=.5+.5*sin(vertex.x*1.41+sin(vertex.z*.93)+phase*.18)*cos(vertex.z*1.27+sin(vertex.x*.81))
+	var earth:Color=Color("#494b32").lerp(Color("#626348"),pigment)
+	var bank_top:Color=Color("#73834c").lerp(Color("#9ba76b"),pigment)
+	var tint:Color=earth.lerp(bank_top,blend)
+	tint.a=0.0
+	st.set_color(tint)
+	st.set_uv(Vector2(vertex.x,vertex.z)*.45+Vector2(vertex.y,vertex.y))
+	st.add_vertex(vertex)
 
 func natural_boundary(points:Array[Vector3])->bool:
 	rock_modules=0;span_count=0;corner_count=0
