@@ -8,10 +8,10 @@ from import_whisperwood_polyhaven import fetch, save_record
 
 SOURCES={"path":"forest_leaves_04","moss":"forest_leaves_02","litter":"forrest_ground_01"}
 ROLES=("diff","nor_gl","rough","ao")
-SOURCE_EDGE=2048
-SOURCE_KEY="2k"
+SOURCE_EDGE=4096
+SOURCE_KEY="4k"
 OUT_EDGE={role:SOURCE_EDGE for role in ROLES}
-PAYLOAD_LIMIT=100*1024*1024
+PAYLOAD_LIMIT=400*1024*1024
 
 # Poly Haven API uses display names (Diffuse, Rough, AO) for some
 # maps and technical names (nor_gl) for others. Never use DX normals.
@@ -35,7 +35,7 @@ def choose(meta,role):
             entry=group.get(extension)
             if isinstance(entry,dict) and {"url","md5","size"}<=entry.keys():
                 return extension,entry
-    raise ValueError(f"No supported 2K map {role}; available keys: {sorted(meta)}")
+    raise ValueError(f"No supported 4K map {role}; available keys: {sorted(meta)}")
 
 def verify_selector():
     entry={"url":"https://example.invalid/map.png","md5":"0"*32,"size":1}
@@ -68,7 +68,7 @@ def main():
                 ext,entry=choose(meta,role)
             except ValueError as error:
                 raise ValueError(f"{asset}: {error}") from error
-            record=save_record(raw,name+"_"+role+"."+ext,entry,40*1024*1024)
+            record=save_record(raw,name+"_"+role+"."+ext,entry,120*1024*1024)
             p=raw/record["file"]
             with Image.open(p) as src:
                 src.load()
