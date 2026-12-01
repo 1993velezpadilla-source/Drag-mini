@@ -2,7 +2,7 @@ name: Kindria Android test APK
 on:
   push:
     branches: [feature/kindria-v27-1-validation]
-    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/local_daylight.gd', 'my-forever-pet/godot-arcade/woods_soundscape.gd', 'my-forever-pet/godot-arcade/test_scenery_fallback.gd', 'my-forever-pet/godot-arcade/live_pet_stage.gd', 'my-forever-pet/godot-arcade/hub.gd', 'my-forever-pet/godot-arcade/wild_field.gd', 'my-forever-pet/godot-arcade/combat_vfx*', 'my-forever-pet/godot-arcade/combat_fire_audio.gd', 'my-forever-pet/godot-arcade/test_combat_vfx*.gd', 'my-forever-pet/godot-arcade/cinematic_gauntlet.gd', 'my-forever-pet/godot-arcade/blender_assets.py', 'my-forever-pet/godot-arcade/bake_combat_frames.gd', 'my-forever-pet/godot-arcade/bake_combat_audio.gd', 'my-forever-pet/godot-arcade/test_combat_auxiliary_bake.gd', 'my-forever-pet/godot-arcade/build_whisperwood_mobile.sh', 'my-forever-pet/godot-arcade/import_whisperwood*.py', 'my-forever-pet/godot-arcade/pack_whisperwood_terrain.py', 'my-forever-pet/godot-arcade/woods_pbr_floor.gdshader', 'my-forever-pet/godot-arcade/woods_exterior_ground.gdshader', 'my-forever-pet/godot-arcade/prepare_whisperwood_trees.py', 'my-forever-pet/godot-arcade/select_whisperwood_understory.py', 'my-forever-pet/godot-arcade/split_whisperwood_rocks.py', 'my-forever-pet/godot-arcade/optimize_whisperwood_glb.py', 'my-forever-pet/godot-arcade/capture_combat_vfx.gd']
+    paths: ['.github/workflows/kindria-android-test-apk.yml', 'my-forever-pet/godot-arcade/dungeon_view.gd', 'my-forever-pet/godot-arcade/local_daylight.gd', 'my-forever-pet/godot-arcade/woods_soundscape.gd', 'my-forever-pet/godot-arcade/test_scenery_fallback.gd', 'my-forever-pet/godot-arcade/live_pet_stage.gd', 'my-forever-pet/godot-arcade/hub.gd', 'my-forever-pet/godot-arcade/wild_field.gd', 'my-forever-pet/godot-arcade/combat_vfx*', 'my-forever-pet/godot-arcade/combat_fire_audio.gd', 'my-forever-pet/godot-arcade/test_combat_vfx*.gd', 'my-forever-pet/godot-arcade/cinematic_gauntlet.gd', 'my-forever-pet/godot-arcade/blender_assets.py', 'my-forever-pet/godot-arcade/bake_whisperwood_surfaces.py', 'my-forever-pet/godot-arcade/audit_catalog.py', 'my-forever-pet/godot-arcade/bake_combat_frames.gd', 'my-forever-pet/godot-arcade/bake_combat_audio.gd', 'my-forever-pet/godot-arcade/test_combat_auxiliary_bake.gd', 'my-forever-pet/godot-arcade/build_whisperwood_mobile.sh', 'my-forever-pet/godot-arcade/import_whisperwood*.py', 'my-forever-pet/godot-arcade/pack_whisperwood_terrain.py', 'my-forever-pet/godot-arcade/woods_pbr_floor.gdshader', 'my-forever-pet/godot-arcade/woods_exterior_ground.gdshader', 'my-forever-pet/godot-arcade/prepare_whisperwood_trees.py', 'my-forever-pet/godot-arcade/select_whisperwood_understory.py', 'my-forever-pet/godot-arcade/split_whisperwood_rocks.py', 'my-forever-pet/godot-arcade/optimize_whisperwood_glb.py', 'my-forever-pet/godot-arcade/capture_combat_vfx.gd']
   workflow_dispatch:
 concurrency:
   group: kindria-android-test-${{ github.ref }}
@@ -57,6 +57,13 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/kindria-auxiliary-bake.log; then exit 1; fi
       - name: Install Blender and virtual display
         run: sudo apt-get update -qq && sudo apt-get install -y blender xvfb python3-numpy python3-pil
+      - name: Bake native 4K living forest surface maps
+        run: |
+          set -euo pipefail
+          game=my-forever-pet/godot-arcade
+          /usr/bin/python3 "$game/bake_whisperwood_surfaces.py" "$game/assets/whisperwood_surfaces" | tee /tmp/kindria-a43-surfaces.log
+          grep -F 'KINDRIA_A43_SURFACES_PASS maps=4 edge=4096' /tmp/kindria-a43-surfaces.log
+          cp "$game/assets/whisperwood_surfaces/manifest.json" /tmp/kindria-a43-surfaces.json
       - name: Export original GLB game meshes
         run: |
           set -euo pipefail
