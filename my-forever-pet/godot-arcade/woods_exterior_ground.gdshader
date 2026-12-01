@@ -40,16 +40,20 @@ void fragment() {
 	wet*=mix(.65,1.0,patch);
 	float grain=smoothstep(.15,.80,1.0-surface.r);
 	wet=clamp(wet*(.82+.18*grain)+forest_air.z*.06*patch,0.0,1.0);
-	ALBEDO*=mix(1.0,.79,wet);
-	ROUGHNESS=mix(clamp(surface.r,.72,1.0),clamp(surface.r*.52,.38,.60),wet);
+	// A44.14: moisture gathers in sheltered fine texture recesses.
+	// Preserve the authored bank mask and avoid uniform glossy terrain.
+	float retained=wet*smoothstep(.12,.78,1.0-surface.g);
+	float film=clamp(wet*.80+retained*.20,0.0,1.0);
+	ALBEDO*=mix(vec3(1.0),vec3(.72,.81,.76),film);
+	ROUGHNESS=mix(clamp(surface.r,.72,1.0),clamp(surface.r*.52+.07*(1.0-grain),.38,.64),film);
 	AO=mix(1.0,surface.g,.68);
-	SPECULAR=mix(.13,.36,wet);
+	SPECULAR=mix(.13,.36,film);
 	// World-projected normal details on the existing heightfield: build
 	// the tangent frame in view space without requiring mesh tangents.
 	vec3 nm=texture(moss_nor_gl,a).rgb*2.0-1.0;
 	vec3 nl=texture(litter_nor_gl,b).rgb*2.0-1.0;
 	nl.xy=mat2(vec2(.866,-.5),vec2(.5,.866))*nl.xy;
-	vec2 slope=mix(nl.xy,nm.xy,patch)*surface_relief*(1.0-.30*wet);
+	vec2 slope=mix(nl.xy,nm.xy,patch)*surface_relief*(1.0-.30*film);
 	vec3 n=normalize(NORMAL);
 	vec3 axis_x=(VIEW_MATRIX*vec4(1.0,0.0,0.0,0.0)).xyz;
 	vec3 axis_z=(VIEW_MATRIX*vec4(0.0,0.0,1.0,0.0)).xyz;
