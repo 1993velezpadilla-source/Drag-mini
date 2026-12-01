@@ -47,55 +47,7 @@ jobs:
           G="/tmp/godot/Godot_v${{ matrix.godot }}-stable_linux.x86_64"
           timeout 120s "$G" --headless --path my-forever-pet/godot-arcade --script res://test_world_render_quality.gd 2>&1 | tee /tmp/render-quality.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/render-quality.log; then exit 1; fi
-          grep -E 'KINDRIA_A44_17_RENDER checks=[1-9][0-9]* failures=0
-        run: |
-          set -euo pipefail
-          G="/tmp/godot/Godot_v${{ matrix.godot }}-stable_linux.x86_64"
-          timeout 90s "$G" --headless --path my-forever-pet/godot-arcade --script res://test_actor_frame.gd 2>&1 | tee /tmp/actor-regression.log
-          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/actor-regression.log; then exit 1; fi
-          grep -E 'KINDRIA_ACTOR_FRAME_REGRESSION frames=360 actors=64 stale=12 checks=[1-9][0-9]* failures=0$' /tmp/actor-regression.log
-      - name: Compare living status envelope against full original math
-        run: |
-          set -euo pipefail
-          G="/tmp/godot/Godot_v${{ matrix.godot }}-stable_linux.x86_64"
-          timeout 90s "$G" --headless --path my-forever-pet/godot-arcade --script res://test_living_envelope.gd 2>&1 | tee /tmp/living-regression.log
-          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/living-regression.log; then exit 1; fi
-          grep -E 'KINDRIA_LIVING_ENVELOPE frames=2400 fast=[1-9][0-9]* checks=7201 failures=0$' /tmp/living-regression.log
-      - name: Verify authored and fallback scenery placement parity
-        run: |
-          set -euo pipefail
-          G="/tmp/godot/Godot_v${{ matrix.godot }}-stable_linux.x86_64"
-          timeout 90s "$G" --headless --path my-forever-pet/godot-arcade --script res://test_scenery_fallback.gd 2>&1 | tee /tmp/scenery-regression.log
-          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/scenery-regression.log; then exit 1; fi
-          grep -E 'KINDRIA_SCENERY_FALLBACK layouts=384 candidates=[1-9][0-9]* clusters=[1-9][0-9]* checks=1153 failures=0$' /tmp/scenery-regression.log
-      - name: Verify ambient respawn and RNG parity across all biomes
-        run: |
-          set -euo pipefail
-          G="/tmp/godot/Godot_v${{ matrix.godot }}-stable_linux.x86_64"
-          timeout 90s "$G" --headless --path my-forever-pet/godot-arcade --script res://test_ambient_range.gd 2>&1 | tee /tmp/ambient-regression.log
-          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/ambient-regression.log; then exit 1; fi
-          grep -E 'KINDRIA_AMBIENT_RANGE frames=1800 reference=[1-9][0-9]* optimized=[1-9][0-9]* skipped=[1-9][0-9]* checks=66602 failures=0$' /tmp/ambient-regression.log
-      - name: Verify particle batching capacity and adaptive cooldown parity
-        run: |
-          set -euo pipefail
-          G="/tmp/godot/Godot_v${{ matrix.godot }}-stable_linux.x86_64"
-          timeout 90s "$G" --headless --path my-forever-pet/godot-arcade --script res://test_particle_preflight.gd 2>&1 | tee /tmp/particle-regression.log
-          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/particle-regression.log; then exit 1; fi
-          grep -E 'KINDRIA_PARTICLE_PREFLIGHT frames=720 short=[1-9][0-9]* checks=[1-9][0-9]* failures=0$' /tmp/particle-regression.log
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: camera-regression-${{ matrix.godot }}
-          path: |
-            /tmp/camera-regression.log
-            /tmp/render-quality.log
-            /tmp/actor-regression.log
-            /tmp/living-regression.log
-            /tmp/scenery-regression.log
-            /tmp/ambient-regression.log
-            /tmp/particle-regression.log
-          if-no-files-found: warn
- /tmp/render-quality.log
+          grep -E 'KINDRIA_A44_17_RENDER checks=[1-9][0-9]* failures=0$' /tmp/render-quality.log
       - name: Compare actor traversal against legacy reference
         run: |
           set -euo pipefail
@@ -137,6 +89,7 @@ jobs:
           name: camera-regression-${{ matrix.godot }}
           path: |
             /tmp/camera-regression.log
+            /tmp/render-quality.log
             /tmp/actor-regression.log
             /tmp/living-regression.log
             /tmp/scenery-regression.log
