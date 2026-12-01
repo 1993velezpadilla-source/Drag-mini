@@ -994,6 +994,24 @@ def dungeon_surface(m,tint,seed,kind):
   links.new(rough_node.outputs['Color'],separate.inputs[0]);links.new(separate.outputs['Green'],bs.inputs['Roughness'])
 for m,c,seed,kind in [(foreststone,(.29,.34,.27),431,'woods_stone'),(forestedge,(.35,.39,.30),432,'woods_stone'),(reefstone,(.14,.30,.36),433,'reef'),(reefedge,(.22,.43,.47),434,'reef'),(astralstone,(.25,.20,.34),435,'stone'),(astraledge,(.35,.30,.47),436,'stone'),(bark,(.265,.185,.115),437,'woods_bark'),(moss,(.15,.32,.11),438,'woods_moss'),(coral,(.70,.29,.24),439,'coral'),(coral2,(.44,.20,.43),440,'coral')]:
  dungeon_surface(m,c,seed,kind)
+# A43: the same shared 4K micro-normal masters drive the Blender preview
+# and Godot's animated forest materials. Original base pigments remain
+# distinct, and optional standalone exports retain their existing fallback.
+_woods_shared_images={}
+def bind_woods_preview_normal(material,family,strength):
+ path=os.path.join(OUT,'whisperwood_surfaces',family+'_normal.png')
+ if not os.path.isfile(path):return
+ if family not in _woods_shared_images:
+  im=bpy.data.images.load(path,check_existing=True)
+  im.colorspace_settings.name='Non-Color'
+  assert tuple(im.size)==(int(os.environ.get('KINDRIA_WOODS_TEXTURE_EDGE','4096')),)*2
+  im.pack()
+  _woods_shared_images[family]=im
+ nodes=material.node_tree.nodes;links=material.node_tree.links
+ tex=nodes.new('ShaderNodeTexImage');tex.image=_woods_shared_images[family]
+ normal=nodes.new('ShaderNodeNormalMap');normal.inputs['Strength'].default_value=strength
+ links.new(tex.outputs['Color'],normal.inputs['Color'])
+ links.new(normal.outputs['Normal'],nodes.get('Principled BSDF').inputs['Normal'])
 # Organic rock silhouette: irregular profiles, rounded bevels and outward normals.
 def sculpt_rock_moss(rock,seed):
  # A42.2: moss is an offset relief mesh extracted from the actual rock
@@ -1625,6 +1643,7 @@ crown_light=mat('woodland crown light',(.155,.305,.074),0,.76)
 crown_gold=mat('woodland crown gold',(.35,.19,.034),0,.79)
 for crown_material in [crown_shade,crown_green,crown_light,crown_gold]:
  crown_material.use_backface_culling=False
+ bind_woods_preview_normal(crown_material,'leaf',.32)
 def woodland_crown(p,dimensions,seed,m,form='broadleaf',premium=False):
  rng=random.Random(seed)
  rx,ry,rz=[d*.5 for d in dimensions]
@@ -2143,6 +2162,7 @@ stream=mat('woodland turquoise stream',(.035,.21,.23),.08,.32)
 foam=mat('cascade pale highlights',(.39,.67,.64),.01,.45)
 fall_stream=mat('woodland falling sheet',(.10,.31,.33),.08,.31)
 fall_foam=mat('woodland falling foam',(.53,.75,.72),.01,.42)
+for water_material in [stream,fall_stream]:bind_woods_preview_normal(water_material,'water',.24)
 # Layered fractured shelves, rather than two isolated vertical boulders.
 for j in range(4):
  y=.25+j*.47
