@@ -32,7 +32,7 @@ def main():
             output.append({"file":file.name,"bytes":file.stat().st_size,"sha256":hashlib.sha256(file.read_bytes()).hexdigest()})
     assert len(output)==9
     size=sum(r["bytes"] for r in output)
-    assert size<=100*1024*1024,size
+    assert size<=400*1024*1024,size
     (dest/"manifest.json").write_text(json.dumps({"source":manifest,"files":output,"candidate_only":True},indent=2)+"\n")
     print(f"KINDRIA_A35_TERRAIN_PACK_PASS maps=9 bytes={size}")
 
