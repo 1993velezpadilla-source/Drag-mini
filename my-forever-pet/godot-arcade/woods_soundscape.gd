@@ -14,6 +14,7 @@ var reaction_leaf_gain:float=0.0
 const WIND_SECONDS:float=8.0
 const LEAF_SECONDS:float=1.35
 const SPATIAL_RANGE:float=13.0
+const DISTANT_RANGE:float=18.0
 const BIRD_SECONDS:float=1.10
 const CRICKET_SECONDS:float=1.55
 var wind:AudioStreamPlayer
@@ -119,7 +120,9 @@ func voice(kind:int):
 	if kind!=0 and is_instance_valid(spatial_root):
 		var spatial:=AudioStreamPlayer3D.new()
 		spatial.unit_size=3.0
-		spatial.max_distance=SPATIAL_RANGE
+		spatial.max_distance=DISTANT_RANGE
+		spatial.attenuation_filter_cutoff_hz=4800.0
+		spatial.attenuation_filter_db=-12.0
 		spatial.attenuation_model=AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		spatial.doppler_tracking=AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
 		spatial_root.add_child(spatial)
@@ -186,11 +189,23 @@ func cascade_players()->Array:
 	return []
 
 func sync_cascades(paused:bool)->void:
+	# stream_paused is not reliable before AudioStreamPlayer3D has a
+	# playback voice (including headless or same-frame focus transitions).
+	# Stop the source itself and restore its saved phase on resume.
 	for player in cascade_players():
-		if is_instance_valid(player):player.stream_paused=paused
+		if not is_instance_valid(player):continue
+		if paused:
+			if not player.has_meta("woods_suspended_phase"):
+				player.set_meta("woods_suspended_phase",player.get_playback_position() if player.playing else 0.0)
+			player.stop()
+		elif player.has_meta("woods_suspended_phase"):
+			var phase:float=float(player.get_meta("woods_suspended_phase"))
+			player.remove_meta("woods_suspended_phase")
+			if player.stream!=null:
+				player.play(fposmod(phase,maxf(.001,player.stream.get_length())))
 
 func apply_gain(player,gain:float)->void:
-	if is_instance_valid(player):player.volume_db=linear_to_db(maxf(.0001,gain))
+	if is_instance_valid(player):player.volume_db=linear_to_db(maxf(.0001,gain*float(player.get_meta("woods_depth_gain",1.0))))
 
 # Choose an authored exterior atmosphere anchor near the player, never move
 # a source mid-call. XZ range is used because the listener looks down at the map.
@@ -204,6 +219,29 @@ static func nearby_anchors(bounds:Array,focus:Vector3)->Array[Vector3]:
 			result.append(center)
 	return result
 
+# Near/far tiers use only real authored locations. Keep existing near anchors
+# for reactive effects; distant wildlife is a separate, quieter ambient layer.
+static func distant_anchors(bounds:Array,focus:Vector3)->Array[Vector3]:
+	var result:Array[Vector3]=[]
+	for bound in bounds:
+		if not bound is AABB:continue
+		var center:Vector3=bound.get_center()
+		var offset:=Vector2(center.x-focus.x,center.z-focus.z)
+		if offset.length_squared()>81.0 and offset.length_squared()<=196.0:
+			result.append(center)
+	return result
+
+static func depth_profile(distance:float)->Vector2:
+	var far:float=smoothstep(3.0,14.0,maxf(0.0,distance))
+	return Vector2(lerpf(1.0,.52,far),lerpf(7200.0,2600.0,far))
+
+func update_voice_depth(player,focus:Vector3,world:Node3D)->void:
+	if not is_instance_valid(player) or not player is AudioStreamPlayer3D:return
+	var at:=world.to_local(player.global_position)
+	var profile:=depth_profile(Vector2(at.x-focus.x,at.z-focus.z).length())
+	player.set_meta("woods_depth_gain",profile.x)
+	player.attenuation_filter_cutoff_hz=profile.y
+
 func position_event(player,kind:int)->bool:
 	if not player is AudioStreamPlayer3D:return true
 	var view:=get_parent()
@@ -212,12 +250,17 @@ func position_event(player,kind:int)->bool:
 	var world:=dungeon_world()
 	if not is_instance_valid(pet) or not is_instance_valid(world):return false
 	var focus:=world.to_local(pet.global_position)
-	var anchors:=nearby_anchors(view.get("woods_atmosphere_bounds"),focus)
+	var bounds:Array=view.get("woods_atmosphere_bounds")
+	var anchors:=nearby_anchors(bounds,focus)
+	if kind!=3:
+		var distant:=distant_anchors(bounds,focus)
+		if not distant.is_empty() and (anchors.is_empty() or random.randf()<.30):anchors=distant
 	if anchors.is_empty():return false
 	var center:Vector3=anchors[random.randi_range(0,anchors.size()-1)]
 	# Birdsong above the forest floor; insects and leaf rustles closer to ground.
 	center.y=clampf(center.y,0.15,2.8) if kind==1 else clampf(center.y*.3,.12,.65)
 	player.global_position=world.to_global(center)
+	update_voice_depth(player,focus,world)
 	return true
 
 func _exit_tree()->void:
@@ -325,6 +368,7 @@ func react_nearby_foliage(scope:Dictionary,sites:Array)->void:
 	if best<=.16:return
 	anchor.y=clampf(anchor.y*.4,.15,1.1)
 	leaves.global_position=world.to_global(anchor)
+	update_voice_depth(leaves,focus,world)
 	reaction_leaf_wait=1.25
 	reaction_leaf_gain=clampf(.045+best*.10,.045,.12)
 	leaves.pitch_scale=1.04+minf(best,.5)*.18
@@ -350,6 +394,14 @@ func advance(dt:float,combat_active:bool=false)->void:
 		cascade_gain=lerpf(cascade_gain,cascade_mix(combat_active),1.0-exp(-mix_timer*3.0))
 		var reaction_blend:float=1.0-exp(-mix_timer*5.0)
 		mix_timer=0.0
+		var world:=dungeon_world()
+		var view:=get_parent()
+		if is_instance_valid(world) and is_instance_valid(view) and "pet" in view:
+			var pet:Node3D=view.get("pet") as Node3D
+			if is_instance_valid(pet):
+				var focus:=world.to_local(pet.global_position)
+				for voice_player in [birds,crickets,leaves]:
+					if is_instance_valid(voice_player) and voice_player.playing:update_voice_depth(voice_player,focus,world)
 		apply_gain(wind,gains.x);apply_gain(birds,gains.y);apply_gain(crickets,gains.z)
 		apply_gain(leaves,maxf(gains.x*.72,reaction_leaf_gain))
 		var context:=current_reaction_context()
@@ -358,7 +410,6 @@ func advance(dt:float,combat_active:bool=false)->void:
 			var player:AudioStreamPlayer3D=cascades[index]
 			if is_instance_valid(player):
 				configure_cascade(player,index)
-				player.stream_paused=false
 				update_cascade_reaction(player,index,context.scope,context.sites,reaction_blend)
 		react_nearby_foliage(context.scope,context.sites)
 	if bird_wait<=0.0:
