@@ -1055,6 +1055,28 @@ def natural_rock(p,size,m,seed,premium=False):
    co=o.data.vertices[o.data.loops[li].vertex_index].co;uv.data[li].uv=(co[axes[0]]*.45+.5,co[axes[1]]*.45+.5)
  if premium and m in (foreststone,forestedge):sculpt_rock_moss(o,seed)
  return o
+def sculpt_botanical_blade(outline,center,rings=2):
+ # Nested curved cross sections, with one shared midrib vertex.
+ # Keep authored perimeter and bounds; no subdivision modifier or
+ # disconnected triangles. Coordinates are still Godot-space.
+ count=len(outline);assert count>=3 and rings>=1
+ verts=list(outline)
+ for ring in range(1,rings):
+  t=ring/rings
+  for k,p in enumerate(outline):
+   q=tuple(p[i]*(1-t)+center[i]*t for i in range(3))
+   verts.append(q)
+ tip=len(verts);verts.append(center)
+ faces=[]
+ for ring in range(rings-1):
+  for k in range(count):
+   a=ring*count+k;b=ring*count+(k+1)%count
+   faces.append((a,b,b+count,a+count))
+ for k in range(count):
+  a=(rings-1)*count+k;b=(rings-1)*count+(k+1)%count
+  faces.append((a,b,tip))
+ return verts,faces
+
 def fern_frond(p,a,length,m,pairs=5):
  # Compound fern: a curved central rachis and eight individually shaped pinnae.
  # Double-sided mesh leaves replace the broad, artificial star-shaped ribbons.
@@ -1066,18 +1088,24 @@ def fern_frond(p,a,length,m,pairs=5):
           p[2]+math.sin(a)*reach+math.cos(a)*offset)
  def leaflet(t,side,width):
   j=len(verts)
-  for q in [point(t),point(t+.05,side*width*.68),point(t+.17,side*width),point(t+.19,side*width*.30),point(t+.09,side*width*.47,width*.12)]:
-   verts.append(v(q))
-  faces.extend([(j,j+1,j+4),(j+1,j+2,j+4),(j+2,j+3,j+4),(j+3,j,j+4)])
+  # More articulated pinnae, with serrations following the actual rachis.
+  outline=[point(t),point(t+.04,side*width*.56),
+   point(t+.07,side*width*.79),point(t+.095,side*width*.74),
+   point(t+.13,side*width*.94),point(t+.17,side*width),
+   point(t+.19,side*width*.30),point(t+.13,side*width*.19)]
+  center=point(t+.09,side*width*.47,width*.12)
+  blade,polys=sculpt_botanical_blade(outline,center,2)
+  verts.extend(v(q) for q in blade)
+  faces.extend(tuple(j+i for i in face) for face in polys)
  for i in range(pairs):
   t=.12+i*.60/max(1,pairs-1)
   width=length*(.22-.096*i/max(1,pairs-1))
   for side in [-1,1]:leaflet(t,side,width)
  start=len(verts)
- for i in range(7):
-  t=i/6
-  for side in [-1,1]:verts.append(v(point(t,side*length*.014)))
- for i in range(6):faces.append((start+2*i,start+2*i+1,start+2*i+3,start+2*i+2))
+ for i in range(13):
+  t=i/12
+  for side in [-1,1]:verts.append(v(point(t,side*length*.014*(1-.65*t))))
+ for i in range(12):faces.append((start+2*i,start+2*i+1,start+2*i+3,start+2*i+2))
  me=bpy.data.meshes.new('compound fern foliage');me.from_pydata(verts,[],faces);me.update()
  o=bpy.data.objects.new('compound fern foliage',me);bpy.context.collection.objects.link(o);finish(o,m)
  m.use_backface_culling=False
@@ -1174,12 +1202,16 @@ for material,colour,energy in [(woods_fungus,(.025,.27,.47),.55),(woods_gills,(.
  strength=bs.inputs.get('Emission Strength')
  if strength is not None:strength.default_value=energy
 def woods_leaf(p,a,length,width,m,drop=0.0):
- # Broad serrated leaf with raised midrib and folded sides. 8 triangles.
+ # Sculpted broadleaf/petal: a folded rib with alternating serrations.
  dx,dz=math.cos(a),math.sin(a);sx,sz=-dz,dx
  def q(t,w,y):return (p[0]+dx*length*t+sx*width*w,p[1]+length*y-drop*t,p[2]+dz*length*t+sz*width*w)
- verts=[q(0,0,0),q(.28,.72,.08),q(.48,1,.07),q(.72,.66,.035),q(1,0,-.03),
-        q(.72,-.66,.035),q(.48,-1,.07),q(.28,-.72,.08),q(.46,0,.19)]
- return architectural_mesh('folded woodland broadleaf',verts,[(i,(i+1)%8,8) for i in range(8)],m)
+ outline=[q(0,0,0),q(.15,.41,.045),q(.28,.72,.08),q(.37,.78,.065),
+          q(.48,1,.07),q(.57,.74,.050),q(.72,.66,.035),q(.86,.31,.010),
+          q(1,0,-.03),q(.86,-.31,.010),q(.72,-.66,.035),q(.57,-.74,.050),
+          q(.48,-1,.07),q(.37,-.78,.065),q(.28,-.72,.08),q(.15,-.41,.045)]
+ verts,faces=sculpt_botanical_blade(outline,q(.46,0,.19),2)
+ m.use_backface_culling=False
+ return architectural_mesh('sculpted woodland broadleaf',verts,faces,m)
 # A39.5: independently modeled tropical plant silhouettes, with
 # continuous folded blades, deep lobes and raised central veins.
 def woods_tropical(p,seed,span,kind='lobed'):
@@ -1195,7 +1227,7 @@ def woods_tropical(p,seed,span,kind='lobed'):
   start=(x+.05*dx,y+.035,z+.05*dz)
   joint=(x+.16*length*dx,y+rise*.64,z+.16*length*dz)
   tube([start,(x+.09*length*dx,y+rise*.31,z+.09*length*dz),joint],[.014,.010,.006],leafdark,7)
-  vs=[];fs=[];rows=17;cols=5
+  vs=[];fs=[];rows=33;cols=9
   for i in range(rows):
    t=i/(rows-1)
    silhouette=max(.018,math.sin(pi*t)**(.67 if kind=='lance' else .48))
@@ -1205,6 +1237,7 @@ def woods_tropical(p,seed,span,kind='lobed'):
     u=j/(cols-1)*2-1
     dist=width*silhouette*u
     h=joint[1]+rise*(.52*math.sin(t*pi*.84)-.52*t*t)-abs(u)**1.6*width*.24*silhouette
+    h+=width*.035*math.sin(t*12*pi)*abs(u)**2*silhouette
     vs.append((joint[0]+dx*length*t*.84+sx*dist,h,joint[2]+dz*length*t*.84+sz*dist))
   for i in range(rows-1):
    for j in range(cols-1):
@@ -1213,8 +1246,8 @@ def woods_tropical(p,seed,span,kind='lobed'):
   material.use_backface_culling=False
   architectural_mesh('woodland '+kind+' curved blade',vs,fs,material)
   # Midrib follows the actual curved surface.
-  path=[(vs[i*cols+2][0],vs[i*cols+2][1]+.003,vs[i*cols+2][2]) for i in range(0,rows,4)]
-  tube(path,[.006,.005,.004,.003,.0015],leafbright,5)
+  path=[(vs[i*cols+cols//2][0],vs[i*cols+cols//2][1]+.003,vs[i*cols+cols//2][2]) for i in range(0,rows,4)]
+  tube(path,[.006-(.0045*j/(len(path)-1)) for j in range(len(path))],leafbright,7)
 
 def woods_orchid(p,seed,scale):
  rng=random.Random(seed)
@@ -1252,13 +1285,14 @@ def woods_bloom(p,seed,scale=.10,m=None):
 def woods_ivy(x,y,z,length,seed):
  # Hanging garland conforms to a bank face; each leaf is real geometry.
  path=[]
- for i in range(5):
-  t=i/4
+ for i in range(9):
+  t=i/8
   path.append((x+.045*math.sin(t*4+seed),y-length*t,z+.018*math.sin(t*pi)))
- tube(path,[.012,.011,.009,.007,.004],leafdark,5)
- for i in range(4):
+ tube(path,[.012-.008*i/8 for i in range(9)],leafdark,8)
+ for i in range(8):
   p=path[i];a=0.15 if i%2==0 else pi-.15
-  woods_leaf(p,a,.12+.02*(i%2),.053,leafdark if i%2 else leafbright,.085)
+  scale=1.0-.25*(i/7)
+  woods_leaf(p,a,(.12+.02*(i%2))*scale,.053*scale,leafdark if i%2 else leafbright,.085*scale)
 def woods_glow_mushroom(x,y,z,h,seed):
  # Sculpted umbrella cap with underside and soft emissive gills.
  tube([(x,y,z),(x+.025,y+h*.55,z),(x+.04,y+h,z)],[h*.11,h*.085,h*.06],woods_gills,7)
