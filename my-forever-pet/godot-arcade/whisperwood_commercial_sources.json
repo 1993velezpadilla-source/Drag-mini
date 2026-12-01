@@ -1,5 +1,5 @@
 {
-  "version": "A41.4",
+  "version": "A44.6",
   "status": "license_reviewed_candidates_not_art_approved",
   "policy": {
     "prefer": "CC0-1.0",
@@ -118,7 +118,10 @@
       "creator": "Mjeno",
       "planned_path": "assets/whisperwood_audio/wind.wav",
       "license": "CC0-1.0",
-      "status": "candidate_original_download_pending"
+      "status": "cc0_verified_original_download_pending",
+      "license_checked": "2026-12-01",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "runtime_status": "loader_implemented_original_pending"
     },
     {
       "id": "birds",
@@ -126,7 +129,10 @@
       "creator": "Magnesus",
       "planned_path": "assets/whisperwood_audio/birds.wav",
       "license": "CC0-1.0",
-      "status": "candidate_original_download_pending"
+      "status": "cc0_verified_original_download_pending",
+      "license_checked": "2026-12-01",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "runtime_status": "loader_implemented_original_pending"
     },
     {
       "id": "crickets",
@@ -134,23 +140,32 @@
       "creator": "MrFossy",
       "planned_path": "assets/whisperwood_audio/crickets.wav",
       "license": "CC0-1.0",
-      "status": "candidate_original_download_pending"
+      "status": "cc0_verified_original_download_pending",
+      "license_checked": "2026-12-01",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "runtime_status": "loader_implemented_original_pending"
     },
     {
       "id": "waterfall",
       "url": "https://freesound.org/people/Nox_Sound/sounds/511077/",
       "creator": "Nox_Sound",
-      "planned_path": null,
+      "planned_path": "assets/whisperwood_audio/waterfall.wav",
       "license": "CC0-1.0",
-      "status": "candidate_original_download_pending"
+      "status": "cc0_verified_original_download_pending",
+      "license_checked": "2026-12-01",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "runtime_status": "loader_implemented_original_pending"
     },
     {
       "id": "creek",
       "url": "https://freesound.org/people/Mjeno/sounds/405138/",
       "creator": "Mjeno",
-      "planned_path": null,
+      "planned_path": "assets/whisperwood_audio/creek.wav",
       "license": "CC0-1.0",
-      "status": "candidate_original_download_pending"
+      "status": "cc0_verified_original_download_pending",
+      "license_checked": "2026-12-01",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "runtime_status": "intake_only_no_verified_creek_emitter_yet"
     },
     {
       "id": "fire_launch",
@@ -175,6 +190,17 @@
       "planned_path": null,
       "license": "CC0-1.0",
       "status": "candidate_original_download_pending"
+    },
+    {
+      "id": "leaves",
+      "url": "https://freesound.org/people/Magnesus/sounds/729439/",
+      "creator": "Magnesus",
+      "planned_path": "assets/whisperwood_audio/leaves.wav",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_checked": "2026-12-01",
+      "status": "cc0_verified_original_download_pending",
+      "runtime_status": "loader_implemented_original_pending"
     }
   ],
   "audio_libraries": [
