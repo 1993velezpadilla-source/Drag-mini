@@ -5164,6 +5164,50 @@ func build_woods_microdetails(low:Vector2i,width:int,depth:int,heights:PackedFlo
 		used[q]=true
 		woods_micro_cells[q]=true
 		accepted+=1
+	# Dense canopy and botanical layers can exhaust the original ground
+	# candidate list. Add a low-profile second pass over all exterior bands,
+	# using a small measured envelope rather than the tall community box.
+	var litter_cells:int=0
+	if accepted<24:
+		var exterior_candidates:Array[Vector2i]=[]
+		for q in exterior_distances:
+			exterior_candidates.append(q)
+		exterior_candidates.sort_custom(func(a:Vector2i,b:Vector2i):return a.y<b.y or (a.y==b.y and a.x<b.x))
+		var litter_candidates:Array[Vector2i]=woods_balanced_cells(exterior_candidates,[2,3,4,5,6,7,8])
+		for q in litter_candidates:
+			if accepted>=24:break
+			if used.has(q) or woods_botanical_cells.has(q) or run.cells.has(q) or terrace_cells.has(q) or habitat_tall.has(q) or habitat_low.has(q) or exterior_groups.has(q) or landmark_cells.has(q):continue
+			var local:Vector2i=q-low
+			if local.x<1 or local.y<1 or local.x>=width-1 or local.y>=depth-1:continue
+			var origin:=Vector2(q)*1.4
+			var minimum:float=INF
+			var maximum:float=-INF
+			for dx in [-.32,0.0,.32]:
+				for dz in [-.32,0.0,.32]:
+					var h:float=woods_micro_height(origin+Vector2(dx,dz),low,width,depth,heights)
+					minimum=minf(minimum,h)
+					maximum=maxf(maximum,h)
+			var bounds:=AABB(Vector3(origin.x-.32,minimum,origin.y-.32),Vector3(.64,maximum-minimum+.065,.64))
+			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+			var safe:bool=true
+			for scenic in scenic_bounds:
+				if scenic.intersects(bounds):safe=false;break
+			if not safe:continue
+			# The complete leaf geometry fits the envelope: offset <= .16,
+			# length <= .24, longest tip .132, lift <= .055.
+			var rng:=RandomNumberGenerator.new()
+			rng.seed=landscape_seed()*55711+q.x*137+q.y*263+982451653
+			for j in range(5):
+				var angle:float=rng.randf_range(0.0,TAU)
+				var at:Vector2=origin+Vector2(rng.randf_range(-.16,.16),rng.randf_range(-.16,.16))
+				var tint:Color=Color("#88623e").lerp(Color("#bd9a56"),rng.randf())
+				woods_micro_leaf(st,at,Vector2(cos(angle),sin(angle)),rng.randf_range(.12,.24),tint,low,width,depth,heights)
+				leaf_count+=1
+			used[q]=true
+			woods_micro_cells[q]=true
+			accepted+=1
+			litter_cells+=1
+	print("KINDRIA_A44_31_LITTER_RECOVERY cells=",litter_cells," total_micro_cells=",accepted)
 	if accepted==0:return
 	var detail:=MeshInstance3D.new()
 	detail.name="WoodsMicrodetails"
