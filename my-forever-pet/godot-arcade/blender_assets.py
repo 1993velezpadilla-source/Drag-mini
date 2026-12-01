@@ -764,12 +764,12 @@ def tube(points,radii,m,sides=8,premium=False):
    limit=segment.length*.85
    if ta.length>limit:ta=ta.normalized()*limit
    if tb.length>limit:tb=tb.normalized()*limit
-   for j in range(6):
-    t=j/6;t2=t*t;t3=t2*t
+   for j in range(10):
+    t=j/10;t2=t*t;t3=t2*t
     path.append(a*(2*t3-3*t2+1)+ta*(t3-2*t2+t)+b*(-2*t3+3*t2)+tb*(t3-t2))
     radii.append(old_radii[i]*(1-t)+old_radii[i+1]*t)
   path.append(old_path[-1]);radii.append(old_radii[-1])
-  sides=max(sides,40 if max(radii)>=.22 else 32 if max(radii)>=.12 else 20)
+  sides=max(sides,64 if max(radii)>=.22 else 48 if max(radii)>=.12 else 28)
  elif woody and max(radii)>=.12:
   old_path=path;old_radii=radii;path=[];radii=[]
   for i in range(len(old_path)-1):
@@ -799,7 +799,14 @@ def tube(points,radii,m,sides=8,premium=False):
     if premium and max(radii)>=.06:
      t=i/max(1,len(path)-1)
      # Real bark flutes, with a slowly twisting grain rather than uniform ribs.
-     rad=r*(1+.10*math.sin(3*ang+t*1.6)+.065*math.cos(5*ang-t*1.1)+.025*math.sin(11*ang+t*2.0)+.10*foot*math.cos(4*ang))
+     # Irregular longitudinal bark fissures and localized knots.
+     twist=.52*math.sin(t*4.0)+.22*math.sin(t*11.0)
+     ridge=math.sin(11*ang+twist+t*2.0)
+     fissure=max(0.0,math.cos(17*ang-twist))**6
+     knot=math.exp(-((t-.37)/.105)**2)*max(0.0,math.cos(ang-1.7))**12
+     profile=.10*math.sin(3*ang+t*1.6)+.065*math.cos(5*ang-t*1.1)+.025*ridge+.10*foot*math.cos(4*ang)
+     profile+=.016*math.sin(23*ang+t*5)-.023*fissure+.035*knot
+     rad=r*(1+max(-.22,min(.25,profile)))
    verts.append(tuple(p+rad*(frame*math.cos(ang)+cross*math.sin(ang))))
  for i in range(len(path)-1):
   for j in range(sides):
@@ -1712,11 +1719,11 @@ def woodland_buttresses(cx,cz,r,seed):
   reach=r*rng.uniform(2.3,3.0)
   tube([(cx+.10*r*dx,.67*r*2,cz+.10*r*dz),(cx+.75*r*dx,.83*r,cz+.75*r*dz),
    (cx+1.45*r*dx,.33*r,cz+1.45*r*dz),(cx+reach*dx,.025,cz+reach*dz)],
-   [r*.53,r*.46,r*.28,r*.045],bark,9)
+   [r*.53,r*.46,r*.28,r*.045],bark,9,premium=True)
   if k%2==0:
    b=a+.31
    tube([(cx+1.2*r*dx,.34*r,cz+1.2*r*dz),(cx+reach*.79*math.cos(b),.075,cz+reach*.79*math.sin(b)),
-    (cx+reach*1.06*math.cos(b),.02,cz+reach*1.06*math.sin(b))],[r*.23,r*.13,r*.025],bark,7)
+    (cx+reach*1.06*math.cos(b),.02,cz+reach*1.06*math.sin(b))],[r*.23,r*.13,r*.025],bark,7,premium=True)
    woods_leaf((cx+reach*.61*dx,.035,cz+reach*.61*dz),b,.19,.065,leafdark)
 
 # Large backdrop silhouettes. These are placed ONLY beyond the walkable boundary.
@@ -2452,8 +2459,25 @@ for i in range(7):
 for i in range(4):
  a=i*2.39
  natural_rock((.48*math.cos(a),.055,.39*math.sin(a)),(.31+.07*(i%3),.13+.035*(i%2),.28+.035*(i%3)),moss,8930+i)
-tube([(-.62,.07,-.27),(-.27,.12,-.10),(.13,.075,.06),(.53,.04,.21)],[.085,.077,.054,.015],bark,8)
+tube([(-.62,.07,-.27),(-.27,.12,-.10),(.13,.075,.06),(.53,.04,.21)],[.085,.077,.054,.015],bark,8,premium=True)
 tube([(-.27,.12,-.10),(-.09,.09,-.29),(.08,.045,-.37)],[.044,.029,.009],bark,6)
+# Broken branch end with attached tapered wood splinters.
+def fallen_limb_splinters():
+ start=(-.62,.07,-.27)
+ dx,dz=-.35,-.17
+ mag=math.hypot(dx,dz);dx/=mag;dz/=mag
+ sx,sz=-dz,dx
+ for j in range(9):
+  a=j*2*pi/9
+  r=.056
+  u=r*math.cos(a);yy=r*math.sin(a)
+  base=(start[0]+sx*u,start[1]+yy,start[2]+sz*u)
+  reach=.015+.032*(.5+.5*math.sin(j*2.39))
+  tip=(base[0]+dx*reach,base[1]+.008*math.sin(j),base[2]+dz*reach)
+  tube([base,tip],[.012,.001],cutwood,5)
+fallen_limb_splinters()
+for k,(x,y,z,h) in enumerate([(-.28,.177,-.10,.072),(-.20,.168,-.072,.057),(-.13,.157,-.045,.045)]):
+ woods_glow_mushroom(x,y,z,h,8970+k)
 for i in range(2):
  woods_bloom((-.27+i*.18,.04,.33),8950+i,.085+.025*i,woods_cream)
 for i in range(6):
