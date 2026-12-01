@@ -2087,14 +2087,36 @@ uniform vec4 scope_rect=vec4(0.0,0.0,1.0,1.0);
 uniform vec4 scope_clock=vec4(0.0);
 uniform vec4 scope_response=vec4(0.0);
 uniform vec4 scope_tint:source_color=vec4(1.0);
-float scope_sample(vec2 at){
- if(scope_clock.w<=0.0)return 0.0;
+// x: cast age in seconds; y: propagation duration to peak.
+uniform vec2 scope_motion=vec2(0.0);
+vec2 scope_field(vec2 at){
+ if(scope_clock.w<=0.0)return vec2(0.0);
  vec2 uv=(at-scope_rect.xy)/max(scope_rect.zw,vec2(.001));
- if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))return 0.0;
- vec2 mask=texture(scope_mask,uv).rg;
- float arrival=mask.g*.66;
+ if(any(lessThan(uv,vec2(0.0)))||any(greaterThanEqual(uv,vec2(1.0))))return vec2(0.0);
+ // A nearest-texel gate stops interpolated influence leaking into
+ // excluded playable cells, while included scenery retains a soft fringe.
+ ivec2 dims=textureSize(scope_mask,0);
+ ivec2 cell=clamp(ivec2(floor(uv*vec2(dims))),ivec2(0),dims-ivec2(1));
+ vec2 exact=texelFetch(scope_mask,cell,0).rg;
+ if(exact.r<=0.0)return vec2(0.0);
+ return vec2(textureLod(scope_mask,uv,0.0).r,exact.g);
+}
+float scope_sample(vec2 at){
+ vec2 field=scope_field(at);
+ float arrival=field.g*.66;
  float entered=smoothstep(arrival,arrival+.22,scope_clock.x);
- return mask.r*entered*scope_clock.w;
+ return field.r*entered*scope_clock.w;
+}
+// Time since the wave reached this specific world cell.
+float scope_local_age(vec2 at){
+ return max(0.0,scope_motion.x-scope_field(at).g*.66*scope_motion.y);
+}
+// First push then a damped elastic return. No persistent deformation.
+float scope_spring(float age,float frequency){
+ return cos(age*frequency)*exp(-age*3.4);
+}
+float scope_water_wave(float age){
+ return sin(age*22.0)*exp(-age*2.1);
 }
 varying float leaf_tip;
 varying vec3 leaf_local;
@@ -2123,8 +2145,9 @@ void vertex(){
  float broad_hit=scope_sample(wp.xz);
  vec2 broad_away=wp.xz-scope_clock.yz;
  vec3 broad_local=inverse(mat3(MODEL_MATRIX))*vec3(broad_away.x,0.0,broad_away.y);
- VERTEX+=broad_local/max(length(broad_away),.2)*broad_hit*scope_response.y*leaf_tip*.16;
- impulse+=broad_hit*scope_response.y;
+ float broad_spring=scope_spring(scope_local_age(wp.xz),12.0);
+ VERTEX+=broad_local/max(length(broad_away),.2)*broad_hit*scope_response.y*leaf_tip*.23*broad_spring;
+ impulse+=broad_hit*scope_response.y*broad_spring;
  response_tint+=scope_tint.rgb*broad_hit*scope_response.w;
  VERTEX.x+=leaf_tip*(breeze*0.035+flutter*0.012+clamp(impulse,-1.0,1.0)*0.025);
  VERTEX.z+=leaf_tip*flutter*0.023;
@@ -2199,14 +2222,36 @@ uniform vec4 scope_rect=vec4(0.0,0.0,1.0,1.0);
 uniform vec4 scope_clock=vec4(0.0);
 uniform vec4 scope_response=vec4(0.0);
 uniform vec4 scope_tint:source_color=vec4(1.0);
-float scope_sample(vec2 at){
- if(scope_clock.w<=0.0)return 0.0;
+// x: cast age in seconds; y: propagation duration to peak.
+uniform vec2 scope_motion=vec2(0.0);
+vec2 scope_field(vec2 at){
+ if(scope_clock.w<=0.0)return vec2(0.0);
  vec2 uv=(at-scope_rect.xy)/max(scope_rect.zw,vec2(.001));
- if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))return 0.0;
- vec2 mask=texture(scope_mask,uv).rg;
- float arrival=mask.g*.66;
+ if(any(lessThan(uv,vec2(0.0)))||any(greaterThanEqual(uv,vec2(1.0))))return vec2(0.0);
+ // A nearest-texel gate stops interpolated influence leaking into
+ // excluded playable cells, while included scenery retains a soft fringe.
+ ivec2 dims=textureSize(scope_mask,0);
+ ivec2 cell=clamp(ivec2(floor(uv*vec2(dims))),ivec2(0),dims-ivec2(1));
+ vec2 exact=texelFetch(scope_mask,cell,0).rg;
+ if(exact.r<=0.0)return vec2(0.0);
+ return vec2(textureLod(scope_mask,uv,0.0).r,exact.g);
+}
+float scope_sample(vec2 at){
+ vec2 field=scope_field(at);
+ float arrival=field.g*.66;
  float entered=smoothstep(arrival,arrival+.22,scope_clock.x);
- return mask.r*entered*scope_clock.w;
+ return field.r*entered*scope_clock.w;
+}
+// Time since the wave reached this specific world cell.
+float scope_local_age(vec2 at){
+ return max(0.0,scope_motion.x-scope_field(at).g*.66*scope_motion.y);
+}
+// First push then a damped elastic return. No persistent deformation.
+float scope_spring(float age,float frequency){
+ return cos(age*frequency)*exp(-age*3.4);
+}
+float scope_water_wave(float age){
+ return sin(age*22.0)*exp(-age*2.1);
 }
 varying float leaf_height;
 varying float local_reaction;
@@ -2234,7 +2279,7 @@ void vertex(){
  }
  float broad_hit=scope_sample(world_pos.xz);
  vec2 broad_away=world_pos.xz-scope_clock.yz;
- VERTEX+=inverse(mat3(MODEL_MATRIX))*vec3(broad_away.x,0.0,broad_away.y)/max(length(broad_away),.2)*broad_hit*scope_response.y*sway*.23;
+ VERTEX+=inverse(mat3(MODEL_MATRIX))*vec3(broad_away.x,0.0,broad_away.y)/max(length(broad_away),.2)*broad_hit*scope_response.y*sway*.30*scope_spring(scope_local_age(world_pos.xz),9.0);
  response_tint+=scope_tint.rgb*broad_hit*scope_response.w;
 }
 void fragment(){
@@ -2261,14 +2306,36 @@ uniform vec4 scope_rect=vec4(0.0,0.0,1.0,1.0);
 uniform vec4 scope_clock=vec4(0.0);
 uniform vec4 scope_response=vec4(0.0);
 uniform vec4 scope_tint:source_color=vec4(1.0);
-float scope_sample(vec2 at){
- if(scope_clock.w<=0.0)return 0.0;
+// x: cast age in seconds; y: propagation duration to peak.
+uniform vec2 scope_motion=vec2(0.0);
+vec2 scope_field(vec2 at){
+ if(scope_clock.w<=0.0)return vec2(0.0);
  vec2 uv=(at-scope_rect.xy)/max(scope_rect.zw,vec2(.001));
- if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))return 0.0;
- vec2 mask=texture(scope_mask,uv).rg;
- float arrival=mask.g*.66;
+ if(any(lessThan(uv,vec2(0.0)))||any(greaterThanEqual(uv,vec2(1.0))))return vec2(0.0);
+ // A nearest-texel gate stops interpolated influence leaking into
+ // excluded playable cells, while included scenery retains a soft fringe.
+ ivec2 dims=textureSize(scope_mask,0);
+ ivec2 cell=clamp(ivec2(floor(uv*vec2(dims))),ivec2(0),dims-ivec2(1));
+ vec2 exact=texelFetch(scope_mask,cell,0).rg;
+ if(exact.r<=0.0)return vec2(0.0);
+ return vec2(textureLod(scope_mask,uv,0.0).r,exact.g);
+}
+float scope_sample(vec2 at){
+ vec2 field=scope_field(at);
+ float arrival=field.g*.66;
  float entered=smoothstep(arrival,arrival+.22,scope_clock.x);
- return mask.r*entered*scope_clock.w;
+ return field.r*entered*scope_clock.w;
+}
+// Time since the wave reached this specific world cell.
+float scope_local_age(vec2 at){
+ return max(0.0,scope_motion.x-scope_field(at).g*.66*scope_motion.y);
+}
+// First push then a damped elastic return. No persistent deformation.
+float scope_spring(float age,float frequency){
+ return cos(age*frequency)*exp(-age*3.4);
+}
+float scope_water_wave(float age){
+ return sin(age*22.0)*exp(-age*2.1);
 }
 varying vec3 local_p;
 varying vec2 world_xz;
@@ -2344,7 +2411,8 @@ void fragment(){
   response_tint+=world_tints[i].rgb*hit*world_responses[i].w;
  }
  float broad_hit=scope_sample(world_xz);
- float broad_wave=.5+.5*sin(length(world_xz-scope_clock.yz)*8.0-scene_time*22.0);
+ float broad_oscillation=scope_water_wave(scope_local_age(world_xz));
+ float broad_wave=abs(broad_oscillation);
  shimmer+=broad_hit*scope_response.z*broad_wave*.75;
  thermal+=broad_hit*scope_response.x;
  thermal_rim+=broad_hit*scope_response.x*broad_wave;
@@ -2361,7 +2429,12 @@ void fragment(){
   vec3 n=normalize(NORMAL);
   vec3 tangent_x=water_axis_x-n*dot(n,water_axis_x);
   vec3 tangent_flow=water_axis_flow-n*dot(n,water_axis_flow);
-  NORMAL=normalize(n+amplitude*(tangent_x*wave_x+tangent_flow*wave_flow));
+  // Radial slope in view space, projected onto the real water surface.
+  vec2 radial=world_xz-scope_clock.yz;
+  vec3 pressure=(VIEW_MATRIX*vec4(radial.x,0.0,radial.y,0.0)).xyz/max(length(radial),.20);
+  pressure-=n*dot(n,pressure);
+  float pressure_strength=broad_hit*scope_response.z*broad_oscillation*(is_falling?.09:.20);
+  NORMAL=normalize(n+amplitude*(tangent_x*wave_x+tangent_flow*wave_flow)+pressure*pressure_strength);
  }
  vec3 water_color=mix(base_color.rgb*.58,base_color.rgb*1.18,ripple);
  if(!is_falling && !is_foam){
@@ -3495,6 +3568,7 @@ func update_exterior_world(dt:float):
 		# Only these five shader definitions declare scope uniforms.
 		if str(kind).begins_with("forest_wind:") or str(kind) in ["kelp","stream","foam","cascade","cascade_foam","botanical_motion","water_ecosystem_foam"]:
 			set_fx_uniform_cached(material,uniform_cache,&"scope_clock",scope_environment.get("clock",Vector4.ZERO))
+			set_fx_uniform_cached(material,uniform_cache,&"scope_motion",scope_environment.get("motion",Vector2.ZERO))
 			if not scope_environment.is_empty():
 				set_fx_uniform_cached(material,uniform_cache,&"scope_mask",scope_environment.mask)
 				set_fx_uniform_cached(material,uniform_cache,&"scope_rect",scope_environment.rect)
@@ -4796,14 +4870,36 @@ uniform vec4 scope_rect=vec4(0.0,0.0,1.0,1.0);
 uniform vec4 scope_clock=vec4(0.0);
 uniform vec4 scope_response=vec4(0.0);
 uniform vec4 scope_tint:source_color=vec4(1.0);
-float scope_sample(vec2 at){
- if(scope_clock.w<=0.0)return 0.0;
+// x: cast age in seconds; y: propagation duration to peak.
+uniform vec2 scope_motion=vec2(0.0);
+vec2 scope_field(vec2 at){
+ if(scope_clock.w<=0.0)return vec2(0.0);
  vec2 uv=(at-scope_rect.xy)/max(scope_rect.zw,vec2(.001));
- if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))return 0.0;
- vec2 mask=texture(scope_mask,uv).rg;
- float arrival=mask.g*.66;
+ if(any(lessThan(uv,vec2(0.0)))||any(greaterThanEqual(uv,vec2(1.0))))return vec2(0.0);
+ // A nearest-texel gate stops interpolated influence leaking into
+ // excluded playable cells, while included scenery retains a soft fringe.
+ ivec2 dims=textureSize(scope_mask,0);
+ ivec2 cell=clamp(ivec2(floor(uv*vec2(dims))),ivec2(0),dims-ivec2(1));
+ vec2 exact=texelFetch(scope_mask,cell,0).rg;
+ if(exact.r<=0.0)return vec2(0.0);
+ return vec2(textureLod(scope_mask,uv,0.0).r,exact.g);
+}
+float scope_sample(vec2 at){
+ vec2 field=scope_field(at);
+ float arrival=field.g*.66;
  float entered=smoothstep(arrival,arrival+.22,scope_clock.x);
- return mask.r*entered*scope_clock.w;
+ return field.r*entered*scope_clock.w;
+}
+// Time since the wave reached this specific world cell.
+float scope_local_age(vec2 at){
+ return max(0.0,scope_motion.x-scope_field(at).g*.66*scope_motion.y);
+}
+// First push then a damped elastic return. No persistent deformation.
+float scope_spring(float age,float frequency){
+ return cos(age*frequency)*exp(-age*3.4);
+}
+float scope_water_wave(float age){
+ return sin(age*22.0)*exp(-age*2.1);
 }
 varying vec3 botanical_reaction;
 varying float botanical_depth;
@@ -4826,7 +4922,7 @@ void vertex(){
  }
  float broad_hit=scope_sample(wp.xz);
  vec2 broad_away=wp.xz-scope_clock.yz;
- motion+=broad_away/max(length(broad_away),.18)*broad_hit*scope_response.y*.12;
+ motion+=broad_away/max(length(broad_away),.18)*broad_hit*scope_response.y*.16*scope_spring(scope_local_age(wp.xz),16.0);
  botanical_reaction+=scope_tint.rgb*broad_hit*scope_response.w;
  // Residue is a fallback only where no confirmed site currently acts.
  vec2 delta=wp.xz-combat_pulse.xy;
@@ -4944,14 +5040,36 @@ uniform vec4 scope_rect=vec4(0.0,0.0,1.0,1.0);
 uniform vec4 scope_clock=vec4(0.0);
 uniform vec4 scope_response=vec4(0.0);
 uniform vec4 scope_tint:source_color=vec4(1.0);
-float scope_sample(vec2 at){
- if(scope_clock.w<=0.0)return 0.0;
+// x: cast age in seconds; y: propagation duration to peak.
+uniform vec2 scope_motion=vec2(0.0);
+vec2 scope_field(vec2 at){
+ if(scope_clock.w<=0.0)return vec2(0.0);
  vec2 uv=(at-scope_rect.xy)/max(scope_rect.zw,vec2(.001));
- if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))return 0.0;
- vec2 mask=texture(scope_mask,uv).rg;
- float arrival=mask.g*.66;
+ if(any(lessThan(uv,vec2(0.0)))||any(greaterThanEqual(uv,vec2(1.0))))return vec2(0.0);
+ // A nearest-texel gate stops interpolated influence leaking into
+ // excluded playable cells, while included scenery retains a soft fringe.
+ ivec2 dims=textureSize(scope_mask,0);
+ ivec2 cell=clamp(ivec2(floor(uv*vec2(dims))),ivec2(0),dims-ivec2(1));
+ vec2 exact=texelFetch(scope_mask,cell,0).rg;
+ if(exact.r<=0.0)return vec2(0.0);
+ return vec2(textureLod(scope_mask,uv,0.0).r,exact.g);
+}
+float scope_sample(vec2 at){
+ vec2 field=scope_field(at);
+ float arrival=field.g*.66;
  float entered=smoothstep(arrival,arrival+.22,scope_clock.x);
- return mask.r*entered*scope_clock.w;
+ return field.r*entered*scope_clock.w;
+}
+// Time since the wave reached this specific world cell.
+float scope_local_age(vec2 at){
+ return max(0.0,scope_motion.x-scope_field(at).g*.66*scope_motion.y);
+}
+// First push then a damped elastic return. No persistent deformation.
+float scope_spring(float age,float frequency){
+ return cos(age*frequency)*exp(-age*3.4);
+}
+float scope_water_wave(float age){
+ return sin(age*22.0)*exp(-age*2.1);
 }
 uniform vec4 woods_heat=vec4(0.0);
 varying vec2 world_xz;
@@ -4980,7 +5098,7 @@ void fragment(){
  ripple+=local_hit*combat_response.z*.25;
  tint+=combat_tint.rgb*local_hit*combat_response.w;
  float broad_hit=scope_sample(world_xz);
- ripple+=broad_hit*scope_response.z*(.5+.5*sin(length(world_xz-scope_clock.yz)*8.0-scene_time*22.0));
+ ripple+=broad_hit*scope_response.z*abs(scope_water_wave(scope_local_age(world_xz)));
  heat+=broad_hit*scope_response.x;
  tint+=scope_tint.rgb*broad_hit*scope_response.w;
  vec3 foam=mix(vec3(.50,.70,.70),vec3(.83,.94,.87),forest_air.y);
@@ -19580,7 +19698,7 @@ func queue_combat_scope_aftermath(burst:Dictionary,scope:MultiMeshInstance3D)->b
 		air.material_override=combat_aftermath_surface(element,style,true)
 		air.material_override.set_shader_parameter("phase",elapsed/life)
 	# Reuse the exact scope meshes; no new tiles, hit reactions or lights.
-	combat_scope_aftermath.append({"node":scope,"age":elapsed,"life":life,"element":element,"data":data})
+	combat_scope_aftermath.append({"node":scope,"age":elapsed,"life":life,"element":element,"data":data,"cast_duration":float(burst.duration),"cast_peak":clampf(float(burst.profile.impact),.05,.98)})
 	return true
 
 func advance_combat_scope_aftermath(dt:float)->void:
@@ -19852,13 +19970,18 @@ func combat_scope_environment_mask(covered:Array[Vector2i],source:Vector2i,reach
 	var size:Vector2i=high-low+Vector2i.ONE
 	var image:=Image.create(size.x,size.y,false,Image.FORMAT_RG8)
 	image.fill(Color(0.0,0.0,0.0))
+	var allowed:Dictionary={}
+	for q in covered:allowed[q]=true
 	for q in covered:
 		var arrival:float=clampf(Vector2(q-source).length()*1.4/maxf(reach,1.0),0.0,1.0)
 		for z in range(-2,3):
 			for x in range(-2,3):
 				var weight:float=1.0-smoothstep(0.0,2.5,Vector2(x,z).length())
 				if weight<=0.0:continue
-				var pixel:Vector2i=q-low+Vector2i(x,z)
+				var cell:Vector2i=q+Vector2i(x,z)
+				# A room cast must not animate an adjacent playable corridor or room.
+				if run.cells.has(cell) and not allowed.has(cell):continue
+				var pixel:Vector2i=cell-low
 				if image.get_pixelv(pixel).r>=weight:continue
 				image.set_pixelv(pixel,Color(weight,arrival,0.0))
 	var texture:=ImageTexture.create_from_image(image)
@@ -19882,7 +20005,7 @@ func active_combat_scope_environment()->Dictionary:
 		if score<=best_score:continue
 		best_score=score
 		var origin:Vector2=data.origin
-		best={"mask":data.mask,"rect":data.rect,"clock":Vector4(clampf(phase/peak,0.0,1.0),origin.x,origin.y,strength),"response":Vector4(.85 if element=="fire" else 0.0,response.y,response.z,response.w),"tint":data.tint}
+		best={"mask":data.mask,"rect":data.rect,"clock":Vector4(clampf(phase/peak,0.0,1.0),origin.x,origin.y,strength),"motion":Vector2(float(burst.age),duration*peak),"response":Vector4(.85 if element=="fire" else 0.0,response.y,response.z,response.w),"tint":data.tint}
 	# A weak, recovering material response persists after the cast. An
 	# active cast always has priority over this cosmetic tail.
 	if best.is_empty():
@@ -19896,7 +20019,7 @@ func active_combat_scope_environment()->Dictionary:
 			var origin:Vector2=data.origin
 			var element:String=str(item.element)
 			var response:Vector4=environmental_response_sample(element,0.0,true)
-			best={"mask":data.mask,"rect":data.rect,"clock":Vector4(1.0,origin.x,origin.y,strength),"response":Vector4(.45 if element=="fire" else 0.0,response.y,response.z,response.w),"tint":data.tint}
+			best={"mask":data.mask,"rect":data.rect,"clock":Vector4(1.0,origin.x,origin.y,strength),"motion":Vector2(float(item.cast_duration)+float(item.age),float(item.cast_duration)*float(item.cast_peak)),"response":Vector4(.45 if element=="fire" else 0.0,response.y,response.z,response.w),"tint":data.tint}
 	return best
 
 func build_combat_scope_visual(event:Dictionary,style:Array,profile:Dictionary)->MultiMeshInstance3D:
