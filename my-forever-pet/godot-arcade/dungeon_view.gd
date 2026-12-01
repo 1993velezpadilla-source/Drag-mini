@@ -19513,6 +19513,8 @@ uniform float phase=0.0;
 uniform float peak=.55;
 uniform float signature=0.0;
 uniform float status_only=0.0;
+uniform sampler2D detail_mask:hint_default_white,filter_linear_mipmap,repeat_disable;
+uniform float detail_enabled=0.0;
 varying float arrival;
 varying float seed_value;
 varying float life;
@@ -19541,6 +19543,12 @@ void fragment(){
  else if(signature==11.0||signature==8.0||signature==18.0||signature==19.0)shape=cloud*pow(.5+.5*sin(p.y*7.0),2.0);
  else if(signature==2.0||signature==4.0||signature==12.0||signature==7.0)shape=cloud*pow(.5+.5*sin(p.x*12.0+p.y*15.0+seed_value*9.0),5.0);
  else if(signature==17.0||signature==23.0||signature==24.0||signature==9.0)shape=(1.0-smoothstep(.04,.18,abs(length(p)-.62)))*cloud;
+ // Imported CC0 mask modulates depth-tested spatial geometry, never replaces it.
+ float angle=seed_value*6.283+life*.38;
+ vec2 centered=UV-vec2(.5);
+ vec2 rotated=mat2(vec2(cos(angle),sin(angle)),vec2(-sin(angle),cos(angle)))*centered+vec2(.5);
+ float detail=texture(detail_mask,clamp(rotated,vec2(.001),vec2(.999))).r;
+ shape*=mix(1.0,.35+.65*detail,detail_enabled);
  ALBEDO=mix(secondary.rgb,primary.rgb,shape);
  ALPHA=shape*fade*mix(.48,.30,status_only);
 }"""
@@ -19574,6 +19582,14 @@ func build_combat_scope_air(parent:MultiMeshInstance3D,covered:Array[Vector2i],s
 	material.set_shader_parameter("peak",clampf(float(profile.impact),.05,.98))
 	material.set_shader_parameter("signature",float(signature))
 	material.set_shader_parameter("status_only",1.0 if status_only else 0.0)
+	var element:String=str(profile.get("element","normal"))
+	var mask_role:String="smoke" if element in ["fire","dragon","ground","rock","poison","flying"] else "spark" if element in ["electric","ice","steel"] else "glow"
+	var mask_path:String="res://assets/whisperwood_vfx/"+mask_role+".png"
+	if ResourceLoader.exists(mask_path):
+		var detail:Texture2D=load(mask_path) as Texture2D
+		if detail!=null:
+			material.set_shader_parameter("detail_mask",detail)
+			material.set_shader_parameter("detail_enabled",1.0)
 	var air:=MultiMeshInstance3D.new()
 	air.name="ScopeAir"
 	air.multimesh=mm
