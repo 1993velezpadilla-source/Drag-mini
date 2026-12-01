@@ -67,6 +67,7 @@ var daylight_last_sample:float=-1.0
 var woods_atmosphere:Vector4=Vector4(0.0,1.0,0.0,1.0)
 var woods_cinematic_tint:Color=Color("#ffe9bd")
 var woods_cinematic_direction:Vector2=Vector2.RIGHT
+var woods_cinematic_elevation:float=.70
 var woods_cinematic_twilight:float=0.0
 var woods_soundscape:WoodsSoundscape
 var woods_audio_suspended:bool=false
@@ -1017,8 +1018,12 @@ func refresh_daylight(force:bool=false)->void:
 		woods_cinematic_twilight=maxf(dawn,dusk)
 		woods_cinematic_tint=Color("#819ed5").lerp(Color("#ffe9bd"),woods_atmosphere.y)
 		woods_cinematic_tint=woods_cinematic_tint.lerp(Color("#ffc68c"),woods_cinematic_twilight*.70)
-		var azimuth:float=deg_to_rad(cinematic.x)
-		woods_cinematic_direction=Vector2(cos(azimuth),sin(azimuth))
+		# DirectionalLight3D emits down its local -Z axis. Use the real
+		# world-space projection so ground dapples and shafts share the key.
+		var ray:Vector3=-daylight_sun.global_transform.basis.z
+		var horizontal:=Vector2(ray.x,ray.z)
+		woods_cinematic_direction=horizontal.normalized() if horizontal.length_squared()>.00001 else Vector2.RIGHT
+		woods_cinematic_elevation=clampf(absf(ray.normalized().y),.15,1.0)
 		# Preserve the existing minimum ambient and fill energy for pixel sprites.
 		daylight_sun.light_color=daylight_sun.light_color.lerp(woods_cinematic_tint,woods_cinematic_twilight*.18)
 
@@ -5692,6 +5697,7 @@ uniform float canopy_daylight=1.0;
 uniform vec2 key_direction=vec2(1.0,0.0);
 uniform vec4 key_tint:source_color=vec4(1.0,.91,.57,1.0);
 uniform float twilight=0.0;
+uniform float key_elevation=.70;
 varying vec2 p;
 void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;}
 void fragment(){
@@ -5703,9 +5709,11 @@ void fragment(){
  q+=vec2(sin(q.y*.64+sin(q.x*.47)),cos(q.x*.51+sin(q.y*.41)))*.38;
  // World-space canopy projection follows the actual key-light azimuth.
  q=vec2(dot(q,key_direction),dot(q,vec2(-key_direction.y,key_direction.x)));
- q.x*=mix(1.0,.72,twilight);
+ q.x*=mix(.60,1.0,key_elevation)*mix(1.0,.86,twilight);
  float n=sin(q.x*1.57+q.y*0.71)+sin(q.y*2.13-q.x*0.84)+0.48*sin(q.x*4.12+q.y*3.41);
  float leaf=sin(q.x*6.7+q.y*3.2)*cos(q.y*5.9-q.x*2.1);
+ // Filter fine foliage at screen scale to prevent flicker while scrolling.
+ leaf*=1.0-smoothstep(.15,.65,length(fwidth(q))*6.0);
  float shafts=smoothstep(0.15,1.25,sin(q.x*0.46+q.y*0.81)+0.32*sin(q.x*1.24-q.y*0.6));
  float sun=smoothstep(0.40,1.43,n+leaf*.24)*shafts;
  float shadow=(1.0-smoothstep(-1.36,-0.13,n))*0.19;
@@ -5818,6 +5826,7 @@ func update_living_ambient(dt:float):
 	if region==0 and is_instance_valid(forest_light_overlay):
 		set_fx_uniform(forest_light_overlay.material_override,&"canopy_daylight",woods_atmosphere.w)
 		set_fx_uniform(forest_light_overlay.material_override,&"key_direction",woods_cinematic_direction)
+		set_fx_uniform(forest_light_overlay.material_override,&"key_elevation",woods_cinematic_elevation)
 		set_fx_uniform(forest_light_overlay.material_override,&"key_tint",woods_cinematic_tint)
 		set_fx_uniform(forest_light_overlay.material_override,&"twilight",woods_cinematic_twilight)
 	var player_center:=pos(run.player)
