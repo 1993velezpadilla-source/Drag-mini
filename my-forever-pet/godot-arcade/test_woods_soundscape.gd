@@ -28,12 +28,22 @@ func verify()->void:
 		AABB(Vector3(-.5,0,-.5),Vector3.ONE),
 		AABB(Vector3(3,1,0),Vector3.ONE),
 		AABB(Vector3(-6,0,1),Vector3.ONE),
+		AABB(Vector3(12,0,0),Vector3.ONE),
 		AABB(Vector3(20,0,0),Vector3.ONE)]
 	var near:=Soundscape.nearby_anchors(scene.woods_atmosphere_bounds,Vector3.ZERO)
 	check(near.size()==2,"only authored nearby anchors")
 	for point in near:
 		var d:=Vector2(point.x,point.z).length_squared()
 		check(d>=4.0 and d<=81.0,"anchor radius")
+	var far:=Soundscape.distant_anchors(scene.woods_atmosphere_bounds,Vector3.ZERO)
+	check(far.size()==1,"distant authored anchor only")
+	check(Soundscape.depth_profile(14.0).x<Soundscape.depth_profile(3.0).x,"distant audio quieter")
+	check(Soundscape.depth_profile(14.0).y<Soundscape.depth_profile(3.0).y,"distant audio darker")
+	var previous:=Soundscape.depth_profile(0.0)
+	for i in range(1,181):
+		var profile:=Soundscape.depth_profile(float(i)/10.0)
+		check(profile.x<=previous.x+.00001 and profile.y<=previous.y+.001,"monotonic distance response")
+		previous=profile
 	for hour in range(1441):
 		var h:float=float(hour)/60.0
 		var mix:Vector3=Soundscape.mix_for_hour(h)
@@ -80,10 +90,18 @@ func verify()->void:
 	for i in range(32):audio.advance(.25,false)
 	check(cascade.volume_db>-24.0,"cascade recovers after combat")
 	audio.set_active(false)
-	check(cascade.stream_paused,"cascade suspension")
+	check(not cascade.playing and cascade.has_meta("woods_suspended_phase"),"cascade suspension stops source")
+	var new_cascade:=AudioStreamPlayer3D.new()
+	scene.world.add_child(new_cascade)
+	new_cascade.stream=Soundscape.make_clip(0)
+	scene.cascade_sounds.append(new_cascade)
+	new_cascade.play()
+	audio.set_active(false)
+	check(not new_cascade.playing and new_cascade.has_meta("woods_suspended_phase"),"new floor source suspended")
 	check(not audio.running and not audio.wind.playing,"bed suspension")
 	audio.set_active(true)
-	check(not cascade.stream_paused and audio.running,"resume audio")
+	check(cascade.playing and audio.running and not cascade.has_meta("woods_suspended_phase"),"resume audio")
+	check(new_cascade.playing and not new_cascade.has_meta("woods_suspended_phase"),"new floor source resumes")
 	var spatial:=audio.spatial_root
 	audio.free()
 	await process_frame
