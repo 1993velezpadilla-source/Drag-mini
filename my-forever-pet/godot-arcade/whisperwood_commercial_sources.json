@@ -1,0 +1,194 @@
+{
+  "version": "A41.4",
+  "status": "license_reviewed_candidates_not_art_approved",
+  "policy": {
+    "prefer": "CC0-1.0",
+    "mit": "Retain copyright and license notices",
+    "sonniss": "Use only in synchronized game audio; do not redistribute raw library or use for AI training",
+    "runtime": "No downloads; use only locally bundled reviewed files",
+    "verification": "Record original source, creator, license, original SHA256, derived SHA256 and transformations before activation"
+  },
+  "models": [
+    {
+      "id": "fir_tree_01",
+      "url": "https://polyhaven.com/a/fir_tree_01",
+      "use": "conifer trunk and canopy reference",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "status": "candidate"
+    },
+    {
+      "id": "single_root",
+      "url": "https://polyhaven.com/a/single_root",
+      "use": "exposed roots",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "status": "candidate"
+    },
+    {
+      "id": "tree_stump_01",
+      "url": "https://polyhaven.com/a/tree_stump_01",
+      "use": "decayed stump",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "status": "candidate"
+    },
+    {
+      "id": "tree_stump_02",
+      "url": "https://polyhaven.com/a/tree_stump_02",
+      "use": "mossy stump",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "status": "candidate"
+    },
+    {
+      "id": "rock_moss_set_01",
+      "url": "https://polyhaven.com/a/rock_moss_set_01",
+      "use": "mossy rock variants",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "status": "candidate"
+    },
+    {
+      "id": "moss_01",
+      "url": "https://polyhaven.com/a/moss_01",
+      "use": "groundcover",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "status": "candidate"
+    }
+  ],
+  "materials": [
+    {
+      "id": "forest_leaves_02",
+      "url": "https://polyhaven.com/a/forest_leaves_02",
+      "license": "CC0-1.0",
+      "status": "candidate"
+    },
+    {
+      "id": "Bark016",
+      "url": "https://ambientcg.com/view?id=Bark016",
+      "license": "CC0-1.0",
+      "status": "candidate"
+    },
+    {
+      "id": "Ground024",
+      "url": "https://ambientcg.com/view?id=Ground024",
+      "license": "CC0-1.0",
+      "status": "candidate"
+    },
+    {
+      "id": "Ground053",
+      "url": "https://ambientcg.com/view?id=Ground053",
+      "license": "CC0-1.0",
+      "status": "candidate"
+    }
+  ],
+  "vfx": [
+    {
+      "id": "kenney_particle_pack",
+      "url": "https://kenney.nl/assets/particle-pack",
+      "download": "https://kenney.nl/media/pages/assets/particle-pack/f8fe0f8cb8-1677578741/kenney_particle-pack.zip",
+      "license": "CC0-1.0",
+      "use": "3D particle opacity and emissive masks, not pixel attacks"
+    },
+    {
+      "id": "kenney_smoke",
+      "url": "https://kenney.nl/assets/smoke-particles",
+      "license": "CC0-1.0",
+      "use": "fog and smoke particle masks"
+    },
+    {
+      "id": "kenney_light_masks",
+      "url": "https://kenney.nl/assets/light-masks",
+      "license": "CC0-1.0",
+      "use": "light masks and shader noise"
+    },
+    {
+      "id": "reeboo_free",
+      "url": "https://github.com/reeboolabs/reeboo-stylized-vfx-free",
+      "license": "MIT",
+      "use": "Godot 4 shader sample; retain notices; verify source tree before import"
+    }
+  ],
+  "audio": [
+    {
+      "id": "wind",
+      "url": "https://freesound.org/people/Mjeno/sounds/405140/",
+      "creator": "Mjeno",
+      "planned_path": "assets/whisperwood_audio/wind.wav",
+      "license": "CC0-1.0",
+      "status": "candidate_original_download_pending"
+    },
+    {
+      "id": "birds",
+      "url": "https://freesound.org/people/Magnesus/sounds/723913/",
+      "creator": "Magnesus",
+      "planned_path": "assets/whisperwood_audio/birds.wav",
+      "license": "CC0-1.0",
+      "status": "candidate_original_download_pending"
+    },
+    {
+      "id": "crickets",
+      "url": "https://freesound.org/people/MrFossy/sounds/521843/",
+      "creator": "MrFossy",
+      "planned_path": "assets/whisperwood_audio/crickets.wav",
+      "license": "CC0-1.0",
+      "status": "candidate_original_download_pending"
+    },
+    {
+      "id": "waterfall",
+      "url": "https://freesound.org/people/Nox_Sound/sounds/511077/",
+      "creator": "Nox_Sound",
+      "planned_path": null,
+      "license": "CC0-1.0",
+      "status": "candidate_original_download_pending"
+    },
+    {
+      "id": "creek",
+      "url": "https://freesound.org/people/Mjeno/sounds/405138/",
+      "creator": "Mjeno",
+      "planned_path": null,
+      "license": "CC0-1.0",
+      "status": "candidate_original_download_pending"
+    },
+    {
+      "id": "fire_launch",
+      "url": "https://freesound.org/people/kingsrow/sounds/181577/",
+      "creator": "kingsrow",
+      "planned_path": null,
+      "license": "CC0-1.0",
+      "status": "candidate_original_download_pending"
+    },
+    {
+      "id": "lightning",
+      "url": "https://freesound.org/people/Infinita08/sounds/729539/",
+      "creator": "Infinita08",
+      "planned_path": null,
+      "license": "CC0-1.0",
+      "status": "candidate_original_download_pending"
+    },
+    {
+      "id": "magic_whoosh",
+      "url": "https://freesound.org/people/Sadiquecat/sounds/802472/",
+      "creator": "Sadiquecat",
+      "planned_path": null,
+      "license": "CC0-1.0",
+      "status": "candidate_original_download_pending"
+    }
+  ],
+  "audio_libraries": [
+    {
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "license": "CC0-1.0",
+      "use": "impact layers"
+    },
+    {
+      "url": "https://gdc.sonniss.com/",
+      "license_url": "https://sonniss.com/gdc-bundle-license/",
+      "license": "Sonniss GDC bundle",
+      "use": "synchronized commercial game only; raw source not committed to public repository",
+      "status": "candidate"
+    }
+  ]
+}
