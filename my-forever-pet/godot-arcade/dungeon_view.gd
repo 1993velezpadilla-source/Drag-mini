@@ -75,6 +75,8 @@ var woods_cinematic_twilight:float=0.0
 var woods_rock_surface_material:ShaderMaterial
 var woods_bark_materials:Dictionary={}
 var woods_bark_meshes:Dictionary={}
+var woods_waterfall_meshes:Dictionary={}
+var woods_waterfall_materials:Dictionary={}
 var woods_soundscape:WoodsSoundscape
 var woods_audio_suspended:bool=false
 var geometry:Node3D
@@ -1066,6 +1068,7 @@ func refresh_daylight(force:bool=false)->void:
 			woods_rock_surface_material.set_shader_parameter("dawn_mist",woods_atmosphere.z)
 		for material in woods_bark_materials.values():
 			material.set_shader_parameter("dawn_mist",woods_atmosphere.z)
+		refresh_woods_waterfall_surfaces()
 		# Preserve the existing minimum ambient and fill energy for pixel sprites.
 		daylight_sun.light_color=daylight_sun.light_color.lerp(woods_cinematic_tint,woods_cinematic_twilight*.18)
 
@@ -1912,11 +1915,12 @@ func rock_parts(file:String)->Array:
 	template.free()
 	rock_mesh_cache[file]=parts
 	return parts
-func batch_parts(parts:Array,placements:Array[Transform3D],shadows:bool=true,animate_exterior:bool=false):
+func batch_parts(parts:Array,placements:Array[Transform3D],shadows:bool=true,animate_exterior:bool=false,waterfall_surface:bool=false):
 	if placements.is_empty():return
 	for part in parts:
 		var source_mesh:Mesh=part.mesh
 		var render_mesh:Mesh=woods_bark_render_mesh(source_mesh) if animate_exterior and region==0 else source_mesh
+		if waterfall_surface and region==0:render_mesh=woods_waterfall_render_mesh(render_mesh)
 		var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=render_mesh;mm.instance_count=placements.size()
 		for i in range(placements.size()):mm.set_instance_transform(i,placements[i]*part.transform)
 		var instance=MultiMeshInstance3D.new();instance.multimesh=mm;geometry.add_child(instance)
@@ -2145,6 +2149,45 @@ func bind_woods_surface_maps(material:ShaderMaterial,family:String)->void:
 	material.set_shader_parameter("premium_detail",1.0)
 
 # Keep authored mesh arrays and other surfaces intact; only opt in plain bark.
+# Waterfall-specific copies keep the original GLB maps, UVs, normal maps,
+# vertex colors and surface assignments. Do not wet the shared forest kit.
+func woods_waterfall_render_mesh(source:Mesh)->Mesh:
+	if not source is ArrayMesh:return source
+	var key:int=source.get_instance_id()
+	if woods_waterfall_meshes.has(key):return woods_waterfall_meshes[key]
+	var result:Mesh=source
+	for i in range(source.get_surface_count()):
+		var original:=source.surface_get_material(i) as StandardMaterial3D
+		if original==null:continue
+		var label:String=original.resource_name.to_lower()
+		if label not in ["weathered olive limestone","forest layered stone","deep moss"]:continue
+		if original.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED:continue
+		var material_key:int=original.get_instance_id()
+		if not woods_waterfall_materials.has(material_key):
+			var wet_material:=original.duplicate() as StandardMaterial3D
+			if wet_material==null:continue
+			woods_waterfall_materials[material_key]={"material":wet_material,"color":original.albedo_color,"roughness":original.roughness,"specular":original.metallic_specular,"moss":label=="deep moss"}
+			apply_woods_waterfall_surface(woods_waterfall_materials[material_key])
+		if result==source:
+			result=source.duplicate() as Mesh
+			if result==null:return source
+		result.surface_set_material(i,woods_waterfall_materials[material_key].material)
+	woods_waterfall_meshes[key]=result
+	return result
+
+func apply_woods_waterfall_surface(entry:Dictionary)->void:
+	var material:StandardMaterial3D=entry.material
+	var moss:bool=entry.moss
+	var wet:float=clampf(.52+woods_atmosphere.z*.32,0.0,.84)
+	var original_color:Color=entry.color
+	var tint:float=1.0-wet*(.10 if moss else .18)
+	material.albedo_color=Color(original_color.r*tint,original_color.g*tint,original_color.b*tint,original_color.a)
+	material.roughness=clampf(float(entry.roughness)*(1.0-wet*(.12 if moss else .31)),0.0,1.0)
+	material.metallic_specular=clampf(float(entry.specular)+wet*(.025 if moss else .10),0.0,1.0)
+
+func refresh_woods_waterfall_surfaces()->void:
+	for entry in woods_waterfall_materials.values():apply_woods_waterfall_surface(entry)
+
 func woods_bark_render_mesh(source:Mesh)->Mesh:
 	if not source is ArrayMesh:return source
 	var key:int=source.get_instance_id()
@@ -2689,7 +2732,7 @@ void fragment(){
 		bind_woods_surface_maps(material,"water")
 	exterior_motion_materials[kind]=material
 	return material
-func batch_exterior_parts(parts:Array,placements:Array[Transform3D],cast_canopy:bool=false):
+func batch_exterior_parts(parts:Array,placements:Array[Transform3D],cast_canopy:bool=false,waterfall_surface:bool=false):
 	# Use the actual authored leaf silhouettes for nearby dappled shadows.
 	# A bounded subset casts shadows; remaining instances retain all geometry.
 	var shadowed:Array[Transform3D]=[]
@@ -2701,15 +2744,17 @@ func batch_exterior_parts(parts:Array,placements:Array[Transform3D],cast_canopy:
 			woods_canopy_shadow_count+=1
 		else:unshadowed.append(placement)
 	for chunk in exterior_chunks(unshadowed).values():
-		batch_parts(parts,chunk,false,true)
+		batch_parts(parts,chunk,false,true,waterfall_surface)
 		exterior_static_batches+=parts.size()
 	for chunk in exterior_chunks(shadowed).values():
-		batch_parts(parts,chunk,true,true)
+		batch_parts(parts,chunk,true,true,waterfall_surface)
 		exterior_static_batches+=parts.size()
 func build_exterior_world(wall_cells:Dictionary):
 	woods_rock_surface_material=null
 	woods_bark_materials.clear()
 	woods_bark_meshes.clear()
+	woods_waterfall_meshes.clear()
+	woods_waterfall_materials.clear()
 	woods_botanical_hosts.clear();woods_micro_cells.clear();woods_botanical_cells.clear();woods_water_hosts.clear();woods_canopy_hosts.clear()
 	# Multi-source BFS provides exact distance bands in O(cells + exterior area).
 	# No decoration is added to the gameplay graph.
@@ -2802,8 +2847,9 @@ func build_exterior_world(wall_cells:Dictionary):
 			exterior_vistas.append(best_cell);exterior_groups.append(best_cell)
 			vista_focus_points.append(best_bounds.position+best_bounds.size*Vector3(.5,.65,.5))
 			if best_large:vista_large.append(best_cell)
-	batch_exterior_parts(vista_parts,vista_placements)
-	batch_exterior_parts(secondary_parts,secondary_placements)
+	batch_exterior_parts(vista_parts,vista_placements,false,region==0)
+	batch_exterior_parts(secondary_parts,secondary_placements,false,region==0)
+	if region==0:print("KINDRIA_A44_30_WATERFALL materials=",woods_waterfall_materials.size()," source_meshes=",woods_waterfall_meshes.size())
 	build_cascade_ambience(cascade_placements)
 	if region==0:
 		woods_hero_vista_count=vista_placements.size();woods_secondary_vista_count=secondary_placements.size()
