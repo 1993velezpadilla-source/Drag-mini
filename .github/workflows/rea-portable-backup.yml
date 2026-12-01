@@ -1,0 +1,76 @@
+name: REA portable backup chunks
+on:
+  pull_request:
+    branches: [tools/rea-portable-validation-base]
+    paths: [.github/workflows/rea-portable-backup.yml]
+  push:
+    branches: [tools/kindria-rea-portable]
+    paths: [.github/workflows/rea-portable-backup.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rea-portable-backup-chunks
+  cancel-in-progress: false
+jobs:
+  split:
+    if: github.ref == 'refs/heads/tools/kindria-rea-portable' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'tools/kindria-rea-portable')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: my-forever-pet-rea-portable-linux-x64
+          run-id: 46671451407
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/original
+      - name: Verify certified archive and split for durable backup
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/original"
+          sha256sum -c SHA256SUMS
+          archive=my-forever-pet-rea-portable-linux-x64.tar.gz
+          out="$RUNNER_TEMP/parts"
+          mkdir -p "$out"
+          split -b 240M -d -a 2 "$archive" "$out/rea-portable.part-"
+          cd "$out"
+          test "$(find . -maxdepth 1 -name 'rea-portable.part-*' | wc -l)" -eq 4
+          sha256sum rea-portable.part-* > PARTS-SHA256SUMS
+          cp "$RUNNER_TEMP/original/SHA256SUMS" ARCHIVE-SHA256SUMS
+          cat rea-portable.part-* > "$RUNNER_TEMP/reconstructed.tar.gz"
+          cmp "$RUNNER_TEMP/reconstructed.tar.gz" "$RUNNER_TEMP/original/$archive"
+          printf '%s\n' 'Linux x64. Extract the four artifact ZIP files into one directory.' 'Run sha256sum -c PARTS-SHA256SUMS, then cat rea-portable.part-* > my-forever-pet-rea-portable-linux-x64.tar.gz' 'Run sha256sum -c ARCHIVE-SHA256SUMS and tar -xzf my-forever-pet-rea-portable-linux-x64.tar.gz.' 'Run ./kindria-rea-portable/bin/rea --version. Use only for owned or authorized binaries.' > RESTORE.txt
+          ls -lh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rea-portable-backup-part-00
+          path: |
+            ${{ runner.temp }}/parts/rea-portable.part-00
+            ${{ runner.temp }}/parts/*SHA256SUMS
+            ${{ runner.temp }}/parts/RESTORE.txt
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rea-portable-backup-part-01
+          path: ${{ runner.temp }}/parts/rea-portable.part-01
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rea-portable-backup-part-02
+          path: ${{ runner.temp }}/parts/rea-portable.part-02
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rea-portable-backup-part-03
+          path: ${{ runner.temp }}/parts/rea-portable.part-03
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 90
