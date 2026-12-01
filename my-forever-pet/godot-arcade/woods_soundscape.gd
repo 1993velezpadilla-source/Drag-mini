@@ -7,6 +7,10 @@ const RATE:int=16000
 const PREMIUM_NATURE_PATHS:Array[String]=["res://assets/whisperwood_audio/wind.wav","res://assets/whisperwood_audio/birds.wav","res://assets/whisperwood_audio/crickets.wav","res://assets/whisperwood_audio/leaves.wav"]
 const CASCADE_RECORDING:String="res://assets/whisperwood_audio/waterfall.wav"
 var premium_cascade:AudioStreamWAV
+var scope_texture:Texture2D
+var scope_image:Image
+var reaction_leaf_wait:float=0.0
+var reaction_leaf_gain:float=0.0
 const WIND_SECONDS:float=8.0
 const LEAF_SECONDS:float=1.35
 const SPATIAL_RANGE:float=13.0
@@ -169,6 +173,10 @@ func set_active(active:bool)->void:
 				player.stop()
 				player.volume_db=-80.0
 		gains=Vector3.ZERO
+		reaction_leaf_gain=0.0
+		reaction_leaf_wait=0.0
+		scope_texture=null
+		scope_image=null
 	else:
 		wind.play()
 
@@ -231,6 +239,98 @@ func configure_cascade(player:AudioStreamPlayer3D,index:int)->void:
 		player.stream=premium_cascade
 		player.play(fposmod(float(index)*3.71,premium_cascade.get_length()))
 
+# Match the environmental shader's exact texel/arrival convention. Never
+# extend a room cast into an adjacent playable room through audio alone.
+static func scope_reaction(at:Vector3,scope:Dictionary,image:Image)->Vector3:
+	if scope.is_empty() or image==null or image.is_empty():return Vector3.ZERO
+	var rect:Vector4=scope.get("rect",Vector4.ZERO)
+	var clock:Vector4=scope.get("clock",Vector4.ZERO)
+	if rect.z<=0.0 or rect.w<=0.0 or clock.w<=0.0:return Vector3.ZERO
+	var uv:=Vector2((at.x-rect.x)/rect.z,(at.z-rect.y)/rect.w)
+	if uv.x<0.0 or uv.y<0.0 or uv.x>=1.0 or uv.y>=1.0:return Vector3.ZERO
+	var pixel:Color=image.get_pixel(clampi(floori(uv.x*image.get_width()),0,image.get_width()-1),clampi(floori(uv.y*image.get_height()),0,image.get_height()-1))
+	if pixel.r<=0.0:return Vector3.ZERO
+	var arrival:float=pixel.g*.66
+	var strength:float=clampf(pixel.r*smoothstep(arrival,arrival+.22,clock.x)*clock.w,0.0,1.0)
+	var response:Vector4=scope.get("response",Vector4.ZERO)
+	return Vector3(maxf(response.x,0.0),absf(response.y),maxf(response.z,0.0))*strength
+
+# Combine broad casts with confirmed local material sites. Max (not sum)
+# prevents an overlapping attack from amplifying the same environmental cue.
+static func environmental_reaction(at:Vector3,scope:Dictionary,image:Image,sites:Array)->Vector3:
+	var result:=scope_reaction(at,scope,image)
+	for site in sites:
+		var center:Vector3=site.get("at",Vector3.ZERO)
+		var radius:float=.85
+		var offset:=Vector2(at.x-center.x,at.z-center.z)
+		var weight:float=1.0-smoothstep(0.0,radius,offset.length())
+		if weight<=0.0:continue
+		var response:Vector4=site.get("response",Vector4.ZERO)
+		var local:=Vector3(maxf(float(site.get("heat",0.0)),0.0),absf(response.y),maxf(response.z,0.0))*weight
+		result=Vector3(maxf(result.x,local.x),maxf(result.y,local.y),maxf(result.z,local.z))
+	return result.clamp(Vector3.ZERO,Vector3.ONE)
+
+func current_reaction_context()->Dictionary:
+	var view:=get_parent()
+	var scope:Dictionary={}
+	var sites:Array=[]
+	if is_instance_valid(view):
+		if view.has_method("active_combat_scope_environment"):scope=view.call("active_combat_scope_environment")
+		if view.has_method("confirmed_material_sites"):sites=view.call("confirmed_material_sites")
+	var texture:Texture2D=scope.get("mask") as Texture2D
+	# One readback per immutable mask, never once per emitter or frame.
+	if texture!=scope_texture:
+		scope_texture=texture
+		scope_image=texture.get_image() if texture!=null else null
+	return {"scope":scope,"sites":sites}
+
+# Water pressure makes the current waterfall more forceful; heat brightens
+# the hiss in its existing source. The combat mixer still owns impact/steam
+# one-shots, so there is no duplicate explosion or splash audio.
+static func cascade_acoustic_target(reaction:Vector3)->Vector3:
+	var r:=reaction.clamp(Vector3.ZERO,Vector3.ONE)
+	return Vector3(1.0+.20*r.z+.12*r.y,3900.0+2600.0*r.x+600.0*r.y,1.0+.045*r.z-.025*r.x)
+
+func update_cascade_reaction(player:AudioStreamPlayer3D,index:int,scope:Dictionary,sites:Array,blend:float)->void:
+	var world:=dungeon_world()
+	var at:Vector3=world.to_local(player.global_position) if is_instance_valid(world) else player.position
+	var reaction:=environmental_reaction(at,scope,scope_image,sites)
+	var desired:=cascade_acoustic_target(reaction)
+	var old:Vector3=player.get_meta("a44_7_acoustics",Vector3(1.0,3900.0,1.0))
+	var mix:=old.lerp(desired,blend)
+	player.set_meta("a44_7_acoustics",mix)
+	player.attenuation_filter_cutoff_hz=mix.y
+	player.pitch_scale=(1.0+float(posmod(index*17,7)-3)*.012)*mix.z
+	player.volume_db=-23.0+linear_to_db(maxf(.0001,cascade_gain*mix.x))
+
+func react_nearby_foliage(scope:Dictionary,sites:Array)->void:
+	if reaction_leaf_wait>0.0 or not is_instance_valid(leaves) or not leaves is AudioStreamPlayer3D or leaves.playing:return
+	if scope.is_empty() and sites.is_empty():return
+	var view:=get_parent()
+	var world:=dungeon_world()
+	if not is_instance_valid(world) or not is_instance_valid(view) or not ("pet" in view) or not ("woods_atmosphere_bounds" in view):return
+	var pet:Node3D=view.get("pet") as Node3D
+	if not is_instance_valid(pet):return
+	var focus:=world.to_local(pet.global_position)
+	var best:float=.16
+	var anchor:=Vector3.ZERO
+	for at in nearby_anchors(view.get("woods_atmosphere_bounds"),focus):
+		var reaction:=environmental_reaction(at,scope,scope_image,sites)
+		var strength:float=reaction.y
+		# Prefer audible nearby vegetation rather than an unrelated distant leaf.
+		var score:float=strength/(1.0+at.distance_squared_to(focus)*.035)
+		if score>best:
+			best=score
+			anchor=at
+	if best<=.16:return
+	anchor.y=clampf(anchor.y*.4,.15,1.1)
+	leaves.global_position=world.to_global(anchor)
+	reaction_leaf_wait=1.25
+	reaction_leaf_gain=clampf(.045+best*.10,.045,.12)
+	leaves.pitch_scale=1.04+minf(best,.5)*.18
+	apply_gain(leaves,reaction_leaf_gain)
+	leaves.play()
+
 static func cascade_mix(combat_active:bool)->float:
 	return .45 if combat_active else 1.0
 
@@ -241,21 +341,26 @@ func advance(dt:float,combat_active:bool=false)->void:
 	bird_wait-=delta
 	cricket_wait-=delta
 	leaf_wait-=delta
+	reaction_leaf_wait=maxf(0.0,reaction_leaf_wait-delta)
+	if not leaves.playing:reaction_leaf_gain=0.0
 	# Quiet ambience under combat; ramp gains at 10 Hz, not each frame.
 	if mix_timer>=.1:
 		var mix_target:Vector3=target*(.40 if combat_active else 1.0)
 		gains=gains.lerp(mix_target,1.0-exp(-mix_timer*2.0))
 		cascade_gain=lerpf(cascade_gain,cascade_mix(combat_active),1.0-exp(-mix_timer*3.0))
+		var reaction_blend:float=1.0-exp(-mix_timer*5.0)
 		mix_timer=0.0
 		apply_gain(wind,gains.x);apply_gain(birds,gains.y);apply_gain(crickets,gains.z)
-		apply_gain(leaves,gains.x*.72)
+		apply_gain(leaves,maxf(gains.x*.72,reaction_leaf_gain))
+		var context:=current_reaction_context()
 		var cascades:=cascade_players()
 		for index in range(cascades.size()):
 			var player:AudioStreamPlayer3D=cascades[index]
 			if is_instance_valid(player):
 				configure_cascade(player,index)
 				player.stream_paused=false
-				player.volume_db=-23.0+linear_to_db(maxf(.0001,cascade_gain))
+				update_cascade_reaction(player,index,context.scope,context.sites,reaction_blend)
+		react_nearby_foliage(context.scope,context.sites)
 	if bird_wait<=0.0:
 		bird_wait=random.randf_range(3.5,8.0)
 		if target.y>.015 and not combat_active and not birds.playing and position_event(birds,1):
