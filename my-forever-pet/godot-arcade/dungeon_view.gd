@@ -3598,7 +3598,10 @@ func build_woods_atmosphere(low:Vector2i=Vector2i.ZERO,width:int=0,depth:int=0,h
 			var bounds:AABB=placement*local_bounds
 			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
 			transforms.append(placement)
-			custom.append(Color(float(kind),seed_value,0.0,1.0))
+			# Humidity and shelter come from the same authored ecology field
+			# used to place the real banks and vegetation, not camera noise.
+			var local_ecology:Vector4=ecology.get(q,Vector4.ZERO)
+			custom.append(Color(float(kind),seed_value,clampf(local_ecology.z,0.0,1.0),clampf(local_ecology.x,0.0,1.0)))
 			woods_atmosphere_bounds.append(bounds)
 			placed.append(q)
 			accepted+=1
@@ -3633,10 +3636,18 @@ vec2 air_scope(vec2 at){
 varying vec2 world_xz;
 varying float kind;
 varying float seed_value;
+varying float humidity;
+varying float shelter;
+varying float optical_depth;
 void vertex(){
  kind=INSTANCE_CUSTOM.x;
  seed_value=INSTANCE_CUSTOM.y;
- world_xz=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
+ humidity=INSTANCE_CUSTOM.z;
+ shelter=INSTANCE_CUSTOM.w;
+ vec3 world=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+ world_xz=world.xz;
+ // Optical distance along the viewing direction, not radial XZ distance.
+ optical_depth=max(0.0,-(VIEW_MATRIX*vec4(world,1.0)).z);
 }
 void fragment(){
  vec2 p=UV*2.0-1.0;
@@ -3653,10 +3664,15 @@ void fragment(){
  float dust=0.86+0.14*sin(p.y*12.0+seed_value*6.28+scene_time*0.8);
  float edge_detail=.76+.24*sin(p.x*9.1+p.y*3.3+seed_value*9.7);
  shaft*=edge_detail;
- float drift=sin(p.x*3.8+scene_time*.27+seed_value*6.28);
+ // Same travelling gust front as the living foliage, within fixed
+ // validated geometry bounds. Only the internal density drifts.
+ vec2 direction=vec2(.894427,.447214);
+ float front=dot(world_xz,direction)*.53-scene_time*.61;
+ float gust=.52+.30*sin(front)+.18*sin(front*.47+1.4);
+ float drift=sin(p.x*3.8+scene_time*.27+seed_value*6.28+gust*.65);
  float haze=(1.0-smoothstep(.12,1.0,length(vec2(p.x,p.y*1.25+.08*drift))))*
    (.72+.18*sin(p.x*6.0-p.y*2.0+scene_time*.36+seed_value*6.28)+.10*cos(p.x*11.0+p.y*5.0-scene_time*.21));
- float distance_air=smoothstep(5.0,19.0,length(world_xz-CAMERA_POSITION_WORLD.xz));
+ float distance_air=smoothstep(8.0,24.0,optical_depth);
  float fiber=.72+.28*sin(p.x*16.0+p.y*2.0+seed_value*14.0);
  float core=(1.0-smoothstep(.02,.36,abs(beam_x+.06*sin(p.y*3.0))))*shaft;
  float ray_split=.62+.38*pow(.5+.5*sin(beam_x*19.0+seed_value*12.0),2.0);
@@ -3673,7 +3689,12 @@ void fragment(){
  ALBEDO=mix(shaft_color,mist_color,kind);
  ALBEDO=mix(ALBEDO,scope_tint.rgb,clamp(flash*.38+thermal*.12,0.0,.48));
  float ray_alpha=(shaft*dust*fiber*ray_split+core*.21)*(.028*air.x+.15*air.w+.05*twilight);
- float mist_alpha=haze*(.026+.13*air.z+.035*air.x+.032*twilight)*(1.0+distance_air*.23);
+ // Damp banks carry more suspended moisture than dry clearings.
+ // Shelter keeps the mist cohesive; wind disperses exposed patches.
+ float moisture=mix(.68,1.34,humidity);
+ float shelter_mix=mix(.82,1.08,shelter);
+ float dispersion=1.0-.22*gust*(1.0-shelter);
+ float mist_alpha=haze*(.026+.13*air.z+.035*air.x+.032*twilight)*moisture*shelter_mix*dispersion*(1.0+distance_air*.30);
  ALPHA=clamp(mix(ray_alpha,mist_alpha,kind)*(1.0+flash*.40)+thermal*haze*.025*kind,0.0,.25);
 }"""
 	woods_atmosphere_material=ShaderMaterial.new()
