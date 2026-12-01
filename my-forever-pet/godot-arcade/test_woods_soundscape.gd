@@ -70,6 +70,17 @@ func verify()->void:
 		for y in range(11):
 			var gain:=Soundscape.zone_gains(Vector2(x,y)/10.0)
 			check(gain.is_finite() and gain.x>=.719 and gain.x<=1.181 and gain.y>=.839 and gain.y<=1.131 and gain.z>=.879 and gain.z<=1.161 and gain.w>=.579 and gain.w<=1.251,"habitat gain bounded")
+	var clear_reflection:=Soundscape.reflection_profile(Vector2.ZERO)
+	var dense_reflection:=Soundscape.reflection_profile(Vector2(1,0))
+	var wet_reflection:=Soundscape.reflection_profile(Vector2(1,1))
+	check(clear_reflection.z<dense_reflection.z and dense_reflection.z<wet_reflection.z,"outdoor reflection density")
+	check(Soundscape.reflection_profile(Vector2.ONE,true).z<wet_reflection.z,"combat reflection duck")
+	for x in range(11):
+		for y in range(11):
+			var zone:=Vector2(x,y)/10.0
+			for combat in [false,true]:
+				var reflect:=Soundscape.reflection_profile(zone,combat)
+				check(reflect.is_finite() and reflect.x>=.179 and reflect.x<=.501 and reflect.y>=.539 and reflect.y<=.851 and reflect.z>=0.0 and reflect.z<=.106 and reflect.w>=12.0 and reflect.w<=38.0,"bounded outdoor reverb")
 	for hour in range(1441):
 		var h:float=float(hour)/60.0
 		var mix:Vector3=Soundscape.mix_for_hour(h)
@@ -98,9 +109,17 @@ func verify()->void:
 	cascade.stream=Soundscape.make_clip(0)
 	scene.cascade_sounds.append(cascade)
 	cascade.play()
+	var original_bus_count:=AudioServer.get_bus_count()
+	var master_effect_count:=AudioServer.get_bus_effect_count(0)
 	var audio:=Soundscape.new()
 	scene.add_child(audio)
 	audio.setup(42,12.0)
+	var nature_bus:=audio.nature_bus
+	var nature_index:=AudioServer.get_bus_index(nature_bus)
+	check(nature_index>0 and AudioServer.get_bus_count()==original_bus_count+1,"isolated nature bus")
+	check(AudioServer.get_bus_effect_count(0)==master_effect_count,"Master DSP unchanged")
+	check(audio.birds.bus==nature_bus and audio.crickets.bus==nature_bus and audio.leaves.bus==nature_bus and audio.wind.bus!=nature_bus,"isolated wildlife routing")
+	check(AudioServer.get_bus_effect_count(nature_index)==1 and AudioServer.get_bus_effect(nature_index,0) is AudioEffectReverb,"actual reverb effect")
 	check(audio.wind is AudioStreamPlayer,"wind bed stays non-spatial")
 	check(audio.birds is AudioStreamPlayer3D and audio.crickets is AudioStreamPlayer3D and audio.leaves is AudioStreamPlayer3D,"three spatial voices")
 	check(audio.spatial_root.get_parent()==scene.world,"correct 3D world")
@@ -112,10 +131,12 @@ func verify()->void:
 	check(not audio.position_event(audio.leaves,3),"do not invent remote emitters")
 	scene.pet.position=Vector3.ZERO
 	for i in range(32):audio.advance(.25,true)
+	check(cascade.bus==nature_bus,"cascade reflection routing")
 	check(cascade.volume_db<-26.0,"cascade volume ducks")
 	for i in range(32):audio.advance(.25,false)
 	check(cascade.volume_db>-24.0,"cascade recovers after combat")
 	audio.set_active(false)
+	check(AudioServer.is_bus_mute(nature_index),"reflection tail muted when suspended")
 	check(not cascade.playing and cascade.has_meta("woods_suspended_phase"),"cascade suspension stops source")
 	var new_cascade:=AudioStreamPlayer3D.new()
 	scene.world.add_child(new_cascade)
@@ -126,11 +147,14 @@ func verify()->void:
 	check(not new_cascade.playing and new_cascade.has_meta("woods_suspended_phase"),"new floor source suspended")
 	check(not audio.running and not audio.wind.playing,"bed suspension")
 	audio.set_active(true)
+	check(not AudioServer.is_bus_mute(nature_index),"reflection resumes")
 	check(cascade.playing and audio.running and not cascade.has_meta("woods_suspended_phase"),"resume audio")
 	check(new_cascade.playing and not new_cascade.has_meta("woods_suspended_phase"),"new floor source resumes")
 	var spatial:=audio.spatial_root
 	audio.free()
 	await process_frame
+	check(AudioServer.get_bus_count()==original_bus_count and AudioServer.get_bus_index(nature_bus)==-1,"nature bus released")
+	check(AudioServer.get_bus_effect_count(0)==master_effect_count,"Master DSP still unchanged")
 	check(not is_instance_valid(spatial),"spatial emitters freed")
 	scene.free()
 	print("KINDRIA_A44_5_SOUND checks=",checks," failures=",failures.size())
