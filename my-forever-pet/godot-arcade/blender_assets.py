@@ -72,6 +72,9 @@ def flower(p,s=1):
   ball((x+.095*s*math.cos(a),y+.095*s*math.sin(a),z),(.14*s,.14*s,.055*s),white)
  ball((x,y,z+.032*s),(.115*s,.115*s,.065*s),gold)
 def export(name,maxtri):
+ # Forest-only ceiling for the dense authored hero geometry; actual counts
+ # remain independently measured and must pass the GLB audit.
+ if name.startswith('dungeon_forest_'):maxtri=int(maxtri*4)
  bpy.ops.object.select_all(action='SELECT')
  # Procedural mesh builders can leave the view layer without an active object.
  active=next((o for o in bpy.context.scene.objects if o.type in ('MESH','CURVE')),None)
@@ -759,12 +762,12 @@ def tube(points,radii,m,sides=8,premium=False):
    limit=segment.length*.85
    if ta.length>limit:ta=ta.normalized()*limit
    if tb.length>limit:tb=tb.normalized()*limit
-   for j in range(4):
-    t=j/4;t2=t*t;t3=t2*t
+   for j in range(6):
+    t=j/6;t2=t*t;t3=t2*t
     path.append(a*(2*t3-3*t2+1)+ta*(t3-2*t2+t)+b*(-2*t3+3*t2)+tb*(t3-t2))
     radii.append(old_radii[i]*(1-t)+old_radii[i+1]*t)
   path.append(old_path[-1]);radii.append(old_radii[-1])
-  sides=max(sides,32 if max(radii)>=.22 else 24 if max(radii)>=.12 else 16)
+  sides=max(sides,40 if max(radii)>=.22 else 32 if max(radii)>=.12 else 20)
  elif woody and max(radii)>=.12:
   old_path=path;old_radii=radii;path=[];radii=[]
   for i in range(len(old_path)-1):
@@ -870,7 +873,8 @@ def dungeon_surface(m,tint,seed,kind):
  rng=np.random.default_rng(seed)
  woods=kind in ('woods_bark','woods_stone','woods_moss')
  # A39.6: full-resolution woodland material maps. Other biomes and Pet Dash unchanged.
- size=1024 if woods else 256
+ size=int(os.environ.get('KINDRIA_WOODS_TEXTURE_EDGE','2048')) if woods else 256
+ assert size in (1024,2048,3072) if woods else size==256
  yy,xx=np.mgrid[0:size,0:size].astype(np.float32)*(2*pi/size)
  def waves(freq,count):
   field=np.zeros_like(xx)
@@ -880,6 +884,9 @@ def dungeon_surface(m,tint,seed,kind):
    field+=np.sin(kx*xx+ky*yy+rng.uniform(0,2*pi))
   return field/count
  broad=waves(3,10);medium=waves(12,12);fine=waves(32,16)
+ if woods:
+  # New high-frequency authored relief, not a resampled 1K image.
+  fine=fine*.78+waves(128,12)*.22
  if kind=='woods_bark':
   # Nested winding bark plates, dark fissures, and fine longitudinal ridges.
   warp=1.4*np.sin(2*yy)+.52*np.sin(5*yy+xx)+.36*np.sin(3*xx+yy)
@@ -953,7 +960,7 @@ def dungeon_surface(m,tint,seed,kind):
  dx=np.roll(height,-1,axis=1)-np.roll(height,1,axis=1)
  dy=np.roll(height,-1,axis=0)-np.roll(height,1,axis=0)
  # Preserve equivalent world-scale slope as map resolution increases.
- normal_scale=(12.0 if kind=='woods_bark' else 5.2*(size/256)) if woods else 3.6
+ normal_scale=(12.0*(size/1024) if kind=='woods_bark' else 5.2*(size/256)) if woods else 3.6
  vec=np.stack((-dx*normal_scale,-dy*normal_scale,np.ones_like(height)),axis=-1)
  vec/=np.linalg.norm(vec,axis=-1,keepdims=True)
  normal=np.ones_like(rgba);normal[:,:,:3]=vec*.5+.5
@@ -980,7 +987,7 @@ for m,c,seed,kind in [(foreststone,(.29,.34,.27),431,'woods_stone'),(forestedge,
 # Organic rock silhouette: irregular profiles, rounded bevels and outward normals.
 def natural_rock(p,size,m,seed,premium=False):
  rng=random.Random(seed)
- bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4 if premium else 2,radius=1,location=v(p))
+ bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=5 if premium else 2,radius=1,location=v(p))
  o=bpy.context.object
  for vertex in o.data.vertices:
   co=vertex.co
@@ -1557,9 +1564,9 @@ def woodland_crown(p,dimensions,seed,m,form='broadleaf',premium=False):
   else:
    height=.36*math.sin(j*1.73)
   centers.append((rx*radial*math.cos(a),ry*height,rz*radial*math.sin(a)))
- for j in range(176 if premium else 112):
+ for j in range(256 if premium else 112):
   cx,cy,cz=centers[j%len(centers)]
-  inner=j<32 or (premium and 112<=j<144)
+  inner=j<32 or (premium and (112<=j<144 or 176<=j<208))
   a=rng.uniform(0,2*pi)
   radial=math.sqrt(rng.random())*(.42 if inner else .36)
   factor=.42 if inner else 1.0
