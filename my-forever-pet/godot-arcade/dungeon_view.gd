@@ -1024,6 +1024,11 @@ func refresh_daylight(force:bool=false)->void:
 		var horizontal:=Vector2(ray.x,ray.z)
 		woods_cinematic_direction=horizontal.normalized() if horizontal.length_squared()>.00001 else Vector2.RIGHT
 		woods_cinematic_elevation=clampf(absf(ray.normalized().y),.15,1.0)
+		if is_instance_valid(exterior_surface) and exterior_surface.material_override is ShaderMaterial:
+			var ground_material:=exterior_surface.material_override as ShaderMaterial
+			if ground_material.shader==preload("res://woods_exterior_ground.gdshader"):
+				ground_material.set_shader_parameter("forest_air",woods_atmosphere)
+				ground_material.set_shader_parameter("key_tint",woods_cinematic_tint)
 		# Preserve the existing minimum ambient and fill energy for pixel sprites.
 		daylight_sun.light_color=daylight_sun.light_color.lerp(woods_cinematic_tint,woods_cinematic_twilight*.18)
 
@@ -4477,8 +4482,13 @@ func woods_rock_triangle(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,inside:Vec
 		third=b
 	var green:float=smoothstep(.12,.86,normal.y)*patch
 	var tint:Color=stone.lerp(moss,green)
+	# Grounded mineral tone: dark bases, warm weathered upper faces.
+	# Continuous world-coordinate grain is shared across adjacent triangles.
 	for point in [a,second,third]:
-		woods_micro_vertex(st,point,normal,tint)
+		var contact:float=1.0-smoothstep(-.22,.08,point.y-inside.y)
+		var grain:float=.5+.5*sin(point.x*12.7+sin(point.z*8.3))*cos(point.z*11.1+point.y*6.2)
+		var shade:Color=tint.darkened(contact*.15).lightened(grain*.045)
+		woods_micro_vertex(st,point,normal,shade)
 
 func woods_sculpt_rock(st:SurfaceTool,at:Vector2,radius:Vector2,rise:float,yaw:float,seed_value:int,low:Vector2i,width:int,depth:int,heights:PackedFloat32Array,moisture:float)->void:
 	var rng:=RandomNumberGenerator.new()
@@ -5486,7 +5496,21 @@ func woods_exterior_pbr_material()->ShaderMaterial:
 			var tex:=ResourceLoader.load(path) as Texture2D
 			if tex==null:return null
 			material.set_shader_parameter(family+"_"+channel,tex)
+	# Optional native OpenGL normals; the four-map material is still valid
+	# for older captures. Do not activate relief if either normal is absent.
+	var normal_count:int=0
+	for family in ["moss","litter"]:
+		var path:String="res://assets/a35_terrain/"+family+"_nor_gl.png"
+		if not ResourceLoader.exists(path):continue
+		var tex:=ResourceLoader.load(path) as Texture2D
+		if tex==null:continue
+		material.set_shader_parameter(family+"_nor_gl",tex)
+		normal_count+=1
+	material.set_shader_parameter("surface_relief",.32 if normal_count==2 else 0.0)
+	material.set_shader_parameter("forest_air",woods_atmosphere)
+	material.set_shader_parameter("key_tint",woods_cinematic_tint)
 	print("KINDRIA_A36_EXTERIOR_PBR_ACTIVE samplers=4")
+	print("KINDRIA_A43_EXTERIOR_RELIEF maps=",normal_count," active=",normal_count==2)
 	return material
 
 func woods_pbr_review_material()->ShaderMaterial:
