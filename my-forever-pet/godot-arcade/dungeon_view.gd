@@ -73,6 +73,8 @@ var woods_cinematic_direction:Vector2=Vector2.RIGHT
 var woods_cinematic_elevation:float=.70
 var woods_cinematic_twilight:float=0.0
 var woods_rock_surface_material:ShaderMaterial
+var woods_bark_materials:Dictionary={}
+var woods_bark_meshes:Dictionary={}
 var woods_soundscape:WoodsSoundscape
 var woods_audio_suspended:bool=false
 var geometry:Node3D
@@ -1062,6 +1064,8 @@ func refresh_daylight(force:bool=false)->void:
 				ground_material.set_shader_parameter("key_tint",woods_cinematic_tint)
 		if is_instance_valid(woods_rock_surface_material):
 			woods_rock_surface_material.set_shader_parameter("dawn_mist",woods_atmosphere.z)
+		for material in woods_bark_materials.values():
+			material.set_shader_parameter("dawn_mist",woods_atmosphere.z)
 		# Preserve the existing minimum ambient and fill energy for pixel sprites.
 		daylight_sun.light_color=daylight_sun.light_color.lerp(woods_cinematic_tint,woods_cinematic_twilight*.18)
 
@@ -1911,7 +1915,9 @@ func rock_parts(file:String)->Array:
 func batch_parts(parts:Array,placements:Array[Transform3D],shadows:bool=true,animate_exterior:bool=false):
 	if placements.is_empty():return
 	for part in parts:
-		var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=part.mesh;mm.instance_count=placements.size()
+		var source_mesh:Mesh=part.mesh
+		var render_mesh:Mesh=woods_bark_render_mesh(source_mesh) if animate_exterior and region==0 else source_mesh
+		var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=render_mesh;mm.instance_count=placements.size()
 		for i in range(placements.size()):mm.set_instance_transform(i,placements[i]*part.transform)
 		var instance=MultiMeshInstance3D.new();instance.multimesh=mm;geometry.add_child(instance)
 		if not shadows:instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -2137,6 +2143,87 @@ func bind_woods_surface_maps(material:ShaderMaterial,family:String)->void:
 	material.set_shader_parameter("premium_surface",surface_map)
 	material.set_shader_parameter("premium_normal",normal_map)
 	material.set_shader_parameter("premium_detail",1.0)
+
+# Keep authored mesh arrays and other surfaces intact; only opt in plain bark.
+func woods_bark_render_mesh(source:Mesh)->Mesh:
+	if not source is ArrayMesh:return source
+	var key:int=source.get_instance_id()
+	if woods_bark_meshes.has(key):return woods_bark_meshes[key]
+	var result:Mesh=source
+	for i in range(source.get_surface_count()):
+		var original:=source.surface_get_material(i) as StandardMaterial3D
+		if original==null:continue
+		var label:String=original.resource_name.to_lower()
+		if "leaf" in label or "canopy" in label or "moss" in label or "stream" in label:continue
+		if not ("bark" in label or "trunk" in label or "branch" in label or "heartwood" in label):continue
+		# Preserve externally authored PBR, transparent and special materials.
+		if original.albedo_texture!=null or original.normal_enabled or original.roughness_texture!=null or original.metallic_texture!=null or original.ao_enabled or original.emission_enabled or original.vertex_color_use_as_albedo or original.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED or original.shading_mode!=BaseMaterial3D.SHADING_MODE_PER_PIXEL or original.cull_mode!=BaseMaterial3D.CULL_BACK:continue
+		if result==source:result=source.duplicate() as Mesh
+		result.surface_set_material(i,woods_bark_material(original))
+	woods_bark_meshes[key]=result
+	return result
+
+func woods_bark_material(original:StandardMaterial3D)->ShaderMaterial:
+	var key:int=original.get_instance_id()
+	if woods_bark_materials.has(key):return woods_bark_materials[key]
+	var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+render_mode diffuse_burley,specular_schlick_ggx;
+uniform vec4 bark_color:source_color=vec4(.32,.20,.10,1.0);
+uniform float bark_roughness=.9;
+uniform float bark_specular=.5;
+uniform float bark_metallic=0.0;
+uniform float dawn_mist=0.0;
+uniform vec3 water_centers[4];
+uniform int water_count=0;
+varying vec3 bark_local;
+varying vec3 bark_world;
+varying float tree_seed;
+void vertex(){
+ bark_local=VERTEX;
+ bark_world=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+ vec3 origin=MODEL_MATRIX[3].xyz;
+ tree_seed=fract(sin(dot(origin.xz,vec2(12.9898,78.233)))*43758.5453);
+}
+void fragment(){
+ float wet_bank=0.0;
+ for(int i=0;i<4;i++){
+  if(i<water_count){
+   vec3 delta=bark_world-water_centers[i];
+   wet_bank=max(wet_bank,1.0-smoothstep(.7,3.6,length(delta*vec3(1.0,1.65,1.0))));
+  }
+ }
+ float wet=clamp(wet_bank*.62+clamp(dawn_mist,0.0,1.0)*.22,0.0,.78);
+ // Anisotropic, irregular grooves stay attached to the tree model.
+ float warp=sin(bark_local.y*3.7+tree_seed*6.28)*1.7;
+ float phase=bark_local.x*43.0+bark_local.z*31.0+warp;
+ float phase2=bark_local.z*57.0-bark_local.x*19.0+sin(bark_local.y*5.1)*1.2;
+ float groove=sin(phase)*(1.0-smoothstep(.6,2.8,fwidth(phase)));
+ float grain=sin(phase2)*(1.0-smoothstep(.6,2.8,fwidth(phase2)));
+ float fissures=.11*groove+.045*grain;
+ float patch=smoothstep(.35,.78,.5+.5*sin(bark_local.x*7.3+bark_local.z*5.1+sin(bark_local.y*4.2)));
+ float moss=wet_bank*patch*.30;
+ vec3 pigment=bark_color.rgb*(1.0+fissures+(tree_seed-.5)*.10)*(1.0-wet*.13);
+ ALBEDO=mix(pigment,pigment*vec3(.80,1.24,.67),moss);
+ ROUGHNESS=clamp(bark_roughness*(1.0-wet*.27*(1.0-moss)),.22,1.0);
+ SPECULAR=clamp(bark_specular+wet*.10*(1.0-moss),0.0,1.0);
+ METALLIC=bark_metallic;
+}"""
+	var material:=ShaderMaterial.new()
+	material.shader=shader
+	material.set_shader_parameter("bark_color",original.albedo_color)
+	material.set_shader_parameter("bark_roughness",original.roughness)
+	material.set_shader_parameter("bark_specular",original.metallic_specular)
+	material.set_shader_parameter("bark_metallic",original.metallic)
+	material.set_shader_parameter("dawn_mist",woods_atmosphere.z)
+	var centers:=PackedVector3Array()
+	var count:int=mini(4,woods_water_hosts.size())
+	for i in range(4):
+		centers.append(cascade_landing(woods_water_hosts[i].placement) if i<count else Vector3.ZERO)
+	material.set_shader_parameter("water_centers",centers)
+	material.set_shader_parameter("water_count",count)
+	woods_bark_materials[key]=material
+	return material
 
 func forest_wind_material(original:StandardMaterial3D)->ShaderMaterial:
 	var name:String=original.resource_name.to_lower()
@@ -2621,6 +2708,8 @@ func batch_exterior_parts(parts:Array,placements:Array[Transform3D],cast_canopy:
 		exterior_static_batches+=parts.size()
 func build_exterior_world(wall_cells:Dictionary):
 	woods_rock_surface_material=null
+	woods_bark_materials.clear()
+	woods_bark_meshes.clear()
 	woods_botanical_hosts.clear();woods_micro_cells.clear();woods_botanical_cells.clear();woods_water_hosts.clear();woods_canopy_hosts.clear()
 	# Multi-source BFS provides exact distance bands in O(cells + exterior area).
 	# No decoration is added to the gameplay graph.
