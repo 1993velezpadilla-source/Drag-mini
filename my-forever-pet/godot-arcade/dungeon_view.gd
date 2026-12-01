@@ -3386,13 +3386,16 @@ void vertex(){
  bool is_firefly=mote_kind>.25 && !is_leaf;
  life=fract(scene_time*(is_leaf?.075:is_firefly?.10:.13)*(0.75+seed_value*.5)+INSTANCE_CUSTOM.x);
  float turn=life*6.283+seed_value*6.283;
+ // Separate slow canopy gusts from the insect's independent flutter.
+ vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+ float gust=sin(wp.x*.29+wp.z*.41+scene_time*.49);
  VERTEX.xy*=is_leaf?1.0:is_firefly?.65:.34;
  if(is_leaf){
   float roll=sin(turn*1.6+seed_value*6.28)*.72;
   VERTEX.x*=mix(.24,1.0,abs(cos(turn*1.6)));
   VERTEX.xy=mat2(vec2(cos(roll),sin(roll)),vec2(-sin(roll),cos(roll)))*VERTEX.xy;
-  VERTEX.x+=sin(turn)*.28+.15*sin(scene_time*.7+seed_value*6.28);
-  VERTEX.y+=.54-life*1.08+.035*sin(turn*3.0);
+  VERTEX.x+=sin(turn)*.28+.15*sin(scene_time*.7+seed_value*6.28)+gust*.065;
+  VERTEX.y+=.54-life*1.08+.035*sin(turn*3.0)+.024*gust;
   VERTEX.z+=.16*sin(turn*.94+seed_value*9.0);
  }else{
   VERTEX.x+=sin(turn)*.24+sin(turn*2.0)*.07;
@@ -3413,13 +3416,15 @@ void fragment(){
  }else if(mote_kind>.25){
   float clock=scene_time*(.72+seed_value*.48)+seed_value*19.0;
   float flash=pow(.5+.5*sin(clock*2.7),5.0);
+  float rest=smoothstep(-.75,.15,sin(clock*.39+seed_value*6.28));
   float echo=pow(.5+.5*sin(clock*2.7-1.45),10.0)*.27;
   float core=1.0-smoothstep(.0,.23,length(p));
   ALBEDO=mix(vec3(.54,.80,.25),vec3(1.0,.96,.53),core);
-  ALPHA=fade*(glow*.25+core*.70)*clamp(flash+echo,0.0,1.0)*night_life;
+  ALPHA=fade*(glow*.25+core*.70)*clamp(flash+echo,0.0,1.0)*night_life*rest;
  }else{
   ALBEDO=mix(vec3(.92,.84,.47),key_tint.rgb,twilight*.7);
-  ALPHA=fade*glow*(.40+.12*twilight)*daylight_life;
+  float pollen_grain=.80+.20*sin(seed_value*22.0+scene_time*1.9);
+  ALPHA=fade*glow*(.40+.12*twilight)*daylight_life*pollen_grain;
  }
 }"""
 	woods_ambient_material=ShaderMaterial.new()
