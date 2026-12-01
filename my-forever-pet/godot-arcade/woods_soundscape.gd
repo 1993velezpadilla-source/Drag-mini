@@ -11,6 +11,9 @@ var premium_cascade:AudioStreamWAV
 var zone_mix:Vector2=Vector2.ZERO
 var zone_target:Vector2=Vector2.ZERO
 var zone_timer:float=0.0
+var nature_bus:StringName=&"Master"
+var nature_reverb:AudioEffectReverb
+var reflection_mix:Vector4=Vector4.ZERO
 var scope_texture:Texture2D
 var scope_image:Image
 var reaction_leaf_wait:float=0.0
@@ -147,6 +150,51 @@ func dungeon_world()->Node3D:
 	if is_instance_valid(view) and "world" in view:return view.get("world") as Node3D
 	return null
 
+# A44.11: modest outdoor reflections, not a hall or cave.
+# x room size, y damping, z wet amount, w pre-delay in milliseconds.
+static func reflection_profile(zone:Vector2,combat_active:bool=false)->Vector4:
+	var z:=zone.clamp(Vector2.ZERO,Vector2.ONE)
+	var wet:float=.035+.045*z.x+.025*z.y
+	return Vector4(.18+.22*z.x+.10*z.y,.72+.13*z.x-.18*z.y,wet*(.55 if combat_active else 1.0),12.0+18.0*z.x+8.0*z.y)
+
+func setup_nature_bus()->void:
+	if nature_reverb!=null:return
+	# Instance-scoped bus; never alter Master, music or combat DSP.
+	nature_bus=StringName("WhisperwoodNature_"+str(get_instance_id()))
+	AudioServer.add_bus()
+	var index:int=AudioServer.get_bus_count()-1
+	AudioServer.set_bus_name(index,nature_bus)
+	AudioServer.set_bus_send(index,&"Master")
+	nature_reverb=AudioEffectReverb.new()
+	nature_reverb.dry=1.0
+	nature_reverb.spread=.65
+	nature_reverb.predelay_feedback=0.0
+	AudioServer.add_bus_effect(index,nature_reverb)
+	reflection_mix=reflection_profile(Vector2.ZERO)
+	apply_reflections(reflection_mix)
+
+func apply_reflections(profile:Vector4)->void:
+	if nature_reverb==null:return
+	nature_reverb.room_size=profile.x
+	nature_reverb.damping=profile.y
+	nature_reverb.wet=profile.z
+	nature_reverb.predelay_msec=profile.w
+
+func set_reflections_muted(muted:bool)->void:
+	var index:int=AudioServer.get_bus_index(nature_bus)
+	if nature_bus!=&"Master" and index>=0:AudioServer.set_bus_mute(index,muted)
+
+func release_nature_bus()->void:
+	if nature_reverb==null:return
+	for player in [birds,crickets,leaves]+cascade_players():
+		if is_instance_valid(player) and player.bus==nature_bus:
+			player.stop()
+			player.bus=&"Master"
+	var index:int=AudioServer.get_bus_index(nature_bus)
+	if nature_bus!=&"Master" and index>=0:AudioServer.remove_bus(index)
+	nature_reverb=null
+	nature_bus=&"Master"
+
 func setup(seed_value:int,hour:float)->void:
 	if is_instance_valid(wind):return
 	random.seed=seed_value+34201
@@ -155,10 +203,12 @@ func setup(seed_value:int,hour:float)->void:
 		spatial_root=Node3D.new()
 		spatial_root.name="WhisperwoodSpatialSoundscape"
 		world.add_child(spatial_root)
+	setup_nature_bus()
 	wind=voice(0)
 	birds=voice(1)
 	crickets=voice(2)
 	leaves=voice(3)
+	for player in [birds,crickets,leaves]:player.bus=nature_bus
 	premium_cascade=recording(CASCADE_RECORDING,true,false)
 	target=mix_for_hour(hour)
 	running=true
@@ -170,7 +220,9 @@ func set_hour(hour:float)->void:
 func set_active(active:bool)->void:
 	# Cascades are owned by floor geometry; never spawn duplicate emitters.
 	# Enforce suspension even when a floor is rebuilt while the app is inactive.
-	if not active or running!=active:sync_cascades(not active)
+	if not active or running!=active:
+		sync_cascades(not active)
+		set_reflections_muted(not active)
 	if running==active:return
 	running=active
 	if not is_instance_valid(wind):return
@@ -305,6 +357,7 @@ func position_event(player,kind:int)->bool:
 	return true
 
 func _exit_tree()->void:
+	release_nature_bus()
 	if is_instance_valid(spatial_root) and not spatial_root.is_queued_for_deletion():
 		spatial_root.queue_free()
 
@@ -313,6 +366,7 @@ func _exit_tree()->void:
 func configure_cascade(player:AudioStreamPlayer3D,index:int)->void:
 	if player.has_meta("a44_6_configured"):return
 	player.set_meta("a44_6_configured",true)
+	player.bus=nature_bus
 	player.attenuation_model=AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 	player.attenuation_filter_cutoff_hz=3900.0
 	player.attenuation_filter_db=-14.0
@@ -433,6 +487,8 @@ func advance(dt:float,combat_active:bool=false)->void:
 	if mix_timer>=.1:
 		var mix_dt:float=mix_timer
 		zone_mix=zone_mix.lerp(zone_target,1.0-exp(-mix_dt*1.5))
+		reflection_mix=reflection_mix.lerp(reflection_profile(zone_mix,combat_active),1.0-exp(-mix_dt*2.0))
+		apply_reflections(reflection_mix)
 		var habitat:=zone_gains(zone_mix)
 		var mix_target:Vector3=target*Vector3(habitat.x,habitat.y,habitat.z)*(.40 if combat_active else 1.0)
 		gains=gains.lerp(mix_target,1.0-exp(-mix_dt*2.0))
