@@ -89,6 +89,12 @@ jobs:
           /usr/bin/python3 "$game/pack_whisperwood_terrain.py" /tmp/kindria-a35-terrain/mobile "$game/assets/a35_terrain" 2>&1 | tee /tmp/kindria-a35-terrain-pack.log
           grep -F "KINDRIA_A35_TERRAIN_PACK_PASS maps=9" /tmp/kindria-a35-terrain-pack.log
           cp "$game/assets/a35_terrain/manifest.json" /tmp/kindria-a35-terrain.json
+      - name: Import and certify CC0 spatial particle masks
+        run: |
+          set -euo pipefail
+          game=my-forever-pet/godot-arcade
+          /usr/bin/python3 "$game/import_whisperwood_vfx.py" "$game/assets/whisperwood_vfx" | tee /tmp/kindria-a41-masks.log
+          grep -F 'KINDRIA_A41_MASKS_PASS masks=3' /tmp/kindria-a41-masks.log
       - name: Bake panoramic cloudscape
         run: python3 my-forever-pet/godot-arcade/sky_panorama.py my-forever-pet/godot-arcade/assets/sky-panorama.png
       - name: Bake original runner music
