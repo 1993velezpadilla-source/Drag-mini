@@ -8,7 +8,10 @@ from import_whisperwood_polyhaven import fetch, save_record
 
 SOURCES={"path":"forest_leaves_04","moss":"forest_leaves_02","litter":"forrest_ground_01"}
 ROLES=("diff","nor_gl","rough","ao")
-OUT_EDGE={"diff":1024,"nor_gl":512,"rough":512,"ao":512}
+SOURCE_EDGE=2048
+SOURCE_KEY="2k"
+OUT_EDGE={role:SOURCE_EDGE for role in ROLES}
+PAYLOAD_LIMIT=100*1024*1024
 
 # Poly Haven API uses display names (Diffuse, Rough, AO) for some
 # maps and technical names (nor_gl) for others. Never use DX normals.
@@ -25,21 +28,21 @@ def choose(meta,role):
         key=keys.get(alias.casefold())
         if key is None or not isinstance(meta[key],dict):
             continue
-        group=meta[key].get("1k",{})
+        group=meta[key].get(SOURCE_KEY,{})
         if not isinstance(group,dict):
             continue
         for extension in ("png","jpg"):
             entry=group.get(extension)
             if isinstance(entry,dict) and {"url","md5","size"}<=entry.keys():
                 return extension,entry
-    raise ValueError(f"No supported 1K map {role}; available keys: {sorted(meta)}")
+    raise ValueError(f"No supported 2K map {role}; available keys: {sorted(meta)}")
 
 def verify_selector():
     entry={"url":"https://example.invalid/map.png","md5":"0"*32,"size":1}
-    fixture={k:{"1k":{"png":entry}} for k in ("Diffuse","nor_gl","Rough","AO")}
+    fixture={k:{SOURCE_KEY:{"png":entry}} for k in ("Diffuse","nor_gl","Rough","AO")}
     for role in ROLES:
         assert choose(fixture,role)==("png",entry)
-        assert choose({role:{"1k":{"jpg":entry}}},role)==("jpg",entry)
+        assert choose({role:{SOURCE_KEY:{"jpg":entry}}},role)==("jpg",entry)
     for bad in ({"nor_dx":fixture["nor_gl"]},{"Normal":fixture["nor_gl"]},{}):
         try:
             choose(bad,"nor_gl")
@@ -65,11 +68,11 @@ def main():
                 ext,entry=choose(meta,role)
             except ValueError as error:
                 raise ValueError(f"{asset}: {error}") from error
-            record=save_record(raw,name+"_"+role+"."+ext,entry,12*1024*1024)
+            record=save_record(raw,name+"_"+role+"."+ext,entry,40*1024*1024)
             p=raw/record["file"]
             with Image.open(p) as src:
                 src.load()
-                assert src.width==src.height==1024,(asset,role,src.size)
+                assert src.width==src.height==SOURCE_EDGE,(asset,role,src.size)
                 im=src.convert("L" if role in ("rough","ao") else "RGB")
                 im.thumbnail((OUT_EDGE[role],OUT_EDGE[role]),Image.Resampling.LANCZOS)
                 # Keep the OpenGL normal map in linear RGB; do not invert Y.
@@ -89,8 +92,8 @@ def main():
         rows.append({"id":name,"asset":asset,"source_page":"https://polyhaven.com/a/"+asset,"license":"CC0-1.0","maps":maps})
         print("KINDRIA_A35_TERRAIN",name,asset,"maps",len(maps),flush=True)
     size=sum(m["bytes"] for r in rows for m in r["maps"].values())
-    assert size<=12*1024*1024,size
-    report={"license_page":"https://polyhaven.com/license","candidate_only":True,"active_gameplay":False,"total_bytes":size,"materials":rows}
+    assert size<=PAYLOAD_LIMIT,size
+    report={"license_page":"https://polyhaven.com/license","candidate_only":True,"active_gameplay":False,"total_bytes":size,"source_edge":SOURCE_EDGE,"materials":rows}
     (mobile/"manifest.json").write_text(json.dumps(report,indent=2)+"\n")
     print("KINDRIA_A35_TERRAIN_PASS materials=3 maps=12 bytes="+str(size),flush=True)
 
