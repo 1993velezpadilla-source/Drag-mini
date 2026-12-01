@@ -2195,6 +2195,15 @@ float scope_spring(float age,float frequency){
 float scope_water_wave(float age){
  return sin(age*22.0)*exp(-age*2.1);
 }
+// A44.22: the same continuous world-space gust travels through all layers.
+vec2 woods_breeze(vec2 p,float t){
+ vec2 direction=vec2(.894427,.447214);
+ vec2 crosswind=vec2(-direction.y,direction.x);
+ float front=dot(p,direction)*.53-t*.61;
+ float envelope=.52+.30*sin(front)+.18*sin(front*.47+1.4);
+ float curl=sin(dot(p,crosswind)*.37+t*.29);
+ return direction*envelope+crosswind*(.18*curl);
+}
 varying float leaf_tip;
 varying vec3 leaf_local;
 varying float air_depth;
@@ -2204,7 +2213,7 @@ void vertex(){
  leaf_tip=smoothstep(0.04,0.65,VERTEX.y);
  leaf_local=VERTEX;
  vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
- float breeze=sin(scene_time*1.12*forest_profile.w+wp.z*0.76+wp.x*0.27);
+ vec2 breeze=woods_breeze(wp.xz,scene_time)*mix(.66,1.0,forest_air.y);
  float flutter=sin(scene_time*2.1*forest_profile.w+wp.x*1.13-wp.z*0.42);
  vec2 delta=wp.xz-combat_pulse.xy;
  float radius=max(combat_response.x,0.01);
@@ -2226,8 +2235,10 @@ void vertex(){
  VERTEX+=broad_local/max(length(broad_away),.2)*broad_hit*scope_response.y*leaf_tip*.23*broad_spring;
  impulse+=broad_hit*scope_response.y*broad_spring;
  response_tint+=scope_tint.rgb*broad_hit*scope_response.w;
- VERTEX.x+=leaf_tip*(breeze*0.035+flutter*0.012+clamp(impulse,-1.0,1.0)*0.025);
- VERTEX.z+=leaf_tip*flutter*0.023;
+ // World-space airflow remains consistent across differently rotated trees.
+ vec2 drift=breeze*.045+vec2(flutter*.009,flutter*.012);
+ VERTEX+=inverse(mat3(MODEL_MATRIX))*vec3(drift.x,0.0,drift.y)*leaf_tip;
+ VERTEX.x+=leaf_tip*clamp(impulse,-1.0,1.0)*.025;
  // Low foliage bends away from nearby actors, while tall crowns remain unaffected.
  vec2 away=wp.xz-player_center;
  float proximity=(1.0-smoothstep(0.20,1.65,length(away)))*(1.0-smoothstep(0.48,0.95,VERTEX.y));
@@ -3453,6 +3464,15 @@ uniform float daylight_life=1.0;
 uniform float night_life=0.0;
 uniform float twilight=0.0;
 uniform vec4 key_tint:source_color=vec4(1.0,.84,.58,1.0);
+// A44.22: the same continuous world-space gust travels through all layers.
+vec2 woods_breeze(vec2 p,float t){
+ vec2 direction=vec2(.894427,.447214);
+ vec2 crosswind=vec2(-direction.y,direction.x);
+ float front=dot(p,direction)*.53-t*.61;
+ float envelope=.52+.30*sin(front)+.18*sin(front*.47+1.4);
+ float curl=sin(dot(p,crosswind)*.37+t*.29);
+ return direction*envelope+crosswind*(.18*curl);
+}
 varying float mote_kind;
 varying float life;
 varying float seed_value;
@@ -3465,15 +3485,16 @@ void vertex(){
  float turn=life*6.283+seed_value*6.283;
  // Separate slow canopy gusts from the insect's independent flutter.
  vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
- float gust=sin(wp.x*.29+wp.z*.41+scene_time*.49);
+ vec2 gust=woods_breeze(wp.xz,scene_time);
  VERTEX.xy*=is_leaf?1.0:is_firefly?.65:.34;
  if(is_leaf){
   float roll=sin(turn*1.6+seed_value*6.28)*.72;
   VERTEX.x*=mix(.24,1.0,abs(cos(turn*1.6)));
   VERTEX.xy=mat2(vec2(cos(roll),sin(roll)),vec2(-sin(roll),cos(roll)))*VERTEX.xy;
-  VERTEX.x+=sin(turn)*.28+.15*sin(scene_time*.7+seed_value*6.28)+gust*.065;
-  VERTEX.y+=.54-life*1.08+.035*sin(turn*3.0)+.024*gust;
-  VERTEX.z+=.16*sin(turn*.94+seed_value*9.0);
+  VERTEX.x+=sin(turn)*.22;
+  VERTEX.y+=.54-life*1.08+.035*sin(turn*3.0);
+  VERTEX.z+=.12*sin(turn*.94+seed_value*9.0);
+  VERTEX+=inverse(mat3(MODEL_MATRIX))*vec3(gust.x,0.0,gust.y)*(.09+.18*life);
  }else{
   VERTEX.x+=sin(turn)*.24+sin(turn*2.0)*.07;
   VERTEX.y+=.17*sin(turn*1.5)+.08*cos(turn*2.0);
@@ -5093,15 +5114,24 @@ float scope_spring(float age,float frequency){
 float scope_water_wave(float age){
  return sin(age*22.0)*exp(-age*2.1);
 }
+// A44.22: the same continuous world-space gust travels through all layers.
+vec2 woods_breeze(vec2 p,float t){
+ vec2 direction=vec2(.894427,.447214);
+ vec2 crosswind=vec2(-direction.y,direction.x);
+ float front=dot(p,direction)*.53-t*.61;
+ float envelope=.52+.30*sin(front)+.18*sin(front*.47+1.4);
+ float curl=sin(dot(p,crosswind)*.37+t*.29);
+ return direction*envelope+crosswind*(.18*curl);
+}
 varying vec3 botanical_reaction;
 varying float botanical_depth;
 void vertex(){
  vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
  float bend=clamp(UV.x,0.0,1.0);
  float phase=scene_time*1.08*forest_profile.w;
- vec2 breeze=vec2(sin(phase+wp.x*.41+wp.z*.66),cos(phase*.83-wp.x*.53+wp.z*.21));
+ vec2 breeze=woods_breeze(wp.xz,scene_time);
  vec2 flutter=vec2(sin(phase*2.7+wp.z*2.1),sin(phase*2.1-wp.x*1.7));
- vec2 motion=(breeze*.027+flutter*.009)*mix(.72,1.0,forest_air.y);
+ vec2 motion=(breeze*.039+flutter*.008)*mix(.66,1.0,forest_air.y);
  botanical_reaction=vec3(0.0);
  float live=0.0;
  for(int i=0;i<4;i++){
@@ -6011,12 +6041,20 @@ uniform vec4 key_tint:source_color=vec4(1.0,.91,.57,1.0);
 uniform float twilight=0.0;
 uniform float key_elevation=.70;
 uniform float canopy_contrast=1.0;
+// A44.22: the same continuous world-space gust travels through all layers.
+vec2 woods_breeze(vec2 p,float t){
+ vec2 direction=vec2(.894427,.447214);
+ vec2 crosswind=vec2(-direction.y,direction.x);
+ float front=dot(p,direction)*.53-t*.61;
+ float envelope=.52+.30*sin(front)+.18*sin(front*.47+1.4);
+ float curl=sin(dot(p,crosswind)*.37+t*.29);
+ return direction*envelope+crosswind*(.18*curl);
+}
 varying vec2 p;
 void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;}
 void fragment(){
  // Two slow wind bands break up synchronized canopy motion without extra geometry.
- float wind=sin(p.y*0.36+scene_time*0.39);
- vec2 q=p+vec2(sin(scene_time*0.24)+wind*0.55,cos(scene_time*0.19))*0.22;
+ vec2 q=p+woods_breeze(p,scene_time)*.27;
  // A38.8: independent fine leaf silhouettes and soft canopy-scale
  // patches; domain warp breaks the regular crossing sine pattern.
  q+=vec2(sin(q.y*.64+sin(q.x*.47)),cos(q.x*.51+sin(q.y*.41)))*.38;
