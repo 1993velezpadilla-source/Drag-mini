@@ -1,0 +1,53 @@
+name: Kindria woodland audio certification
+on:
+  push:
+    branches: [feature/kindria-v27-1-validation]
+    paths:
+      - 'my-forever-pet/godot-arcade/woods_soundscape.gd'
+      - 'my-forever-pet/godot-arcade/local_daylight.gd'
+      - 'my-forever-pet/godot-arcade/test_woods_*.gd'
+      - '.github/workflows/kindria-woodland-audio.yml'
+  pull_request:
+    branches: [feature/my-forever-pet-paradise]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audio:
+    strategy:
+      fail-fast: false
+      matrix:
+        godot: ['4.4.1', '4.6']
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot
+        env:
+          VERSION: ${{ matrix.godot }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${VERSION}-stable/Godot_v${VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x "/tmp/godot/Godot_v${VERSION}-stable_linux.x86_64"
+          echo "GODOT=/tmp/godot/Godot_v${VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Prepare isolated audio regression project
+        run: |
+          mkdir -p /tmp/woods-audio
+          cp my-forever-pet/godot-arcade/{woods_soundscape,local_daylight,test_woods_soundscape,test_woods_reactive_acoustics}.gd /tmp/woods-audio/
+          printf 'config_version=5\n[application]\nconfig/name="Woodland Audio Regression"\n' > /tmp/woods-audio/project.godot
+      - name: Run spatial and reactive acoustic tests
+        run: |
+          set -euo pipefail
+          for test in test_woods_soundscape test_woods_reactive_acoustics; do
+            "$GODOT" --headless --path /tmp/woods-audio --script "res://$test.gd" 2>&1 | tee "/tmp/$test.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' "/tmp/$test.log"; then exit 1; fi
+          done
+          grep -E 'KINDRIA_A44_5_SOUND checks=[1-9][0-9]* failures=0' /tmp/test_woods_soundscape.log
+          grep -E 'KINDRIA_A44_7_REACTIVE_ACOUSTICS checks=[1-9][0-9]* failures=0' /tmp/test_woods_reactive_acoustics.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: woodland-audio-${{ matrix.godot }}
+          path: /tmp/test_woods_*.log
+          if-no-files-found: warn
