@@ -688,13 +688,22 @@ func lab_settings_overlay()->void:
 	dev_settings_panel=PanelContainer.new()
 	dev_settings_panel.add_theme_stylebox_override("panel",style(Color("#102739"),Color("#8baeb6"),12))
 	add_child(dev_settings_panel);dev_settings_panel.z_index=20
-	var stack:=VBoxContainer.new();dev_settings_panel.add_child(stack)
-	label(stack,"Dungeon settings",16,Color("#c6e8dd"))
+	# Portrait settings: keep the heading and Close reachable on compact
+	# screens while allowing the controls to scroll independently.
+	var shell:=VBoxContainer.new();dev_settings_panel.add_child(shell)
+	shell.add_theme_constant_override("separation",6)
+	label(shell,"Dungeon settings",16,Color("#c6e8dd"))
+	var scroll:=ScrollContainer.new();shell.add_child(scroll)
+	scroll.size_flags_vertical=SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	var stack:=VBoxContainer.new();scroll.add_child(stack)
+	stack.size_flags_horizontal=SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation",5)
 	label(stack,"World graphics",14,hud_accent_color())
 	var graphics_choice:=OptionButton.new();stack.add_child(graphics_choice)
 	graphics_choice.add_item("Native display",0)
 	graphics_choice.add_item("2K render",1)
-	graphics_choice.add_item("4K render · experimental",2)
+	graphics_choice.add_item("4K · experimental",2)
 	graphics_choice.select(render_quality)
 	graphics_choice.item_selected.connect(func(index:int):
 		render_quality=clampi(index,0,2);apply_world_render_quality();save_control_preferences())
@@ -724,14 +733,16 @@ func lab_settings_overlay()->void:
 	lab_button(stack,"Map size",func():toggle_map();dev_settings_panel.hide())
 	if Rules.dev_tools_available():
 		lab_button(stack,"DEV · Combat Lab",lab_open)
-	lab_button(stack,"Close",func():dev_settings_panel.hide())
+	var close_button:=lab_button(shell,"Close",func():dev_settings_panel.hide())
+	close_button.custom_minimum_size.y=44
 	dev_settings_panel.hide()
 	resized.connect(lab_layout)
 
 func lab_layout()->void:
 	if is_instance_valid(dev_settings_panel):
-		dev_settings_panel.position=Vector2(maxf(4,size.x-258),74)
-		dev_settings_panel.size=Vector2(minf(250,size.x-8),0)
+		var panel_rect:=RenderQuality.portrait_settings_rect(size)
+		dev_settings_panel.position=panel_rect.position
+		dev_settings_panel.size=panel_rect.size
 	if is_instance_valid(dev_bubble):
 		dev_bubble.position=Vector2(clampf(dev_bubble.position.x,0,maxf(0,size.x-dev_bubble.size.x)),clampf(dev_bubble.position.y,0,maxf(0,size.y-dev_bubble.size.y)))
 

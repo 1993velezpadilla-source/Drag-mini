@@ -9,6 +9,13 @@ func check(ok:bool,message:String)->void:
 func _initialize()->void:
 	call_deferred("verify")
 func verify()->void:
+	for width in [320,360,393,411,480,540,720,797]:
+		for height in [480,600,640,720,800,960,1024,1280]:
+			var screen:=Vector2(width,height)
+			var panel:=Quality.portrait_settings_rect(screen)
+			check(panel.position.x>=8.0 and panel.position.y>=0.0,"portrait menu top and left inside screen")
+			check(panel.end.x<=screen.x-8.0 and panel.end.y<=screen.y-8.0,"portrait menu right and bottom inside screen")
+			check(panel.size.x<=290.0 and panel.size.y<=510.0 and panel.size.y>=300.0,"bounded settings scrolling area")
 	var vp:=SubViewport.new()
 	vp.own_world_3d=true
 	root.add_child(vp)
