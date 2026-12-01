@@ -3681,8 +3681,11 @@ void fragment(){
  // Soft secondary scattering lobes; heat lifts the mist, wind disperses it.
  float uplift=thermal*.15*sin(reaction.y*9.0+seed_value*6.28);
  haze+=thermal*.25*(1.0-smoothstep(.15,1.0,length(vec2(p.x,p.y*1.4-uplift))));
+ // Secondary scattering follows canopy gaps; gentle wind changes their transmission.
+ float canopy_light=.85+.15*sin(world_xz.x*.83+world_xz.y*.51+gust*.75+seed_value*6.28);
+ float transmission=mix(1.0,canopy_light,shelter);
  float scattering=(1.0-smoothstep(.12,1.0,abs(beam_x)))*sin(UV.y*3.14159);
- shaft+=scattering*.15;
+ shaft=(shaft+scattering*.15)*transmission;
  vec3 shaft_color=mix(vec3(.48,.61,.89),key_tint.rgb,.65+.35*air.w);
  vec3 mist_color=mix(vec3(.43,.56,.76),vec3(.70,.81,.73),air.y);
  mist_color=mix(mist_color,key_tint.rgb,twilight*.19);
@@ -3695,7 +3698,12 @@ void fragment(){
  float shelter_mix=mix(.82,1.08,shelter);
  float dispersion=1.0-.22*gust*(1.0-shelter);
  float mist_alpha=haze*(.026+.13*air.z+.035*air.x+.032*twilight)*moisture*shelter_mix*dispersion*(1.0+distance_air*.30);
- ALPHA=clamp(mix(ray_alpha,mist_alpha,kind)*(1.0+flash*.40)+thermal*haze*.025*kind,0.0,.25);
+ // Fade every contribution at the finite quad boundary, including combat
+ // flashes and heated wisps, so no rectangular cards appear in portrait view.
+ vec2 edge=1.0-smoothstep(vec2(.76),vec2(1.0),abs(p));
+ float soft_boundary=edge.x*edge.y;
+ float combined_alpha=mix(ray_alpha,mist_alpha,kind)*(1.0+flash*.40)+thermal*haze*.025*kind;
+ ALPHA=clamp(combined_alpha,0.0,.25)*soft_boundary;
 }"""
 	woods_atmosphere_material=ShaderMaterial.new()
 	woods_atmosphere_material.shader=shader
