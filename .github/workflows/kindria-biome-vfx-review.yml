@@ -17,6 +17,8 @@ on:
       - 'my-forever-pet/godot-arcade/capture_woods_composition.gd'
       - 'my-forever-pet/godot-arcade/capture_woods_ultra.gd'
       - 'my-forever-pet/godot-arcade/world_render_quality.gd'
+      - 'my-forever-pet/godot-arcade/woods_pbr_floor.gdshader'
+      - 'my-forever-pet/godot-arcade/woods_exterior_ground.gdshader'
   workflow_dispatch:
 permissions:
   contents: read
@@ -158,6 +160,15 @@ jobs:
           assert {r['hour'] for r in rows if r['site']=='vista' and r['mode']==2}=={6,12,21}
           (root/'capture.json').write_text(json.dumps(data,indent=2))
           PY
+      - name: Publish verified raw 4K captures immediately
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kindria-Whisperwood-Ultra-${{ github.sha }}
+          retention-days: 90
+          path: |
+            /tmp/woods-ultra/
+            /tmp/woods-ultra.log
+          if-no-files-found: error
       - name: Capture seven local daylight phases on identical authored terrain
         run: |
           set -euo pipefail
