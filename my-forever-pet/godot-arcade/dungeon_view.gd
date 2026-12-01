@@ -3493,6 +3493,25 @@ uniform vec4 air=vec4(0.0,1.0,0.0,1.0);
 uniform vec4 key_tint:source_color=vec4(1.0,.84,.58,1.0);
 uniform float twilight=0.0;
 uniform vec2 key_direction=vec2(1.0,0.0);
+uniform sampler2D scope_mask:hint_default_black,filter_linear,repeat_disable;
+uniform vec4 scope_rect=vec4(0.0,0.0,1.0,1.0);
+uniform vec4 scope_clock=vec4(0.0);
+uniform vec4 scope_response=vec4(0.0);
+uniform vec4 scope_tint:source_color=vec4(1.0);
+uniform vec2 scope_motion=vec2(0.0);
+vec2 air_scope(vec2 at){
+ if(scope_clock.w<=0.0)return vec2(0.0);
+ vec2 uv=(at-scope_rect.xy)/max(scope_rect.zw,vec2(.001));
+ if(any(lessThan(uv,vec2(0.0)))||any(greaterThanEqual(uv,vec2(1.0))))return vec2(0.0);
+ ivec2 dims=textureSize(scope_mask,0);
+ ivec2 cell=clamp(ivec2(floor(uv*vec2(dims))),ivec2(0),dims-ivec2(1));
+ vec2 exact=texelFetch(scope_mask,cell,0).rg;
+ if(exact.r<=0.0)return vec2(0.0);
+ float arrival=exact.g*.66;
+ float influence=texture(scope_mask,uv).r*smoothstep(arrival,arrival+.22,scope_clock.x)*scope_clock.w;
+ float age=max(0.0,scope_motion.x-arrival*scope_motion.y);
+ return vec2(influence,age);
+}
 varying vec2 world_xz;
 varying float kind;
 varying float seed_value;
@@ -3505,8 +3524,12 @@ void fragment(){
  vec2 p=UV*2.0-1.0;
  // Soft secondary light lobes inside the existing shaft silhouette.
  float width=mix(0.20,0.92,UV.y);
- float slant=dot(key_direction,vec2(.707,.707))*.16;
- float beam_x=p.x+slant*p.y;
+ float slant=dot(key_direction,vec2(.707,.707))*.23;
+ vec2 reaction=air_scope(world_xz);
+ float pressure=reaction.x*clamp(abs(scope_response.y),0.0,1.0)*exp(-reaction.y*2.8);
+ float thermal=reaction.x*clamp(scope_response.x,0.0,1.0);
+ float flash=reaction.x*clamp(scope_response.w,0.0,1.0);
+ float beam_x=p.x+slant*p.y+pressure*.09*sin(reaction.y*14.0+seed_value*6.28);
  float shaft=(1.0-smoothstep(0.0,width,abs(beam_x+.035*sin(p.y*6.0+seed_value*6.28))))*
    smoothstep(0.0,0.16,UV.y)*(1.0-smoothstep(0.70,1.0,UV.y));
  float dust=0.86+0.14*sin(p.y*12.0+seed_value*6.28+scene_time*0.8);
@@ -3520,14 +3543,20 @@ void fragment(){
  float core=(1.0-smoothstep(.02,.36,abs(beam_x+.06*sin(p.y*3.0))))*shaft;
  float ray_split=.62+.38*pow(.5+.5*sin(beam_x*19.0+seed_value*12.0),2.0);
  float wisp=.76+.24*sin(p.x*8.0+p.y*3.0+sin(p.x*3.0-scene_time*.19)*1.5+scene_time*.15);
- haze*=wisp;
+ haze*=wisp*(1.0-pressure*.30);
+ // Soft secondary scattering lobes; heat lifts the mist, wind disperses it.
+ float uplift=thermal*.15*sin(reaction.y*9.0+seed_value*6.28);
+ haze+=thermal*.25*(1.0-smoothstep(.15,1.0,length(vec2(p.x,p.y*1.4-uplift))));
+ float scattering=(1.0-smoothstep(.12,1.0,abs(beam_x)))*sin(UV.y*3.14159);
+ shaft+=scattering*.15;
  vec3 shaft_color=mix(vec3(.48,.61,.89),key_tint.rgb,.65+.35*air.w);
  vec3 mist_color=mix(vec3(.43,.56,.76),vec3(.70,.81,.73),air.y);
  mist_color=mix(mist_color,key_tint.rgb,twilight*.19);
  ALBEDO=mix(shaft_color,mist_color,kind);
+ ALBEDO=mix(ALBEDO,scope_tint.rgb,clamp(flash*.38+thermal*.12,0.0,.48));
  float ray_alpha=(shaft*dust*fiber*ray_split+core*.21)*(.028*air.x+.15*air.w+.05*twilight);
  float mist_alpha=haze*(.026+.13*air.z+.035*air.x+.032*twilight)*(1.0+distance_air*.23);
- ALPHA=clamp(mix(ray_alpha,mist_alpha,kind),0.0,.25);
+ ALPHA=clamp(mix(ray_alpha,mist_alpha,kind)*(1.0+flash*.40)+thermal*haze*.025*kind,0.0,.25);
 }"""
 	woods_atmosphere_material=ShaderMaterial.new()
 	woods_atmosphere_material.shader=shader
@@ -3588,7 +3617,15 @@ func update_exterior_world(dt:float):
 	if is_instance_valid(cascade_fx) and cascade_fx_material!=null:
 		set_fx_uniform(cascade_fx_material,&"world_pulses",world_pulses)
 		set_fx_uniform(cascade_fx_material,&"woods_heat",heat)
-	var scope_environment:Dictionary=active_combat_scope_environment() if not exterior_motion_materials.is_empty() else {}
+	var scope_environment:Dictionary=active_combat_scope_environment() if not exterior_motion_materials.is_empty() or is_instance_valid(woods_atmosphere_batch) else {}
+	if is_instance_valid(woods_atmosphere_batch) and woods_atmosphere_material!=null:
+		set_fx_uniform(woods_atmosphere_material,&"scope_clock",scope_environment.get("clock",Vector4.ZERO))
+		set_fx_uniform(woods_atmosphere_material,&"scope_motion",scope_environment.get("motion",Vector2.ZERO))
+		if not scope_environment.is_empty():
+			set_fx_uniform(woods_atmosphere_material,&"scope_mask",scope_environment.mask)
+			set_fx_uniform(woods_atmosphere_material,&"scope_rect",scope_environment.rect)
+			set_fx_uniform(woods_atmosphere_material,&"scope_response",scope_environment.response)
+			set_fx_uniform(woods_atmosphere_material,&"scope_tint",scope_environment.tint)
 	for kind in exterior_motion_materials:
 		var material:ShaderMaterial=exterior_motion_materials[kind]
 		var uniform_cache:Dictionary=fx_uniform_cache(material)
