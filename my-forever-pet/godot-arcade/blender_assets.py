@@ -1321,9 +1321,10 @@ def woods_glow_mushroom(x,y,z,h,seed):
 # All dimensions are in Godot world coordinates; +Z is the playable face.
 def forest_eroded_bank(width,seed,style):
  half=width*.5
- steps=29 if width>2 else 19
+ steps=97 if width>2 else 65
  verts=[];faces=[]
- profile=[(-.045,-.48),(-.045,.48),(.12,.50),(.23,.40),(.37,.29),(.48,.12),(.54,-.12),(.42,-.43)]
+ # Closely spaced strata define a recessed bank face and irregular ledges.
+ profile=[(-.045,-.48),(-.045,.48),(.045,.495),(.12,.50),(.17,.47),(.22,.41),(.26,.39),(.31,.30),(.37,.29),(.41,.23),(.48,.12),(.52,.01),(.54,-.12),(.51,-.25),(.42,-.43),(.20,-.46)]
  n=len(profile)
  for i in range(steps):
   t=i/(steps-1);x=(t-.5)*width
@@ -1333,6 +1334,9 @@ def forest_eroded_bank(width,seed,style):
    level=max(0,y)/.54
    yy=y*crest+.022*level*math.sin(t*24+j*.79+seed)
    zz=z-recess*level+.025*level*math.cos(t*17+j*1.4+seed)
+   # Finer erosion channels stay inside the original wall envelope.
+   yy+=.008*level*math.sin(t*53+j*.62+seed)
+   zz-=.018*level*(.5+.5*math.sin(t*41+seed+math.sin(j*.63)))**3
    verts.append((x,yy,zz))
  for i in range(steps-1):
   for j in range(n):
@@ -1351,16 +1355,17 @@ def forest_outcrop(p,dimensions,seed,material):
  # Closed irregular boulder, broad planes and weathered ledges.
  # Rings deliberately vary in offset and radius to avoid identical globes.
  rng=random.Random(seed);verts=[];faces=[]
- rx,ry,rz=[d*.5 for d in dimensions];n=14
+ rx,ry,rz=[d*.5 for d in dimensions];n=40
  phase=rng.uniform(0,2*pi)
- levels=[(-.90,.45),(-.54,.91),(-.10,1.0),(.39,.87),(.80,.55),(1.0,.16)]
+ levels=[(-.90,.45),(-.72,.68),(-.54,.91),(-.34,.95),(-.10,1.0),(.13,.94),(.28,.92),(.39,.87),(.57,.73),(.80,.55),(.92,.35),(1.0,.16)]
  for k,(h,r) in enumerate(levels):
   for i in range(n):
    a=2*pi*i/n
-   shape=1+.12*math.sin(a*3+phase)+.075*math.cos(a*5+k*.70+phase)
+   shape=1+.12*math.sin(a*3+phase)+.075*math.cos(a*5+h*1.9+phase)
+   shape+=.026*math.sin(a*13+h*6+phase)-.021*max(0,math.cos(a*9-h*4+phase))**4
    xx=p[0]+rx*(r*shape*math.cos(a)+.12*h*math.sin(phase))
    zz=p[2]+rz*(r*shape*math.sin(a)+.10*h*math.cos(phase))
-   yy=p[1]+ry*(h+.075*r*math.sin(a*4+phase+k*.41))
+   yy=p[1]+ry*(h+.045*r*math.sin(a*4+phase+h*1.4)+.012*r*math.sin(a*11+h*5))
    verts.append((xx,yy,zz))
  for k in range(len(levels)-1):
   for i in range(n):
