@@ -29,7 +29,11 @@ def audit(root, edge=4096):
             pixels = np.asarray(image)
             low = pixels.min(axis=(0, 1)).tolist()
             high = pixels.max(axis=(0, 1)).tolist()
-            assert all(b-a >= 8 for a,b in zip(low, high)), (path, low, high)
+            # A shallow water normal is physically valid when Z stays near 1.
+            # Require meaningful X/Y slopes; Z is validated by the unit-vector
+            # check rather than an arbitrary minimum contrast.
+            channels = 2 if path.stem.endswith("_normal") else 3
+            assert all(high[i]-low[i] >= 8 for i in range(channels)), (path, low, high)
             max_normal_error = None
             if path.stem.endswith("_normal"):
                 # Decode all texels in stripes, not just a few selected pixels.
