@@ -40,14 +40,14 @@ func audit_mesh(view:ReviewDungeon,name:String)->Dictionary:
 		var arrays:Array=node.mesh.surface_get_arrays(i)
 		if arrays.is_empty() or arrays[Mesh.ARRAY_TEX_UV]==null:continue
 		var uv:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
-		if name in ["WoodsBotanicalArchitecture","WoodsWaterBankReeds"]:
+		if name in ["WoodsBotanicalArchitecture","WoodsWaterBankReeds","WoodsEnchantedUnderstory"]:
 			for value in uv:
 				if value.x>.001:result.moving_vertices+=1
 	return result
 
 func audit_forest(view:ReviewDungeon,seed_value:int)->Dictionary:
 	var layers:Dictionary={}
-	for name in ["WoodsMicrodetails","WoodsBotanicalArchitecture","WoodsWaterSurfaceFoam","WoodsWaterBankReeds"]:
+	for name in ["WoodsMicrodetails","WoodsBotanicalArchitecture","WoodsWaterSurfaceFoam","WoodsWaterBankReeds","WoodsEnchantedUnderstory"]:
 		layers[name]=audit_mesh(view,name)
 	var dragonflies:int=0
 	if is_instance_valid(view.woods_dragonflies):
