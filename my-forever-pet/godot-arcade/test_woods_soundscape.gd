@@ -44,6 +44,32 @@ func verify()->void:
 		var profile:=Soundscape.depth_profile(float(i)/10.0)
 		check(profile.x<=previous.x+.00001 and profile.y<=previous.y+.001,"monotonic distance response")
 		previous=profile
+	var empty_zone:=Soundscape.zone_sample(Vector3.ZERO,[],[])
+	check(empty_zone==Vector2.ZERO,"open dry clearing")
+	var canopy:Array=[Vector3(0,2,0),Vector3(1,3,0),Vector3(-1,2,0),Vector3(0,2,1),Vector3(0,2,-1)]
+	var dense:=Soundscape.zone_sample(Vector3.ZERO,canopy,[])
+	check(dense.x>.95 and dense.y==0.0,"dense dry canopy")
+	var wet:=Soundscape.zone_sample(Vector3.ZERO,[],[Vector3(0,.3,0)])
+	check(wet==Vector2(0,1),"open waterside")
+	var mixed:=Soundscape.zone_sample(Vector3.ZERO,canopy,[Vector3(0,.3,0)])
+	check(mixed.x>.95 and mixed.y==1.0,"wet canopy overlap")
+	check(Soundscape.zone_sample(Vector3(30,0,30),canopy,[Vector3.ZERO])==Vector2.ZERO,"remote habitats do not leak")
+	var open_gain:=Soundscape.zone_gains(empty_zone)
+	var forest_gain:=Soundscape.zone_gains(dense)
+	var wet_gain:=Soundscape.zone_gains(wet)
+	check(open_gain.x>forest_gain.x,"exposed wind stronger")
+	check(forest_gain.y>open_gain.y and forest_gain.w>open_gain.w,"canopy wildlife and leaves stronger")
+	check(wet_gain.z>open_gain.z,"waterside insects stronger")
+	var previous_zone:=mixed
+	for i in range(1,201):
+		var sample:=Soundscape.zone_sample(Vector3(float(i)*.1,0,0),canopy,[Vector3.ZERO])
+		check(sample.x<=previous_zone.x+.001 and sample.y<=previous_zone.y+.001,"smooth departure from habitat")
+		check(sample.distance_to(previous_zone)<.1,"no hard acoustic zone boundary")
+		previous_zone=sample
+	for x in range(11):
+		for y in range(11):
+			var gain:=Soundscape.zone_gains(Vector2(x,y)/10.0)
+			check(gain.is_finite() and gain.x>=.719 and gain.x<=1.181 and gain.y>=.839 and gain.y<=1.131 and gain.z>=.879 and gain.z<=1.161 and gain.w>=.579 and gain.w<=1.251,"habitat gain bounded")
 	for hour in range(1441):
 		var h:float=float(hour)/60.0
 		var mix:Vector3=Soundscape.mix_for_hour(h)
