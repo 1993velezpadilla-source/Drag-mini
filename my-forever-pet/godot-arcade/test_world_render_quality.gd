@@ -30,7 +30,7 @@ func verify()->void:
 				check(vp.size==size,"actual viewport size")
 				check(maxi(size.x,size.y)==(2560 if mode==1 else 3840 if mode==2 else mini(3840,roundi(maxf(field.x,field.y)*native_scale))),"long edge")
 				check(absf(float(size.x)/size.y-field.x/field.y)<.003,"aspect retained")
-				check(camera.size==Dungeon.DUNGEON_CAMERA_WIDTH,"camera width unchanged")
+				check(is_equal_approx(camera.size,float(Dungeon.DUNGEON_CAMERA_WIDTH)),"camera width unchanged")
 				for y in range(-3,4):
 					for x in range(-3,4):
 						var tile:=Vector2i(x,y)
