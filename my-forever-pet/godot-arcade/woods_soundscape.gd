@@ -4,7 +4,9 @@ extends Node
 const Clock=preload("res://local_daylight.gd")
 const RATE:int=16000
 # Reviewed, locally bundled CC0 recordings; never download at runtime.
-const PREMIUM_NATURE_PATHS:Array[String]=["res://assets/whisperwood_audio/wind.wav","res://assets/whisperwood_audio/birds.wav","res://assets/whisperwood_audio/crickets.wav"]
+const PREMIUM_NATURE_PATHS:Array[String]=["res://assets/whisperwood_audio/wind.wav","res://assets/whisperwood_audio/birds.wav","res://assets/whisperwood_audio/crickets.wav","res://assets/whisperwood_audio/leaves.wav"]
+const CASCADE_RECORDING:String="res://assets/whisperwood_audio/waterfall.wav"
+var premium_cascade:AudioStreamWAV
 const WIND_SECONDS:float=8.0
 const LEAF_SECONDS:float=1.35
 const SPATIAL_RANGE:float=13.0
@@ -96,6 +98,18 @@ static func make_clip(kind:int)->AudioStreamWAV:
 		clip.loop_end=count
 	return clip
 
+# Spatial playback requires mono, while the background wind retains stereo.
+static func recording(path:String,loop:bool,stereo:bool)->AudioStreamWAV:
+	if not ResourceLoader.exists(path):return null
+	var source:=load(path) as AudioStreamWAV
+	if source==null or source.format!=AudioStreamWAV.FORMAT_16_BITS or source.mix_rate!=48000 or source.stereo!=stereo:return null
+	if source.get_length()<.5 or source.get_length()>120.0:return null
+	var clip:=source.duplicate() as AudioStreamWAV
+	clip.loop_mode=AudioStreamWAV.LOOP_FORWARD if loop else AudioStreamWAV.LOOP_DISABLED
+	clip.loop_begin=0
+	clip.loop_end=clip.data.size()/(4 if stereo else 2)
+	return clip
+
 func voice(kind:int):
 	var player
 	if kind!=0 and is_instance_valid(spatial_root):
@@ -110,17 +124,8 @@ func voice(kind:int):
 		player=AudioStreamPlayer.new()
 		add_child(player)
 	var path:String=PREMIUM_NATURE_PATHS[kind] if kind<PREMIUM_NATURE_PATHS.size() else ""
-	var recorded:AudioStreamWAV=load(path) as AudioStreamWAV if not path.is_empty() and ResourceLoader.exists(path) else null
-	if recorded!=null:
-		var clip:AudioStreamWAV=recorded.duplicate() as AudioStreamWAV
-		if kind==0:
-			clip.loop_mode=AudioStreamWAV.LOOP_FORWARD
-			clip.loop_begin=0
-			clip.loop_end=roundi(clip.get_length()*clip.mix_rate)
-		else:
-			clip.loop_mode=AudioStreamWAV.LOOP_DISABLED
-		player.stream=clip
-	else:player.stream=make_clip(kind)
+	var recorded:AudioStreamWAV=recording(path,kind==0,kind==0)
+	player.stream=recorded if recorded!=null else make_clip(kind)
 	player.volume_db=-80.0
 	return player
 
@@ -143,6 +148,7 @@ func setup(seed_value:int,hour:float)->void:
 	birds=voice(1)
 	crickets=voice(2)
 	leaves=voice(3)
+	premium_cascade=recording(CASCADE_RECORDING,true,false)
 	target=mix_for_hour(hour)
 	running=true
 	wind.play()
@@ -210,6 +216,21 @@ func _exit_tree()->void:
 	if is_instance_valid(spatial_root) and not spatial_root.is_queued_for_deletion():
 		spatial_root.queue_free()
 
+# Configure each existing floor emitter only once. No additional cascade voices.
+# Different pitch/phase keeps waterfalls from sounding like identical copies.
+func configure_cascade(player:AudioStreamPlayer3D,index:int)->void:
+	if player.has_meta("a44_6_configured"):return
+	player.set_meta("a44_6_configured",true)
+	player.attenuation_model=AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	player.attenuation_filter_cutoff_hz=3900.0
+	player.attenuation_filter_db=-14.0
+	player.doppler_tracking=AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	player.pitch_scale=1.0+float(posmod(index*17,7)-3)*.012
+	if premium_cascade!=null:
+		player.stop()
+		player.stream=premium_cascade
+		player.play(fposmod(float(index)*3.71,premium_cascade.get_length()))
+
 static func cascade_mix(combat_active:bool)->float:
 	return .45 if combat_active else 1.0
 
@@ -228,8 +249,11 @@ func advance(dt:float,combat_active:bool=false)->void:
 		mix_timer=0.0
 		apply_gain(wind,gains.x);apply_gain(birds,gains.y);apply_gain(crickets,gains.z)
 		apply_gain(leaves,gains.x*.72)
-		for player in cascade_players():
+		var cascades:=cascade_players()
+		for index in range(cascades.size()):
+			var player:AudioStreamPlayer3D=cascades[index]
 			if is_instance_valid(player):
+				configure_cascade(player,index)
 				player.stream_paused=false
 				player.volume_db=-23.0+linear_to_db(maxf(.0001,cascade_gain))
 	if bird_wait<=0.0:
