@@ -74,7 +74,9 @@ def flower(p,s=1):
 def export(name,maxtri):
  # Forest-only ceiling for the dense authored hero geometry; actual counts
  # remain independently measured and must pass the GLB audit.
- if name.startswith('dungeon_forest_'):maxtri=int(maxtri*4)
+ if name.startswith('dungeon_forest_'):maxtri=int(maxtri*8)
+ # Dense individual leaf blades and water sheets require larger measured
+ # forest-only ceilings; the actual geometry is still audited after export.
  bpy.ops.object.select_all(action='SELECT')
  # Procedural mesh builders can leave the view layer without an active object.
  active=next((o for o in bpy.context.scene.objects if o.type in ('MESH','CURVE')),None)
@@ -1224,7 +1226,7 @@ def woods_ivy(x,y,z,length,seed):
 def woods_glow_mushroom(x,y,z,h,seed):
  # Sculpted umbrella cap with underside and soft emissive gills.
  tube([(x,y,z),(x+.025,y+h*.55,z),(x+.04,y+h,z)],[h*.11,h*.085,h*.06],woods_gills,7)
- n=14;verts=[];faces=[]
+ n=28;verts=[];faces=[]
  r=h*.53
  for level,(rr,dy) in enumerate([(0.08,.20),(.47,.16),(1.0,-.015),(.86,-.07),(.12,-.05)]):
   for i in range(n):
@@ -1235,8 +1237,8 @@ def woods_glow_mushroom(x,y,z,h,seed):
    a=j*n+i;b=j*n+(i+1)%n;faces.append((a,b,b+n,a+n))
  faces.extend([tuple(reversed(range(n))),tuple(range(4*n,5*n))])
  architectural_mesh('sculpted luminous woodland cap',verts,faces,woods_fungus)
- for i in range(8):
-  a=i*2*pi/8
+ for i in range(16):
+  a=i*2*pi/16
   tube([(x+.04+r*.18*math.cos(a),y+h-h*.052,z+r*.18*math.sin(a)),(x+.04+r*.80*math.cos(a),y+h-h*.062,z+r*.80*math.sin(a))],[.009,.004],woods_gills,5)
 # A40.13: sculpted erosion and asymmetrical outcrops, not stacked wall strips.
 # All dimensions are in Godot world coordinates; +Z is the playable face.
@@ -1545,7 +1547,7 @@ def woodland_crown(p,dimensions,seed,m,form='broadleaf',premium=False):
  rx,ry,rz=[d*.5 for d in dimensions]
  warm=('amber' in m.name or 'golden' in m.name)
  palettes=[crown_shade,crown_gold if warm else crown_green,crown_light]
- batches=[([],[]) for _ in palettes]
+ batches=[([],[],[]) for _ in palettes]
  # A38.3: layered inner leaves and sculpted outer sprays, not a
  # uniform cloud of disconnected foliage. Premium crowns add real
  # overlapping interior sprays and fine silhouette leaflets.
@@ -1589,23 +1591,49 @@ def woodland_crown(p,dimensions,seed,m,form='broadleaf',premium=False):
    tilt=rng.uniform(-.48,.40)*length
   roll=rng.uniform(-.36,.36)*length
   tint=0 if inner or y<p[1]-ry*.18 else 2 if j%7==0 else 1
-  verts,faces=batches[tint];k=len(verts)
-  verts.extend([(x,y,z),(x+dx*length*.30+sx*width,y+tilt*.3+roll,z+dz*length*.30+sz*width),
-   (x+dx*length*.68+sx*width*.63,y+tilt*.68+roll*.63,z+dz*length*.68+sz*width*.63),
-   (x+dx*length,y+tilt,z+dz*length),
-   (x+dx*length*.68-sx*width*.63,y+tilt*.68-roll*.63,z+dz*length*.68-sz*width*.63),
-   (x+dx*length*.30-sx*width,y+tilt*.3-roll,z+dz*length*.30-sz*width),
-   (x+dx*length*.48,y+length*.13+tilt*.48,z+dz*length*.48)])
-  faces.extend(tuple(k+i for i in (v,(v+1)%6,6)) for v in range(6))
- for material,(verts,faces) in zip(palettes,batches):
+  verts,faces,uvs=batches[tint];k=len(verts)
+  if premium:
+   # A42: sculpt the actual leaf blade with a curved rib, asymmetric
+   # serration and folded cross-section; preserve the original tip.
+   # Single vertices at both ends prevent degenerate triangles.
+   rows=5;cols=5
+   verts.append((x,y,z));uvs.append((.5,0.0))
+   for row in range(1,rows+1):
+    t=row/(rows+1)
+    span=math.sin(pi*t)**.72*(.91+.09*math.cos(row*pi))
+    for col in range(cols):
+     u=col/(cols-1)*2-1
+     across=u*width*span
+     lift=length*.13*math.sin(pi*t)*(1-abs(u)**1.35)
+     curl=length*.035*math.sin(t*pi*2+j*.37)*abs(u)**2*span
+     verts.append((x+dx*length*t+sx*across,y+tilt*t+roll*u*span+lift+curl,z+dz*length*t+sz*across))
+     uvs.append((.5+.5*u*span,t))
+   tip=len(verts);verts.append((x+dx*length,y+tilt,z+dz*length));uvs.append((.5,1.0))
+   for col in range(cols-1):faces.append((k,k+1+col,k+2+col))
+   for row in range(rows-1):
+    for col in range(cols-1):
+     q=k+1+row*cols+col
+     faces.append((q,q+cols,q+cols+1,q+1))
+   for col in range(cols-1):
+    q=k+1+(rows-1)*cols+col
+    faces.append((q,tip,q+1))
+  else:
+   verts.extend([(x,y,z),(x+dx*length*.30+sx*width,y+tilt*.3+roll,z+dz*length*.30+sz*width),
+    (x+dx*length*.68+sx*width*.63,y+tilt*.68+roll*.63,z+dz*length*.68+sz*width*.63),
+    (x+dx*length,y+tilt,z+dz*length),
+    (x+dx*length*.68-sx*width*.63,y+tilt*.68-roll*.63,z+dz*length*.68-sz*width*.63),
+    (x+dx*length*.30-sx*width,y+tilt*.3-roll,z+dz*length*.30-sz*width),
+    (x+dx*length*.48,y+length*.13+tilt*.48,z+dz*length*.48)])
+   faces.extend(tuple(k+i for i in (v,(v+1)%6,6)) for v in range(6))
+   uvs.extend([(.5,0),(1,.30),(.815,.68),(.5,1),(.185,.68),(0,.30),(.5,.48)])
+ for material,(verts,faces,uvs) in zip(palettes,batches):
   if faces:
+   assert len(uvs)==len(verts)
    material.use_backface_culling=False
-   ob=architectural_mesh('individual folded woodland leaf sprays',verts,faces,material)
-   # Each seven-vertex leaflet has its own UV island, including the midrib.
+   ob=architectural_mesh('individual sculpted woodland leaf sprays',verts,faces,material)
    uv=ob.data.uv_layers.active
-   leaf_uv=[(.5,0),(1,.30),(.815,.68),(.5,1),(.185,.68),(0,.30),(.5,.48)]
    for loop in ob.data.loops:
-    uv.data[loop.index].uv=leaf_uv[loop.vertex_index%7]
+    uv.data[loop.index].uv=uvs[loop.vertex_index]
 
 def woodland_buttresses(cx,cz,r,seed):
  rng=random.Random(seed)
@@ -2053,7 +2081,7 @@ for side in [-1,1]:
 # The source, catch basin and broad foreground pool are connected by
 # actual sculpted water surfaces, with an irregular shoreline.
 def spring_pool(name,cx,y,cz,rx,rz,seed):
- n=72;rings=8;verts=[(cx,y,cz)];faces=[]
+ n=120;rings=14;verts=[(cx,y,cz)];faces=[]
  for ring in range(1,rings+1):
   for i in range(n):
    a=i*2*pi/n;t=ring/rings
@@ -2070,7 +2098,7 @@ spring_pool('spring source',-.12,2.06,-.61,.70,.32,8401)
 spring_pool('wide fractured ledge',.02,1.12,-.04,.79,.39,8402)
 spring_pool('deep horseshoe plunge pool',.10,.31,.55,1.16,.70,8403)
 def spring_sheet(name,cx,top,bottom,z0,z1,width,seed):
- rows=55;cols=41;verts=[];faces=[]
+ rows=89;cols=65;verts=[];faces=[]
  def sample(t,u):
   # Widen on the lower plunge, bow around the rock ledge, and break the edges.
   # A38.4: coherent gravity-driven sheet: narrow source, free-falling
@@ -2083,6 +2111,7 @@ def spring_sheet(name,cx,top,bottom,z0,z1,width,seed):
   # Dense flowing geometry resolves finer folds between larger channels.
   groove=.021*math.cos(u*17+seed+t*3)+.016*math.sin(u*31-t*5)
   groove+=.007*math.sin(u*53+t*12+seed)*math.sin(t*7+seed)
+  groove+=.004*math.sin(u*79-t*19+seed)*math.sin(t*pi)
   z=z0+(z1-z0)*(.22*t+.78*t*t)+envelope*(groove+.042*(1-u*u))
   return (x,y,z)
  for j in range(rows):
@@ -2092,16 +2121,16 @@ def spring_sheet(name,cx,top,bottom,z0,z1,width,seed):
    q=j*cols+i;faces.append((q,q+1,q+cols+1,q+cols))
  architectural_mesh(name,verts,faces,fall_stream)
  # Interrupted soft foam strips, not bright pipes or rails.
- for k in range(17):
-  u=-.88+k*.11+.025*math.sin(k*2.39+seed)
+ for k in range(25):
+  u=-.88+k*(1.76/24)+.018*math.sin(k*2.39+seed)
   t0=.025+.11*((k*7+seed)%5);t1=min(.99,t0+.22+.16*(k%3))
   vs=[];fs=[]
-  for j in range(24):
-   t=t0+(t1-t0)*j/23
-   half=.003+.017*math.sin(pi*j/23)**1.6*(.72+.28*math.sin(k*2.1+t*8)**2)
+  for j in range(36):
+   t=t0+(t1-t0)*j/35
+   half=.003+.014*math.sin(pi*j/35)**1.6*(.72+.28*math.sin(k*2.1+t*8)**2)
    for side in [-1,1]:
     x,y,z=sample(t,u+side*half);vs.append((x,y+.003,z+.010))
-  for j in range(23):fs.append((j*2,j*2+1,j*2+3,j*2+2))
+  for j in range(35):fs.append((j*2,j*2+1,j*2+3,j*2+2))
   architectural_mesh('broken waterfall foam',vs,fs,fall_foam)
 spring_sheet('wide upper spring',-.10,2.07,1.12,-.45,.20,.60,1)
 spring_sheet('broad lower plunge',.10,1.13,.32,.16,.65,.67,4)
