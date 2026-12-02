@@ -7,6 +7,8 @@
 #include <cstring>
 #include <filesystem>
 #include <stdexcept>
+#include <algorithm>
+#include <vector>
 
 static void require(bool ok, const char* why) { if (!ok) throw std::runtime_error(why); }
 static void u32(std::ostream& o, uint32_t n) { for(int i=0;i<4;++i) o.put(char((n>>(8*i))&255)); }
@@ -24,6 +26,90 @@ static void saveWav(const juce::AudioBuffer<float>& a, int rate, const std::file
         float f=a.getSample(c,i); uint32_t b; std::memcpy(&b,&f,4); u32(o,b);
     }
     require(bool(o),"WAV write failed");
+}
+struct ParameterChange { int sample, index; float value; };
+static juce::var parameterSnapshot(juce::AudioProcessor& p) {
+    juce::Array<juce::var> rows;
+    const auto& params=p.getParameters();
+    for(int i=0;i<params.size();++i) {
+        auto* param=params[i];
+        auto* row=new juce::DynamicObject();
+        row->setProperty("index",i);
+        row->setProperty("name",param->getName(256));
+        row->setProperty("label",param->getLabel());
+        row->setProperty("value",double(param->getValue()));
+        row->setProperty("default",double(param->getDefaultValue()));
+        row->setProperty("text",param->getText(param->getValue(),128));
+        row->setProperty("automatable",param->isAutomatable());
+        row->setProperty("discrete",param->isDiscrete());
+        row->setProperty("steps",param->getNumSteps());
+        rows.add(juce::var(row));
+    }
+    return juce::var(rows);
+}
+static int exactInt(const juce::var& v,int lo,int hi) {
+    require(v.isInt()||v.isInt64()||v.isDouble(),"expected numeric integer");
+    const double x=double(v);
+    require(std::isfinite(x)&&x>=lo&&x<=hi&&std::floor(x)==x,"integer outside range");
+    return int(x);
+}
+static std::vector<ParameterChange> readPlan(juce::AudioProcessor& p,int frames) {
+    const auto file=juce::SystemStats::getEnvironmentVariable("REA_PARAMETER_PLAN",{});
+    if(file.isEmpty()) return {};
+    const auto path=juce::File::getCurrentWorkingDirectory().getChildFile(file);
+    require(path.existsAsFile()&&path.getSize()>0&&path.getSize()<=1024*1024,"invalid parameter plan file");
+    juce::var root;
+    require(juce::JSON::parse(path.loadFileAsString(),root).wasOk(),"invalid plan JSON");
+    require(root.isObject(),"parameter plan must be object");
+    auto* obj=root.getDynamicObject();
+    for(int i=0;i<obj->getProperties().size();++i) {
+        auto k=obj->getProperties().getName(i);
+        require(k==juce::Identifier("initial")||k==juce::Identifier("events"),"unknown plan property");
+    }
+    const auto& params=p.getParameters();
+    std::vector<ParameterChange> changes;
+    auto read=[&](const char* key,bool scheduled) {
+        if(!obj->hasProperty(key)) return;
+        auto items=obj->getProperty(key);
+        require(items.isArray(),"plan section must be array");
+        for(const auto& item:*items.getArray()) {
+            require(changes.size()<10000,"too many parameter changes");
+            require(item.isObject(),"change must be object");
+            auto* spec=item.getDynamicObject();
+            for(int i=0;i<spec->getProperties().size();++i) {
+                auto k=spec->getProperties().getName(i);
+                require(k==juce::Identifier("index")||k==juce::Identifier("name")||k==juce::Identifier("value")||(scheduled&&k==juce::Identifier("sample")),"unknown change property");
+            }
+            const bool byIndex=spec->hasProperty("index"),byName=spec->hasProperty("name");
+            require(byIndex!=byName,"specify exactly one parameter name or index");
+            int index=-1;
+            if(byIndex) index=exactInt(spec->getProperty("index"),0,params.size()-1);
+            else {
+                auto name=spec->getProperty("name");
+                require(name.isString()&&name.toString().isNotEmpty(),"invalid parameter name");
+                for(int i=0;i<params.size();++i) if(params[i]->getName(256)==name.toString()) {
+                    require(index<0,"ambiguous parameter name; use index");
+                    index=i;
+                }
+                require(index>=0,"parameter name not found");
+            }
+            require(params[index]->isAutomatable(),"parameter is not automatable");
+            auto v=spec->getProperty("value");
+            require(v.isInt()||v.isInt64()||v.isDouble(),"normalized value must be numeric");
+            double value=double(v);
+            require(std::isfinite(value)&&value>=0&&value<=1,"normalized value outside [0,1]");
+            int sample=scheduled?exactInt(spec->getProperty("sample"),0,frames-1):0;
+            changes.push_back({sample,index,float(value)});
+        }
+    };
+    read("initial",false); read("events",true);
+    std::stable_sort(changes.begin(),changes.end(),[](const auto& a,const auto& b){return a.sample<b.sample;});
+    for(size_t i=0;i<changes.size();++i) for(size_t j=i+1;j<changes.size()&&changes[j].sample==changes[i].sample;++j)
+        require(changes[i].index!=changes[j].index,"duplicate change at same sample");
+    return changes;
+}
+static void printJson(const char* tag,const juce::var& value) {
+    std::cout<<tag<<" "<<juce::JSON::toString(value,true)<<std::endl;
 }
 int main(int argc,char** argv) {
     try {
@@ -81,10 +167,26 @@ int main(int argc,char** argv) {
         fx->setNonRealtime(true);
         fx->setRateAndBufferSizeDetails(rate,block);
         fx->prepareToPlay(rate,block);
+        printJson("PARAMETERS_INITIAL",parameterSnapshot(*fx));
+        const auto changes=readPlan(*fx,frames);
+        size_t nextChange=0;
         juce::AudioBuffer<float> result(2,frames); result.clear();
         int channels=std::max(2,fx->getTotalNumInputChannels());
-        for(int start=0;start<frames;start+=block) {
+        for(int start=0;start<frames;) {
+            while(nextChange<changes.size()&&changes[nextChange].sample==start) {
+                const auto& event=changes[nextChange++];
+                auto* param=fx->getParameters()[event.index];
+                param->setValueNotifyingHost(event.value);
+                auto* record=new juce::DynamicObject();
+                record->setProperty("sample",start);
+                record->setProperty("index",event.index);
+                record->setProperty("requested",double(event.value));
+                record->setProperty("readback",double(param->getValue()));
+                printJson("PARAMETER_CHANGE",juce::var(record));
+            }
             int n=std::min(block,frames-start);
+            if(nextChange<changes.size()) n=std::min(n,changes[nextChange].sample-start);
+            require(n>0,"invalid automation segment");
             juce::AudioBuffer<float> b(channels,n); b.clear();
             juce::MidiBuffer midi;
             if(externalInput) {
@@ -97,7 +199,10 @@ int main(int argc,char** argv) {
             }
             fx->processBlock(b,midi);
             for(int c=0;c<2;++c) result.copyFrom(c,start,b,c,0,n);
+            start+=n;
         }
+        require(nextChange==changes.size(),"unapplied parameter events");
+        printJson("PARAMETERS_FINAL",parameterSnapshot(*fx));
         double sum=0;
         for(int c=0;c<2;++c) for(int i=0;i<frames;++i) {
             float x=result.getSample(c,i); require(std::isfinite(x),"nonfinite output"); sum+=double(x)*x;
