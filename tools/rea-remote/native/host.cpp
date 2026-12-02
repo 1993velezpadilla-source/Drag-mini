@@ -63,12 +63,16 @@ int main(int argc,char** argv) {
             auto* format=manager.getFormat(i);
             if(format->fileMightContainThisPluginType(path)) format->findAllTypesForFile(descriptions,path);
         }
+        const auto wanted=juce::SystemStats::getEnvironmentVariable("REA_PLUGIN_CLASS",{});
         juce::PluginDescription* selected=nullptr;
-        for(auto* d: descriptions) if(d->isInstrument==(kind=="instrument")) {
-            require(selected==nullptr,"ambiguous plugin classes; explicit class selection required");
+        for(auto* d: descriptions) {
+            std::cout<<"CLASS name="<<d->name<<" uid="<<d->uniqueId<<" instrument="<<d->isInstrument<<std::endl;
+            if(d->isInstrument!=(kind=="instrument") || (wanted.isNotEmpty() && d->name!=wanted)) continue;
+            require(selected==nullptr,"ambiguous plugin classes; set REA_PLUGIN_CLASS to exact name");
             selected=d;
         }
         require(selected!=nullptr,"no matching plugin class");
+        std::cout<<"SELECTED name="<<selected->name<<" uid="<<selected->uniqueId<<std::endl;
         juce::String error;
         auto fx=manager.createPluginInstance(*selected,rate,block,error);
         if(!fx) throw std::runtime_error(error.toStdString());
