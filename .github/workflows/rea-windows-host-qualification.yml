@@ -1,0 +1,68 @@
+name: REA Windows VST3 host qualification
+on:
+  push:
+    branches: [tools/kindria-rea-portable]
+    paths: ['.github/workflows/rea-windows-host-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install REA Audio V0.8.1 host dependencies
+        run: python -m pip install pedalboard==0.9.23 numpy==2.3.5 soundfile==0.13.1
+      - name: Build public Steinberg reference VST3
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch v3.8.0_build_66 --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git sdk
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake -S sdk -B build -G "Visual Studio 17 2022" -A x64 -DSMTG_ENABLE_VST3_PLUGIN_EXAMPLES=ON -DSMTG_ENABLE_VST3_HOSTING_EXAMPLES=OFF -DSMTG_ENABLE_VSTGUI_SUPPORT=ON -DSMTG_CREATE_PLUGIN_LINK=OFF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build --config Release --target again --parallel 4
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $bundle = Get-ChildItem build -Recurse -Directory -Filter again.vst3 | Select-Object -First 1
+          if (-not $bundle) { throw "Reference VST3 bundle missing" }
+          "REFERENCE_VST3=$($bundle.FullName)" >> $env:GITHUB_ENV
+      - name: Qualify actual VST3 processing on Windows
+        shell: pwsh
+        run: |
+          @'
+          import os, platform, json, hashlib, pathlib
+          import numpy as np
+          import pedalboard as pb
+          import soundfile as sf
+          assert platform.system() == "Windows"
+          assert platform.machine().lower() in ("amd64", "x86_64")
+          path = pathlib.Path(os.environ["REFERENCE_VST3"])
+          out = pathlib.Path("evidence")
+          out.mkdir()
+          rows = []
+          for rate in (44100, 48000):
+              for block in (128, 512):
+                  fx = pb.load_plugin(str(path), initialization_timeout=30)
+                  assert fx.is_effect and not fx.is_instrument
+                  t = np.arange(rate, dtype=np.float64) / rate
+                  x = np.stack([0.1*np.sin(2*np.pi*1000*t), 0.08*np.sin(2*np.pi*700*t)]).astype(np.float32)
+                  y = np.asarray(fx.process(x, rate, buffer_size=block, reset=True), dtype=np.float32)
+                  assert y.shape == x.shape and np.isfinite(y).all()
+                  assert np.sqrt(np.mean(y*y)) > 1e-6, "silent reference output"
+                  wav = out / f"reference-{rate}-{block}.wav"
+                  sf.write(wav, y.T, rate, subtype="FLOAT")
+                  rows.append(dict(rate=rate, buffer=block, frames=y.shape[1], rms=float(np.sqrt(np.mean(y*y))), parameters={k:float(v.raw_value) for k,v in fx.parameters.items()}, sha256=hashlib.sha256(wav.read_bytes()).hexdigest()))
+          report = dict(scope="public SDK reference only; not UAD or FabFilter; not full REA campaign", platform=platform.platform(), pedalboard=pb.__version__, results=rows)
+          (out/"host-qualification.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+          print(json.dumps(report, indent=2))
+          '@ | Set-Content -Encoding utf8 qualify.py
+          python qualify.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rea-windows-host-reference
+          path: evidence/
+          if-no-files-found: warn
