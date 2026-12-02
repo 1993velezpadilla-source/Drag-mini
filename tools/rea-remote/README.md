@@ -33,3 +33,7 @@ No commercial binaries, presets, credentials or license tokens belong in this pu
 ## Known failure
 
 The original Windows render was rejected because both reference bundles contain multiple processing classes. The corrected workflow selects AGain VST3 and Note Expression Synth explicitly. Render qualification must be confirmed by actual logs and artifacts.
+
+## Verified milestone — Windows reference rendering
+
+Commit bd9c965826d00e21396fad48fb1e37245cdd60c3, run https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/46970578151, job 143783756418: success. Actual JUCE native host rendered AGain VST3 and Note Expression Synth (four configurations each: 44100/48000 Hz, 128/512 frames). Both SDK validator runs reported 94/94. Independent WAV/MIDI audit reported 8/8. Reference artifact ID 15655476391, digest sha256:1adf808ac8cf55966cae728115c0ab86503642e7979661122faaef9b10ac293b. The earlier ambiguity failure is resolved for these two explicit class names. External input WAV, packaged executable and commercial plugin authorization are separate gates; no universal format certification is implied.
