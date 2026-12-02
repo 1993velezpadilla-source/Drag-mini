@@ -1,0 +1,69 @@
+name: REA Audio Unit macOS qualification
+on:
+  push:
+    branches: [tools/kindria-rea-portable]
+    paths:
+      - '.github/workflows/rea-au-macos.yml'
+      - 'tools/rea-remote/au/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  au:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile native Audio Unit adapter
+        run: clang++ -std=c++17 -O2 -Wall -Wextra tools/rea-remote/au/host.cpp -framework AudioToolbox -framework CoreFoundation -o rea-au
+      - name: Render Apple low-pass reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          uname -m | tee evidence/architecture.txt
+          for rate in 44100 48000; do
+            for block in 128 512; do
+              for cutoff in 500 10000; do
+                name="$rate-$block-$cutoff"
+                ./rea-au lpas appl "$rate" "$block" "evidence/$name.wav" "0=$cutoff" | tee "evidence/$name.txt"
+              done
+            done
+          done
+          python3 - <<'PY'
+          import pathlib, math, struct, hashlib, json
+          result=[]
+          for p in sorted(pathlib.Path("evidence").glob("*.wav")):
+              rate,block,cutoff=map(int,p.stem.split("-"))
+              b=p.read_bytes()
+              assert len(b)==56+rate*8 and b[:4]==b"RIFF" and b[48:52]==b"data"
+              assert struct.unpack_from("<I",b,24)[0]==rate
+              samples=list(struct.iter_unpack("<ff",b[56:]))[rate//4:]
+              assert all(math.isfinite(l) and math.isfinite(r) for l,r in samples)
+              left=math.sqrt(sum(l*l for l,r in samples)/len(samples))
+              right=math.sqrt(sum(r*r for l,r in samples)/len(samples))
+              assert left>0.03
+              log=p.with_suffix(".txt").read_text().splitlines()
+              assert any(line.startswith("READBACK ") and abs(float(line.split()[1])-cutoff)<0.1 for line in log)
+              result.append(dict(rate=rate,block=block,cutoff=cutoff,left_rms=left,right_rms=right,sha256=hashlib.sha256(b).hexdigest()))
+          assert len(result)==8
+          for rate in (44100,48000):
+              for block in (128,512):
+                  low,high=sorted((r for r in result if r["rate"]==rate and r["block"]==block),key=lambda r:r["cutoff"])
+                  assert low["right_rms"]<high["right_rms"]*0.2,(low,high)
+                  assert high["right_rms"]>0.02,high
+          pathlib.Path("evidence/audit.json").write_text(json.dumps(result,indent=2))
+          print("8/8 Audio Unit reference captures PASS")
+          PY
+          if ./rea-au lpas appl 44100 128 evidence/invalid.wav 0=-1; then exit 1; fi
+          if ./rea-au lpas appl 44100 128 evidence/unknown.wav 999999=1; then exit 1; fi
+          if ./rea-au zzzz appl 44100 128 evidence/missing.wav -; then exit 1; fi
+          test ! -e evidence/invalid.wav && test ! -e evidence/unknown.wav && test ! -e evidence/missing.wav
+          echo "3/3 Audio Unit rejection checks PASS"
+          shasum -a 256 rea-au > evidence/host.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rea-au-macos-evidence
+          path: evidence/
+          if-no-files-found: warn
