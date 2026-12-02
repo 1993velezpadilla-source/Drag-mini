@@ -6,6 +6,7 @@ on:
       - '.github/workflows/rea-native-host.yml'
       - 'tools/rea-remote/native/**'
       - 'tools/rea-remote/audit_native.py'
+      - 'tools/rea-remote/test_parameters.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -94,6 +95,12 @@ jobs:
           # The last native command deliberately returned nonzero.
           # All expected rejection assertions have passed.
           exit 0
+      - name: Verify actual VST3 parameter control and scheduled automation
+        shell: pwsh
+        run: |
+          $bundle = Get-ChildItem ref-build -Recurse -Directory -Filter again.vst3 | Select-Object -First 1
+          if (-not $bundle) { throw "AGain bundle missing" }
+          python tools/rea-remote/test_parameters.py --host "$env:REA_NATIVE_HOST" --plugin "$($bundle.FullName)" --evidence evidence/parameters
       - name: Independent audit of native reference captures
         if: always()
         shell: pwsh
