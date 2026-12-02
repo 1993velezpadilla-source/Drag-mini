@@ -91,6 +91,9 @@ jobs:
           & $env:REA_NATIVE_HOST $bundle.FullName effect 44100 128 probe.wav probe.wav
           if ($LASTEXITCODE -eq 0 -or (Get-FileHash probe.wav).Hash -ne $before) { throw "Source overwrite protection failed" }
           '3/3 external probe checks PASS' | Set-Content evidence/external-check.txt
+          # The last native command deliberately returned nonzero.
+          # All expected rejection assertions have passed.
+          exit 0
       - name: Independent audit of native reference captures
         if: always()
         shell: pwsh
