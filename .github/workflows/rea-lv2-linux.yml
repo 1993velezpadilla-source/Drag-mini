@@ -1,0 +1,96 @@
+name: REA LV2 Linux qualification
+on:
+  push:
+    branches: [tools/kindria-rea-portable]
+    paths:
+      - '.github/workflows/rea-lv2-linux.yml'
+      - 'tools/rea-remote/lv2/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lv2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LV2 host dependencies
+        run: sudo apt-get update && sudo apt-get install -y liblilv-dev lv2-dev
+      - name: Compile adapter
+        run: g++ -std=c++17 -O2 -Wall -Wextra tools/rea-remote/lv2/host.cpp $(pkg-config --cflags --libs lilv-0) -o rea-lv2
+      - name: Build independent stereo gain reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p fixtures/rea-gain.lv2 evidence
+          cat > fixtures/rea-gain.lv2/gain.c <<'EOF'
+          #include <lv2/core/lv2.h>
+          #include <stdlib.h>
+          typedef struct {const float *inL,*inR,*gain; float *outL,*outR;} Gain;
+          static LV2_Handle create(const LV2_Descriptor*d,double rate,const char*path,const LV2_Feature*const*f){(void)d;(void)rate;(void)path;(void)f;return calloc(1,sizeof(Gain));}
+          static void connect(LV2_Handle h,uint32_t p,void*v){Gain*g=h;switch(p){case 0:g->inL=v;break;case 1:g->inR=v;break;case 2:g->outL=v;break;case 3:g->outR=v;break;case 4:g->gain=v;break;}}
+          static void run(LV2_Handle h,uint32_t n){Gain*g=h;for(uint32_t i=0;i<n;++i){g->outL[i]=g->inL[i]*(*g->gain);g->outR[i]=g->inR[i]*(*g->gain);}}
+          static void destroy(LV2_Handle h){free(h);}
+          static const LV2_Descriptor d={"urn:rea:reference:stereo-gain",create,connect,0,run,0,destroy,0};
+          LV2_SYMBOL_EXPORT const LV2_Descriptor* lv2_descriptor(uint32_t i){return i==0?&d:0;}
+          EOF
+          cat > fixtures/rea-gain.lv2/manifest.ttl <<'EOF'
+          @prefix lv2: <http://lv2plug.in/ns/lv2core#> .
+          @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+          <urn:rea:reference:stereo-gain> a lv2:Plugin ; lv2:binary <gain.so> ; rdfs:seeAlso <gain.ttl> .
+          EOF
+          cat > fixtures/rea-gain.lv2/gain.ttl <<'EOF'
+          @prefix lv2: <http://lv2plug.in/ns/lv2core#> .
+          @prefix doap: <http://usefulinc.com/ns/doap#> .
+          <urn:rea:reference:stereo-gain> a lv2:Plugin, lv2:AmplifierPlugin ;
+            doap:name "REA Stereo Gain Reference" ;
+            lv2:port
+              [ a lv2:InputPort, lv2:AudioPort ; lv2:index 0 ; lv2:symbol "in_l" ; lv2:name "Left Input" ],
+              [ a lv2:InputPort, lv2:AudioPort ; lv2:index 1 ; lv2:symbol "in_r" ; lv2:name "Right Input" ],
+              [ a lv2:OutputPort, lv2:AudioPort ; lv2:index 2 ; lv2:symbol "out_l" ; lv2:name "Left Output" ],
+              [ a lv2:OutputPort, lv2:AudioPort ; lv2:index 3 ; lv2:symbol "out_r" ; lv2:name "Right Output" ],
+              [ a lv2:InputPort, lv2:ControlPort ; lv2:index 4 ; lv2:symbol "gain" ; lv2:name "Gain" ; lv2:default 1.0 ; lv2:minimum 0.0 ; lv2:maximum 2.0 ] .
+          EOF
+          cc -std=c11 -shared -fPIC -O2 fixtures/rea-gain.lv2/gain.c -o fixtures/rea-gain.lv2/gain.so
+      - name: Render and verify actual LV2 plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LV2_PATH="$PWD/fixtures"
+          for rate in 44100 48000; do
+            for block in 128 512; do
+              for gain in 0.5 1.5; do
+                name="$rate-$block-$gain"
+                ./rea-lv2 urn:rea:reference:stereo-gain "$rate" "$block" "evidence/$name.wav" "gain=$gain" | tee "evidence/$name.txt"
+              done
+            done
+          done
+          python - <<'PY'
+          import pathlib, math, struct, hashlib, json
+          result=[]
+          for p in sorted(pathlib.Path("evidence").glob("*.wav")):
+              rate,block,gain=p.stem.split("-")
+              rate,block,gain=int(rate),int(block),float(gain)
+              b=p.read_bytes()
+              assert len(b)==56+rate*8 and b[:4]==b"RIFF" and b[48:52]==b"data"
+              assert struct.unpack_from("<I",b,24)[0]==rate
+              samples=list(struct.iter_unpack("<ff",b[56:]))
+              error=max(max(abs(l-gain*.1*math.sin(2*math.pi*1000*i/rate)),abs(r-gain*.08*math.sin(2*math.pi*700*i/rate))) for i,(l,r) in enumerate(samples))
+              assert error<1e-6,(p,error)
+              result.append(dict(rate=rate,block=block,gain=gain,max_error=error,sha256=hashlib.sha256(b).hexdigest()))
+          assert len(result)==8
+          pathlib.Path("evidence/audit.json").write_text(json.dumps(result,indent=2))
+          print("8/8 real LV2 reference captures PASS")
+          PY
+          if ./rea-lv2 urn:rea:reference:stereo-gain 44100 128 evidence/invalid.wav gain=3; then exit 1; fi
+          if ./rea-lv2 urn:rea:reference:stereo-gain 44100 128 evidence/unknown.wav bogus=1; then exit 1; fi
+          if ./rea-lv2 urn:rea:missing 44100 128 evidence/missing.wav -; then exit 1; fi
+          test ! -e evidence/invalid.wav && test ! -e evidence/unknown.wav && test ! -e evidence/missing.wav
+          echo "3/3 LV2 rejection checks PASS"
+          sha256sum rea-lv2 > evidence/host.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rea-lv2-linux-evidence
+          path: evidence/
+          if-no-files-found: warn
