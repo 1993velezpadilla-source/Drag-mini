@@ -1,0 +1,35 @@
+# REA Remote Native Host — shared workstation contract
+
+This is the common remote audio-host layer for REA, not a plugin-specific implementation.
+
+## Qualification gates
+
+- Windows x64: build JUCE host, validate public reference bundles, explicitly select a processing class, render at 44.1/48 kHz and 128/512 frames.
+- Independently inspect resulting WAVs, MIDI-triggered output, RMS and SHA-256.
+- Test external stereo WAV probes separately, including rejection of wrong sample rate and source overwrite.
+- Do not mark commercial plugins validated merely because the public reference passes.
+
+## Shared interface
+
+`rea-native-host <plugin-path> <effect|instrument> <44100|48000> <128|512> <output.wav> [input.wav]`
+
+Set environment variable `REA_PLUGIN_CLASS` to the exact class name when a bundle has multiple classes. The program prints the discovered names and UIDs. Ambiguity is an error. The optional external input is currently stereo WAV only (up to 120 seconds), with no implicit sample-rate conversion. Instruments currently receive a fixed test note, not arbitrary MIDI files.
+
+## Compatibility scope
+
+VST3 Windows x64 is the active qualification target. AU macOS is configured but untested. VST2, CLAP, LV2, AUv3 and AAX remain separate adapter work. ARA, arbitrary MIDI, multibus/sidechain routing, parameter automation and GUI interaction are not qualified by this host.
+
+## Sharing with APEX chats
+
+- Base REA Portable and Audio Universal v0.8.1 are in Library / REA Portable.
+- Source of remote host and CI: this branch, tools/rea-remote and .github/workflows/rea-native-host.yml.
+- Download the CI executable artifact only for the exact commit and OS that produced it; check its manifest before use.
+- Feed authorized plugin captures into the existing REA audio analysis commands. Do not treat synthetic signals or SDK reference results as measurements of UAD or FabFilter.
+
+## Commercial references
+
+No commercial binaries, presets, credentials or license tokens belong in this public repository or its CI artifacts. Only public SDK references run on public CI. A commercial plugin requires an authorized, compatible execution environment; the repository does not establish that license or environment. No license bypass.
+
+## Known failure
+
+The original Windows render was rejected because both reference bundles contain multiple processing classes. The corrected workflow selects AGain VST3 and Note Expression Synth explicitly. Render qualification must be confirmed by actual logs and artifacts.
