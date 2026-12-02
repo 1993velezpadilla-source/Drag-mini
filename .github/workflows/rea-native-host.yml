@@ -7,6 +7,8 @@ on:
       - 'tools/rea-remote/native/**'
       - 'tools/rea-remote/audit_native.py'
       - 'tools/rea-remote/test_parameters.py'
+      - 'tools/rea-remote/parameter_sweep.py'
+      - 'tools/rea-remote/run_parameter_sweep.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -101,6 +103,12 @@ jobs:
           $bundle = Get-ChildItem ref-build -Recurse -Directory -Filter again.vst3 | Select-Object -First 1
           if (-not $bundle) { throw "AGain bundle missing" }
           python tools/rea-remote/test_parameters.py --host "$env:REA_NATIVE_HOST" --plugin "$($bundle.FullName)" --evidence evidence/parameters
+      - name: Execute reference parameter sweep and verify gain response
+        shell: pwsh
+        run: |
+          $bundle = Get-ChildItem ref-build -Recurse -Directory -Filter again.vst3 | Select-Object -First 1
+          if (-not $bundle) { throw "AGain bundle missing" }
+          python tools/rea-remote/run_parameter_sweep.py --host "$env:REA_NATIVE_HOST" --plugin "$($bundle.FullName)" --class "AGain VST3" --name Gain --rate 44100 --block 128 --output evidence/sweep --reference-gain
       - name: Independent audit of native reference captures
         if: always()
         shell: pwsh
