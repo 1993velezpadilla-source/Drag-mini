@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/rea-native-host.yml'
       - 'tools/rea-remote/native/**'
+      - 'tools/rea-remote/audit_native.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,11 +46,12 @@ jobs:
           $failed = $false
           $validator = Get-ChildItem ref-build -Recurse -File -Filter validator.exe | Select-Object -First 1
           if (-not $validator) { throw "SDK validator missing" }
-          foreach ($case in @(@{target='again';kind='effect'},@{target='note-expression-synth';kind='instrument'})) {
+          foreach ($case in @(@{target='again';kind='effect';class='AGain VST3'},@{target='note-expression-synth';kind='instrument';class='Note Expression Synth'})) {
             $bundle = Get-ChildItem ref-build -Recurse -Directory -Filter "$($case.target).vst3" | Select-Object -First 1
             if (-not $bundle) { Write-Host "Missing $($case.target)"; $failed=$true; continue }
             & $validator.FullName $bundle.FullName 2>&1 | Tee-Object "evidence/$($case.kind)-validator.txt"
             if ($LASTEXITCODE -ne 0) { $failed=$true }
+            $env:REA_PLUGIN_CLASS = $case.class
             foreach ($rate in @(44100,48000)) {
               foreach ($block in @(128,512)) {
                 $name="$($case.kind)-$rate-$block"
