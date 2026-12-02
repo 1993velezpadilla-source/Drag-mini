@@ -14,6 +14,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Self-test independent evidence auditor
+        run: python tools/rea-remote/audit_native.py --self-test
       - name: Compile REA native host
         shell: pwsh
         run: |
@@ -55,6 +60,12 @@ jobs:
           }
           Get-ChildItem evidence -File | Get-FileHash -Algorithm SHA256 | ConvertTo-Json | Set-Content evidence/sha256.json
           if ($failed) { throw "One or more native reference tests failed" }
+      - name: Independent audit of native reference captures
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path evidence)) { New-Item -ItemType Directory evidence | Out-Null }
+          python tools/rea-remote/audit_native.py --evidence evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
