@@ -1,0 +1,66 @@
+name: REA CLAP Linux qualification
+on:
+  push:
+    branches: [tools/kindria-rea-portable]
+    paths:
+      - '.github/workflows/rea-clap-linux.yml'
+      - 'tools/rea-remote/clap/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  clap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned public CLAP headers
+        run: git clone --depth 1 --branch 1.2.2 https://github.com/free-audio/clap.git clap-sdk
+      - name: Build adapter and independent reference
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Iclap-sdk/include tools/rea-remote/clap/host.cpp -ldl -o rea-clap
+          g++ -std=c++17 -O2 -shared -fPIC -Iclap-sdk/include tools/rea-remote/clap/reference.cpp -o rea-gain.clap
+      - name: Render and audit actual CLAP reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          for rate in 44100 48000; do
+            for block in 128 512; do
+              for gain in 0.5 1.5; do
+                name="$rate-$block-$gain"
+                ./rea-clap ./rea-gain.clap org.rea.reference.gain "$rate" "$block" "evidence/$name.wav" "7=$gain" | tee "evidence/$name.txt"
+              done
+            done
+          done
+          python - <<'PY'
+          import pathlib, math, struct, hashlib, json
+          result=[]
+          for p in sorted(pathlib.Path("evidence").glob("*.wav")):
+              rate,block,gain=p.stem.split("-")
+              rate,block,gain=int(rate),int(block),float(gain)
+              b=p.read_bytes()
+              assert len(b)==56+rate*8 and b[:4]==b"RIFF" and b[48:52]==b"data"
+              assert struct.unpack_from("<I",b,24)[0]==rate
+              samples=list(struct.iter_unpack("<ff",b[56:]))
+              error=max(max(abs(l-gain*.1*math.sin(2*math.pi*1000*i/rate)),abs(r-gain*.08*math.sin(2*math.pi*700*i/rate))) for i,(l,r) in enumerate(samples))
+              assert error<1e-6,(p,error)
+              log=p.with_suffix(".txt").read_text().splitlines()
+              assert any(line.startswith("READBACK ") and abs(float(line.split()[1])-gain)<1e-9 for line in log)
+              result.append(dict(rate=rate,block=block,gain=gain,max_error=error,sha256=hashlib.sha256(b).hexdigest()))
+          assert len(result)==8
+          pathlib.Path("evidence/audit.json").write_text(json.dumps(result,indent=2))
+          print("8/8 real CLAP reference captures PASS")
+          PY
+          if ./rea-clap ./rea-gain.clap org.rea.reference.gain 44100 128 evidence/invalid.wav 7=3; then exit 1; fi
+          if ./rea-clap ./rea-gain.clap org.rea.reference.gain 44100 128 evidence/unknown.wav 999=1; then exit 1; fi
+          if ./rea-clap ./rea-gain.clap org.rea.missing 44100 128 evidence/missing.wav -; then exit 1; fi
+          test ! -e evidence/invalid.wav && test ! -e evidence/unknown.wav && test ! -e evidence/missing.wav
+          echo "3/3 CLAP rejection checks PASS"
+          sha256sum rea-clap rea-gain.clap > evidence/binaries.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rea-clap-linux-evidence
+          path: evidence/
+          if-no-files-found: warn
