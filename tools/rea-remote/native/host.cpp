@@ -111,6 +111,52 @@ static std::vector<ParameterChange> readPlan(juce::AudioProcessor& p,int frames)
 static void printJson(const char* tag,const juce::var& value) {
     std::cout<<tag<<" "<<juce::JSON::toString(value,true)<<std::endl;
 }
+// Capture the main stereo path explicitly. Auxiliary buses must be
+// disabled, rather than silently treating extra inputs as main channels.
+static juce::var busSnapshot(juce::AudioProcessor& p) {
+    juce::Array<juce::var> rows;
+    for(bool input: {true,false}) {
+        for(int i=0;i<p.getBusCount(input);++i) {
+            auto* bus=p.getBus(input,i);
+            auto* row=new juce::DynamicObject();
+            row->setProperty("input",input);
+            row->setProperty("index",i);
+            row->setProperty("name",bus->getName());
+            row->setProperty("channels",bus->getNumberOfChannels());
+            row->setProperty("enabled",bus->isEnabled());
+            rows.add(juce::var(row));
+        }
+    }
+    return juce::var(rows);
+}
+static void requireStereoEffect(juce::AudioProcessor& p) {
+    const auto layout=p.getBusesLayout();
+    require(layout.inputBuses.size()>0 && layout.outputBuses.size()>0,
+            "effect requires main input and output buses");
+    require(layout.inputBuses[0]==juce::AudioChannelSet::stereo()
+            && layout.outputBuses[0]==juce::AudioChannelSet::stereo(),
+            "effect did not retain main stereo layout");
+    require(p.getTotalNumInputChannels()==2 && p.getTotalNumOutputChannels()==2,
+            "effect retained extra active channels");
+    for(int i=1;i<layout.inputBuses.size();++i)
+        require(layout.inputBuses[i].isDisabled(),"auxiliary input still active");
+    for(int i=1;i<layout.outputBuses.size();++i)
+        require(layout.outputBuses[i].isDisabled(),"auxiliary output still active");
+}
+static void configureStereoEffect(juce::AudioProcessor& p) {
+    auto layout=p.getBusesLayout();
+    require(layout.inputBuses.size()>0 && layout.outputBuses.size()>0,
+            "effect requires main input and output buses");
+    layout.inputBuses.set(0,juce::AudioChannelSet::stereo());
+    layout.outputBuses.set(0,juce::AudioChannelSet::stereo());
+    for(int i=1;i<layout.inputBuses.size();++i)
+        layout.inputBuses.set(i,juce::AudioChannelSet::disabled());
+    for(int i=1;i<layout.outputBuses.size();++i)
+        layout.outputBuses.set(i,juce::AudioChannelSet::disabled());
+    if(p.getBusesLayout()!=layout)
+        require(p.setBusesLayout(layout),"plugin rejected stereo main-only layout");
+    requireStereoEffect(p);
+}
 static void scanClasses(juce::AudioPluginFormatManager& manager,
                         juce::OwnedArray<juce::PluginDescription>& descriptions,
                         const char* pluginPath) {
@@ -179,11 +225,14 @@ int main(int argc,char** argv) {
         juce::String error;
         auto fx=manager.createPluginInstance(*selected,rate,block,error);
         if(!fx) throw std::runtime_error(error.toStdString());
+        printJson("BUSES_INITIAL",busSnapshot(*fx));
+        if(kind=="effect") configureStereoEffect(*fx);
         require(fx->getTotalNumOutputChannels()==2,"reference requires stereo output");
-        if(kind=="effect") require(fx->getTotalNumInputChannels()==2,"reference requires stereo input");
         fx->setNonRealtime(true);
         fx->setRateAndBufferSizeDetails(rate,block);
         fx->prepareToPlay(rate,block);
+        if(kind=="effect") requireStereoEffect(*fx);
+        printJson("BUSES_CONFIGURED",busSnapshot(*fx));
         printJson("PARAMETERS_INITIAL",parameterSnapshot(*fx));
         const auto changes=readPlan(*fx,frames);
         size_t nextChange=0;
