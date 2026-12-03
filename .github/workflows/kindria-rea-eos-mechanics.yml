@@ -1,0 +1,83 @@
+name: Kindria REA public mechanics research
+on:
+  push:
+    branches: [tools/kindria-rea-portable]
+    paths: [.github/workflows/kindria-rea-eos-mechanics.yml]
+  pull_request:
+    branches: [tools/rea-portable-validation-base]
+    paths: [.github/workflows/kindria-rea-eos-mechanics.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    if: github.ref == 'refs/heads/tools/kindria-rea-portable' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'tools/kindria-rea-portable')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: my-forever-pet-rea-portable-linux-x64
+          run-id: 46671451407
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/portable
+      - name: Restore verified REA
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/evidence"
+          cd "$RUNNER_TEMP/portable"
+          sha256sum -c SHA256SUMS
+          tar -xzf my-forever-pet-rea-portable-linux-x64.tar.gz
+          echo "REA=$RUNNER_TEMP/portable/kindria-rea-portable/bin/rea" >> "$GITHUB_ENV"
+      - name: Build MIT licensed independent damage research tool
+        run: |
+          set -euo pipefail
+          git clone --recursive https://github.com/UsernameFodder/damage-eos.git "$RUNNER_TEMP/damage-eos"
+          cd "$RUNNER_TEMP/damage-eos"
+          git rev-parse HEAD > "$RUNNER_TEMP/evidence/source-commit.txt"
+          git submodule status --recursive > "$RUNNER_TEMP/evidence/submodules.txt"
+          cp LICENSE.txt "$RUNNER_TEMP/evidence/LICENSE.txt"
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fno-inline" -DCMAKE_EXE_LINKER_FLAGS="-no-pie"
+          cmake --build build --target damagecalc --parallel 2
+          test -x build/src/damagecalc
+          sha256sum build/src/damagecalc > "$RUNNER_TEMP/evidence/binary-sha256.txt"
+          nm -C --defined-only build/src/damagecalc > "$RUNNER_TEMP/evidence/symbols.txt"
+      - name: Use REA on compiled mechanics implementation
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/evidence"
+          bin="$RUNNER_TEMP/damage-eos/build/src/damagecalc"
+          "$REA" --version > "$out/rea-version.txt"
+          "$REA" doctor --provider ghidra --json > "$out/doctor.json"
+          "$REA" function "$bin" main --provider ghidra --json > "$out/main.json"
+          python3 -m json.tool "$out/main.json" >/dev/null
+          python3 - "$out" <<'PY'
+          import pathlib, re, sys
+          out = pathlib.Path(sys.argv[1])
+          names = ["calc_damage", "calc_type_based_damage_effects", "simulate_damage", "get_move_category", "move_not_physical"]
+          text = (out / "symbols.txt").read_text()
+          found = []
+          for name in names:
+              for line in text.splitlines():
+                  if re.search(r"\b" + name + r"\(", line) and re.match(r"^[0-9a-fA-F]+ [Tt] ", line):
+                      found.append((name, "0x" + line.split()[0]))
+                      break
+          if not any(name == "calc_damage" for name, addr in found):
+              raise SystemExit("calc_damage symbol unavailable")
+          (out / "targets.tsv").write_text("".join(name + "\t" + addr + "\n" for name, addr in found))
+          PY
+          while IFS=$'\t' read -r name address; do
+            if ! "$REA" function "$bin" "$address" --provider ghidra --json > "$out/$name.json"; then
+              "$REA" function "$bin" "$name" --provider ghidra --json > "$out/$name.json"
+            fi
+            python3 -m json.tool "$out/$name.json" >/dev/null
+          done < "$out/targets.tsv"
+          printf '%s\n' 'Independent MIT-licensed damage-eos reconstruction, not Nintendo executable, not VFX research and not Kindria runtime.' > "$out/SCOPE.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kindria-rea-eos-mechanics-evidence
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: error
+          retention-days: 90

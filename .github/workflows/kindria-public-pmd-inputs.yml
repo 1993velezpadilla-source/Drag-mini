@@ -1,0 +1,46 @@
+name: Kindria public PMD research inputs
+on:
+  push:
+    branches: [tools/kindria-rea-portable]
+    paths: [.github/workflows/kindria-public-pmd-inputs.yml]
+  pull_request:
+    branches: [tools/rea-portable-validation-base]
+    paths: [.github/workflows/kindria-public-pmd-inputs.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/tools/kindria-rea-portable' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'tools/kindria-rea-portable')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Download public research repositories without executing their code
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/research" "$RUNNER_TEMP/evidence"
+          cd "$RUNNER_TEMP/research"
+          for repository in UsernameFodder/pmdsky-debug SkyTemple/eos-move-effects SkyTemple/skytemple SkyTemple/skytemple-files tech-ticks/DreamNexus evandixon/Sky-Editor pret/pmd-sky; do
+            name="${repository##*/}"
+            git clone --depth 1 "https://github.com/$repository.git" "$name"
+            printf '%s\t%s\n' "$repository" "$(git -C "$name" rev-parse HEAD)" >> "$RUNNER_TEMP/evidence/source-commits.tsv"
+            git -C "$name" ls-files > "$RUNNER_TEMP/evidence/$name-files.txt"
+            find "$name" -maxdepth 1 -iname '*license*' -type f -print >> "$RUNNER_TEMP/evidence/license-paths.txt"
+          done
+      - name: Index technical documentation and symbol references
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/research"
+          for name in pmdsky-debug eos-move-effects skytemple skytemple-files DreamNexus Sky-Editor pmd-sky; do
+            git -C "$name" grep -ilE 'move.effect|move.animation|animation.table|charge.turn|damage.calc|target.range|waza|multi.hit|effect.bin' -- '*.md' '*.yml' '*.yaml' '*.h' '*.py' '*.cs' '*.c' '*.xml' '*.json' > "$RUNNER_TEMP/evidence/$name-relevant-files.txt" || test "$?" -eq 1
+          done
+          printf '%s\n' 'Public source repositories and file indexes only; no ROM downloads, no extracted game assets, no game binaries, no REA results in this collection job.' > "$RUNNER_TEMP/evidence/SCOPE.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kindria-public-pmd-research-index
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: error
+          retention-days: 90

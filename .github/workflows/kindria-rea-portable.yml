@@ -1,0 +1,104 @@
+name: My Forever Pet REA portable lab
+on:
+  push:
+    branches: [tools/kindria-rea-portable]
+    paths: [.github/workflows/kindria-rea-portable.yml]
+  pull_request:
+    branches: [tools/rea-portable-validation-base]
+    paths: [.github/workflows/kindria-rea-portable.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kindria-rea-portable
+  cancel-in-progress: false
+jobs:
+  portable:
+    if: github.ref == 'refs/heads/tools/kindria-rea-portable' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'tools/kindria-rea-portable')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Assemble isolated Linux x64 portable distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/kindria-rea-portable"
+          mkdir -p "$root/runtime/node" "$root/runtime/java" "$root/runtime/ghidra" "$root/runtime/npm" "$root/bin"
+          node_home="$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")"
+          cp -a "$node_home/." "$root/runtime/node/"
+          cp -a "$JAVA_HOME/." "$root/runtime/java/"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/ghidra.zip" https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
+          echo "2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67  $RUNNER_TEMP/ghidra.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/ghidra.zip" -d "$root/runtime/ghidra"
+          npm install --prefix "$root/runtime/npm" --no-audit --no-fund --save-exact rea-agents@6.10.1
+          npm ls --prefix "$root/runtime/npm" --all --json > "$root/dependencies.json"
+          cat > "$root/bin/rea" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          root="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+          export JAVA_HOME="$root/runtime/java"
+          export GHIDRA_INSTALL_DIR="$(find "$root/runtime/ghidra" -mindepth 1 -maxdepth 1 -type d -name 'ghidra_*' -print -quit)"
+          export PATH="$root/runtime/node/bin:$JAVA_HOME/bin:$PATH"
+          exec "$root/runtime/npm/node_modules/.bin/rea" "$@"
+          EOF
+          chmod +x "$root/bin/rea"
+          cat > "$root/README.txt" <<'EOF'
+          My Forever Pet REA Portable — Linux x86_64 / Ubuntu 24.04 compatible
+          REA 6.10.1, Ghidra 12.2, Temurin Java 25 and Node 24.
+          Extract archive, then run ./bin/rea --version or ./bin/rea doctor --provider ghidra --json.
+          No installation of Node, Java, REA or Ghidra should be needed after extraction.
+          Host Linux system libraries and shell utilities are still required.
+          Intended for analysis of owned or authorized binaries. No game code or third-party target binaries included.
+          EOF
+          "$root/runtime/node/bin/node" --version > "$root/runtime-versions.txt"
+          "$root/runtime/java/bin/java" -version >> "$root/runtime-versions.txt" 2>&1
+          "$root/bin/rea" --version >> "$root/runtime-versions.txt"
+      - name: Validate relocation and analyze a self-authored PE32 and PE32+ fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/kindria-rea-portable"
+          relocated="$RUNNER_TEMP/relocated-lab"
+          mv "$root" "$relocated"
+          mkdir -p "$relocated/evidence"
+          unset JAVA_HOME GHIDRA_INSTALL_DIR
+          "$relocated/bin/rea" --version | tee "$relocated/evidence/rea-version.txt"
+          "$relocated/bin/rea" doctor --provider ghidra --json | tee "$relocated/evidence/doctor.json"
+          python3 -m json.tool "$relocated/evidence/doctor.json" >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-i686 gcc-mingw-w64-x86-64
+          cat > "$RUNNER_TEMP/probe.c" <<'EOF'
+          __declspec(dllexport) int rea_probe(int x) { return x * 3 + 7; }
+          EOF
+          i686-w64-mingw32-gcc -shared -O0 -o "$RUNNER_TEMP/probe32.dll" "$RUNNER_TEMP/probe.c"
+          x86_64-w64-mingw32-gcc -shared -O0 -o "$RUNNER_TEMP/probe64.dll" "$RUNNER_TEMP/probe.c"
+          for bits in 32 64; do
+            "$relocated/bin/rea" function "$RUNNER_TEMP/probe$bits.dll" rea_probe --provider ghidra --json > "$relocated/evidence/probe$bits.json"
+            python3 -m json.tool "$relocated/evidence/probe$bits.json" >/dev/null
+            grep -q 'rea_probe' "$relocated/evidence/probe$bits.json"
+          done
+          mv "$relocated" "$root"
+          mkdir -p "$RUNNER_TEMP/dist"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/dist/my-forever-pet-rea-portable-linux-x64.tar.gz" kindria-rea-portable
+          cd "$RUNNER_TEMP/dist"
+          sha256sum my-forever-pet-rea-portable-linux-x64.tar.gz > SHA256SUMS
+          du -h my-forever-pet-rea-portable-linux-x64.tar.gz
+          stat -c "%s bytes" my-forever-pet-rea-portable-linux-x64.tar.gz | tee SIZE.txt
+          sha256sum -c SHA256SUMS
+          mkdir -p "$RUNNER_TEMP/archive-check"
+          tar -xzf my-forever-pet-rea-portable-linux-x64.tar.gz -C "$RUNNER_TEMP/archive-check"
+          env -u JAVA_HOME -u GHIDRA_INSTALL_DIR PATH=/usr/bin:/bin "$RUNNER_TEMP/archive-check/kindria-rea-portable/bin/rea" --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: my-forever-pet-rea-portable-linux-x64
+          path: ${{ runner.temp }}/dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 90

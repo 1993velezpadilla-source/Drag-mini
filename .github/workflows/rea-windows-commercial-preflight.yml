@@ -1,0 +1,47 @@
+name: REA Windows commercial reference preflight
+on:
+  push:
+    branches: [tools/kindria-rea-portable]
+    paths:
+      - '.github/workflows/rea-windows-commercial-preflight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - name: Inspect authorized reference availability without loading plugins
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $roots=@(
+            (Join-Path $env:CommonProgramFiles 'VST3'),
+            (Join-Path $env:LOCALAPPDATA 'Programs\Common\VST3'),
+            (Join-Path $env:LOCALAPPDATA 'VST3')
+          )
+          $found=@()
+          foreach($root in $roots){
+            if(Test-Path -LiteralPath $root){
+              $found+=@(Get-ChildItem -LiteralPath $root -Recurse -Filter 'uaudio_teletronix_la-2a_silver.vst3' -ErrorAction Stop)
+            }
+          }
+          $report=[ordered]@{
+            runner_os=$env:RUNNER_OS
+            runner_arch=$env:RUNNER_ARCH
+            image_os=$env:ImageOS
+            windows_version=[Environment]::OSVersion.VersionString
+            silver_candidates=$found.Count
+            commercial_execution='not_attempted'
+            authorization='not_verified'
+            status=if($found.Count -eq 0){'blocked_missing_installed_reference'}else{'reference_present_authorization_required'}
+          }
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          $report | ConvertTo-Json | Set-Content evidence/preflight.json
+          $report | ConvertTo-Json
+          # Do not load, upload, retrieve or authorize commercial binaries in public CI.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rea-windows-commercial-preflight
+          path: evidence/preflight.json

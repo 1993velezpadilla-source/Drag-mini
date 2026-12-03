@@ -1,0 +1,163 @@
+name: REA native host qualification
+on:
+  push:
+    branches: [tools/kindria-rea-portable]
+    paths:
+      - '.github/workflows/rea-native-host.yml'
+      - 'tools/rea-remote/native/**'
+      - 'tools/rea-remote/audit_native.py'
+      - 'tools/rea-remote/test_parameters.py'
+      - 'tools/rea-remote/test_external_automation.py'
+      - 'tools/rea-remote/test_bus_layout.py'
+      - 'tools/rea-remote/test_sidechain_capture.py'
+      - 'tools/rea-remote/parameter_sweep.py'
+      - 'tools/rea-remote/run_parameter_sweep.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-native:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Self-test independent evidence auditor
+        run: python tools/rea-remote/audit_native.py --self-test
+      - name: Compile REA native host
+        shell: pwsh
+        run: |
+          cmake -S tools/rea-remote/native -B native-build -G "Visual Studio 17 2022" -A x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build native-build --config Release --target rea-native-host --parallel 4
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = Get-ChildItem native-build -Recurse -File -Filter rea-native-host.exe | Select-Object -First 1
+          if (-not $exe) { throw "Native host executable missing" }
+          "REA_NATIVE_HOST=$($exe.FullName)" >> $env:GITHUB_ENV
+      - name: Package exact Windows host binary
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force host-package | Out-Null
+          Copy-Item $env:REA_NATIVE_HOST host-package/rea-native-host.exe
+          $hash = (Get-FileHash host-package/rea-native-host.exe -Algorithm SHA256).Hash.ToLower()
+          @{commit=$env:GITHUB_SHA;platform='windows-x64';sha256=$hash;qualification='compiled-only; consult reference evidence'} | ConvertTo-Json | Set-Content host-package/manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rea-native-host-windows-x64
+          path: host-package/
+      - name: Build and validate public VST3 references
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch v3.8.0_build_66 --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git sdk
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake -S sdk -B ref-build -G "Visual Studio 17 2022" -A x64 -DSMTG_ENABLE_VST3_PLUGIN_EXAMPLES=ON -DSMTG_ENABLE_VST3_HOSTING_EXAMPLES=ON -DSMTG_ENABLE_VSTGUI_SUPPORT=ON -DSMTG_CREATE_PLUGIN_LINK=OFF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build ref-build --config Release --target validator again note-expression-synth --parallel 4
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify explicit VST3 class inventory
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          foreach ($case in @(@{target='again';class='AGain VST3';instrument=0},@{target='note-expression-synth';class='Note Expression Synth';instrument=1})) {
+            $bundle = Get-ChildItem ref-build -Recurse -Directory -Filter "$($case.target).vst3" | Select-Object -First 1
+            if (-not $bundle) { throw "Reference bundle missing" }
+            $lines = @(& $env:REA_NATIVE_HOST --list-classes $bundle.FullName)
+            if ($LASTEXITCODE -ne 0) { throw "Inventory failed" }
+            $lines | Set-Content "evidence/inventory-$($case.target).txt"
+            $lines | Write-Host
+            $pattern = '^CLASS name=' + [regex]::Escape($case.class) + ' uid=-?\d+ instrument=' + $case.instrument + '$'
+            if (@($lines | Where-Object { $_ -match $pattern }).Count -ne 1) { throw "Expected class not uniquely identified" }
+            if (@($lines | Where-Object { $_ -match '^PASS classes=[1-9]\d*$' }).Count -ne 1) { throw "Missing inventory completion" }
+            if (@($lines | Where-Object { $_ -match '^SELECTED |^PARAMETERS_|^PASS sample_rate=' }).Count -ne 0) { throw "Inventory unexpectedly rendered audio" }
+          }
+      - name: Render both references and save diagnostics
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          $failed = $false
+          $validator = Get-ChildItem ref-build -Recurse -File -Filter validator.exe | Select-Object -First 1
+          if (-not $validator) { throw "SDK validator missing" }
+          foreach ($case in @(@{target='again';kind='effect';class='AGain VST3'},@{target='note-expression-synth';kind='instrument';class='Note Expression Synth'})) {
+            $bundle = Get-ChildItem ref-build -Recurse -Directory -Filter "$($case.target).vst3" | Select-Object -First 1
+            if (-not $bundle) { Write-Host "Missing $($case.target)"; $failed=$true; continue }
+            & $validator.FullName $bundle.FullName 2>&1 | Tee-Object "evidence/$($case.kind)-validator.txt"
+            if ($LASTEXITCODE -ne 0) { $failed=$true }
+            $env:REA_PLUGIN_CLASS = $case.class
+            foreach ($rate in @(44100,48000)) {
+              foreach ($block in @(128,512)) {
+                $name="$($case.kind)-$rate-$block"
+                & $env:REA_NATIVE_HOST $bundle.FullName $case.kind $rate $block "evidence/$name.wav" 2>&1 | Tee-Object "evidence/$name.txt"
+                if ($LASTEXITCODE -ne 0) { $failed=$true }
+              }
+            }
+          }
+          Get-ChildItem evidence -File | Get-FileHash -Algorithm SHA256 | ConvertTo-Json | Set-Content evidence/sha256.json
+          if ($failed) { throw "One or more native reference tests failed" }
+      - name: Verify external WAV input and negative cases
+        shell: pwsh
+        run: |
+          $bundle = Get-ChildItem ref-build -Recurse -Directory -Filter again.vst3 | Select-Object -First 1
+          if (-not $bundle) { throw "AGain bundle missing" }
+          $env:REA_PLUGIN_CLASS='AGain VST3'
+          python -c "import wave,math,struct; w=wave.open('probe.wav','wb'); w.setparams((2,2,44100,0,'NONE','not compressed')); w.writeframes(b''.join(struct.pack('<hh',int(3000*math.sin(2*math.pi*1000*i/44100)),int(2400*math.sin(2*math.pi*700*i/44100))) for i in range(22050))); w.close()"
+          if ($LASTEXITCODE -ne 0) { throw "Probe generation failed" }
+          $before=(Get-FileHash probe.wav).Hash
+          & $env:REA_NATIVE_HOST $bundle.FullName effect 44100 128 evidence/external.wav probe.wav
+          if ($LASTEXITCODE -ne 0) { throw "External render failed" }
+          python -c "import struct,pathlib,math; b=pathlib.Path('evidence/external.wav').read_bytes(); assert len(b)==56+22050*8; assert struct.unpack_from('<I',b,24)[0]==44100; assert all(math.isfinite(v[0]) for v in struct.iter_unpack('<f',b[56:])); assert max(abs(v[0]) for v in struct.iter_unpack('<f',b[56:]))>1e-6"
+          if ($LASTEXITCODE -ne 0) { throw "External output verification failed" }
+          & $env:REA_NATIVE_HOST $bundle.FullName effect 48000 128 evidence/wrong-rate.wav probe.wav
+          if ($LASTEXITCODE -eq 0 -or (Test-Path evidence/wrong-rate.wav)) { throw "Wrong rate accepted" }
+          & $env:REA_NATIVE_HOST $bundle.FullName effect 44100 128 probe.wav probe.wav
+          if ($LASTEXITCODE -eq 0 -or (Get-FileHash probe.wav).Hash -ne $before) { throw "Source overwrite protection failed" }
+          '3/3 external probe checks PASS' | Set-Content evidence/external-check.txt
+          # The last native command deliberately returned nonzero.
+          # All expected rejection assertions have passed.
+          exit 0
+      - name: Verify actual VST3 parameter control and scheduled automation
+        shell: pwsh
+        run: |
+          $bundle = Get-ChildItem ref-build -Recurse -Directory -Filter again.vst3 | Select-Object -First 1
+          if (-not $bundle) { throw "AGain bundle missing" }
+          python tools/rea-remote/test_parameters.py --host "$env:REA_NATIVE_HOST" --plugin "$($bundle.FullName)" --evidence evidence/parameters
+      - name: Execute reference parameter sweep and verify gain response
+        shell: pwsh
+        run: |
+          $bundle = Get-ChildItem ref-build -Recurse -Directory -Filter again.vst3 | Select-Object -First 1
+          if (-not $bundle) { throw "AGain bundle missing" }
+          python tools/rea-remote/run_parameter_sweep.py --host "$env:REA_NATIVE_HOST" --plugin "$($bundle.FullName)" --class "AGain VST3" --name Gain --rate 44100 --block 128 --output evidence/sweep --reference-gain
+      - name: Qualify combined external Float32 input and parameter automation
+        shell: pwsh
+        run: |
+          $bundle = Get-ChildItem ref-build -Recurse -Directory -Filter again.vst3 | Select-Object -First 1
+          if (-not $bundle) { throw "AGain bundle missing" }
+          python tools/rea-remote/test_external_automation.py --host "$env:REA_NATIVE_HOST" --plugin "$($bundle.FullName)" --evidence evidence/combined-external-automation
+          if ($LASTEXITCODE -ne 0) { throw "Combined external automation qualification failed" }
+      - name: Qualify main stereo layout on actual SDK sidechain effect
+        shell: pwsh
+        run: |
+          $bundle = Get-ChildItem ref-build -Recurse -Directory -Filter again.vst3 | Select-Object -First 1
+          if (-not $bundle) { throw "AGain bundle missing" }
+          python tools/rea-remote/test_bus_layout.py --host "$env:REA_NATIVE_HOST" --plugin "$($bundle.FullName)" --evidence evidence/bus-layout
+          if ($LASTEXITCODE -ne 0) { throw "Bus layout qualification failed" }
+      - name: Verify independent auxiliary WAV routing
+        shell: pwsh
+        run: |
+          $bundle = Get-ChildItem ref-build -Recurse -Directory -Filter again.vst3 | Select-Object -First 1
+          if (-not $bundle) { throw "AGain bundle missing" }
+          python tools/rea-remote/test_sidechain_capture.py --host "$env:REA_NATIVE_HOST" --plugin "$($bundle.FullName)" --evidence evidence/sidechain-capture
+          if ($LASTEXITCODE -ne 0) { throw "Sidechain capture qualification failed" }
+      - name: Independent audit of native reference captures
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path evidence)) { New-Item -ItemType Directory evidence | Out-Null }
+          python tools/rea-remote/audit_native.py --evidence evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rea-native-reference-evidence
+          path: evidence/
+          if-no-files-found: warn

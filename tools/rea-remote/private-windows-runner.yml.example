@@ -1,0 +1,50 @@
+# Template ONLY: copy to .github/workflows in a dedicated PRIVATE repository
+# after registering a licensed Windows 10/11 x64 self-hosted runner.
+# Never enable on a public repository or allow untrusted PRs to target it.
+name: REA authorized Windows capture
+on:
+  workflow_dispatch:
+    inputs:
+      plugin_class:
+        description: Exact discovered processing class
+        required: true
+        type: string
+      host_sha256:
+        description: SHA256 of the verified REA host executable
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: ${{ github.event.repository.private == true }}
+    runs-on: [self-hosted, Windows, X64, rea-authorized]
+    timeout-minutes: 10
+    steps:
+      - name: Capture locally installed authorized effect
+        shell: pwsh
+        env:
+          REA_PLUGIN_CLASS: ${{ inputs.plugin_class }}
+          REA_EXPECTED_HOST_SHA256: ${{ inputs.host_sha256 }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if ((Get-CimInstance Win32_OperatingSystem).ProductType -ne 1) { throw 'Windows client OS required' }
+          $hostExe=$env:REA_AUTHORIZED_HOST
+          $plugin=$env:REA_AUTHORIZED_PLUGIN
+          $probe=$env:REA_AUTHORIZED_PROBE
+          foreach ($p in @($hostExe,$plugin,$probe)) {
+            if (-not $p -or -not (Test-Path -LiteralPath $p)) { throw 'Missing locally provisioned REA input' }
+          }
+          if ($env:REA_EXPECTED_HOST_SHA256 -notmatch '^[0-9a-fA-F]{64}$' -or (Get-FileHash -LiteralPath $hostExe -Algorithm SHA256).Hash -ne $env:REA_EXPECTED_HOST_SHA256) { throw 'Host hash mismatch' }
+          if ($env:REA_LICENSE_CONFIRMED -ne 'yes') { throw 'Operator must verify valid license in official vendor software first' }
+          Remove-Item Env:REA_PARAMETER_PLAN -ErrorAction SilentlyContinue
+          $output=Join-Path $env:RUNNER_TEMP ("rea-capture-"+$env:GITHUB_RUN_ID+"-"+$env:GITHUB_RUN_ATTEMPT+".wav")
+          if (Test-Path -LiteralPath $output) { throw 'Output already exists' }
+          # Inputs are locally provisioned; no vendor binaries or activation data transferred.
+          & $hostExe $plugin effect 44100 128 $output $probe
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $output)) { throw 'Authorized render failed' }
+          # A valid WAV is not by itself evidence that a licensed effect processed it.
+          # Inspect dry/wet response and vendor status before qualification.
+          Write-Host 'Capture created on private runner; independent signal and license verification required.'
+          Get-FileHash -LiteralPath $output -Algorithm SHA256 | Select-Object -ExpandProperty Hash
+# Keep capture local until explicitly approved for private transfer.
