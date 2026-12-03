@@ -8,6 +8,7 @@ on:
       - 'tools/rea-remote/audit_native.py'
       - 'tools/rea-remote/test_parameters.py'
       - 'tools/rea-remote/test_external_automation.py'
+      - 'tools/rea-remote/test_bus_layout.py'
       - 'tools/rea-remote/parameter_sweep.py'
       - 'tools/rea-remote/run_parameter_sweep.py'
   workflow_dispatch:
@@ -133,6 +134,13 @@ jobs:
           if (-not $bundle) { throw "AGain bundle missing" }
           python tools/rea-remote/test_external_automation.py --host "$env:REA_NATIVE_HOST" --plugin "$($bundle.FullName)" --evidence evidence/combined-external-automation
           if ($LASTEXITCODE -ne 0) { throw "Combined external automation qualification failed" }
+      - name: Qualify main stereo layout on actual SDK sidechain effect
+        shell: pwsh
+        run: |
+          $bundle = Get-ChildItem ref-build -Recurse -Directory -Filter again.vst3 | Select-Object -First 1
+          if (-not $bundle) { throw "AGain bundle missing" }
+          python tools/rea-remote/test_bus_layout.py --host "$env:REA_NATIVE_HOST" --plugin "$($bundle.FullName)" --evidence evidence/bus-layout
+          if ($LASTEXITCODE -ne 0) { throw "Bus layout qualification failed" }
       - name: Independent audit of native reference captures
         if: always()
         shell: pwsh
