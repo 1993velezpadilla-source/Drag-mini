@@ -111,8 +111,8 @@ static std::vector<ParameterChange> readPlan(juce::AudioProcessor& p,int frames)
 static void printJson(const char* tag,const juce::var& value) {
     std::cout<<tag<<" "<<juce::JSON::toString(value,true)<<std::endl;
 }
-// Capture the main stereo path explicitly. Auxiliary buses must be
-// disabled, rather than silently treating extra inputs as main channels.
+// Capture the main stereo path explicitly. Enable only an explicitly
+// requested auxiliary input, with no implicit upmix or resampling.
 static juce::var busSnapshot(juce::AudioProcessor& p) {
     juce::Array<juce::var> rows;
     for(bool input: {true,false}) {
@@ -129,21 +129,27 @@ static juce::var busSnapshot(juce::AudioProcessor& p) {
     }
     return juce::var(rows);
 }
-static void requireStereoEffect(juce::AudioProcessor& p) {
+static void requireStereoEffect(juce::AudioProcessor& p, int sideChannels) {
     const auto layout=p.getBusesLayout();
     require(layout.inputBuses.size()>0 && layout.outputBuses.size()>0,
             "effect requires main input and output buses");
     require(layout.inputBuses[0]==juce::AudioChannelSet::stereo()
             && layout.outputBuses[0]==juce::AudioChannelSet::stereo(),
             "effect did not retain main stereo layout");
-    require(p.getTotalNumInputChannels()==2 && p.getTotalNumOutputChannels()==2,
-            "effect retained extra active channels");
+    require(p.getTotalNumInputChannels()==2+sideChannels && p.getTotalNumOutputChannels()==2,
+            "effect retained unexpected active channels");
+    if(sideChannels>0) {
+        require(layout.inputBuses.size()>1,"sidechain input missing");
+        require(layout.inputBuses[1]==(sideChannels==1?juce::AudioChannelSet::mono():juce::AudioChannelSet::stereo()),
+                "sidechain layout mismatch");
+    }
     for(int i=1;i<layout.inputBuses.size();++i)
-        require(layout.inputBuses[i].isDisabled(),"auxiliary input still active");
+        if(i!=1 || sideChannels==0)
+            require(layout.inputBuses[i].isDisabled(),"unexpected auxiliary input active");
     for(int i=1;i<layout.outputBuses.size();++i)
         require(layout.outputBuses[i].isDisabled(),"auxiliary output still active");
 }
-static void configureStereoEffect(juce::AudioProcessor& p) {
+static void configureStereoEffect(juce::AudioProcessor& p, int sideChannels) {
     auto layout=p.getBusesLayout();
     require(layout.inputBuses.size()>0 && layout.outputBuses.size()>0,
             "effect requires main input and output buses");
@@ -151,11 +157,15 @@ static void configureStereoEffect(juce::AudioProcessor& p) {
     layout.outputBuses.set(0,juce::AudioChannelSet::stereo());
     for(int i=1;i<layout.inputBuses.size();++i)
         layout.inputBuses.set(i,juce::AudioChannelSet::disabled());
+    if(sideChannels>0) {
+        require(layout.inputBuses.size()>1,"plugin exposes no first auxiliary input");
+        layout.inputBuses.set(1,sideChannels==1?juce::AudioChannelSet::mono():juce::AudioChannelSet::stereo());
+    }
     for(int i=1;i<layout.outputBuses.size();++i)
         layout.outputBuses.set(i,juce::AudioChannelSet::disabled());
     if(p.getBusesLayout()!=layout)
-        require(p.setBusesLayout(layout),"plugin rejected stereo main-only layout");
-    requireStereoEffect(p);
+        require(p.setBusesLayout(layout),"plugin rejected requested main/auxiliary layout");
+    requireStereoEffect(p,sideChannels);
 }
 static void scanClasses(juce::AudioPluginFormatManager& manager,
                         juce::OwnedArray<juce::PluginDescription>& descriptions,
@@ -210,6 +220,30 @@ int main(int argc,char** argv) {
             for(int c=0;c<2;++c) for(int i=0;i<frames;++i)
                 require(std::isfinite(source.getSample(c,i)),"nonfinite input sample");
         }
+        // A sidechain probe is opt-in and must match the main capture
+        // duration and rate exactly. It is never mixed into main input.
+        juce::AudioBuffer<float> sideSource;
+        int sideChannels=0;
+        const auto sidePath=juce::SystemStats::getEnvironmentVariable("REA_SIDECHAIN_WAV",{});
+        if(sidePath.isNotEmpty()) {
+            require(kind=="effect"&&externalInput,"sidechain requires an external main WAV");
+            const auto sideFile=juce::File::getCurrentWorkingDirectory().getChildFile(sidePath);
+            const auto outputFile=juce::File::getCurrentWorkingDirectory().getChildFile(juce::String::fromUTF8(argv[5]));
+            require(sideFile!=outputFile && !outputFile.exists(),"sidechain capture requires a new output path");
+            require(sideFile.hasFileExtension("wav"),"expected sidechain WAV");
+            juce::AudioFormatManager formats;
+            formats.registerBasicFormats();
+            std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(sideFile));
+            require(reader!=nullptr,"cannot read sidechain WAV");
+            require(reader->sampleRate==rate && reader->lengthInSamples==frames,
+                    "sidechain rate or length mismatch");
+            require(reader->numChannels==1 || reader->numChannels==2,"sidechain must be mono or stereo");
+            sideChannels=int(reader->numChannels);
+            sideSource.setSize(sideChannels,frames);
+            require(reader->read(&sideSource,0,frames,0,true,sideChannels==2),"sidechain WAV decode failed");
+            for(int c=0;c<sideChannels;++c) for(int i=0;i<frames;++i)
+                require(std::isfinite(sideSource.getSample(c,i)),"nonfinite sidechain sample");
+        }
         juce::AudioPluginFormatManager manager;
         juce::OwnedArray<juce::PluginDescription> descriptions;
         scanClasses(manager,descriptions,argv[1]);
@@ -226,12 +260,12 @@ int main(int argc,char** argv) {
         auto fx=manager.createPluginInstance(*selected,rate,block,error);
         if(!fx) throw std::runtime_error(error.toStdString());
         printJson("BUSES_INITIAL",busSnapshot(*fx));
-        if(kind=="effect") configureStereoEffect(*fx);
+        if(kind=="effect") configureStereoEffect(*fx,sideChannels);
         require(fx->getTotalNumOutputChannels()==2,"reference requires stereo output");
         fx->setNonRealtime(true);
         fx->setRateAndBufferSizeDetails(rate,block);
         fx->prepareToPlay(rate,block);
-        if(kind=="effect") requireStereoEffect(*fx);
+        if(kind=="effect") requireStereoEffect(*fx,sideChannels);
         printJson("BUSES_CONFIGURED",busSnapshot(*fx));
         printJson("PARAMETERS_INITIAL",parameterSnapshot(*fx));
         const auto changes=readPlan(*fx,frames);
@@ -259,6 +293,12 @@ int main(int argc,char** argv) {
                 for(int c=0;c<2;++c) b.copyFrom(c,0,source,c,start,n);
             } else if(kind=="effect") for(int c=0;c<2;++c) for(int i=0;i<n;++i)
                 b.setSample(c,i,float((c?0.08:0.1)*std::sin(juce::MathConstants<double>::twoPi*(c?700:1000)*(start+i)/rate)));
+            if(sideChannels>0) {
+                auto sideBus=fx->getBusBuffer(b,true,1);
+                require(sideBus.getNumChannels()==sideChannels,"sidechain process buffer mismatch");
+                for(int c=0;c<sideChannels;++c)
+                    sideBus.copyFrom(c,0,sideSource,c,start,n);
+            }
             if(kind=="instrument") {
                 for(int event : {rate/20,rate*55/100}) if(event>=start&&event<start+n)
                     midi.addEvent(event==rate/20?juce::MidiMessage::noteOn(1,60,juce::uint8(100)):juce::MidiMessage::noteOff(1,60),event-start);
@@ -275,7 +315,7 @@ int main(int argc,char** argv) {
         }
         double rms=std::sqrt(sum/(2.0*frames)); if(!externalInput) require(rms>1e-6,"silent reference");
         saveWav(result,rate,std::filesystem::u8path(argv[5]));
-        std::cout<<"PASS sample_rate="<<rate<<" block="<<block<<" rms="<<rms<<" latency="<<fx->getLatencySamples()<<" frames="<<frames<<" external_input="<<externalInput<<std::endl;
+        std::cout<<"PASS sample_rate="<<rate<<" block="<<block<<" rms="<<rms<<" latency="<<fx->getLatencySamples()<<" frames="<<frames<<" external_input="<<externalInput<<" sidechain_channels="<<sideChannels<<std::endl;
         fx->releaseResources();
         return 0;
     } catch(const std::exception& e) { std::cerr<<"FAIL "<<e.what()<<std::endl; return 1; }
