@@ -1,0 +1,36 @@
+name: 3DH Tripo Agent Browser probe
+on:
+  push:
+    branches: [test/3dh-tripo-agent-browser]
+    paths: ['.github/workflows/3dh-tripo-agent-browser.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Agent Browser
+        run: |
+          npm install -g agent-browser@0.45.0
+          agent-browser install --with-deps
+          agent-browser --version
+      - name: Inspect public Tripo tree
+        run: |
+          mkdir -p evidence
+          agent-browser open 'https://studio.tripo3d.ai/3d-model/oak-tree-with-dense-green-foliage-and-brown-trunk-175bdfb8-ef12-4baa-851e-dfe1b7af29c0'
+          agent-browser snapshot -i | tee evidence/tripo-snapshot.txt
+          agent-browser screenshot evidence/tripo-tree.png
+          agent-browser close
+      - name: Upload public page evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tripo-browser-probe
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7
