@@ -111,10 +111,33 @@ static std::vector<ParameterChange> readPlan(juce::AudioProcessor& p,int frames)
 static void printJson(const char* tag,const juce::var& value) {
     std::cout<<tag<<" "<<juce::JSON::toString(value,true)<<std::endl;
 }
+static void scanClasses(juce::AudioPluginFormatManager& manager,
+                        juce::OwnedArray<juce::PluginDescription>& descriptions,
+                        const char* pluginPath) {
+    manager.addDefaultFormats();
+    auto path=juce::File::getCurrentWorkingDirectory().getChildFile(
+        juce::String::fromUTF8(pluginPath)).getFullPathName();
+    for(int i=0;i<manager.getNumFormats();++i) {
+        auto* format=manager.getFormat(i);
+        if(format->fileMightContainThisPluginType(path)) format->findAllTypesForFile(descriptions,path);
+    }
+    require(!descriptions.isEmpty(),"no plugin classes found");
+    for(auto* d: descriptions)
+        std::cout<<"CLASS name="<<d->name<<" uid="<<d->uniqueId<<" instrument="<<d->isInstrument<<std::endl;
+}
+
 int main(int argc,char** argv) {
     try {
-        require(argc==6||argc==7,"usage: rea-native-host <authorized plugin path> <effect|instrument> <sample rate> <block size> <output.wav> [input.wav]");
+        const bool inventory=argc==3 && juce::String(argv[1])=="--list-classes";
+        require(inventory||argc==6||argc==7,"usage: rea-native-host --list-classes <authorized plugin path> OR rea-native-host <authorized plugin path> <effect|instrument> <sample rate> <block size> <output.wav> [input.wav]");
         juce::ScopedJuceInitialiser_GUI gui;
+        if(inventory) {
+            juce::AudioPluginFormatManager manager;
+            juce::OwnedArray<juce::PluginDescription> descriptions;
+            scanClasses(manager,descriptions,argv[2]);
+            std::cout<<"PASS classes="<<descriptions.size()<<std::endl;
+            return 0;
+        }
         const juce::String kind(argv[2]);
         require(kind=="effect"||kind=="instrument","invalid plugin kind");
         int rate=std::stoi(argv[3]), block=std::stoi(argv[4]);
@@ -142,17 +165,11 @@ int main(int argc,char** argv) {
                 require(std::isfinite(source.getSample(c,i)),"nonfinite input sample");
         }
         juce::AudioPluginFormatManager manager;
-        manager.addDefaultFormats();
         juce::OwnedArray<juce::PluginDescription> descriptions;
-        auto path=juce::File::getCurrentWorkingDirectory().getChildFile(juce::String::fromUTF8(argv[1])).getFullPathName();
-        for(int i=0;i<manager.getNumFormats();++i) {
-            auto* format=manager.getFormat(i);
-            if(format->fileMightContainThisPluginType(path)) format->findAllTypesForFile(descriptions,path);
-        }
+        scanClasses(manager,descriptions,argv[1]);
         const auto wanted=juce::SystemStats::getEnvironmentVariable("REA_PLUGIN_CLASS",{});
         juce::PluginDescription* selected=nullptr;
         for(auto* d: descriptions) {
-            std::cout<<"CLASS name="<<d->name<<" uid="<<d->uniqueId<<" instrument="<<d->isInstrument<<std::endl;
             if(d->isInstrument!=(kind=="instrument") || (wanted.isNotEmpty() && d->name!=wanted)) continue;
             require(selected==nullptr,"ambiguous plugin classes; set REA_PLUGIN_CLASS to exact name");
             selected=d;
