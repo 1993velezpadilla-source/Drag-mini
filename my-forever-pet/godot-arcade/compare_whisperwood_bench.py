@@ -57,8 +57,14 @@ def validate(row):
 def compare(rows, minimum=3):
     require(minimum >= 1, "minimum repetitions must be positive")
     groups = [[] for _ in SCALES]
+    seen = set()
     for row in rows:
-        groups[validate(row)].append(row)
+        tier = validate(row)
+        run_id = row.get("run_id")
+        require(isinstance(run_id, str) and bool(run_id), "missing unique run ID; use A44.51.3 or newer")
+        require(run_id not in seen, "duplicate benchmark run")
+        seen.add(run_id)
+        groups[tier].append(row)
     require(all(len(g) >= minimum for g in groups), "insufficient repetitions per tier")
     base = groups[0][0]
     for tier, group in enumerate(groups):
@@ -113,7 +119,10 @@ def self_test():
     for t, scale in enumerate(SCALES):
         row = deepcopy(base)
         row.update(fixed_adaptive_tier=t, width=round(1000*scale), height=round(2000*scale))
-        rows.extend(deepcopy(row) for _ in range(3))
+        for rep in range(3):
+            run = deepcopy(row)
+            run["run_id"] = f"{t}-{rep}"
+            rows.append(run)
     assert compare(rows)["tiers"][3]["frame_p95_reduction_pct"] == 0
     for key, value in [("gpu", "different"), ("width", 9999), ("camera_travel", 100),
                        ("fixed_adaptive_tier", -1), ("mean_fps", 1)]:
@@ -131,7 +140,15 @@ def self_test():
         pass
     else:
         raise AssertionError("accepted missing repetition")
-    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=7 synthetic_only=true")
+    bad = deepcopy(rows)
+    bad[-1]["run_id"] = bad[0]["run_id"]
+    try:
+        compare(bad)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("accepted duplicated run")
+    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=8 synthetic_only=true")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
