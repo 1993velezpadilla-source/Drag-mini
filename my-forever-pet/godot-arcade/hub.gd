@@ -986,6 +986,9 @@ func build_habitat():
 		label(bench,"DEV · camera route performance lab",15)
 		for tier in range(4):
 			button(bench,["Ultra","High","Balanced","Performance"][tier],func():open_woods_benchmark(tier,true))
+		label(bench,"DEV · Ultra stationary render isolation",15)
+		for group in ["wildlife","air","water_fx","sun_shadows","botanical_detail"]:
+			button(bench,"Hide "+group,func():open_woods_benchmark(0,false,group))
 	var options=row(actions)
 	button(options,"Local survey",func():open_field_options(r,false)).custom_minimum_size.y=50
 	button(options,"Sanctuaries",func():open_field_options(r,true)).custom_minimum_size.y=50
@@ -998,11 +1001,11 @@ func open_field_options(r:int,sanctuaries:bool):
 	if sanctuaries:sanctuary_cards(actions,r)
 	else:field_contract(actions,r)
 	swipe_children(actions);section_scroll.scroll_vertical=0
-func open_woods_benchmark(tier:int,camera_route:bool=false)->void:
+func open_woods_benchmark(tier:int,camera_route:bool=false,ablation:String="full")->void:
 	if not OS.is_debug_build() or tier not in [0,1,2,3]:return
 	var field=preload("res://dungeon_view.gd").new()
 	add_child(field);field.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	field.setup(0,0,0,false,false,0,0,{},true,tier,camera_route)
+	field.setup(0,0,0,false,false,0,0,{},true,tier,camera_route,ablation)
 	live_stage.hide()
 	# Isolated scene: no field_begin, field_finish or economy writes.
 	field.canceled.connect(func():field.hide();field.queue_free();live_stage.show();select.call_deferred("Habitat"))
