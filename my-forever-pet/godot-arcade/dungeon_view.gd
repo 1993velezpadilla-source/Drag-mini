@@ -52,6 +52,14 @@ var dev_target_uid:int=10000
 var viewport:SubViewport
 var render_display:TextureRect
 var render_quality:int=0
+# A44.46: selected render mode remains the persistent quality ceiling.
+var world_adaptive_tier:int=0
+var world_adaptive_average:float=1.0/60.0
+var world_adaptive_pressure:float=0.0
+var world_adaptive_recovery:float=0.0
+var world_adaptive_grace:float=2.0
+var world_adaptive_last_usec:int=0
+var world_adaptive_enabled:bool=false
 const RenderQuality=preload("res://world_render_quality.gd")
 var camera:Camera3D
 var camera_pose_valid:bool=false
@@ -742,7 +750,7 @@ func lab_settings_overlay()->void:
 	graphics_choice.add_item("4K · experimental",2)
 	graphics_choice.select(render_quality)
 	graphics_choice.item_selected.connect(func(index:int):
-		render_quality=clampi(index,0,2);apply_world_render_quality();save_control_preferences())
+		render_quality=clampi(index,0,2);reset_world_adaptive();apply_world_render_quality();save_control_preferences())
 	label(stack,"Moxie controls",14,hud_accent_color())
 	var strike_choice:=OptionButton.new();stack.add_child(strike_choice)
 	strike_choice.add_item("Strike · On panel",0);strike_choice.add_item("Strike · Floating bubble",1)
@@ -1338,8 +1346,55 @@ func apply_world_render_quality()->void:
 	var window_size:=Vector2(get_window().size)
 	var scale:float=minf(window_size.x/maxf(1.0,root_size.x),window_size.y/maxf(1.0,root_size.y))
 	var desired:=RenderQuality.target_size(area.size,scale,render_quality)
-	if viewport.size!=desired:viewport.size=desired
-	viewport.msaa_3d=Viewport.MSAA_4X if render_quality>0 else Viewport.MSAA_2X
+	if world_adaptive_enabled:desired=RenderQuality.adaptive_size(desired,world_adaptive_tier)
+	if viewport.size!=desired:
+		viewport.size=desired
+		if is_instance_valid(aim_preview):aim_preview.queue_redraw()
+	viewport.msaa_3d=Viewport.MSAA_DISABLED if world_adaptive_enabled and world_adaptive_tier>=3 else Viewport.MSAA_2X if (world_adaptive_enabled and world_adaptive_tier>=1) or render_quality==0 else Viewport.MSAA_4X
+
+func reset_world_adaptive()->void:
+	world_adaptive_enabled=region==0 and OS.is_debug_build() and DisplayServer.get_name()!="headless" and (OS.get_environment("KINDRIA_ADAPTIVE_WORLD")=="1" or "--kindria-adaptive-world" in OS.get_cmdline_user_args())
+	# Fixed-render benchmark runs never silently change quality.
+	if OS.get_environment("KINDRIA_RENDER_BENCH")=="1" or "--kindria-render-bench" in OS.get_cmdline_user_args():world_adaptive_enabled=false
+	world_adaptive_tier=0
+	world_adaptive_average=1.0/60.0
+	world_adaptive_pressure=0.0
+	world_adaptive_recovery=0.0
+	world_adaptive_grace=2.0
+	world_adaptive_last_usec=0
+
+func update_world_adaptive()->void:
+	if not world_adaptive_enabled:return
+	var now:int=Time.get_ticks_usec()
+	var previous:int=world_adaptive_last_usec
+	world_adaptive_last_usec=now
+	if previous<=0:return
+	var interval:float=float(now-previous)*.000001
+	if not is_finite(interval) or interval<=0.0 or interval>.25:
+		world_adaptive_pressure=0.0
+		world_adaptive_recovery=0.0
+		world_adaptive_grace=2.0
+		return
+	if world_adaptive_grace>0.0:
+		world_adaptive_grace=maxf(0.0,world_adaptive_grace-interval)
+		return
+	# Respect intentional 30 FPS caps; avoid reducing quality due to a cap.
+	var refresh:float=DisplayServer.screen_get_refresh_rate()
+	var target_fps:float=minf(60.0,refresh) if refresh>0.0 else 60.0
+	if Engine.max_fps>0:target_fps=minf(target_fps,float(Engine.max_fps))
+	var target:float=1.0/maxf(15.0,target_fps)
+	var combat:bool=attack_time>0.0 or not combat_bursts.is_empty() or not delayed_combat_fx.is_empty()
+	var result:Vector4=RenderQuality.adaptive_step(world_adaptive_tier,world_adaptive_average,world_adaptive_pressure,world_adaptive_recovery,interval,target,combat)
+	world_adaptive_average=result.y
+	world_adaptive_pressure=result.z
+	world_adaptive_recovery=result.w
+	var next:int=int(result.x)
+	if next==world_adaptive_tier:return
+	var old:int=world_adaptive_tier
+	world_adaptive_tier=next
+	world_adaptive_grace=2.0
+	apply_world_render_quality()
+	print("KINDRIA_A44_46_ADAPTIVE old=",old," tier=",next," average_ms=",world_adaptive_average*1000.0," target_fps=",target_fps," viewport=",viewport.size)
 
 func load_control_preferences()->void:
 	var prefs:=ConfigFile.new()
@@ -7231,6 +7286,8 @@ func build_floor():
 	woods_premium_memory_pending=false
 	woods_premium_memory_age=0.0
 	woods_bench_reset()
+	reset_world_adaptive()
+	apply_world_render_quality()
 	if is_instance_valid(geometry):geometry.hide();geometry.queue_free()
 	if is_instance_valid(actors):actors.hide();actors.queue_free()
 	geometry=Node3D.new();world.add_child(geometry);actors=Node3D.new();world.add_child(actors);actor_nodes.clear()
@@ -25837,6 +25894,7 @@ func _process(dt:float):
 	woods_premium_lod_update(focus,dt)
 	woods_premium_memory_sample(dt)
 	woods_bench_sample(focus)
+	update_world_adaptive()
 	if fx_diag_enabled:
 		var frame_end:int=Time.get_ticks_usec()
 		fx_diag_sample(start_usec,submit_usec,frame_active,actor_start-world_start,frame_end-actor_start,frame_end-process_start)
