@@ -121,6 +121,9 @@ var woods_bench_size:Vector2i
 var woods_bench_start_cell:Vector2i
 var woods_bench_quality:int=0
 var woods_bench_fixed_tier:int=-1
+var woods_bench_next_tier:int=-1
+var woods_bench_floor_tier:int=-1
+var woods_bench_last_report:String=""
 var woods_bench_exterior_cpu:=PackedInt64Array()
 var woods_bench_travel:float=0.0
 var woods_bench_last_focus:Vector3
@@ -767,6 +770,18 @@ func lab_settings_overlay()->void:
 	graphics_choice.select(render_quality)
 	graphics_choice.item_selected.connect(func(index:int):
 		render_quality=clampi(index,0,2);reset_world_adaptive();apply_world_render_quality();save_control_preferences())
+	if OS.is_debug_build() and region==0:
+		label(stack,"DEV · Performance benchmark",14,hud_accent_color())
+		var bench_choice:=OptionButton.new()
+		stack.add_child(bench_choice)
+		for entry in ["Off · normal gameplay","Ultra · tier 0","High · tier 1","Balanced · tier 2","Performance · tier 3"]:bench_choice.add_item(entry)
+		bench_choice.select(woods_bench_next_tier+1)
+		bench_choice.item_selected.connect(func(index:int):
+			woods_bench_next_tier=index-1
+			save_control_preferences())
+		label(stack,"Applies on next floor or dungeon entry.",11,Color("#b2c5d0"))
+		lab_button(stack,"Copy last benchmark JSON",func():
+			if not woods_bench_last_report.is_empty():DisplayServer.clipboard_set(woods_bench_last_report))
 	label(stack,"Moxie controls",14,hud_accent_color())
 	var strike_choice:=OptionButton.new();stack.add_child(strike_choice)
 	strike_choice.add_item("Strike · On panel",0);strike_choice.add_item("Strike · Floating bubble",1)
@@ -1519,6 +1534,9 @@ func reset_world_adaptive()->void:
 	if OS.get_environment("KINDRIA_RENDER_BENCH")=="1" or "--kindria-render-bench" in OS.get_cmdline_user_args():
 		woods_bench_fixed_tier=woods_bench_parse_tier(OS.get_environment("KINDRIA_RENDER_BENCH_TIER")) if region==0 and OS.is_debug_build() and DisplayServer.get_name()!="headless" else -1
 		world_adaptive_enabled=woods_bench_fixed_tier>=0
+	elif region==0 and OS.is_debug_build() and DisplayServer.get_name()!="headless" and woods_bench_floor_tier>=0:
+		woods_bench_fixed_tier=woods_bench_floor_tier
+		world_adaptive_enabled=woods_bench_fixed_tier>=0
 	world_adaptive_tier=maxi(0,woods_bench_fixed_tier)
 	world_adaptive_average=1.0/60.0
 	world_adaptive_pressure=0.0
@@ -1563,6 +1581,7 @@ func load_control_preferences()->void:
 	var prefs:=ConfigFile.new()
 	if prefs.load("user://kindria_hud.cfg")!=OK:return
 	render_quality=clampi(int(prefs.get_value("graphics","world_quality",0)),0,2)
+	woods_bench_next_tier=clampi(int(prefs.get_value("debug","benchmark_next_tier",-1)),-1,3) if OS.is_debug_build() else -1
 	strike_on_panel=bool(prefs.get_value("combat","strike_on_panel",false))
 	movement_joystick=bool(prefs.get_value("combat","movement_joystick",false))
 	field_aim_enabled=bool(prefs.get_value("combat","field_aim",false))
@@ -1574,6 +1593,7 @@ func load_control_preferences()->void:
 func save_control_preferences()->void:
 	var prefs:=ConfigFile.new();prefs.load("user://kindria_hud.cfg")
 	prefs.set_value("graphics","world_quality",render_quality)
+	if OS.is_debug_build():prefs.set_value("debug","benchmark_next_tier",woods_bench_next_tier)
 	prefs.set_value("combat","strike_on_panel",strike_on_panel)
 	prefs.set_value("combat","movement_joystick",movement_joystick)
 	prefs.set_value("combat","field_aim",field_aim_enabled)
@@ -3427,7 +3447,7 @@ static func woods_bench_parse_tier(value:String)->int:
 	return int(value) if value in ["0","1","2","3"] else -1
 
 func woods_bench_reset()->void:
-	woods_bench_active=region==0 and OS.is_debug_build() and (OS.get_environment("KINDRIA_RENDER_BENCH")=="1" or "--kindria-render-bench" in OS.get_cmdline_user_args())
+	woods_bench_active=region==0 and OS.is_debug_build() and (OS.get_environment("KINDRIA_RENDER_BENCH")=="1" or "--kindria-render-bench" in OS.get_cmdline_user_args() or woods_bench_floor_tier>=0)
 	woods_bench_warmup=120
 	woods_bench_last_usec=0
 	woods_bench_intervals.clear()
@@ -3493,7 +3513,10 @@ func woods_bench_sample(focus:Vector3,exterior_usec:int=0)->void:
 	report["fixed_adaptive_tier"]=woods_bench_fixed_tier
 	report["exterior_cpu_submission"]=fx_diag_stats(woods_bench_exterior_cpu)
 	report["living_batches_end"]={"butterflies":woods_bench_batch_snapshot(woods_butterflies),"dragonflies":woods_bench_batch_snapshot(woods_dragonflies),"airborne":woods_bench_batch_snapshot(woods_ambient),"atmosphere":woods_bench_batch_snapshot(woods_atmosphere_batch),"cascade":woods_bench_batch_snapshot(cascade_fx),"spray":woods_bench_batch_snapshot(woods_spray)}
-	print("KINDRIA_A44_45_RENDER_BENCH ",JSON.stringify(report))
+	woods_bench_last_report="KINDRIA_A44_45_RENDER_BENCH "+JSON.stringify(report)
+	print(woods_bench_last_report)
+	var saved_report:=FileAccess.open("user://whisperwood-benchmark-last.log",FileAccess.WRITE)
+	if saved_report!=null:saved_report.store_line(woods_bench_last_report)
 	# Optional local screenshot, after the measurement so readback is not timed.
 	if OS.get_environment("KINDRIA_RENDER_CAPTURE")=="1":
 		var image:=viewport.get_texture().get_image()
@@ -7588,6 +7611,7 @@ func build_floor():
 	woods_premium_lod_switches=0
 	woods_premium_memory_pending=false
 	woods_premium_memory_age=0.0
+	woods_bench_floor_tier=woods_bench_next_tier
 	woods_bench_reset()
 	reset_world_adaptive()
 	apply_world_render_quality()
