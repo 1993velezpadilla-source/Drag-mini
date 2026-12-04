@@ -60,6 +60,7 @@ var world_adaptive_recovery:float=0.0
 var world_adaptive_grace:float=2.0
 var world_adaptive_last_usec:int=0
 var world_adaptive_enabled:bool=false
+var woods_lighting_budget_tier:int=-1
 const RenderQuality=preload("res://world_render_quality.gd")
 var camera:Camera3D
 var camera_pose_valid:bool=false
@@ -1351,6 +1352,21 @@ func apply_world_render_quality()->void:
 		viewport.size=desired
 		if is_instance_valid(aim_preview):aim_preview.queue_redraw()
 	viewport.msaa_3d=Viewport.MSAA_DISABLED if world_adaptive_enabled and world_adaptive_tier>=3 else Viewport.MSAA_2X if (world_adaptive_enabled and world_adaptive_tier>=1) or render_quality==0 else Viewport.MSAA_4X
+	apply_woods_lighting_budget()
+
+# A44.47: change shadow coverage only at tier boundaries; never
+# modify sun/moon color, daylight energy, water materials or combat lights.
+func apply_woods_lighting_budget()->void:
+	if region!=0 or not is_instance_valid(daylight_sun):return
+	var tier:int=world_adaptive_tier if world_adaptive_enabled else 0
+	if tier==woods_lighting_budget_tier:return
+	woods_lighting_budget_tier=tier
+	var budget:Vector4=RenderQuality.lighting_budget(tier)
+	daylight_sun.directional_shadow_max_distance=budget.x
+	daylight_sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if budget.y>=4.0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	daylight_sun.directional_shadow_blend_splits=budget.z>0.0
+	if is_instance_valid(geometry) and not room_lights.is_empty():update_room_lights()
+	if world_adaptive_enabled:print("KINDRIA_A44_47_LIGHTING tier=",tier," shadow_distance=",budget.x," splits=",int(budget.y)," accent_limit=",int(budget.w))
 
 func reset_world_adaptive()->void:
 	world_adaptive_enabled=region==0 and OS.is_debug_build() and DisplayServer.get_name()!="headless" and (OS.get_environment("KINDRIA_ADAPTIVE_WORLD")=="1" or "--kindria-adaptive-world" in OS.get_cmdline_user_args())
@@ -4639,7 +4655,8 @@ func update_room_lights():
 	candidates.sort_custom(func(a:Vector2i,b:Vector2i):return run.distance(a,run.player)<run.distance(b,run.player))
 	for i in range(room_lights.size()):
 		var light:OmniLight3D=room_lights[i]
-		var desired_visible:bool=i<candidates.size()
+		var limit:int=int(RenderQuality.lighting_budget(world_adaptive_tier).w) if region==0 and world_adaptive_enabled else room_lights.size()
+		var desired_visible:bool=i<candidates.size() and i<limit
 		if light.visible!=desired_visible:light.visible=desired_visible
 		if desired_visible:
 			var desired_position:Vector3=pos(candidates[i])+Vector3(-1.1,2.6,-1.0)
