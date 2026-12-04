@@ -92,3 +92,11 @@ static func air_interleave(groups:Array)->PackedInt32Array:
 		for group in groups:
 			if i<group.size():result.append(int(group[i]))
 	return result
+
+# A44.49.3: geometry-only spray LOD. Radius, height, material, custom
+# trajectory data and animation are independent of tessellation.
+static func spray_mesh_segments(tier:int)->Vector2i:
+	match clampi(tier,0,3):
+		0,1:return Vector2i(12,6)
+		2:return Vector2i(10,5)
+		_:return Vector2i(8,4)
