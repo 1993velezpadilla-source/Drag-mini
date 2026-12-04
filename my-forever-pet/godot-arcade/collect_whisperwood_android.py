@@ -7,10 +7,12 @@ import argparse
 import hashlib
 import json
 import os
+import queue
 import re
 import shlex
 import subprocess
 import tempfile
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -38,22 +40,82 @@ def thermal_trace_valid(samples, expected):
         sample["status"] == expected for sample in samples)
 
 
-def poll_window(serial, pid, before, timeout, interval, initial):
+POLL_POLICY = "stream_logcat_batched_thermal_v2"
+POLL_SEPARATOR = "__KINDRIA_POLL_SEPARATOR__"
+
+
+def parse_poll_snapshot(raw, pid):
+    fields = raw.split(POLL_SEPARATOR)
+    require(len(fields) == 3, "invalid batched ADB response")
+    require(fields[0].strip() == pid, "game process changed")
+    stamp = fields[2].strip()
+    require(re.fullmatch(r"\d+\.\d{9}", stamp) is not None, "invalid device clock")
+    return {"epoch": float(stamp), "status": thermal_status(fields[1])}
+
+
+def poll_snapshot(serial, pid):
+    # Constant shell command; package and delimiter are not supplied by the user.
+    sep = shlex.quote(POLL_SEPARATOR)
+    command = (f"pidof {shlex.quote(PACKAGE)} && printf '\\n%s\\n' {sep} && "
+               f"dumpsys thermalservice && printf '\\n%s\\n' {sep} && date +%s.%N")
+    start = time.monotonic()
+    sample = parse_poll_snapshot(adb(serial, "shell", command), pid)
+    sample["adb_roundtrip_ms"] = (time.monotonic() - start) * 1000
+    return sample
+
+
+def poll_window(serial, pid, before, timeout, interval, initial, group):
     require(0 < interval <= timeout, "invalid polling interval")
-    deadline = time.monotonic() + timeout
-    trace = []
-    while time.monotonic() < deadline:
-        require(process_id(serial) == pid, "game process changed")
-        status = thermal_status(shell(serial, "dumpsys", "thermalservice"))
-        trace.append({"epoch": device_epoch(serial), "status": status})
-        require(thermal_trace_valid(trace[-1:], initial), "thermal state changed; retry after cooldown")
-        after = log_rows(serial, pid)
-        fresh = set(after) - set(before)
-        if fresh:
-            require(len(fresh) == 1, "multiple new benchmarks")
-            return after, trace
-        time.sleep(min(interval, max(0, deadline - time.monotonic())))
-    raise ValueError("benchmark timed out; no window recorded")
+    # One persistent reader replaces repeated logcat ring-buffer dumps.
+    process = subprocess.Popen(
+        ["adb", "-s", serial, "logcat", "--pid=" + pid, "-T", "1"],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+        encoding="utf-8", errors="replace", bufsize=1)
+    events = queue.Queue()
+
+    def reader():
+        try:
+            for line in process.stdout:
+                if MARKER in line:
+                    events.put(line)
+        finally:
+            events.put(None)
+
+    worker = threading.Thread(target=reader, daemon=True)
+    worker.start()
+    try:
+        print("Launch exactly one stationary Ultra benchmark:", group, flush=True)
+        deadline = time.monotonic() + timeout
+        trace = []
+        next_poll = time.monotonic()
+        while time.monotonic() < deadline:
+            now = time.monotonic()
+            if now >= next_poll:
+                sample = poll_snapshot(serial, pid)
+                require(thermal_trace_valid([sample], initial), "thermal state changed; retry after cooldown")
+                require(not trace or sample["epoch"] >= trace[-1]["epoch"], "device clock moved backwards")
+                trace.append(sample)
+                next_poll = time.monotonic() + interval
+            try:
+                event = events.get(timeout=max(0, min(next_poll, deadline) - time.monotonic()))
+            except queue.Empty:
+                continue
+            require(event is not None, "ADB log stream interrupted")
+            fresh = benchmark_rows(event)
+            fresh = {key: row for key, row in fresh.items() if key not in before}
+            if fresh:
+                return fresh, trace
+        raise ValueError("benchmark timed out; no window recorded")
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        worker.join(timeout=3)
+        process.stdout.close()
 
 
 def adb(serial, *args):
@@ -201,11 +263,11 @@ def capture(args):
             require(all(run["thermal_start"] == first["thermal"] and
                         run["thermal_end"] == first["thermal"] and run["power_state"] == first["power"]
                         for run in previous), "session thermal or power conditions changed")
-        print("Launch exactly one stationary Ultra benchmark:", args.group, flush=True)
         trace = []
         if getattr(args, "ordered", False):
-            after, trace = poll_window(serial, pid, before, args.timeout, args.interval, first["thermal"])
+            after, trace = poll_window(serial, pid, before, args.timeout, args.interval, first["thermal"], args.group)
         else:
+            print("Launch exactly one stationary Ultra benchmark:", args.group, flush=True)
             input("After the benchmark completes, press Enter: ")
             after = log_rows(serial, pid)
         end = device_epoch(serial)
@@ -215,6 +277,13 @@ def capture(args):
         require(first["power"] == last["power"], "power state changed between snapshots")
         if getattr(args, "ordered", False):
             require(last["thermal"] == first["thermal"], "thermal state changed at end")
+        if trace:
+            # Reconcile the streaming result with one post-window dump. Never
+            # accept lost or duplicated evidence, even if the reader saw a row.
+            final_rows = log_rows(serial, pid)
+            require(set(final_rows) - set(before) == set(after), "stream and final log disagree")
+            require(all(final_rows[key] == row for key, row in after.items()), "stream payload changed")
+            after = final_rows
         row = select_window(before, after, args.group, start, end)
         key = row["run_id"]
         require(key not in manifest["runs"], "run already recorded")
@@ -222,7 +291,9 @@ def capture(args):
             "start_epoch": start, "end_epoch": end, "thermal_start": first["thermal"],
             "thermal_end": last["thermal"], "power_state": first["power"],
             "memory_start": first["memory"], "memory_end": last["memory"], "benchmark": row,
-            "thermal_samples": trace, "thermal_poll_interval_seconds": args.interval if trace else None}
+            "thermal_samples": trace, "thermal_poll_interval_seconds": args.interval if trace else None,
+            "poll_policy": POLL_POLICY if trace else "manual",
+            "poll_roundtrip_total_ms": sum(sample["adb_roundtrip_ms"] for sample in trace)}
         atomic_write(path, json.dumps(manifest, indent=2, allow_nan=False) + "\n")
         print("Recorded", key, "thermal", first["thermal"], "->", last["thermal"],
               "PSS KiB", first["memory"]["pss_kib"], "->", last["memory"]["pss_kib"])
@@ -249,6 +320,9 @@ def orchestrate(args):
         # Do not mix legacy manually captured runs with monitored runs.
         require(all(thermal_trace_valid(run.get("thermal_samples", []), run["thermal_start"])
                     for run in manifest["runs"].values()), "session contains unmonitored or unstable runs")
+        require(all(run.get("poll_policy") == POLL_POLICY and
+                    run.get("thermal_poll_interval_seconds") == args.interval
+                    for run in manifest["runs"].values()), "session uses different instrumentation; start a new session")
         if index == len(PLAN):
             break
         args.group = PLAN[index]
@@ -261,7 +335,12 @@ def orchestrate(args):
     export_log(args)
     rows = [run["benchmark"] for run in manifest["runs"].values()]
     report = compare_ablation(rows, manifest=manifest)
-    report["capture_method"] = "periodic ADB thermal polling; may perturb performance"
+    report["capture_method"] = POLL_POLICY
+    report["instrumentation"] = {
+        "poll_interval_seconds": args.interval,
+        "poll_samples": sum(len(run["thermal_samples"]) for run in manifest["runs"].values()),
+        "adb_roundtrip_total_ms": sum(run["poll_roundtrip_total_ms"] for run in manifest["runs"].values()),
+        "limitations": "Host roundtrip time is not device CPU or GPU overhead; periodic polling may perturb frames."}
     atomic_write(args.report, json.dumps(report, indent=2, allow_nan=False) + "\n")
     print("Complete:", args.report)
 
@@ -301,6 +380,16 @@ def self_test():
     assert thermal_trace_valid([{"status": 1}, {"status": 1}], 1)
     assert not thermal_trace_valid([{"status": 1}, {"status": 2}], 1)
     assert not thermal_trace_valid([], 0)
+    raw = "42\n" + POLL_SEPARATOR + "\n Thermal Status: 1\n" + POLL_SEPARATOR + "\n1800000000.123456789\n"
+    sample = parse_poll_snapshot(raw, "42")
+    assert sample["status"] == 1 and abs(sample["epoch"] - 1800000000.123456789) < .001
+    for malformed, expected in ((raw, "43"), (raw.replace("123456789", "N"), "42"), ("bad", "42")):
+        try:
+            parse_poll_snapshot(malformed, expected)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("accepted invalid batched snapshot")
     print("KINDRIA_ANDROID_EVIDENCE_SELFTEST PASS synthetic_only=true")
 
 
