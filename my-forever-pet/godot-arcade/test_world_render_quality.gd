@@ -428,6 +428,19 @@ void fragment(){
 	ambient_builder.geometry.free()
 	ambient_builder.free()
 
+	# A44.51.4: independent fresh procedural runs match the laboratory scene.
+	var lab_rules=preload("res://dungeon_rules.gd")
+	var lab_a=lab_rules.new()
+	var lab_b=lab_rules.new()
+	lab_a.setup(0,0,0,false,false,Dungeon.WOODS_BENCH_SEED,0,true)
+	lab_b.setup(0,0,0,false,false,Dungeon.WOODS_BENCH_SEED,0,true)
+	check(lab_a.layout_signature==lab_b.layout_signature and not lab_a.layout_signature.is_empty(),"benchmark deterministic layout")
+	check(lab_a.player==lab_b.player,"benchmark deterministic spawn")
+	check(lab_a.turns==0 and lab_b.turns==0 and lab_a.floor_number==1 and lab_b.floor_number==1,"benchmark initial turn and floor")
+	var lab_view:=Dungeon.new()
+	lab_view.woods_bench_lab_tier=0
+	check(lab_view.daylight_local_hour()==12.0,"benchmark fixed midday")
+	lab_view.free()
 	# A44.51.3: retain bounded complete history across dungeon instances.
 	var marker:String="KINDRIA_A44_45_RENDER_BENCH "
 	var history:String=""
