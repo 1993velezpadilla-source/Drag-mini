@@ -123,6 +123,9 @@ var woods_bench_quality:int=0
 const WOODS_BENCH_SEED:int=440514
 var woods_bench_lab_tier:int=-1
 var woods_bench_camera_route:bool=false
+const WOODS_BENCH_ABLATIONS:Array[String]=["full","wildlife","air","water_fx","sun_shadows","botanical_detail"]
+var woods_bench_ablation:String="full"
+var woods_bench_ablation_nodes:Array[Node3D]=[]
 var woods_bench_route:Array[Vector2i]=[]
 var woods_bench_fixed_tier:int=-1
 var woods_bench_next_tier:int=-1
@@ -621,13 +624,14 @@ func save_layout_history()->void:
 	var error:int=Rules.write_layout_history(LAYOUT_HISTORY_PATH,run.recent_layouts,run.recent_shapes)
 	if error!=OK:push_warning("Kindria layout history save failed: %d"%error)
 
-func setup(r:int,id:int,step:int,finale:bool,patrol:bool,seed_id:int,companion:int,training:Dictionary={},intro_woods:bool=false,benchmark_lab_tier:int=-1,benchmark_camera_route:bool=false):
+func setup(r:int,id:int,step:int,finale:bool,patrol:bool,seed_id:int,companion:int,training:Dictionary={},intro_woods:bool=false,benchmark_lab_tier:int=-1,benchmark_camera_route:bool=false,benchmark_ablation:String="full"):
 	woods_bench_lab_tier=benchmark_lab_tier if OS.is_debug_build() and r==0 and benchmark_lab_tier in [0,1,2,3] else -1
 	fx_diag_enabled="--kindria-diagnostics" in OS.get_cmdline_user_args() or FileAccess.file_exists("user://kindria-diagnostics.enabled")
 	region=r;companion_id=0
 	if woods_bench_lab_tier<0:load_layout_history()
 	run.setup(r,id,step,finale,patrol,WOODS_BENCH_SEED if woods_bench_lab_tier>=0 else seed_id,0,intro_woods)
 	woods_bench_camera_route=woods_bench_lab_tier>=0 and benchmark_camera_route
+	woods_bench_ablation=benchmark_ablation if woods_bench_lab_tier>=0 and benchmark_ablation in WOODS_BENCH_ABLATIONS else "full"
 	if woods_bench_camera_route:woods_bench_route=woods_bench_make_route(run.cells,run.player)
 	if not training.is_empty():run.configure_training(training)
 	hp_previous=run.hp
@@ -3564,11 +3568,43 @@ static func woods_bench_partition_cpu(total:int,marks:PackedInt64Array)->PackedI
 	result.append(total-previous)
 	return result
 
+# A44.51.7: isolate only named renderer groups in a debug lab.
+# Keep simulation and material submission intact; do not claim isolated GPU time.
+func woods_bench_apply_ablation()->void:
+	woods_bench_ablation_nodes.clear()
+	if woods_bench_lab_tier<0 or woods_bench_ablation=="full":return
+	var candidates:Array[Node3D]=[]
+	match woods_bench_ablation:
+		"wildlife":candidates.assign([woods_butterflies,woods_dragonflies])
+		"air":candidates.assign([woods_ambient,woods_atmosphere_batch])
+		"water_fx":candidates.assign([woods_spray,cascade_fx,geometry.get_node_or_null("WoodsWaterSurfaceFoam")])
+		"botanical_detail":candidates.assign([geometry.get_node_or_null("WoodsEnchantedUnderstory"),geometry.get_node_or_null("WoodsBotanicalArchitecture"),geometry.get_node_or_null("WoodsWaterBankReeds")])
+		"sun_shadows":
+			if is_instance_valid(daylight_sun):daylight_sun.shadow_enabled=false
+	for candidate in candidates:
+		if is_instance_valid(candidate) and candidate.visible:
+			candidate.hide()
+			woods_bench_ablation_nodes.append(candidate)
+
+func woods_bench_ablation_valid()->bool:
+	if woods_bench_ablation=="full":return true
+	if woods_bench_lab_tier<0:return false
+	if woods_bench_ablation=="sun_shadows":
+		return is_instance_valid(daylight_sun) and not daylight_sun.shadow_enabled
+	if woods_bench_ablation_nodes.is_empty():return false
+	for node in woods_bench_ablation_nodes:
+		if not is_instance_valid(node) or node.visible:return false
+	return true
+
 func woods_bench_sample(focus:Vector3,exterior_usec:int=0)->void:
 	if not woods_bench_active or not is_instance_valid(viewport):return
 	if DisplayServer.get_name()=="headless":
 		woods_bench_active=false
 		print("KINDRIA_A44_45_BENCH_REJECT reason=headless")
+		return
+	if not woods_bench_ablation_valid():
+		woods_bench_active=false
+		print("KINDRIA_A44_51_BENCH_REJECT reason=ablation_unavailable_or_changed")
 		return
 	if woods_bench_camera_route and woods_bench_route.size()!=13:
 		woods_bench_active=false
@@ -3631,6 +3667,11 @@ func woods_bench_sample(focus:Vector3,exterior_usec:int=0)->void:
 		var route_cells:Array=[]
 		for cell in woods_bench_route:route_cells.append([cell.x,cell.y])
 		report["camera_route_cells"]=route_cells
+	report["ablation"]=woods_bench_ablation
+	var hidden_names:Array[String]=[]
+	for node in woods_bench_ablation_nodes:hidden_names.append(str(node.name))
+	report["ablation_hidden_nodes"]=hidden_names
+	report["sun_shadows_enabled"]=daylight_sun.shadow_enabled if is_instance_valid(daylight_sun) else false
 	report["layout_signature"]=run.layout_signature
 	report["daylight_hour"]=daylight_last_sample
 	report["run_id"]="%s-%d"%[str(Time.get_unix_time_from_system()),Time.get_ticks_usec()]
@@ -7841,6 +7882,7 @@ func build_floor():
 	refresh_actors()
 	combat_warm_floor()
 	warm_floor_creature_textures()
+	woods_bench_apply_ablation()
 	floor_build_usec=Time.get_ticks_usec()-start_usec
 	print("DUNGEON_FLOOR_BUILD region=",region," floor=",run.floor_number," usec=",floor_build_usec," rocks=",rock_modules," cached_rock_sets=",rock_mesh_cache.size()," landmarks=",landmark_count," details=",detail_count," paired_spans=",span_count," corners=",corner_count," terraces=",terrace_count," floor_details=",floor_detail_count," thresholds=",threshold_count," exterior_vertices=",exterior_vertex_count," exterior_groups=",exterior_groups.size()," exterior_static_batches=",exterior_static_batches," exterior_life=",exterior_life_centers.size())
 # Bounded texture preparation at the existing floor construction boundary.
