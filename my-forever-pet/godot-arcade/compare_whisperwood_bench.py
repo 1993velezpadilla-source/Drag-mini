@@ -1,0 +1,148 @@
+"""Compare A44.51 benchmark logs; never infer GPU timings from frame intervals."""
+import argparse
+import json
+import math
+import statistics
+from pathlib import Path
+
+MARKER = "KINDRIA_A44_45_RENDER_BENCH "
+SCALES = (1.0, .85, .70, .55)
+BATCHES = ("butterflies", "dragonflies", "airborne", "atmosphere", "cascade", "spray")
+MATCH = ("os", "engine", "renderer", "driver", "gpu", "vsync", "max_fps",
+         "seed", "floor", "quality", "start_cell", "end_cell",
+         "premium_instances", "premium_triangles", "lod_pairs")
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def number(value):
+    return type(value) in (int, float) and math.isfinite(value)
+
+def read_logs(paths):
+    rows = []
+    for path in paths:
+        for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
+            if MARKER in line:
+                obj, _ = json.JSONDecoder().raw_decode(line.split(MARKER, 1)[1].lstrip())
+                rows.append(obj)
+    return rows
+
+def validate(row):
+    require(row["schema"] == 2, "schema 2 required")
+    tier = row["fixed_adaptive_tier"]
+    require(type(tier) is int and 0 <= tier <= 3, "explicit tier 0–3 required")
+    for key in MATCH:
+        require(key in row, "missing comparison field: " + key)
+    for key in ("width", "height"):
+        require(number(row[key]) and row[key] > 0, "invalid resolution")
+    for key in ("frame_intervals", "exterior_cpu_submission"):
+        stats = row[key]
+        require(stats["samples"] == 600, "incomplete measurement: " + key)
+        values = [stats[k] for k in ("p50_usec", "p95_usec", "p99_usec", "max_usec")]
+        require(all(number(v) and v >= 0 for v in values) and values == sorted(values),
+                "invalid percentiles: " + key)
+        require(number(stats["mean_usec"]) and 0 <= stats["mean_usec"] <= values[-1],
+                "invalid mean: " + key)
+    require(row["frame_intervals"]["mean_usec"] > 0, "zero frame time")
+    require(number(row["mean_fps"]) and math.isclose(row["mean_fps"],
+            1e6 / row["frame_intervals"]["mean_usec"], rel_tol=1e-5), "inconsistent FPS")
+    require(number(row["camera_travel"]) and row["camera_travel"] >= 0, "invalid travel")
+    for name in BATCHES:
+        batch = row["living_batches_end"][name]
+        a, b = batch["allocated"], batch["submitted"]
+        require(type(a) is int and type(b) is int and 0 <= b <= a, "invalid batch: " + name)
+    return tier
+
+def compare(rows, minimum=3):
+    require(minimum >= 1, "minimum repetitions must be positive")
+    groups = [[] for _ in SCALES]
+    for row in rows:
+        groups[validate(row)].append(row)
+    require(all(len(g) >= minimum for g in groups), "insufficient repetitions per tier")
+    base = groups[0][0]
+    for tier, group in enumerate(groups):
+        for row in group:
+            for key in MATCH:
+                require(row[key] == base[key], "incomparable condition: " + key)
+            for key in ("width", "height"):
+                require(abs(row[key] - base[key] * SCALES[tier]) <= 2, "unexpected tier resolution")
+            require(abs(row["camera_travel"] - base["camera_travel"]) <= max(.1, base["camera_travel"] * .02),
+                    "incomparable camera travel")
+    def median(group, path):
+        vals = []
+        for row in group:
+            value = row
+            for key in path:
+                value = value[key]
+            vals.append(value)
+        require(all(number(v) and v >= 0 for v in vals), "invalid metric")
+        return statistics.median(vals)
+    output = []
+    for tier, group in enumerate(groups):
+        result = {"tier": tier, "runs": len(group), "resolution": [group[0]["width"], group[0]["height"]]}
+        for name, path in {
+            "mean_fps": ("mean_fps",), "frame_p95_usec": ("frame_intervals", "p95_usec"),
+            "frame_p99_usec": ("frame_intervals", "p99_usec"),
+            "exterior_cpu_p95_usec": ("exterior_cpu_submission", "p95_usec"),
+            "draws_p95": ("viewport_visible_draws", "p95"),
+            "primitives_p95": ("viewport_visible_primitives", "p95"),
+            "sampled_peak_video_bytes": ("sampled_peak_video_bytes",)
+        }.items():
+            result[name] = median(group, path)
+        result["submitted_end"] = {name: median(group, ("living_batches_end", name, "submitted")) for name in BATCHES}
+        output.append(result)
+    for result in output:
+        result["frame_p95_reduction_pct"] = (100 * (1 - result["frame_p95_usec"] / output[0]["frame_p95_usec"])
+                                            if output[0]["frame_p95_usec"] else None)
+    return {"schema": 1, "evidence": "frame intervals and CPU submission; not GPU timestamps",
+            "limitations": "Route shape, thermal state, background load and build identity require manual verification; end counts are snapshots; percentiles are medians of run percentiles.",
+            "renderer": base["renderer"], "gpu": base["gpu"], "tiers": output}
+
+def self_test():
+    from copy import deepcopy
+    stats = {"samples": 600, "p50_usec": 10000, "p95_usec": 12000,
+             "p99_usec": 14000, "max_usec": 20000, "mean_usec": 10000}
+    base = dict.fromkeys(MATCH, "same")
+    base.update(schema=2, width=1000, height=2000, camera_travel=3.0, mean_fps=100,
+                frame_intervals=stats, exterior_cpu_submission=stats,
+                viewport_visible_draws={"p95": 10}, viewport_visible_primitives={"p95": 100},
+                sampled_peak_video_bytes=1000,
+                living_batches_end={n: {"allocated": 10, "submitted": 5} for n in BATCHES})
+    rows = []
+    for t, scale in enumerate(SCALES):
+        row = deepcopy(base)
+        row.update(fixed_adaptive_tier=t, width=round(1000*scale), height=round(2000*scale))
+        rows.extend(deepcopy(row) for _ in range(3))
+    assert compare(rows)["tiers"][3]["frame_p95_reduction_pct"] == 0
+    for key, value in [("gpu", "different"), ("width", 9999), ("camera_travel", 100),
+                       ("fixed_adaptive_tier", -1), ("mean_fps", 1)]:
+        bad = deepcopy(rows)
+        bad[-1][key] = value
+        try:
+            compare(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("accepted invalid " + key)
+    try:
+        compare(rows[:-1])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("accepted missing repetition")
+    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=7 synthetic_only=true")
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("logs", nargs="*")
+    parser.add_argument("--minimum", type=int, default=3)
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        self_test()
+    else:
+        try:
+            print(json.dumps(compare(read_logs(args.logs), args.minimum), indent=2, allow_nan=False))
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            parser.exit(1, "comparison rejected: " + str(exc) + "\n")
