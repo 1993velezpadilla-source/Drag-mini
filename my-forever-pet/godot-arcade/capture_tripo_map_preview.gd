@@ -45,15 +45,40 @@ class TripoPreview extends "res://dungeon_view.gd":
 				exterior_distances[next]=dist+1
 				queue.append(next)
 	func build_woods_groundcover(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
+		# This preview-only procedural terrain is not a replacement model.
+		# Lift the dark exterior values, retaining height, color variation and
+		# the separate walkable surface. No new or legacy scenery meshes.
+		if is_instance_valid(exterior_surface):
+			var shader:=Shader.new()
+			shader.code="""shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+varying vec3 world_pos;
+void vertex(){world_pos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;}
+void fragment(){
+	vec2 p=world_pos.xz;
+	float broad=sin(p.x*.59+sin(p.y*.81))*cos(p.y*.61+sin(p.x*.53));
+	float fine=sin(p.x*7.2+sin(p.y*6.4))*cos(p.y*8.1-sin(p.x*5.9));
+	float moss=smoothstep(-.40,.52,broad*.77+fine*.23);
+	vec3 soil=vec3(.17,.12,.063);
+	vec3 green=vec3(.17,.30,.085);
+	vec3 tint=mix(soil,green,moss);
+	ALBEDO=mix(tint,clamp(COLOR.rgb*1.45,vec3(.08),vec3(.55)),.24);
+	ROUGHNESS=.95;
+	EMISSION=tint*.12;
+}
+"""
+			var material:=ShaderMaterial.new()
+			material.shader=shader
+			exterior_surface.material_override=material
 		# Deterministic candidate placement, using source bounds rather than pivots.
 		var specs:Array=[
-			["waterfall_01_single_a",[2,3,4,5],3,2.8,3.1],
-			["tree_01_oak_a",[2,3,4,5],12,2.5,3.6],
-			["wall_02_moss_flowers",[1,2],18,1.12,1.1],
-			["rock_03_flat",[1,2,3],18,.88,.55],
-			["plant_04_fern_a",[1,2,3],24,.88,.75],
-			["plant_01_broadleaf_a",[1,2,3],24,.88,.75],
-			["plant_09_round_shrub",[1,2,3,4],24,.92,.82]
+			["waterfall_01_single_a",[2,3,4,5],3,3.2,3.8],
+			["tree_01_oak_a",[2,3,4,5,6],18,3.5,4.6],
+			["wall_02_moss_flowers",[1,2],24,1.22,1.4],
+			["rock_03_flat",[1,2,3],24,1.04,.70],
+			["plant_04_fern_a",[1,2,3,4],36,1.12,1.05],
+			["plant_01_broadleaf_a",[1,2,3,4],36,1.12,1.05],
+			["plant_09_round_shrub",[1,2,3,4],36,1.15,1.1]
 		]
 		var candidates:Array[Vector2i]=[]
 		for q in exterior_distances:candidates.append(q)
@@ -100,7 +125,8 @@ class TripoPreview extends "res://dungeon_view.gd":
 				var original:=measure_scenery(parts,pose)
 				var size:Vector3=original.size
 				if not size.is_finite() or minf(size.x,minf(size.y,size.z))<=.0001:continue
-				var factor:float=minf(float(spec[3])/maxf(size.x,size.z),float(spec[4])/size.y)
+				var variation:float=.83+float(posmod(q.x*41+q.y*59+landscape_seed(),35))*.01
+				var factor:float=minf(float(spec[3])/maxf(size.x,size.z),float(spec[4])/size.y)*variation
 				pose.basis=pose.basis.scaled(Vector3.ONE*factor)
 				var scaled:=measure_scenery(parts,pose)
 				var center:=scaled.get_center()
@@ -160,8 +186,17 @@ func capture()->void:
 		if sites.size()>=3:break
 		if not sites.has(room.get_center()):sites.append(room.get_center())
 	var captures:Array[String]=[]
+	var camera_neighborhoods:Array[Dictionary]=[]
 	for i in range(sites.size()):
 		var cell:Vector2i=sites[i]
+		var local_count:int=0
+		var local_trees:int=0
+		for item in view.placements:
+			var q:=Vector2i(int(item.cell[0]),int(item.cell[1]))
+			if Vector2(q-cell).length()<=5.0:
+				local_count+=1
+				if item.asset=="tree_01_oak_a":local_trees+=1
+		camera_neighborhoods.append({"cell":[cell.x,cell.y],"radius_tiles":5,"models":local_count,"trees":local_trees})
 		view.run.player=cell
 		view.run.reveal()
 		view.sync()
@@ -177,7 +212,7 @@ func capture()->void:
 			return
 		captures.append(filename)
 	var manifest:=FileAccess.open(output.path_join("preview.json"),FileAccess.WRITE)
-	manifest.store_string(JSON.stringify({"source_commit":OS.get_environment("GITHUB_SHA"),"placed":view.placed,"total":total,"floor_overlap":0,"rejected":view.rejected,"captures":captures,"terrain":"existing procedural surface and materials","shrine_dais":"placeholder in preview only","art_approved":false,"android_certified":false}, "\t"))
+	manifest.store_string(JSON.stringify({"source_commit":OS.get_environment("GITHUB_SHA"),"placed":view.placed,"total":total,"floor_overlap":0,"rejected":view.rejected,"captures":captures,"camera_neighborhoods":camera_neighborhoods,"terrain":"existing procedural surface; preview-only moss/soil material","shrine_dais":"placeholder in preview only","art_approved":false,"android_certified":false}, "\t"))
 	manifest.close()
 	print("TRIPO_MAP_PREVIEW_PASS ",total," captures=",captures.size()," types=",view.placed)
 	quit(0)
