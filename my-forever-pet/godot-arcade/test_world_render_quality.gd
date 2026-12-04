@@ -131,6 +131,31 @@ func verify()->void:
 		for tier in range(4):
 			var count:int=Quality.air_prefix_count(anchors*5,anchors*3,tier)
 			check(count>=anchors*3 and count<=anchors*5,"three life categories at every anchor")
+	# A44.49: prove four-round spray floors for uneven valid pool counts.
+	for a in range(17):
+		for b in range(17):
+			for c in range(17):
+				var groups:Array=[[],[],[]]
+				var lengths:Array[int]=[a,b,c]
+				var minimum:int=0
+				for pool in range(3):
+					minimum+=mini(4,lengths[pool])
+					for i in range(lengths[pool]):groups[pool].append(pool*16+i)
+				var order:=Quality.air_interleave(groups)
+				var count:int=Quality.air_prefix_count(order.size(),minimum,3)
+				var retained:Array[int]=[0,0,0]
+				for i in range(count):retained[int(order[i]/16)]+=1
+				check(order.size()==a+b+c and count<=order.size(),"spray instance count")
+				for pool in range(3):
+					check(retained[pool]>=mini(4,lengths[pool]),"spray retained in each pool")
+	for vistas in range(1,4):
+		for mist in [6,5,3,2]:
+			var slots:Dictionary={}
+			for v in range(vistas):
+				for i in range(4):slots[i*vistas+v]=true
+				for i in range(mist):slots[4*vistas+i*vistas+v]=true
+			check(slots.size()==vistas*(4+mist),"all foam and chosen mist rounds")
+			for i in range(vistas*(4+mist)):check(slots.has(i),"contiguous cascade prefix")
 	vp.free()
 	print("KINDRIA_A44_17_RENDER checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)
