@@ -8,6 +8,7 @@ from pathlib import Path
 MARKER = "KINDRIA_A44_45_RENDER_BENCH "
 SCALES = (1.0, .85, .70, .55)
 BATCHES = ("butterflies", "dragonflies", "airborne", "atmosphere", "cascade", "spray")
+ABLATIONS = ("full", "wildlife", "air", "water_fx", "sun_shadows", "botanical_detail")
 PHASES = ("wildlife_proximity", "ambient_uniforms", "reaction_scope", "material_uniforms", "legacy_life_and_overhead")
 MATCH = ("os", "engine", "renderer", "driver", "gpu", "vsync", "max_fps",
          "seed", "floor", "quality", "start_cell", "end_cell",
@@ -75,6 +76,7 @@ def compare(rows, minimum=3):
     seen = set()
     for row in rows:
         tier = validate(row)
+        require(row.get("ablation", "full") == "full", "quality comparison requires full rendering")
         run_id = row.get("run_id")
         require(isinstance(run_id, str) and bool(run_id), "missing unique run ID; use A44.51.3 or newer")
         require(run_id not in seen, "duplicate benchmark run")
@@ -121,6 +123,43 @@ def compare(rows, minimum=3):
     return {"schema": 1, "evidence": "frame intervals and CPU submission; not GPU timestamps",
             "limitations": "Route shape, thermal state, background load and build identity require manual verification; end counts are snapshots; percentiles are medians of run percentiles.",
             "renderer": base["renderer"], "gpu": base["gpu"], "scenario": base["scenario"], "tiers": output}
+
+def compare_ablation(rows, minimum=3):
+    require(minimum >= 1, "minimum repetitions must be positive")
+    groups = {name: [] for name in ABLATIONS}
+    seen = set()
+    for row in rows:
+        require(validate(row) == 0 and row["scenario"] == "woods_stationary_v1",
+                "isolation requires stationary Ultra")
+        group = row.get("ablation")
+        require(group in groups, "missing or unknown isolation group")
+        run_id = row.get("run_id")
+        require(isinstance(run_id, str) and bool(run_id) and run_id not in seen, "missing or duplicate run ID")
+        seen.add(run_id)
+        names = row["ablation_hidden_nodes"]
+        require(isinstance(names, list) and all(isinstance(n, str) and n for n in names), "invalid hidden nodes")
+        require(len(names) == len(set(names)), "duplicate hidden nodes")
+        require(bool(names) == (group not in ("full", "sun_shadows")), "missing or unexpected hidden nodes")
+        require(row["sun_shadows_enabled"] is (group != "sun_shadows"), "incorrect shadow state")
+        groups[group].append(row)
+    require(all(len(g) >= minimum for g in groups.values()), "insufficient isolation repetitions")
+    base = groups["full"][0]
+    for group in groups.values():
+        for row in group:
+            for key in MATCH + ("width", "height", "msaa"):
+                require(row[key] == base[key], "incomparable isolation condition: " + key)
+            require(row["ablation_hidden_nodes"] == group[0]["ablation_hidden_nodes"], "changed isolation targets")
+    result = []
+    for name, group in groups.items():
+        p95 = statistics.median(row["frame_intervals"]["p95_usec"] for row in group)
+        result.append({"group": name, "runs": len(group), "frame_p95_usec": p95,
+                       "hidden_nodes": group[0]["ablation_hidden_nodes"],
+                       "draws_p95": statistics.median(row["viewport_visible_draws"]["p95"] for row in group),
+                       "primitives_p95": statistics.median(row["viewport_visible_primitives"]["p95"] for row in group)})
+    for row in result:
+        row["frame_p95_delta_usec"] = result[0]["frame_p95_usec"] - row["frame_p95_usec"]
+    return {"scenario": "woods_stationary_v1", "tier": 0, "groups": result,
+            "limitations": "Marginal frame-time difference, not isolated GPU time; effects interact and deltas are not additive."}
 
 def self_test():
     from copy import deepcopy
@@ -191,13 +230,32 @@ def self_test():
         pass
     else:
         raise AssertionError("accepted unreconciled CPU phases")
-    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=16 synthetic_only=true")
+    isolated = []
+    for name in ABLATIONS:
+        for rep in range(3):
+            row = deepcopy(rows[0])
+            row.update(run_id=f"{name}-{rep}", ablation=name, msaa=2,
+                       ablation_hidden_nodes=[] if name in ("full", "sun_shadows") else [name],
+                       sun_shadows_enabled=name != "sun_shadows")
+            isolated.append(row)
+    assert len(compare_ablation(isolated)["groups"]) == 6
+    for key, value in [("sun_shadows_enabled", False), ("ablation_hidden_nodes", []), ("width", 900)]:
+        bad = deepcopy(isolated)
+        bad[-1][key] = value
+        try:
+            compare_ablation(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("accepted invalid isolation")
+    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=20 synthetic_only=true")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("logs", nargs="*")
     parser.add_argument("--minimum", type=int, default=3)
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--ablation", action="store_true", help="compare stationary Ultra render isolation")
     parser.add_argument("--scenario", choices=("woods_stationary_v1", "woods_camera_route_v1"))
     args = parser.parse_args()
     if args.self_test:
@@ -206,6 +264,12 @@ if __name__ == "__main__":
         try:
             rows = read_logs(args.logs)
             if args.scenario: rows = [row for row in rows if row.get("scenario") == args.scenario]
-            print(json.dumps(compare(rows, args.minimum), indent=2, allow_nan=False))
+            if args.ablation:
+                rows = [row for row in rows if row.get("scenario") == "woods_stationary_v1" and row.get("fixed_adaptive_tier") == 0 and "ablation" in row]
+                report = compare_ablation(rows, args.minimum)
+            else:
+                rows = [row for row in rows if row.get("ablation", "full") == "full"]
+                report = compare(rows, args.minimum)
+            print(json.dumps(report, indent=2, allow_nan=False))
         except (ValueError, KeyError, TypeError, OSError) as exc:
             parser.exit(1, "comparison rejected: " + str(exc) + "\n")
