@@ -428,6 +428,24 @@ void fragment(){
 	ambient_builder.geometry.free()
 	ambient_builder.free()
 
+	# A44.51: explicitly selected benchmark tier; no coercion of malformed input.
+	for tier in range(4):
+		check(Dungeon.woods_bench_parse_tier(str(tier))==tier,"benchmark accepts exact tier")
+	for invalid in ["","-1","4","99"," 1","1 ","1.0","true","fast"]:
+		check(Dungeon.woods_bench_parse_tier(invalid)==-1,"benchmark rejects invalid tier")
+	var bench_builder:=Dungeon.new()
+	var bench_batch:=MultiMeshInstance3D.new()
+	check(bench_builder.woods_bench_batch_snapshot(bench_batch)=={"allocated":0,"submitted":0},"benchmark empty batch")
+	var bench_mm:=MultiMesh.new()
+	bench_mm.transform_format=MultiMesh.TRANSFORM_3D
+	bench_mm.mesh=BoxMesh.new()
+	bench_mm.instance_count=12
+	bench_batch.multimesh=bench_mm
+	for visible in [-1,0,4,7,12]:
+		bench_mm.visible_instance_count=visible
+		check(bench_builder.woods_bench_batch_snapshot(bench_batch)=={"allocated":12,"submitted":12 if visible<0 else visible},"benchmark actual submitted population")
+	bench_batch.free()
+	bench_builder.free()
 	# A44.50.7: compare both production wildlife shader factories at every LOD.
 	var insect_builder:=Dungeon.new()
 	var old_butterfly:=Shader.new()
