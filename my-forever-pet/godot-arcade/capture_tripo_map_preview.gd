@@ -47,13 +47,13 @@ class TripoPreview extends "res://dungeon_view.gd":
 	func build_woods_groundcover(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
 		# Deterministic candidate placement, using source bounds rather than pivots.
 		var specs:Array=[
-			["waterfall_01_single_a",[3,4,5],2,2.8,3.1],
-			["tree_01_oak_a",[3,4,5,6],4,2.2,3.6],
-			["wall_02_moss_flowers",[1,2],5,1.12,1.1],
-			["rock_03_flat",[1,2,3],8,.88,.55],
-			["plant_04_fern_a",[1,2,3],8,.72,.65],
-			["plant_01_broadleaf_a",[1,2,3],8,.72,.65],
-			["plant_09_round_shrub",[2,3,4],8,.80,.72]
+			["waterfall_01_single_a",[2,3,4,5],3,2.8,3.1],
+			["tree_01_oak_a",[2,3,4,5],12,2.5,3.6],
+			["wall_02_moss_flowers",[1,2],18,1.12,1.1],
+			["rock_03_flat",[1,2,3],18,.88,.55],
+			["plant_04_fern_a",[1,2,3],24,.88,.75],
+			["plant_01_broadleaf_a",[1,2,3],24,.88,.75],
+			["plant_09_round_shrub",[1,2,3,4],24,.92,.82]
 		]
 		var candidates:Array[Vector2i]=[]
 		for q in exterior_distances:candidates.append(q)
@@ -65,6 +65,30 @@ class TripoPreview extends "res://dungeon_view.gd":
 				push_error("TRIPO_PREVIEW_MISSING "+id)
 				continue
 			var ordered:Array[Vector2i]=woods_balanced_cells(candidates,spec[1])
+			# Interleave camera-relevant neighborhoods instead of spending the
+			# entire family quota in distant exterior sectors.
+			var anchors:Array[Vector2i]=[run.player]
+			for room in run.rooms:
+				var center:Vector2i=room.get_center()
+				if not anchors.has(center):anchors.append(center)
+			var buckets:Array=[]
+			for anchor in anchors:buckets.append([])
+			for q in ordered:
+				var nearest:int=0
+				var distance:float=INF
+				for i in range(anchors.size()):
+					var d:float=Vector2(q-anchors[i]).length_squared()
+					if d<distance:distance=d;nearest=i
+				buckets[nearest].append(q)
+			for i in range(buckets.size()):
+				var anchor:Vector2i=anchors[i]
+				buckets[i].sort_custom(func(a:Vector2i,b:Vector2i):return Vector2(a-anchor).length_squared()<Vector2(b-anchor).length_squared())
+			ordered.clear()
+			var longest:int=0
+			for bucket in buckets:longest=maxi(longest,bucket.size())
+			for i in range(longest):
+				for bucket in buckets:
+					if i<bucket.size():ordered.append(bucket[i])
 			var poses:Array[Transform3D]=[]
 			for q in ordered:
 				if poses.size()>=int(spec[2]):break
@@ -122,7 +146,7 @@ func capture()->void:
 	var total:int=0
 	for id in view.placed:
 		total+=int(view.placed[id])
-	if view.placed.size()!=7 or total<=0:
+	if view.placed.size()!=7 or total<75:
 		push_error("No Tripo preview placements")
 		quit(2)
 		return
