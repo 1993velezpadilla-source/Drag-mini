@@ -14,6 +14,11 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String HOME="https://studio.tripo3d.ai/";
     private WebView web; private TextView status; private EditText address; private Button download;
+    private Button execute;
+    private boolean pageReady=false, executing=false, consoleActive=false;
+    private String developerScript="({title:document.title, url:location.href, ready:document.readyState})";
+    private String developerResult="No execution yet.";
+    private final java.util.ArrayDeque<String> developerLogs=new java.util.ArrayDeque<>();
     private TextView jsIndicator; private String lastDiagnostic="Waiting for page"; private int pageGeneration=0;
     private Uri pending; private String pendingName; private long job=-1; private boolean validating=false;
     private final Handler handler=new Handler(Looper.getMainLooper());
@@ -35,7 +40,7 @@ public class MainActivity extends Activity {
     private String scriptCall(String expression){return "(()=>{const helper="+exportScript+";return "+expression+";})()";}
     private void inspectPage(){
         if(web==null||jsIndicator==null)return;
-        if(!studio()){jsIndicator.setText("JS: standby");return;}
+        if(!studio()){jsIndicator.setText(pageReady?"JS: ON":"JS: waiting");return;}
         if(exportScript==null){jsIndicator.setText("JS: module missing");return;}
         final int generation=pageGeneration;
         web.evaluateJavascript(scriptCall("JSON.stringify(helper.inspect())"),value->{
@@ -46,11 +51,50 @@ public class MainActivity extends Activity {
             }catch(Exception e){jsIndicator.setText("JS: waiting");}
         });
     }
+    private void refreshExecute(){if(execute!=null)execute.setEnabled(pageReady&&!executing);}
+    private void editDeveloperScript(){
+        EditText editor=new EditText(this);editor.setTypeface(android.graphics.Typeface.MONOSPACE);editor.setTextSize(13);
+        editor.setGravity(Gravity.TOP|Gravity.LEFT);editor.setMinLines(7);editor.setMaxLines(14);
+        editor.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        editor.setText(developerScript);
+        new AlertDialog.Builder(this).setTitle("Developer JavaScript").setMessage("Session script. Runs in the active HTTPS page only when you press EXECUTE. Use code you trust on pages you are authorized to test.")
+            .setView(editor).setNegativeButton("Cancel",null).setPositiveButton("Save script",(d,w)->{
+                String next=editor.getText().toString();if(next.trim().isEmpty()||next.length()>262144){state("Script must contain 1–262144 characters.");return;}
+                developerScript=next;state("Script saved for this browser session.");
+            }).show();
+    }
+    private void showDeveloperOutput(){
+        StringBuilder b=new StringBuilder(developerResult);
+        for(String line:developerLogs)b.append("\n").append(line);
+        TextView output=new TextView(this);output.setTextIsSelectable(true);output.setTypeface(android.graphics.Typeface.MONOSPACE);output.setTextSize(12);output.setPadding(dp(12),dp(8),dp(12),dp(8));output.setText(b.toString());
+        ScrollView scroll=new ScrollView(this);scroll.addView(output);
+        new AlertDialog.Builder(this).setTitle("Developer output").setView(scroll).setPositiveButton("Close",null).show();
+    }
+    private void requestExecution(){
+        if(!pageReady||executing||web==null)return;
+        String url=web.getUrl();if(url==null||!https(Uri.parse(url)))return;
+        final int generation=pageGeneration;final String script=developerScript;
+        new AlertDialog.Builder(this).setTitle("Execute JavaScript").setMessage("Run your session script in the active page?\n"+Uri.parse(url).getHost()+"\nScripts may modify the page. Only run trusted code.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Execute",(d,w)->{
+                if(!pageReady||executing||generation!=pageGeneration||!url.equals(web.getUrl())){state("Page changed. Execute again.");return;}
+                executing=true;consoleActive=true;developerLogs.clear();developerResult="Executing…";refreshExecute();
+                // Evaluate source directly in the current main frame, without eval or a new WebView.
+                web.evaluateJavascript(script,result->{
+                    if(isFinishing()||isDestroyed()||generation!=pageGeneration)return;
+                    executing=false;refreshExecute();
+                    String value=result==null?"null":result;
+                    developerResult="Evaluation callback: "+(value.length()>8192?value.substring(0,8192)+"…":value);
+                    state("JavaScript callback received. Open Developer output for details.");
+                });
+            }).show();
+    }
     private void showMenu(View anchor){
         PopupMenu menu=new PopupMenu(this,anchor);
-        menu.getMenu().add("Offline GLB Capture Lab");menu.getMenu().add("Refresh");menu.getMenu().add("JavaScript diagnostics");menu.getMenu().add("Open in system browser");
+        menu.getMenu().add("Edit JavaScript");menu.getMenu().add("Developer output");menu.getMenu().add("Offline GLB Capture Lab");menu.getMenu().add("Refresh");menu.getMenu().add("JavaScript diagnostics");menu.getMenu().add("Open in system browser");
         menu.setOnMenuItemClickListener(item->{String label=item.getTitle().toString();
-            if(label.equals("Offline GLB Capture Lab"))startActivity(new Intent(this,LabActivity.class));
+            if(label.equals("Edit JavaScript"))editDeveloperScript();
+            else if(label.equals("Developer output"))showDeveloperOutput();
+            else if(label.equals("Offline GLB Capture Lab"))startActivity(new Intent(this,LabActivity.class));
             else if(label.equals("Refresh"))web.reload();
             else if(label.equals("JavaScript diagnostics"))new AlertDialog.Builder(this).setTitle("Page diagnostics").setMessage(lastDiagnostic+"\n\nRead-only. Runs while browser is open.").setPositiveButton("OK",null).show();
             else try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(web.getUrl()==null?HOME:web.getUrl())));}catch(Exception e){state("No external browser available.");}
@@ -81,11 +125,21 @@ public class MainActivity extends Activity {
         web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.getSettings().setSafeBrowsingEnabled(true);
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onConsoleMessage(ConsoleMessage message){
+                if(consoleActive){
+                    String line=message.messageLevel()+": "+message.message();
+                    if(line.length()>2048)line=line.substring(0,2048)+"…";
+                    if(developerLogs.size()>=100)developerLogs.removeFirst();
+                    developerLogs.addLast(line);
+                }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return !https(r.getUrl());}
-            @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap icon){pageGeneration++;address.setText(url);pending=null;pendingName=null;if(job<0)state("Use the website's official GLB export.");}
-            @Override public void onPageFinished(WebView w,String url){inspectPage();}
+            @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap icon){pageGeneration++;pageReady=false;executing=false;consoleActive=false;developerLogs.clear();developerResult="Page changed; previous JavaScript context was discarded.";refreshExecute();address.setText(url);pending=null;pendingName=null;if(job<0)state("Use the website's official GLB export.");}
+            @Override public void onPageFinished(WebView w,String url){if(url.equals(w.getUrl())){pageReady=https(Uri.parse(url));refreshExecute();}inspectPage();}
         });
         // Only standard download events emitted by the web page. No resource interception, JS hooks, cookie copying, or private API calls.
         web.setDownloadListener((url,ua,disposition,mime,length)->{
@@ -97,7 +151,7 @@ public class MainActivity extends Activity {
         LinearLayout footer=new LinearLayout(this);footer.setGravity(Gravity.CENTER_VERTICAL);footer.setPadding(8,0,8,0);
         LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);status=new TextView(this);status.setTextSize(12);status.setMaxLines(2);labels.addView(status);
         jsIndicator=new TextView(this);jsIndicator.setTextSize(11);jsIndicator.setText("JS: waiting");labels.addView(jsIndicator);footer.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        Button execute=button("EXECUTE LAB",v->startActivity(new Intent(this,LabActivity.class).putExtra("execute",true)));
+        execute=button("EXECUTE",v->requestExecution());execute.setEnabled(false);
         execute.setTextSize(11);root.addView(execute);
         download=button("DOWNLOAD GLB",v->downloadAction());download.setTextSize(12);download.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff4656bd));footer.addView(download);root.addView(footer);
         setContentView(root);root.requestApplyInsets(); job=getPreferences(0).getLong("job",-1);state(job<0?"Use the website's official GLB export.":"Checking download…");

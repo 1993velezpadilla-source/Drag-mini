@@ -34,7 +34,7 @@ jobs:
           metadata=$("$sdk/build-tools/35.0.0/aapt" dump badging "$apk")
           printf '%s\n' "$metadata" | grep '^package:'
           printf '%s\n' "$metadata" | grep -F "name='com.hayuya.browser'"
-          printf '%s\n' "$metadata" | grep -F "versionCode='6' versionName='0.6'"
+          printf '%s\n' "$metadata" | grep -F "versionCode='7' versionName='0.7'"
       - uses: actions/upload-artifact@v4
         with:
           name: hayuya-debug-apk
