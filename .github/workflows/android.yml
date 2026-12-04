@@ -25,6 +25,7 @@ jobs:
       - run: node tests/glb-lab.test.cjs
       - run: node tests/models-status.test.cjs
       - run: node tests/download-routing.test.cjs
+      - run: node tests/execution-test.test.cjs
       - name: Build APK with bounded dependency rate-limit recovery
         shell: bash
         run: |
@@ -49,7 +50,7 @@ jobs:
           metadata=$("$sdk/build-tools/35.0.0/aapt" dump badging "$apk")
           printf '%s\n' "$metadata" | grep '^package:'
           printf '%s\n' "$metadata" | grep -F "name='com.hayuya.browser'"
-          printf '%s\n' "$metadata" | grep -F "versionCode='9' versionName='0.9'"
+          printf '%s\n' "$metadata" | grep -F "versionCode='10' versionName='0.10'"
       - uses: actions/upload-artifact@v4
         with:
           name: hayuya-debug-apk

@@ -2,6 +2,6 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.hayuya.browser'
     compileSdk 35
-    defaultConfig { applicationId 'com.hayuya.browser'; minSdk 29; targetSdk 35; versionCode 9; versionName '0.9' }
+    defaultConfig { applicationId 'com.hayuya.browser'; minSdk 29; targetSdk 35; versionCode 10; versionName '0.10' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
