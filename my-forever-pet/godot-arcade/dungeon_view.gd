@@ -3216,6 +3216,14 @@ func woods_bench_reset()->void:
 	woods_bench_peak_texture=0
 	woods_bench_travel=0.0
 
+func woods_bench_count_stats(samples:PackedInt64Array)->Dictionary:
+	if samples.is_empty():return {}
+	var sorted:=samples.duplicate()
+	sorted.sort()
+	var total:int=0
+	for value in sorted:total+=value
+	return {"samples":sorted.size(),"min":sorted[0],"p50":sorted[ceili(sorted.size()*.50)-1],"p95":sorted[ceili(sorted.size()*.95)-1],"max":sorted[-1],"mean":float(total)/sorted.size()}
+
 func woods_bench_sample(focus:Vector3)->void:
 	if not woods_bench_active or not is_instance_valid(viewport):return
 	if DisplayServer.get_name()=="headless":
@@ -3252,7 +3260,7 @@ func woods_bench_sample(focus:Vector3)->void:
 	if woods_bench_intervals.size()<600:return
 	woods_bench_active=false
 	var stats:Dictionary=fx_diag_stats(woods_bench_intervals)
-	var report:Dictionary={"schema":1,"os":OS.get_name(),"engine":Engine.get_version_info().string,"renderer":RenderingServer.get_current_rendering_method(),"driver":RenderingServer.get_current_rendering_driver_name(),"gpu":RenderingServer.get_video_adapter_name(),"seed":landscape_seed(),"floor":run.floor_number,"width":woods_bench_size.x,"height":woods_bench_size.y,"quality":woods_bench_quality,"msaa":viewport.msaa_3d,"premium_instances":woods_premium_admitted,"premium_triangles":woods_premium_triangles,"lod_pairs":woods_premium_lod_pairs.size(),"lod_switches":woods_premium_lod_switches,"start_cell":[woods_bench_start_cell.x,woods_bench_start_cell.y],"end_cell":[run.player.x,run.player.y],"camera_travel":woods_bench_travel,"frame_intervals":stats,"mean_fps":1000000.0/float(stats.mean_usec),"viewport_visible_draws":fx_diag_stats(woods_bench_draws),"viewport_visible_primitives":fx_diag_stats(woods_bench_primitives),"sampled_peak_video_bytes":woods_bench_peak_video,"sampled_peak_texture_bytes":woods_bench_peak_texture,"floor_build_usec":floor_build_usec}
+	var report:Dictionary={"schema":1,"os":OS.get_name(),"engine":Engine.get_version_info().string,"renderer":RenderingServer.get_current_rendering_method(),"driver":RenderingServer.get_current_rendering_driver_name(),"gpu":RenderingServer.get_video_adapter_name(),"vsync":DisplayServer.window_get_vsync_mode(),"max_fps":Engine.max_fps,"seed":landscape_seed(),"floor":run.floor_number,"width":woods_bench_size.x,"height":woods_bench_size.y,"quality":woods_bench_quality,"msaa":viewport.msaa_3d,"premium_instances":woods_premium_admitted,"premium_triangles":woods_premium_triangles,"lod_pairs":woods_premium_lod_pairs.size(),"lod_switches":woods_premium_lod_switches,"start_cell":[woods_bench_start_cell.x,woods_bench_start_cell.y],"end_cell":[run.player.x,run.player.y],"camera_travel":woods_bench_travel,"frame_intervals":stats,"mean_fps":1000000.0/float(stats.mean_usec),"viewport_visible_draws":woods_bench_count_stats(woods_bench_draws),"viewport_visible_primitives":woods_bench_count_stats(woods_bench_primitives),"sampled_peak_video_bytes":woods_bench_peak_video,"sampled_peak_texture_bytes":woods_bench_peak_texture,"floor_build_usec":floor_build_usec}
 	print("KINDRIA_A44_45_RENDER_BENCH ",JSON.stringify(report))
 	# Optional local screenshot, after the measurement so readback is not timed.
 	if OS.get_environment("KINDRIA_RENDER_CAPTURE")=="1":
