@@ -8,6 +8,7 @@ from pathlib import Path
 MARKER = "KINDRIA_A44_45_RENDER_BENCH "
 SCALES = (1.0, .85, .70, .55)
 BATCHES = ("butterflies", "dragonflies", "airborne", "atmosphere", "cascade", "spray")
+PHASES = ("wildlife_proximity", "ambient_uniforms", "reaction_scope", "material_uniforms", "legacy_life_and_overhead")
 MATCH = ("os", "engine", "renderer", "driver", "gpu", "vsync", "max_fps",
          "seed", "floor", "quality", "start_cell", "end_cell",
          "premium_instances", "premium_triangles", "lod_pairs", "scenario", "layout_signature", "daylight_hour")
@@ -46,14 +47,16 @@ def validate(row):
         require(all(sum(abs(a-b) for a,b in zip(p,q)) == 1 for p,q in zip(route,route[1:])), "camera route not cardinal")
     for key in ("width", "height"):
         require(number(row[key]) and row[key] > 0, "invalid resolution")
-    for key in ("frame_intervals", "exterior_cpu_submission"):
-        stats = row[key]
+    phases = row["exterior_cpu_phases"]
+    require(set(phases) == set(PHASES), "missing or unknown CPU phase")
+    for key, stats in [(k, row[k]) for k in ("frame_intervals", "exterior_cpu_submission")] + list(phases.items()):
         require(stats["samples"] == 600, "incomplete measurement: " + key)
         values = [stats[k] for k in ("p50_usec", "p95_usec", "p99_usec", "max_usec")]
         require(all(number(v) and v >= 0 for v in values) and values == sorted(values),
                 "invalid percentiles: " + key)
         require(number(stats["mean_usec"]) and 0 <= stats["mean_usec"] <= values[-1],
                 "invalid mean: " + key)
+    require(math.isclose(sum(phases[p]["mean_usec"] for p in PHASES), row["exterior_cpu_submission"]["mean_usec"], abs_tol=.01), "CPU phase totals do not reconcile")
     require(row["frame_intervals"]["mean_usec"] > 0, "zero frame time")
     require(number(row["mean_fps"]) and math.isclose(row["mean_fps"],
             1e6 / row["frame_intervals"]["mean_usec"], rel_tol=1e-5), "inconsistent FPS")
@@ -109,6 +112,7 @@ def compare(rows, minimum=3):
             "sampled_peak_video_bytes": ("sampled_peak_video_bytes",)
         }.items():
             result[name] = median(group, path)
+        result["exterior_cpu_phases"] = {p: {"mean_usec": median(group, ("exterior_cpu_phases", p, "mean_usec")), "p95_usec": median(group, ("exterior_cpu_phases", p, "p95_usec"))} for p in PHASES}
         result["submitted_end"] = {name: median(group, ("living_batches_end", name, "submitted")) for name in BATCHES}
         output.append(result)
     for result in output:
@@ -126,6 +130,7 @@ def self_test():
     base.update(schema=2, width=1000, height=2000, camera_travel=0.0, mean_fps=100,
                 scenario="woods_stationary_v1", seed=440514, floor=1, daylight_hour=12,
                 frame_intervals=stats, exterior_cpu_submission=stats,
+                exterior_cpu_phases={p: {**stats, **{k: stats[k]/5 for k in ("mean_usec","p50_usec","p95_usec","p99_usec","max_usec")}} for p in PHASES},
                 viewport_visible_draws={"p95": 10}, viewport_visible_primitives={"p95": 100},
                 sampled_peak_video_bytes=1000,
                 living_batches_end={n: {"allocated": 10, "submitted": 5} for n in BATCHES})
@@ -178,7 +183,15 @@ def self_test():
             pass
         else:
             raise AssertionError("accepted incomplete camera route")
-    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=15 synthetic_only=true")
+    bad = deepcopy(rows)
+    bad[-1]["exterior_cpu_phases"]["material_uniforms"]["mean_usec"] += 100
+    try:
+        compare(bad)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("accepted unreconciled CPU phases")
+    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=16 synthetic_only=true")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
