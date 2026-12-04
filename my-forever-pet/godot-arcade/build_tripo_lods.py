@@ -8,6 +8,7 @@ import bmesh
 import hashlib
 import json
 import math
+import shutil
 import sys
 from pathlib import Path
 from mathutils import Vector
@@ -136,11 +137,34 @@ def build(src, dst):
             else:
                 out.unlink(missing_ok=True)
                 raise ValueError(f"LOD cannot meet hard cap after topology cleanup: {out.name} {reduced}/{count}")
-            drift = check_bounds(original_bounds, bounds(restored))
+            fallback = None
+            try:
+                drift = check_bounds(original_bounds, bounds(restored))
+            except ValueError:
+                # A distant silhouette may lose a protruding branch or leaf.
+                # Reuse the same source's already validated intermediate LOD
+                # instead of accepting drift or substituting a legacy model.
+                if tier != "far":
+                    raise
+                mid = next(r for r in reversed(records)
+                           if r["source"] == path.name and r["tier"] == "mid")
+                shutil.copyfile(dst / mid["file"], out)
+                restored = load(out)
+                validate_uv(restored)
+                if signature(restored) != materials:
+                    raise ValueError(f"Fallback materials changed: {out.name}")
+                reduced = triangles(restored)
+                if reduced != mid["triangles"] or reduced > 5000:
+                    raise ValueError(f"Fallback geometry changed: {out.name}")
+                drift = check_bounds(original_bounds, bounds(restored))
+                fallback = "mid_same_source_bounds"
+                print("TRIPO_LOD_QUALITY_FALLBACK", out.name, reduced, flush=True)
             records.append({"source": path.name, "source_sha256": source_hash,
                             "source_triangles": count, "tier": tier, "file": out.name,
                             "sha256": sha(out), "triangles": reduced,
-                            "bounds_drift": drift, "attempts": attempt, "material_names": sorted(materials)})
+                            "bounds_drift": drift, "attempts": attempt, "requested_cap": cap,
+                            "effective_cap": 5000 if fallback else cap,
+                            "quality_fallback": fallback, "material_names": sorted(materials)})
             print("TRIPO_LOD_CANDIDATE", out.name, count, reduced, flush=True)
         if sha(path) != source_hash:
             raise ValueError(f"Source mutated: {path}")
@@ -150,6 +174,7 @@ def build(src, dst):
         "schema": 1, "status": "BLENDER_CANDIDATES_ONLY",
         "source_triangles": original_total, "source_count": EXPECTED_COUNT,
         "requires": ["Godot import", "visual comparison", "mobile performance", "runtime coverage"],
+        "quality_fallback_count": sum(r["quality_fallback"] is not None for r in records),
         "records": records}, indent=2) + "\n")
     print("TRIPO_LOD_CANDIDATES_PASS", len(records), flush=True)
 
