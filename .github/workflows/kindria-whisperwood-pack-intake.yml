@@ -53,6 +53,7 @@ jobs:
           unzip -q /tmp/godot.zip -d /tmp/godot
       - name: Audit every original mesh in Blender
         run: |
+          set -euo pipefail
           cat >/tmp/audit.py <<'PY'
           import bpy,json
           from pathlib import Path
@@ -72,6 +73,7 @@ jobs:
           print('BLENDER_TRIPO_PACK_PASS',total,flush=True)
           PY
           blender --background --factory-startup --python-exit-code 1 --python /tmp/audit.py | tee /tmp/whisperwood-blender.log
+          grep -F "BLENDER_TRIPO_PACK_PASS 4972822" /tmp/whisperwood-blender.log
       - name: Import and instantiate every resource in Godot
         run: |
           set -euo pipefail
@@ -114,7 +116,9 @@ jobs:
           GD
           G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
           "$G" --headless --editor --import > /tmp/whisperwood-godot-import.log 2>&1
+          if grep -Ei "SCRIPT ERROR|Parse Error|Failed to import|Error importing" /tmp/whisperwood-godot-import.log; then exit 1; fi
           "$G" --headless --script audit.gd > /tmp/whisperwood-godot-audit.log 2>&1
+          if grep -Ei "SCRIPT ERROR|Parse Error|^ERROR:" /tmp/whisperwood-godot-audit.log; then exit 1; fi
           grep -F 'GODOT_TRIPO_PACK_PASS 86 4972822' /tmp/whisperwood-godot-audit.log
       - uses: actions/upload-artifact@v4
         if: always()
