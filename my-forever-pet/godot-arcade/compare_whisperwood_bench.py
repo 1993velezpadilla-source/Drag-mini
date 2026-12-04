@@ -127,6 +127,60 @@ def compare(rows, minimum=3):
             "limitations": "Route shape, thermal state, background load and build identity require manual verification; end counts are snapshots; percentiles are medians of run percentiles.",
             "renderer": base["renderer"], "gpu": base["gpu"], "scenario": base["scenario"], "tiers": output}
 
+# Descriptive guardrails, not confidence intervals or significance tests.
+ABLATION_MAX_SPREAD_PCT = 10.0
+ABLATION_MIN_EFFECT_PCT = 2.0
+ABLATION_MAX_BASELINE_DRIFT_PCT = 5.0
+
+def ablation_variability(group):
+    values = [row["frame_intervals"]["p95_usec"] for row in group]
+    center = statistics.median(values)
+    require(center > 0 and all(v > 0 for v in values), "nonpositive frame p95")
+    mad = statistics.median(abs(v - center) for v in values)
+    # Zero MAD is common with capped FPS; retain every run and flag deviations.
+    cutoff = max(3 * 1.4826 * mad, center * .02)
+    return {"min_usec": min(values), "max_usec": max(values), "mad_usec": mad,
+            "spread_pct": 100 * (max(values) - min(values)) / center,
+            "flagged_run_ids": [row["run_id"] for row, value in zip(group, values)
+                                if abs(value - center) > cutoff]}
+
+def ablation_baseline_drift(group):
+    # Godot run IDs contain Unix wall-clock seconds followed by monotonic ticks.
+    timestamps = []
+    for row in group:
+        try:
+            epoch, ticks = row["run_id"].rsplit("-", 1)
+            epoch = float(epoch)
+            if not math.isfinite(epoch) or epoch <= 0 or not ticks.isdecimal():
+                return None
+            timestamps.append((epoch, row["frame_intervals"]["p95_usec"]))
+        except (ValueError, AttributeError):
+            return None
+    if len(timestamps) < 3 or len({t for t, _ in timestamps}) != len(timestamps):
+        return None
+    timestamps.sort()
+    center = statistics.median(v for _, v in timestamps)
+    return 100 * (timestamps[-1][1] - timestamps[0][1]) / center
+
+def ablation_evidence_status(baseline, candidate, drift):
+    if baseline["runs"] < 3 or candidate["runs"] < 3:
+        return "insufficient_repetitions"
+    b, c = baseline["variability"], candidate["variability"]
+    if (b["spread_pct"] > ABLATION_MAX_SPREAD_PCT or
+            c["spread_pct"] > ABLATION_MAX_SPREAD_PCT or
+            b["flagged_run_ids"] or c["flagged_run_ids"]):
+        return "variable"
+    if drift is None:
+        return "baseline_order_unverified"
+    if abs(drift) > ABLATION_MAX_BASELINE_DRIFT_PCT:
+        return "baseline_drift"
+    margin = baseline["frame_p95_usec"] * ABLATION_MIN_EFFECT_PCT / 100
+    if b["min_usec"] - c["max_usec"] >= margin:
+        return "consistent_improvement"
+    if c["min_usec"] - b["max_usec"] >= margin:
+        return "consistent_regression"
+    return "inconclusive"
+
 def compare_ablation(rows, minimum=3):
     require(minimum >= 1, "minimum repetitions must be positive")
     groups = {name: [] for name in ABLATIONS}
@@ -160,12 +214,23 @@ def compare_ablation(rows, minimum=3):
         p95 = statistics.median(row["frame_intervals"]["p95_usec"] for row in group)
         result.append({"group": name, "runs": len(group), "frame_p95_usec": p95,
                        "hidden_nodes": group[0]["ablation_hidden_nodes"],
+                       "variability": ablation_variability(group),
                        "draws_p95": statistics.median(row["viewport_visible_draws"]["p95"] for row in group),
                        "primitives_p95": statistics.median(row["viewport_visible_primitives"]["p95"] for row in group)})
+    drift = ablation_baseline_drift(groups["full"])
     for row in result:
         row["frame_p95_delta_usec"] = result[0]["frame_p95_usec"] - row["frame_p95_usec"]
+        row["evidence_status"] = ("reference" if row["group"] == "full" else
+                                  ablation_evidence_status(result[0], row, drift))
+    ranked = sorted((row for row in result if row["evidence_status"] == "consistent_improvement"),
+                    key=lambda row: (-row["frame_p95_delta_usec"], row["group"]))
     return {"scenario": "woods_stationary_v1", "tier": 0, "groups": result,
-            "limitations": "Marginal frame-time difference, not isolated GPU time; effects interact and deltas are not additive."}
+            "baseline_drift_pct": drift,
+            "priority_candidates": [row["group"] for row in ranked],
+            "guardrails": {"min_runs": 3, "max_spread_pct": ABLATION_MAX_SPREAD_PCT,
+                           "min_effect_pct": ABLATION_MIN_EFFECT_PCT,
+                           "max_baseline_drift_pct": ABLATION_MAX_BASELINE_DRIFT_PCT},
+            "limitations": "Descriptive guardrails only; no significance test or GPU timestamps. All runs retained. Baseline drift is a time-order proxy, not a temperature measurement. Verify thermal state, build, and session conditions manually. Effects interact; deltas are not additive."}
 
 def self_test():
     from copy import deepcopy
@@ -275,7 +340,33 @@ def self_test():
             pass
         else:
             raise AssertionError("accepted invalid isolation metric: " + metric)
-    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=26 synthetic_only=true")
+    stable = deepcopy(isolated)
+    for i, row in enumerate(stable):
+        row["run_id"] = f"{1800000000 + i}-1"
+        if row["ablation"] == "wildlife":
+            row["frame_intervals"]["p95_usec"] = 11000
+    report = compare_ablation(stable)
+    assert report["priority_candidates"] == ["wildlife"]
+    assert report["groups"][1]["evidence_status"] == "consistent_improvement"
+    assert report["groups"][2]["evidence_status"] == "inconclusive"
+    noisy = deepcopy(stable)
+    noisy[3]["frame_intervals"]["p95_usec"] = 14000
+    report = compare_ablation(noisy)
+    assert report["groups"][1]["evidence_status"] == "variable" and report["groups"][1]["runs"] == 3
+    assert report["groups"][1]["variability"]["flagged_run_ids"] == [noisy[3]["run_id"]]
+    drifting = deepcopy(stable)
+    drifting[2]["frame_intervals"]["p95_usec"] = 12700
+    report = compare_ablation(drifting)
+    assert not report["priority_candidates"] and report["baseline_drift_pct"] > 5
+    # Direct guardrail tests: drift ordering is independent of input ordering.
+    assert ablation_baseline_drift(list(reversed(drifting[:3]))) == report["baseline_drift_pct"]
+    assert compare_ablation(isolated)["groups"][1]["evidence_status"] == "baseline_order_unverified"
+    regression = deepcopy(stable)
+    for row in regression:
+        if row["ablation"] == "wildlife":
+            row["frame_intervals"]["p95_usec"] = 13000
+    assert compare_ablation(regression)["groups"][1]["evidence_status"] == "consistent_regression"
+    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=35 synthetic_only=true")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
