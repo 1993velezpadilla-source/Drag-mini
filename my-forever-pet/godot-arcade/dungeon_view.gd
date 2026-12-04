@@ -77,6 +77,12 @@ var woods_bark_materials:Dictionary={}
 var woods_bark_meshes:Dictionary={}
 var woods_waterfall_meshes:Dictionary={}
 var woods_waterfall_materials:Dictionary={}
+# A44.41: shared full-resolution premium geometry admission, per floor.
+var woods_premium_triangles:int=0
+var woods_premium_band_triangles:Array[int]=[0,0,0]
+var woods_premium_mesh_cost:Dictionary={}
+var woods_premium_admitted:int=0
+var woods_premium_denied:int=0
 var woods_soundscape:WoodsSoundscape
 var woods_audio_suspended:bool=false
 var geometry:Node3D
@@ -2815,6 +2821,11 @@ func build_exterior_world(wall_cells:Dictionary):
 	woods_bark_meshes.clear()
 	woods_waterfall_meshes.clear()
 	woods_waterfall_materials.clear()
+	woods_premium_triangles=0
+	woods_premium_band_triangles.assign([0,0,0])
+	woods_premium_mesh_cost.clear()
+	woods_premium_admitted=0
+	woods_premium_denied=0
 	woods_botanical_hosts.clear();woods_micro_cells.clear();woods_botanical_cells.clear();woods_water_hosts.clear();woods_canopy_hosts.clear()
 	# Multi-source BFS provides exact distance bands in O(cells + exterior area).
 	# No decoration is added to the gameplay graph.
@@ -3058,6 +3069,48 @@ func woods_premium_fit(parts:Array,bounds:AABB,yaw:float,ground_y:float,embed:fl
 	if not scenery_clear_of_floor(result) or obscures_vista_or_room(result):return null
 	return pose
 
+# Count actual imported base surfaces once per mesh. Unknown primitives
+# fail closed; no geometry decimation or material changes are performed.
+func woods_premium_triangle_cost(parts:Array)->int:
+	if parts.is_empty():return -1
+	var total:int=0
+	for part in parts:
+		var mesh:Mesh=part.mesh
+		if not mesh is ArrayMesh:return -1
+		var key:int=mesh.get_instance_id()
+		if not woods_premium_mesh_cost.has(key):
+			var count:int=0
+			var array_mesh:=mesh as ArrayMesh
+			for i in range(array_mesh.get_surface_count()):
+				if array_mesh.surface_get_primitive_type(i)!=Mesh.PRIMITIVE_TRIANGLES:return -1
+				var length:int=array_mesh.surface_get_array_index_len(i)
+				if length<=0:length=array_mesh.surface_get_array_len(i)
+				if length<=0 or length%3!=0:return -1
+				count+=int(float(length)/3.0)
+			woods_premium_mesh_cost[key]=count
+		total+=int(woods_premium_mesh_cost[key])
+	return total if total>0 else -1
+
+func woods_premium_triangle_limit()->int:
+	# Experimental gross premium triangle allowance, not a device benchmark.
+	return 1200000 if OS.get_name()=="Android" else 1800000
+
+func woods_premium_reserve(parts:Array,q:Vector2i)->bool:
+	var cost:int=woods_premium_triangle_cost(parts)
+	var limit:int=woods_premium_triangle_limit()
+	# Static spawn-relative priority for deterministic floor composition.
+	# Reserve independent capacity for nearby scenery before distant models.
+	var distance:int=maxi(absi(q.x-run.player.x),absi(q.y-run.player.y))
+	var band:int=0 if distance<=8 else 1 if distance<=16 else 2
+	var caps:Array[int]=[int(float(limit)*.65),int(float(limit)*.25),int(float(limit)*.10)]
+	if cost<=0 or woods_premium_triangles+cost>limit or woods_premium_band_triangles[band]+cost>caps[band]:
+		woods_premium_denied+=1
+		return false
+	woods_premium_triangles+=cost
+	woods_premium_band_triangles[band]+=cost
+	woods_premium_admitted+=1
+	return true
+
 func woods_premium_batch(parts:Array,placements:Array[Transform3D])->void:
 	for chunk in exterior_chunks(placements).values():
 		batch_parts(parts,chunk,false,false,false)
@@ -3203,7 +3256,7 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 				var premium_clear:bool=true
 				for scenic in scenic_bounds:
 					if scenic.grow(.04).intersects(premium_bounds):premium_clear=false;break
-				if premium_clear:
+				if premium_clear and woods_premium_reserve(premium_parts,q):
 					premium_placements.append(premium_pose)
 					premium_used=true
 		if premium_used:pass
@@ -4222,7 +4275,7 @@ func landscape_terraces(wall_cells:Dictionary):
 				if clear:
 					for reserved in terrace_envelopes:
 						if reserved.grow(.04).intersects(trial_bounds):clear=false;break
-				if clear:
+				if clear and woods_premium_reserve(premium_parts,q):
 					premium_placements.append(trial)
 					premium_used=true
 		if not premium_used:placements.append(original)
@@ -4866,7 +4919,7 @@ func build_woods_enchanted_understory(low:Vector2i,width:int,depth:int,heights:P
 				# At most two premium plants per sector, four per family.
 				if premium_enabled and pass_index==0 and family!=4 and premium_count<12 and premium_placements[premium_choice].size()<4 and int(premium_sectors.get(sector,0))<2:
 					var trial:Variant=woods_premium_fit(premium_families[premium_choice],bounds,angle,base.y+.022,.018)
-					if trial!=null:
+					if trial!=null and woods_premium_reserve(premium_families[premium_choice],q):
 						premium_placements[premium_choice].append(trial)
 						premium_sectors[sector]=int(premium_sectors.get(sector,0))+1
 						premium_count+=1
@@ -4980,7 +5033,7 @@ func build_woods_gap_gardens(low:Vector2i,width:int,depth:int,heights:PackedFloa
 					var clear:bool=true
 					for scenic in scenic_bounds:
 						if scenic.grow(.04).intersects(trial_bounds):clear=false;break
-					if clear:
+					if clear and woods_premium_reserve(imported,q):
 						pilot_placements[choice].append(trial)
 						substituted=true
 		if not substituted:placements[choice].append(placement)
@@ -5291,7 +5344,7 @@ func build_woods_rock_formations(low:Vector2i,width:int,depth:int,heights:Packed
 			var premium_pose:Variant=null
 			if not bank and premium_placements.size()<8:
 				premium_pose=woods_premium_fit(premium_parts,bounds,yaw,center_y,.045)
-			if premium_pose!=null:
+			if premium_pose!=null and woods_premium_reserve(premium_parts,q):
 				premium_placements.append(premium_pose)
 				stones+=1
 			else:
@@ -6997,6 +7050,8 @@ func build_floor():
 	landscape_terraces(seen)
 	fill_habitat_understory(seen)
 	build_exterior_surface()
+	if region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_RECOVERED_WOODS")=="1":
+		print("KINDRIA_A44_41_GEOMETRY_BUDGET triangles=",woods_premium_triangles," limit=",woods_premium_triangle_limit()," near=",woods_premium_band_triangles[0]," mid=",woods_premium_band_triangles[1]," far=",woods_premium_band_triangles[2]," admitted=",woods_premium_admitted," denied=",woods_premium_denied)
 	build_astral_cloud_banks()
 	if not natural_boundary(walls):
 		batch(geometry,walls,"box",Vector3(1.4,.88,1.4),palette[2],true)
