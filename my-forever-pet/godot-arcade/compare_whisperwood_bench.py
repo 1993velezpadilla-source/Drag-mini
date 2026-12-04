@@ -34,10 +34,16 @@ def validate(row):
     require(type(tier) is int and 0 <= tier <= 3, "explicit tier 0–3 required")
     for key in MATCH:
         require(key in row, "missing comparison field: " + key)
-    require(row["scenario"] == "woods_stationary_v1", "stationary laboratory evidence required")
+    require(row["scenario"] in ("woods_stationary_v1", "woods_camera_route_v1"), "laboratory evidence required")
     require(row["seed"] == 440514 and row["floor"] == 1 and row["daylight_hour"] == 12, "incorrect lab scenario")
     require(isinstance(row["layout_signature"], str) and bool(row["layout_signature"]), "missing layout signature")
-    require(row["start_cell"] == row["end_cell"], "stationary lab moved")
+    require(row["start_cell"] == row["end_cell"], "laboratory Moxie moved")
+    if row["scenario"] == "woods_camera_route_v1":
+        route = row["camera_route_cells"]
+        require(isinstance(route, list) and len(route) == 13, "invalid camera route length")
+        require(all(isinstance(c, list) and len(c) == 2 and all(type(v) is int for v in c) for c in route), "invalid camera route cells")
+        require(route[0] == row["start_cell"] and route == route[::-1], "camera route must return to spawn")
+        require(all(sum(abs(a-b) for a,b in zip(p,q)) == 1 for p,q in zip(route,route[1:])), "camera route not cardinal")
     for key in ("width", "height"):
         require(number(row[key]) and row[key] > 0, "invalid resolution")
     for key in ("frame_intervals", "exterior_cpu_submission"):
@@ -52,6 +58,8 @@ def validate(row):
     require(number(row["mean_fps"]) and math.isclose(row["mean_fps"],
             1e6 / row["frame_intervals"]["mean_usec"], rel_tol=1e-5), "inconsistent FPS")
     require(number(row["camera_travel"]) and row["camera_travel"] >= 0, "invalid travel")
+    expected_travel = 16.8 if row["scenario"] == "woods_camera_route_v1" else 0.0
+    require(abs(row["camera_travel"] - expected_travel) <= .1, "incomplete camera route or moving stationary scenario")
     for name in BATCHES:
         batch = row["living_batches_end"][name]
         a, b = batch["allocated"], batch["submitted"]
@@ -75,6 +83,7 @@ def compare(rows, minimum=3):
         for row in group:
             for key in MATCH:
                 require(row[key] == base[key], "incomparable condition: " + key)
+            require(row.get("camera_route_cells") == base.get("camera_route_cells"), "different camera route")
             for key in ("width", "height"):
                 require(abs(row[key] - base[key] * SCALES[tier]) <= 2, "unexpected tier resolution")
             require(abs(row["camera_travel"] - base["camera_travel"]) <= max(.1, base["camera_travel"] * .02),
@@ -107,7 +116,7 @@ def compare(rows, minimum=3):
                                             if output[0]["frame_p95_usec"] else None)
     return {"schema": 1, "evidence": "frame intervals and CPU submission; not GPU timestamps",
             "limitations": "Route shape, thermal state, background load and build identity require manual verification; end counts are snapshots; percentiles are medians of run percentiles.",
-            "renderer": base["renderer"], "gpu": base["gpu"], "tiers": output}
+            "renderer": base["renderer"], "gpu": base["gpu"], "scenario": base["scenario"], "tiers": output}
 
 def self_test():
     from copy import deepcopy
@@ -154,18 +163,36 @@ def self_test():
         pass
     else:
         raise AssertionError("accepted duplicated run")
-    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=12 synthetic_only=true")
+    moving = deepcopy(rows)
+    route = [[i, 0] for i in range(7)] + [[i, 0] for i in range(5,-1,-1)]
+    for row in moving:
+        row.update(scenario="woods_camera_route_v1", camera_route_cells=route,
+                   camera_travel=16.8, start_cell=[0,0], end_cell=[0,0])
+    assert compare(moving)["scenario"] == "woods_camera_route_v1"
+    for key, value in [("camera_travel", 8.4), ("camera_route_cells", route[:-1])]:
+        bad = deepcopy(moving)
+        bad[-1][key] = value
+        try:
+            compare(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("accepted incomplete camera route")
+    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=15 synthetic_only=true")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("logs", nargs="*")
     parser.add_argument("--minimum", type=int, default=3)
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--scenario", choices=("woods_stationary_v1", "woods_camera_route_v1"))
     args = parser.parse_args()
     if args.self_test:
         self_test()
     else:
         try:
-            print(json.dumps(compare(read_logs(args.logs), args.minimum), indent=2, allow_nan=False))
+            rows = read_logs(args.logs)
+            if args.scenario: rows = [row for row in rows if row.get("scenario") == args.scenario]
+            print(json.dumps(compare(rows, args.minimum), indent=2, allow_nan=False))
         except (ValueError, KeyError, TypeError, OSError) as exc:
             parser.exit(1, "comparison rejected: " + str(exc) + "\n")
