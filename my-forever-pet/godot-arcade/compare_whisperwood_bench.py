@@ -9,6 +9,9 @@ MARKER = "KINDRIA_A44_45_RENDER_BENCH "
 SCALES = (1.0, .85, .70, .55)
 BATCHES = ("butterflies", "dragonflies", "airborne", "atmosphere", "cascade", "spray")
 ABLATIONS = ("full", "wildlife", "air", "water_fx", "sun_shadows", "botanical_detail")
+# Must match dungeon_view.gd woods_bench_apply_ablation candidate counts.
+ABLATION_TARGET_COUNTS = {"full": 0, "wildlife": 2, "air": 2, "water_fx": 3,
+                          "sun_shadows": 0, "botanical_detail": 3}
 PHASES = ("wildlife_proximity", "ambient_uniforms", "reaction_scope", "material_uniforms", "legacy_life_and_overhead")
 MATCH = ("os", "engine", "renderer", "driver", "gpu", "vsync", "max_fps",
          "seed", "floor", "quality", "start_cell", "end_cell",
@@ -139,7 +142,10 @@ def compare_ablation(rows, minimum=3):
         names = row["ablation_hidden_nodes"]
         require(isinstance(names, list) and all(isinstance(n, str) and n for n in names), "invalid hidden nodes")
         require(len(names) == len(set(names)), "duplicate hidden nodes")
-        require(bool(names) == (group not in ("full", "sun_shadows")), "missing or unexpected hidden nodes")
+        require(len(names) == ABLATION_TARGET_COUNTS[group], "incomplete or unexpected isolation targets: " + group)
+        for metric in ("viewport_visible_draws", "viewport_visible_primitives"):
+            value = row[metric]["p95"]
+            require(number(value) and value >= 0, "invalid isolation metric: " + metric)
         require(row["sun_shadows_enabled"] is (group != "sun_shadows"), "incorrect shadow state")
         groups[group].append(row)
     require(all(len(g) >= minimum for g in groups.values()), "insufficient isolation repetitions")
@@ -235,7 +241,7 @@ def self_test():
         for rep in range(3):
             row = deepcopy(rows[0])
             row.update(run_id=f"{name}-{rep}", ablation=name, msaa=2,
-                       ablation_hidden_nodes=[] if name in ("full", "sun_shadows") else [name],
+                       ablation_hidden_nodes=[f"{name}-{i}" for i in range(ABLATION_TARGET_COUNTS[name])],
                        sun_shadows_enabled=name != "sun_shadows")
             isolated.append(row)
     assert len(compare_ablation(isolated)["groups"]) == 6
@@ -248,7 +254,28 @@ def self_test():
             pass
         else:
             raise AssertionError("accepted invalid isolation")
-    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=20 synthetic_only=true")
+    # Reject partially hidden groups even when every repetition reports the same subset.
+    for name in ("wildlife", "air", "water_fx", "botanical_detail"):
+        bad = deepcopy(isolated)
+        for row in bad:
+            if row["ablation"] == name:
+                row["ablation_hidden_nodes"].pop()
+        try:
+            compare_ablation(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("accepted partial isolation: " + name)
+    for metric, value in (("viewport_visible_draws", -1), ("viewport_visible_primitives", float("nan"))):
+        bad = deepcopy(isolated)
+        bad[-1][metric]["p95"] = value
+        try:
+            compare_ablation(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("accepted invalid isolation metric: " + metric)
+    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=26 synthetic_only=true")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
