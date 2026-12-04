@@ -1,0 +1,7 @@
+# A44.51.1 — comparative benchmark analysis
+2026-12-04; feature/kindria-v27-1-validation.
+Source 2261e56a40975fa654a109399eed1d97f5823900 adds schema-2 log comparator: validates 600 intervals and CPU samples per run, matching engine/renderer/GPU/seed/floor/cells/quality/caps/premium counts, tier resolutions and camera travel, and defaults to 3 repetitions per tier. Reports median per-run FPS, frame p95/p99, exterior CPU p95, draws/primitives p95, sampled memory and end batch counts. Rejects mismatched evidence rather than fabricating results.
+Workflow b76a92b6d29a492aed27d3f47704df6c9b3555ec runs seven synthetic self-test cases, no physical performance data. CI: https://github.com/1993velezpadilla-source/Drag-mini/commit/b76a92b6d29a492aed27d3f47704df6c9b3555ec/checks .
+Usage: python3 my-forever-pet/godot-arcade/compare_whisperwood_bench.py tier*.log
+Collect 12 distinct device runs (3 per tier; 600 intervals each), manually verify same build, thermal conditions, route shape, background load. Camera travel is only a consistency proxy; not proof of identical route. Reported medians of run percentiles are not pooled percentiles. No GPU timestamp timings.
+Previous A44.50.7 and A44.51 render/integration CI still queued at first inspection: https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/47350839955 and https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/47351418839 . Next verify CI, repair Android Kenney archive intake, collect real device logs. No APK/screenshots/device readings obtained here.
