@@ -1,0 +1,134 @@
+name: Kindria Tripo mobile texture audit
+on:
+  push:
+    branches: [feature/whisperwood-tripo-mobile-textures]
+    paths: ['.github/workflows/kindria-tripo-mobile-texture-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  texture-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install texture tools and pinned Godot
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pil
+          curl -fLsS --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+      - name: Optimize all certified GLBs without changing geometry
+        run: |
+          set -euo pipefail
+          cd my-forever-pet/godot-arcade
+          /usr/bin/python3 - <<'PY' | tee /tmp/tripo-texture-audit.log
+          import copy,json,hashlib
+          from pathlib import Path
+          import optimize_whisperwood_glb as opt
+          # Full detail models retain all original geometry; this is a texture-only pass.
+          opt.MAX_FILE=24*1024*1024
+          src=Path('assets/whisperwood_recovered/models')
+          dst=Path('/tmp/tripo-texture-mobile/models')
+          dst.mkdir(parents=True)
+          paths=sorted(src.glob('*.glb'))
+          assert len(paths)==86
+          expected={r['name']:r['triangles'] for r in json.loads((src.parent/'recovery.json').read_text())['models']}
+          assert set(expected)=={p.stem for p in paths}
+          rows=[]
+          def geometry_document(doc):
+              d=copy.deepcopy(doc)
+              image_views={v['bufferView'] for v in d.get('images',[])}
+              for i,v in enumerate(d['bufferViews']):
+                  v.pop('byteOffset',None)
+                  if i in image_views:v.pop('byteLength',None)
+              d['buffers'][0].pop('byteLength',None)
+              return d
+          for p in paths:
+              raw=p.read_bytes()
+              before,blob=opt.unpack_glb(raw)
+              hero=p.stem.startswith(('tree_','wall_','waterfall_'))
+              cooked,images,geometry_hash=opt.optimize(raw,hero)
+              after,new_blob=opt.unpack_glb(cooked)
+              assert geometry_document(before)==geometry_document(after),p.name
+              # Compare every geometry buffer individually, not only aggregate hash.
+              image_views={i['bufferView'] for i in before.get('images',[])}
+              for i,(a,b) in enumerate(zip(before['bufferViews'],after['bufferViews'])):
+                  if i in image_views:continue
+                  start=a.get('byteOffset',0);end=b.get('byteOffset',0)
+                  assert blob[start:start+a['byteLength']]==new_blob[end:end+b['byteLength']],(p.name,i)
+              tris=sum(before['accessors'][p['indices']]['count']//3 for m in before['meshes'] for p in m['primitives'])
+              assert tris==expected[p.stem]
+              (dst/p.name).write_bytes(cooked)
+              rows.append(dict(file=p.name,triangles=tris,original_bytes=len(raw),optimized_bytes=len(cooked),
+                  original_sha256=hashlib.sha256(raw).hexdigest(),optimized_sha256=hashlib.sha256(cooked).hexdigest(),
+                  geometry_sha256=geometry_hash,images=images))
+              print('TRIPO_TEXTURE_MODEL',p.name,len(raw),len(cooked),tris,flush=True)
+          old=sum(r['original_bytes'] for r in rows);new=sum(r['optimized_bytes'] for r in rows)
+          assert sum(r['triangles'] for r in rows)==4972822
+          assert new<old
+          report=dict(status='TEXTURE_CANDIDATES_ONLY',original_bytes=old,optimized_bytes=new,records=rows,
+                      geometry_unchanged=True,art_approved=False,android_certified=False)
+          (dst.parent/'report.json').write_text(json.dumps(report,indent=2))
+          print('TRIPO_TEXTURE_PASS',len(rows),old,new,flush=True)
+          PY
+      - name: Independent Godot import and geometry check
+        run: |
+          set -euo pipefail
+          cd /tmp/tripo-texture-mobile
+          printf 'config_version=5\n[application]\nconfig/name="Tripo texture audit"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' > project.godot
+          cat > audit.gd <<'GD'
+          extends SceneTree
+          func _initialize():
+              call_deferred("_audit")
+          func _audit():
+              var report = JSON.parse_string(FileAccess.get_file_as_string("res://report.json"))
+              var total:int = 0
+              var count:int = 0
+              for row in report["records"]:
+                  var packed = load("res://models/" + str(row["file"]))
+                  if not packed is PackedScene:
+                      quit(1)
+                      return
+                  var node = packed.instantiate()
+                  var meshes = node.find_children("*", "MeshInstance3D", true, false)
+                  if node is MeshInstance3D:
+                      meshes.append(node)
+                  var tris:int = 0
+                  for child in meshes:
+                      if child.mesh != null:
+                          tris += child.mesh.get_faces().size() / 3
+                  node.free()
+                  if tris != int(row["triangles"]):
+                      printerr("TRIPO_TEXTURE_TRIANGLE_MISMATCH ",row["file"]," ",tris)
+                      quit(1)
+                      return
+                  total += tris
+                  count += 1
+              if total != 4972822 or count != 86:
+                  quit(1)
+                  return
+              print("GODOT_TRIPO_TEXTURE_PASS ",count," ",total)
+              quit(0)
+          GD
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          timeout 1200s "$G" --headless --editor --import --quit > /tmp/tripo-texture-import.log 2>&1 || { tail -100 /tmp/tripo-texture-import.log; exit 1; }
+          if grep -Ei 'SCRIPT ERROR|Parse Error|Failed to import|Error importing' /tmp/tripo-texture-import.log; then exit 1; fi
+          timeout 300s "$G" --headless --script audit.gd > /tmp/tripo-texture-godot.log 2>&1 || { cat /tmp/tripo-texture-godot.log; exit 1; }
+          if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/tripo-texture-godot.log; then exit 1; fi
+          grep -F 'GODOT_TRIPO_TEXTURE_PASS 86 4972822' /tmp/tripo-texture-godot.log
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: tripo-texture-candidates
+          path: |
+            /tmp/tripo-texture-mobile/models/*.glb
+            /tmp/tripo-texture-mobile/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tripo-texture-audit-logs
+          path: |
+            /tmp/tripo-texture-*.log
+            /tmp/tripo-texture-mobile/report.json
