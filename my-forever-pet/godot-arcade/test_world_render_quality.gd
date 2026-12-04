@@ -64,6 +64,33 @@ func verify()->void:
 						check(screen.distance_to(projected)<.002,"touch mapping round-trip")
 						if mode==0:reference[tile]=point
 						else:check(point.distance_to(reference[tile])<1.5,"logical projection stays stable")
+	# A44.46: exercise production policy and live viewport mapping at all tiers.
+	for base in [Vector2i(2160,3840),Vector2i(1440,2560),Vector2i(540,960),Vector2i(411,620)]:
+		var last:=base
+		for tier in range(4):
+			var size:=Quality.adaptive_size(base,tier)
+			check(size.x<=last.x and size.y<=last.y,"adaptive quality never increases selected ceiling")
+			check(absf(float(size.x)/size.y-float(base.x)/base.y)<.004,"adaptive aspect ratio")
+			var point:=Vector2(101.4,200.7)
+			check(Quality.render_to_field(Quality.field_to_render(point,Vector2(base),size),Vector2(base),size).distance_to(point)<.002,"adaptive touch mapping")
+			last=size
+	var state:=Vector4(0,1.0/60.0,0,0)
+	for i in range(240):
+		state=Quality.adaptive_step(int(state.x),state.y,state.z,state.w,1.0/25.0,1.0/60.0,false)
+		check(state.x>=0.0 and state.x<=3.0,"pressure tier bounded")
+	check(state.x==3.0,"sustained pressure lowers quality")
+	for i in range(900):
+		state=Quality.adaptive_step(int(state.x),state.y,state.z,state.w,1.0/60.0,1.0/60.0,true)
+	check(state.x==3.0,"no recovery during combat")
+	for i in range(1800):
+		state=Quality.adaptive_step(int(state.x),state.y,state.z,state.w,1.0/60.0,1.0/60.0,false)
+	check(state.x==0.0,"healthy frame rate restores selected quality")
+	state=Quality.adaptive_step(2,.04,1.4,7.9,.5,1.0/60.0,false)
+	check(state.x==2.0 and state.z==0.0 and state.w==0.0,"suspension does not alter tier")
+	state=Vector4(0,1.0/30.0,0,0)
+	for i in range(600):
+		state=Quality.adaptive_step(int(state.x),state.y,state.z,state.w,1.0/30.0,1.0/30.0,false)
+	check(state.x==0.0,"intentional 30 FPS cap does not lower quality")
 	vp.free()
 	print("KINDRIA_A44_17_RENDER checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)
