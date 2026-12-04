@@ -1,0 +1,91 @@
+name: REA owned Dart fixture qualification
+on:
+  push:
+    branches: [tools/rea-owned-dart-qualification]
+    paths: ['.github/workflows/rea-owned-dart-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Download pinned Flutter SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --max-time 600 https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.47.1-stable.tar.xz -o "$RUNNER_TEMP/flutter.tar.xz"
+          echo "a1d8166c0309267cb7dc99f1424eecf08b86946ad3b50723c6f59945964aea45  $RUNNER_TEMP/flutter.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP" --no-same-owner --no-same-permissions
+          "$RUNNER_TEMP/flutter/bin/flutter" --version --machine > "$RUNNER_TEMP/sdk-version.json"
+          python3 - "$RUNNER_TEMP/sdk-version.json" <<'PY'
+          import json,sys
+          d=json.load(open(sys.argv[1]))
+          assert d['frameworkVersion']=='3.47.1',d
+          assert d['dartSdkVersion']=='3.13.1',d
+          assert d['frameworkRevision']=='6655482ec06e547f90abf8ae7590466f4415978d',d
+          print(d)
+          PY
+      - name: Build owned offline fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          FLUTTER="$RUNNER_TEMP/flutter/bin/flutter"
+          "$FLUTTER" create --platforms=android --org org.rea.fixture "$RUNNER_TEMP/owned_fixture"
+          cd "$RUNNER_TEMP/owned_fixture"
+          cat > lib/main.dart <<'DART'
+          import 'dart:convert';
+          import 'package:flutter/material.dart';
+          class ReaFixtureImage {
+            final String localName;
+            final int width;
+            const ReaFixtureImage(this.localName, this.width);
+            @pragma('vm:never-inline')
+            Map<String, Object> toJson() => {
+              'fixture_local_name': localName, 'fixture_width': width,
+            };
+          }
+          class ReaFixtureJob {
+            final ReaFixtureImage image;
+            final int detail;
+            const ReaFixtureJob(this.image, this.detail);
+            @pragma('vm:never-inline')
+            Map<String, Object> toJson() => {
+              'fixture_image': image.toJson(), 'fixture_detail': detail,
+            };
+          }
+          @pragma('vm:never-inline')
+          String encodeFixture(String name, int width, int detail) =>
+              jsonEncode(ReaFixtureJob(ReaFixtureImage(name, width), detail).toJson());
+          void main() => runApp(const MaterialApp(home: FixturePage()));
+          class FixturePage extends StatefulWidget {
+            const FixturePage({super.key});
+            @override
+            State<FixturePage> createState() => _FixturePageState();
+          }
+          class _FixturePageState extends State<FixturePage> {
+            int detail = 2;
+            @override
+            Widget build(BuildContext context) => Scaffold(
+              body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(encodeFixture('owned-test.png', 128, detail)),
+                ElevatedButton(onPressed: () => setState(() => detail++), child: const Text('Change detail')),
+              ])),
+            );
+          }
+          DART
+          "$FLUTTER" build apk --release --target-platform android-arm64
+          mkdir -p "$RUNNER_TEMP/owned-output"
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/owned-output/"
+          cp lib/main.dart "$RUNNER_TEMP/owned-output/"
+          cp "$RUNNER_TEMP/sdk-version.json" "$RUNNER_TEMP/owned-output/"
+          cd "$RUNNER_TEMP/owned-output"
+          sha256sum app-release.apk main.dart sdk-version.json > SHA256SUMS
+      - name: Upload owned fixture only
+        uses: actions/upload-artifact@v4
+        with:
+          name: rea-owned-arm64-fixture
+          path: ${{ runner.temp }}/owned-output/
+          if-no-files-found: error
+          retention-days: 7
