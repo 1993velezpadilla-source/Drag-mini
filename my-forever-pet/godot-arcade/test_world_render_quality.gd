@@ -428,6 +428,21 @@ void fragment(){
 	ambient_builder.geometry.free()
 	ambient_builder.free()
 
+	# A44.51.6: every timestamp interval is allocated exactly once.
+	for total in range(0,101):
+		for first in range(0,total+1,5):
+			var marks:=PackedInt64Array([first,first+(total-first)/3,first+2*(total-first)/3,total])
+			var parts:=Dungeon.woods_bench_partition_cpu(total,marks)
+			check(parts.size()==5,"benchmark CPU phase count")
+			var reconstructed:int=0
+			for part in parts:
+				check(part>=0,"benchmark CPU phase nonnegative")
+				reconstructed+=part
+			check(reconstructed==total,"benchmark CPU phases reconcile")
+	check(Dungeon.woods_bench_partition_cpu(5,PackedInt64Array([1,3,2,4])).is_empty(),"benchmark rejects unordered marks")
+	check(Dungeon.woods_bench_partition_cpu(5,PackedInt64Array([1,2,3,6])).is_empty(),"benchmark rejects mark outside total")
+	check(Dungeon.woods_bench_partition_cpu(5,PackedInt64Array([1,2])).is_empty(),"benchmark rejects missing marks")
+	check(Dungeon.woods_bench_partition_cpu(-1,PackedInt64Array([0,0,0,0])).is_empty(),"benchmark rejects invalid duration")
 	# A44.51.4: independent fresh procedural runs match the laboratory scene.
 	var lab_rules=preload("res://dungeon_rules.gd")
 	var lab_a=lab_rules.new()
