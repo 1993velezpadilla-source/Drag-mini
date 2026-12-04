@@ -181,7 +181,55 @@ def ablation_evidence_status(baseline, candidate, drift):
         return "consistent_regression"
     return "inconclusive"
 
-def compare_ablation(rows, minimum=3):
+def session_evidence(rows, manifest):
+    # External capture record: provenance is operator-supplied, not attestation.
+    if manifest is None:
+        return {"status": "unverified", "reason": "session manifest missing"}
+    require(isinstance(manifest, dict) and manifest.get("schema") == 1, "invalid session manifest")
+    session = manifest.get("session_id")
+    digest = manifest.get("build_sha256")
+    require(isinstance(session, str) and bool(session.strip()), "missing session ID")
+    require(isinstance(digest, str) and len(digest) == 64 and
+            all(c in "0123456789abcdef" for c in digest), "invalid APK SHA256")
+    runs = manifest.get("runs")
+    require(isinstance(runs, dict) and set(runs) == {row["run_id"] for row in rows},
+            "manifest must cover exactly the compared runs")
+    order = []
+    thermal = set()
+    power = set()
+    for row in rows:
+        run = runs[row["run_id"]]
+        require(isinstance(run, dict), "invalid run metadata")
+        require(run.get("session_id") == session and run.get("build_sha256") == digest,
+                "mixed session or APK identity")
+        start, end = run.get("start_epoch"), run.get("end_epoch")
+        require(number(start) and number(end) and 0 < start < end, "invalid capture interval")
+        try:
+            epoch, ticks = row["run_id"].rsplit("-", 1)
+            epoch = float(epoch)
+        except (ValueError, AttributeError):
+            raise ValueError("invalid runtime timestamp")
+        require(math.isfinite(epoch) and ticks.isdecimal() and start <= epoch <= end,
+                "runtime timestamp outside capture interval")
+        for key in ("thermal_start", "thermal_end"):
+            status = run.get(key)
+            require(type(status) is int and 0 <= status <= 6, "missing or invalid Android thermal status")
+            thermal.add(status)
+        state = run.get("power_state")
+        require(state in ("battery", "charging"), "unknown power state")
+        power.add(state)
+        order.append((start, end, row["ablation"]))
+    order.sort()
+    require(all(a[1] <= b[0] for a, b in zip(order, order[1:])), "overlapping capture intervals")
+    require(len(power) == 1, "mixed power state")
+    stable = len(thermal) == 1 and max(thermal) <= 1
+    bracketed = order[0][2] == "full" and order[-1][2] == "full"
+    return {"status": "eligible" if stable and bracketed else "ineligible",
+            "session_id": session, "build_sha256": digest, "thermal_statuses": sorted(thermal),
+            "power_state": next(iter(power)), "baseline_bracketed": bracketed,
+            "thermal_stable": stable, "source": "operator-supplied external capture metadata"}
+
+def compare_ablation(rows, minimum=3, manifest=None):
     require(minimum >= 1, "minimum repetitions must be positive")
     groups = {name: [] for name in ABLATIONS}
     seen = set()
@@ -217,6 +265,7 @@ def compare_ablation(rows, minimum=3):
                        "variability": ablation_variability(group),
                        "draws_p95": statistics.median(row["viewport_visible_draws"]["p95"] for row in group),
                        "primitives_p95": statistics.median(row["viewport_visible_primitives"]["p95"] for row in group)})
+    session = session_evidence(rows, manifest)
     drift = ablation_baseline_drift(groups["full"])
     for row in result:
         row["frame_p95_delta_usec"] = result[0]["frame_p95_usec"] - row["frame_p95_usec"]
@@ -226,11 +275,13 @@ def compare_ablation(rows, minimum=3):
                     key=lambda row: (-row["frame_p95_delta_usec"], row["group"]))
     return {"scenario": "woods_stationary_v1", "tier": 0, "groups": result,
             "baseline_drift_pct": drift,
-            "priority_candidates": [row["group"] for row in ranked],
+            "session": session,
+            "provisional_candidates": [row["group"] for row in ranked],
+            "priority_candidates": [row["group"] for row in ranked] if session["status"] == "eligible" else [],
             "guardrails": {"min_runs": 3, "max_spread_pct": ABLATION_MAX_SPREAD_PCT,
                            "min_effect_pct": ABLATION_MIN_EFFECT_PCT,
                            "max_baseline_drift_pct": ABLATION_MAX_BASELINE_DRIFT_PCT},
-            "limitations": "Descriptive guardrails only; no significance test or GPU timestamps. All runs retained. Baseline drift is a time-order proxy, not a temperature measurement. Verify thermal state, build, and session conditions manually. Effects interact; deltas are not additive."}
+            "limitations": "Descriptive guardrails only; no significance test or GPU timestamps. All runs retained. Baseline drift is a time-order proxy, not a temperature measurement. Session metadata is operator supplied; no automatic sensor capture or APK attestation. Effects interact; deltas are not additive."}
 
 def self_test():
     from copy import deepcopy
@@ -346,7 +397,8 @@ def self_test():
         if row["ablation"] == "wildlife":
             row["frame_intervals"]["p95_usec"] = 11000
     report = compare_ablation(stable)
-    assert report["priority_candidates"] == ["wildlife"]
+    assert report["provisional_candidates"] == ["wildlife"]
+    assert not report["priority_candidates"] and report["session"]["status"] == "unverified"
     assert report["groups"][1]["evidence_status"] == "consistent_improvement"
     assert report["groups"][2]["evidence_status"] == "inconclusive"
     noisy = deepcopy(stable)
@@ -357,7 +409,7 @@ def self_test():
     drifting = deepcopy(stable)
     drifting[2]["frame_intervals"]["p95_usec"] = 12700
     report = compare_ablation(drifting)
-    assert not report["priority_candidates"] and report["baseline_drift_pct"] > 5
+    assert not report["provisional_candidates"] and report["baseline_drift_pct"] > 5
     # Direct guardrail tests: drift ordering is independent of input ordering.
     assert ablation_baseline_drift(list(reversed(drifting[:3]))) == report["baseline_drift_pct"]
     assert compare_ablation(isolated)["groups"][1]["evidence_status"] == "baseline_order_unverified"
@@ -366,7 +418,48 @@ def self_test():
         if row["ablation"] == "wildlife":
             row["frame_intervals"]["p95_usec"] = 13000
     assert compare_ablation(regression)["groups"][1]["evidence_status"] == "consistent_regression"
-    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=35 synthetic_only=true")
+    # A controlled capture begins and ends with full rendering.
+    controlled = deepcopy(stable)
+    controlled.append(controlled.pop(2))
+    manifest = {"schema": 1, "session_id": "synthetic-session", "build_sha256": "a" * 64, "runs": {}}
+    for i, row in enumerate(controlled):
+        epoch = 1800000000 + i * 20
+        row["run_id"] = f"{epoch}-1"
+        manifest["runs"][row["run_id"]] = {"session_id": manifest["session_id"],
+            "build_sha256": manifest["build_sha256"], "start_epoch": epoch - 10, "end_epoch": epoch + 1,
+            "thermal_start": 0, "thermal_end": 0, "power_state": "battery"}
+    report = compare_ablation(controlled, manifest=manifest)
+    assert report["priority_candidates"] == ["wildlife"]
+    assert report["session"]["status"] == "eligible"
+    key = controlled[3]["run_id"]
+    for field, value in (("session_id", "other"), ("build_sha256", "b" * 64),
+                         ("start_epoch", 1), ("end_epoch", 2), ("power_state", "charging"),
+                         ("thermal_start", 7)):
+        invalid = deepcopy(manifest)
+        invalid["runs"][key][field] = value
+        try:
+            compare_ablation(controlled, manifest=invalid)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("accepted invalid session metadata: " + field)
+    invalid = deepcopy(manifest)
+    del invalid["runs"][key]
+    try:
+        compare_ablation(controlled, manifest=invalid)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("accepted incomplete session manifest")
+    heated = deepcopy(manifest)
+    heated["runs"][key]["thermal_end"] = 2
+    report = compare_ablation(controlled, manifest=heated)
+    assert report["session"]["status"] == "ineligible" and not report["priority_candidates"]
+    unbracketed = deepcopy(controlled)
+    unbracketed[-1]["run_id"], unbracketed[-2]["run_id"] = unbracketed[-2]["run_id"], unbracketed[-1]["run_id"]
+    report = compare_ablation(unbracketed, manifest=manifest)
+    assert not report["session"]["baseline_bracketed"] and not report["priority_candidates"]
+    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS synthetic_only=true")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
@@ -374,6 +467,7 @@ if __name__ == "__main__":
     parser.add_argument("--minimum", type=int, default=3)
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--ablation", action="store_true", help="compare stationary Ultra render isolation")
+    parser.add_argument("--session-manifest", type=Path, help="external Android capture metadata JSON (ablation only)")
     parser.add_argument("--scenario", choices=("woods_stationary_v1", "woods_camera_route_v1"))
     args = parser.parse_args()
     if args.self_test:
@@ -384,8 +478,10 @@ if __name__ == "__main__":
             if args.scenario: rows = [row for row in rows if row.get("scenario") == args.scenario]
             if args.ablation:
                 rows = [row for row in rows if row.get("scenario") == "woods_stationary_v1" and row.get("fixed_adaptive_tier") == 0 and "ablation" in row]
-                report = compare_ablation(rows, args.minimum)
+                manifest = json.loads(args.session_manifest.read_text(encoding="utf-8")) if args.session_manifest else None
+                report = compare_ablation(rows, args.minimum, manifest)
             else:
+                require(args.session_manifest is None, "session manifest currently supports ablation only")
                 rows = [row for row in rows if row.get("ablation", "full") == "full"]
                 report = compare(rows, args.minimum)
             print(json.dumps(report, indent=2, allow_nan=False))
