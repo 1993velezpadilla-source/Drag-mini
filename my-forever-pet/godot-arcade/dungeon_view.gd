@@ -4786,6 +4786,13 @@ func build_woods_gap_gardens(low:Vector2i,width:int,depth:int,heights:PackedFloa
 	var moss:Array=rock_parts("res://assets/dungeon_forest_moss_understory.glb")
 	var families:Array=[young,fern,moss]
 	var placements:Array=[[],[],[]]
+	var pilot_enabled:bool=OS.is_debug_build() and OS.get_environment("KINDRIA_RECOVERED_WOODS")=="1"
+	var pilot_families:Array=[[],[],[]]
+	var pilot_placements:Array=[[],[],[]]
+	if pilot_enabled:
+		var names:Array[String]=["tree_01_oak_a","plant_04_fern_a","plant_09_round_shrub"]
+		for i in range(names.size()):
+			pilot_families[i]=rock_parts("res://assets/whisperwood_recovered/models/"+names[i]+".gltf")
 	var accepted:Array[Vector2i]=[]
 	var candidates:Array[Vector2i]=woods_balanced_cells(habitat_ground_candidates,[2,3,4,5,6,7])
 	for q in candidates:
@@ -4819,7 +4826,29 @@ func build_woods_gap_gardens(low:Vector2i,width:int,depth:int,heights:PackedFloa
 		for vista in exterior_vistas:
 			if Vector2(q-vista).length_squared()<(9.0 if vista_large.has(vista) else 5.0):safe=false;break
 		if not safe:continue
-		placements[choice].append(placement)
+		# Opt-in pilot: only substitute an already accepted original placement.
+		# Fit the recovered model uniformly inside the original world envelope.
+		# Fall back to the original whenever resources, scale or bounds fail.
+		var substituted:bool=false
+		if pilot_enabled and pilot_placements[choice].size()<4 and not pilot_families[choice].is_empty():
+			var imported:Array=pilot_families[choice]
+			var unit_pose:=Transform3D(Basis(Vector3.UP,angle),Vector3.ZERO)
+			var imported_bounds:=measure_scenery(imported,unit_pose)
+			var extent:Vector3=imported_bounds.size
+			if extent.x>.0001 and extent.y>.0001 and extent.z>.0001:
+				var fit:float=minf(bounds.size.x/extent.x,minf(bounds.size.y/extent.y,bounds.size.z/extent.z))*.96
+				var trial:=Transform3D(unit_pose.basis.scaled(Vector3.ONE*fit),center)
+				trial=woods_seat_vegetation(imported,trial,heights[local.y*width+local.x],.045)
+				var trial_bounds:=measure_scenery(imported,trial)
+				if bounds.grow(.001).encloses(trial_bounds) and scenery_clear_of_floor(trial_bounds) and not obscures_vista_or_room(trial_bounds):
+					var clear:bool=true
+					for scenic in scenic_bounds:
+						if scenic.grow(.04).intersects(trial_bounds):clear=false;break
+					if clear:
+						pilot_placements[choice].append(trial)
+						substituted=true
+		if not substituted:placements[choice].append(placement)
+		# Reserve the original envelope even after a substitution.
 		scenic_bounds.append(bounds)
 		woods_botanical_cells[q]=true
 		accepted.append(q)
@@ -4827,7 +4856,12 @@ func build_woods_gap_gardens(low:Vector2i,width:int,depth:int,heights:PackedFloa
 		var batch:Array[Transform3D]=[]
 		batch.assign(placements[i])
 		batch_exterior_parts(families[i],batch)
-	print("KINDRIA_A40_12_GAP_GARDENS count=",accepted.size()," young=",placements[0].size()," fern=",placements[1].size()," moss=",placements[2].size())
+	for i in range(pilot_families.size()):
+		var batch:Array[Transform3D]=[]
+		batch.assign(pilot_placements[i])
+		if not batch.is_empty():batch_exterior_parts(pilot_families[i],batch)
+	print("KINDRIA_A44_36_RECOVERED_PILOT enabled=",pilot_enabled," trees=",pilot_placements[0].size()," ferns=",pilot_placements[1].size()," shrubs=",pilot_placements[2].size())
+	print("KINDRIA_A40_12_GAP_GARDENS count=",accepted.size()," young=",placements[0].size()+pilot_placements[0].size()," fern=",placements[1].size()+pilot_placements[1].size()," moss=",placements[2].size()+pilot_placements[2].size())
 
 func build_woods_groundcover(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
 	# Root the fine groundcover on the actual terrain mesh, rather than
