@@ -1,0 +1,62 @@
+{
+  "status": "LOCAL_CANDIDATES_ONLY",
+  "method": "spatial vertex clustering with UV and normal bins; retained source representative vertices; discarded index-degenerate and duplicate triangles",
+  "source_triangles": 2543578,
+  "candidate_triangles": 220477,
+  "source_model_bytes": 73865152,
+  "candidate_model_bytes": 6413612,
+  "models": [
+    {
+      "file": "corner_concave.glb",
+      "source_triangles": 371316,
+      "triangles": 28372,
+      "sha256": "cfcaf436bb06026b7738ba62c375a32ec505947838d018b8f14f48cf1dfd6971",
+      "bounds_relative_drift": 0
+    },
+    {
+      "file": "corner_convex_a.glb",
+      "source_triangles": 407982,
+      "triangles": 34391,
+      "sha256": "b901cc18d94feff2b53d61539f0f9144c7363bad8fd6d988730288e1ca3b6651",
+      "bounds_relative_drift": 0
+    },
+    {
+      "file": "corner_convex_b.glb",
+      "source_triangles": 360532,
+      "triangles": 32957,
+      "sha256": "08135779dc166b5617dc18ee1a292e5f688d7e7aef7648f14158163638090f6a",
+      "bounds_relative_drift": 0
+    },
+    {
+      "file": "straight_long.glb",
+      "source_triangles": 440776,
+      "triangles": 34294,
+      "sha256": "b778367aa168d193b3a50f02654a47813daa48ecadf9542962c4f1a2d92cfa8c",
+      "bounds_relative_drift": 0.0028113489970564842
+    },
+    {
+      "file": "straight_roots.glb",
+      "source_triangles": 367790,
+      "triangles": 33711,
+      "sha256": "a00c6738de4c14469c5e41b20c2fe522fec52e85906b9dcdb1f50ad54fad7e18",
+      "bounds_relative_drift": 0
+    },
+    {
+      "file": "straight_short.glb",
+      "source_triangles": 197076,
+      "triangles": 27902,
+      "sha256": "1eb484a230c42f9b725d0d95786736a2371c88dce2221e6987c0e2147ce27d09",
+      "bounds_relative_drift": 0
+    },
+    {
+      "file": "straight_tall.glb",
+      "source_triangles": 398106,
+      "triangles": 28850,
+      "sha256": "f64ffcb589017d167400ad2b0b2fe1c4e034bef9757558c38e0072b7ce7ae1e6",
+      "bounds_relative_drift": 0.00032720729359425604
+    }
+  ],
+  "godot_import_verified": false,
+  "art_approved": false,
+  "android_certified": false
+}
