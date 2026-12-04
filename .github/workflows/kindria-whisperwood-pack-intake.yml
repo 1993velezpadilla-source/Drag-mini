@@ -65,6 +65,8 @@ jobs:
           from pathlib import Path
           root=Path.cwd()/'my-forever-pet/godot-arcade/assets/whisperwood_recovered'
           report=json.loads((root/'recovery.json').read_text())
+          runtime=Path('/tmp/tripo-runtime')
+          runtime.mkdir(exist_ok=True)
           total=0
           for row in report['models']:
               bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -75,6 +77,8 @@ jobs:
               tris=sum(len(m.loop_triangles) for m in meshes)
               assert tris==row['triangles'], (row['name'],tris)
               total+=tris
+              result=bpy.ops.export_scene.gltf(filepath=str(runtime/(row['name']+'.glb')), export_format='GLB', export_animations=False)
+              assert 'FINISHED' in result, row['name']
           assert len(report['models'])==86 and total==4972822
           print('BLENDER_TRIPO_PACK_PASS',total,flush=True)
           PY
@@ -84,7 +88,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/tripo-godot
-          cp -a my-forever-pet/godot-arcade/assets/whisperwood_recovered /tmp/tripo-godot/assets
+          mkdir -p /tmp/tripo-godot/assets/models
+          cp /tmp/tripo-runtime/*.glb /tmp/tripo-godot/assets/models/
+          cp my-forever-pet/godot-arcade/assets/whisperwood_recovered/recovery.json /tmp/tripo-godot/assets/
           cd /tmp/tripo-godot
           printf 'config_version=5\n[application]\nconfig/name="Tripo pack audit"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' > project.godot
           cat > audit.gd <<'GD'
@@ -96,7 +102,7 @@ jobs:
               var total:int = 0
               var count:int = 0
               for rec in report["models"]:
-                  var packed = load("res://assets/models/" + str(rec["name"]) + ".gltf")
+                  var packed = load("res://assets/models/" + str(rec["name"]) + ".glb")
                   if not packed is PackedScene:
                       quit(1)
                       return
@@ -121,23 +127,41 @@ jobs:
               quit(0)
           GD
           G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
-          "$G" --headless --editor --import > /tmp/whisperwood-godot-import.log 2>&1
-          if grep -Ei "SCRIPT ERROR|Parse Error|Failed to import|Error importing" /tmp/whisperwood-godot-import.log; then exit 1; fi
-          "$G" --headless --script audit.gd > /tmp/whisperwood-godot-audit.log 2>&1
+          "$G" --headless --editor --import > /tmp/whisperwood-godot-import.log 2>&1 || { tail -n 150 /tmp/whisperwood-godot-import.log; exit 1; }
+          if grep -Ei "SCRIPT ERROR|Parse Error|Failed to import|Error importing" /tmp/whisperwood-godot-import.log; then tail -n 150 /tmp/whisperwood-godot-import.log; exit 1; fi
+          "$G" --headless --script audit.gd > /tmp/whisperwood-godot-audit.log 2>&1 || { cat /tmp/whisperwood-godot-audit.log; exit 1; }
           if grep -Ei "SCRIPT ERROR|Parse Error|^ERROR:" /tmp/whisperwood-godot-audit.log; then exit 1; fi
           grep -F 'GODOT_TRIPO_PACK_PASS 86 4972822' /tmp/whisperwood-godot-audit.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: whisperwood-verified-pack-intake
-          path: /tmp/whisperwood-*.log
+          path: |
+            /tmp/whisperwood-*.log
+            /tmp/whisperwood-intake.json
       - name: Publish verified binary resources to the same development branch
         if: github.ref == 'refs/heads/feature/kindria-v27-1-validation'
         run: |
           set -euo pipefail
           base=my-forever-pet/godot-arcade/assets/whisperwood_recovered
-          git add -f -- "$base"/models/*.gltf "$base"/models/*.bin "$base"/textures/*.jpg "$base"/textures/*.png "$base"/recovery.json
+          # Original bytes remain recoverable from the SHA-verified 42 fragments.
+          # Publish only engine-ready GLBs, retaining the source inventory.
+          cp /tmp/tripo-runtime/*.glb "$base"/models/
+          git add -f -- "$base"/models/*.glb "$base"/recovery.json
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('my-forever-pet/godot-arcade/dungeon_view.gd')
+          lines=p.read_text().splitlines(keepends=True)
+          count=0
+          for i,line in enumerate(lines):
+              if 'res://assets/whisperwood_recovered/models/' in line and '.gltf' in line:
+                  lines[i]=line.replace('.gltf','.glb')
+                  count+=1
+          assert count==6, f'Unexpected runtime reference count: {count}'
+          p.write_text(''.join(lines))
+          PY
+          git add -- my-forever-pet/godot-arcade/dungeon_view.gd
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Kindria: publish independently verified original Tripo pack (86 components)'
+          git commit -m 'Kindria: publish Blender/Godot verified Tripo GLBs and redirect runtime references'
           git push origin HEAD:refs/heads/feature/kindria-v27-1-validation
