@@ -1,0 +1,164 @@
+name: Kindria Tripo-only LOD candidates
+on:
+  push:
+    branches: [feature/whisperwood-tripo-lod-preparation]
+    paths: ['my-forever-pet/godot-arcade/build_tripo_lods.py', '.github/workflows/kindria-tripo-lod-candidates.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kindria-tripo-lod-candidates
+  cancel-in-progress: false
+jobs:
+  build-audit-lods:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Reassemble exact recovered package
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd my-forever-pet/tripo-source
+          for part in 000 001 002; do
+            fragments=(pack-"$part"-[0-9][0-9].bin)
+            test "${#fragments[@]}" -eq 14
+            cat "${fragments[@]}" > "pack-$part.bin"
+          done
+          sha256sum -c <<'EOF'
+          8fe5792661cd85a8d21f161ccf407ae88308390e7d85ab7315da640c4cb95a8d  pack-000.bin
+          f83e883ffd8bf9f1aa6dfa28dc80f937e392f71d7ebe790cf5f2bf06c92802a1  pack-001.bin
+          3d8aff82d41327d5e24bd736de5f8de1a46a030be176f9f02dce4ca5962879c4  pack-002.bin
+          EOF
+          cat pack-000.bin pack-001.bin pack-002.bin > /tmp/whisperwood.zip
+          echo '151b5cdc72e5ccdf0f9c84ce135302139ceb05738d855c4535bd8e6f43bc7f6d  /tmp/whisperwood.zip' | sha256sum -c
+          cd ../godot-arcade
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          root=Path.cwd()
+          with zipfile.ZipFile('/tmp/whisperwood.zip') as z:
+              assert len(z.infolist())==177 and z.testzip() is None
+              for n in z.namelist():
+                  if not n.startswith('assets/whisperwood_recovered/'): continue
+                  dest=(root/n).resolve()
+                  assert dest.is_relative_to(root/'assets/whisperwood_recovered')
+                  assert not dest.exists(), f'Refusing to overwrite {dest}'
+                  dest.parent.mkdir(parents=True,exist_ok=True)
+                  dest.write_bytes(z.read(n))
+          PY
+          python3 verify_whisperwood_tripo_pack.py > /tmp/whisperwood-intake.json
+      - name: Install independent Blender and pinned Godot
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq blender python3-numpy
+          blender --background --factory-startup --python-exit-code 1 --python-expr 'import numpy; print("BLENDER_NUMPY_READY", numpy.__version__)'
+          curl -fLsS --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+      - name: Audit every original mesh in Blender
+        run: |
+          set -euo pipefail
+          cat >/tmp/audit.py <<'PY'
+          import bpy,json
+          from pathlib import Path
+          root=Path.cwd()/'my-forever-pet/godot-arcade/assets/whisperwood_recovered'
+          report=json.loads((root/'recovery.json').read_text())
+          runtime=Path('/tmp/tripo-runtime')
+          runtime.mkdir(exist_ok=True)
+          total=0
+          for row in report['models']:
+              bpy.ops.wm.read_factory_settings(use_empty=True)
+              bpy.ops.import_scene.gltf(filepath=str(root/'models'/(row['name']+'.gltf')))
+              meshes=[o.data for o in bpy.context.scene.objects if o.type=='MESH']
+              assert meshes and all(m.uv_layers and m.materials for m in meshes), row['name']
+              for m in meshes: m.calc_loop_triangles()
+              tris=sum(len(m.loop_triangles) for m in meshes)
+              assert tris==row['triangles'], (row['name'],tris)
+              total+=tris
+              result=bpy.ops.export_scene.gltf(filepath=str(runtime/(row['name']+'.glb')), export_format='GLB', export_animations=False)
+              assert 'FINISHED' in result, row['name']
+          assert len(report['models'])==86 and total==4972822
+          print('BLENDER_TRIPO_PACK_PASS',total,flush=True)
+          PY
+          blender --background --factory-startup --python-exit-code 1 --python /tmp/audit.py | tee /tmp/whisperwood-blender.log
+          grep -F "BLENDER_TRIPO_PACK_PASS 4972822" /tmp/whisperwood-blender.log
+      - name: Generate source-derived LOD candidates
+        run: |
+          set -euo pipefail
+          blender --background --factory-startup --python-exit-code 1 --python my-forever-pet/godot-arcade/build_tripo_lods.py -- /tmp/tripo-runtime /tmp/tripo-lods 2>&1 | tee /tmp/whisperwood-lod-build.log
+          grep -F 'TRIPO_LOD_CANDIDATES_PASS 258' /tmp/whisperwood-lod-build.log
+          python3 - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          root=Path('/tmp/tripo-lods')
+          report=json.loads((root/'lod_candidates.json').read_text())
+          assert len(report['records'])==258
+          assert len(list(root.glob('*.glb')))==258
+          for row in report['records']:
+              assert hashlib.sha256((root/row['file']).read_bytes()).hexdigest()==row['sha256']
+              assert hashlib.sha256((Path('/tmp/tripo-runtime')/row['source']).read_bytes()).hexdigest()==row['source_sha256']
+          PY
+      - name: Independently import all LODs in Godot
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/lod-godot/models
+          cp /tmp/tripo-lods/*.glb /tmp/lod-godot/models/
+          cp /tmp/tripo-lods/lod_candidates.json /tmp/lod-godot/
+          cd /tmp/lod-godot
+          printf 'config_version=5\n[application]\nconfig/name="Tripo LOD audit"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' > project.godot
+          cat > audit.gd <<'GD'
+          extends SceneTree
+          func _initialize():
+              call_deferred("_audit")
+          func _audit():
+              var report = JSON.parse_string(FileAccess.get_file_as_string("res://lod_candidates.json"))
+              var count:int = 0
+              var total:int = 0
+              for row in report["records"]:
+                  var packed = load("res://models/" + str(row["file"]))
+                  if not packed is PackedScene:
+                      printerr("LOAD_FAIL ", row["file"])
+                      quit(1)
+                      return
+                  var node = packed.instantiate()
+                  var meshes = node.find_children("*", "MeshInstance3D", true, false)
+                  if node is MeshInstance3D:
+                      meshes.append(node)
+                  var tris:int = 0
+                  for child in meshes:
+                      if child.mesh != null:
+                          tris += child.mesh.get_faces().size() / 3
+                  node.free()
+                  if tris != int(row["triangles"]):
+                      printerr("TRIANGLE_MISMATCH ", row["file"], " ", tris, " expected ", row["triangles"])
+                      quit(1)
+                      return
+                  count += 1
+                  total += tris
+              if count != 258:
+                  quit(1)
+                  return
+              print("GODOT_TRIPO_LOD_PASS ", count, " ", total)
+              quit(0)
+          GD
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          "$G" --headless --editor --import > /tmp/whisperwood-lod-import.log 2>&1 || { tail -n 100 /tmp/whisperwood-lod-import.log; exit 1; }
+          if grep -Ei 'SCRIPT ERROR|Parse Error|Failed to import|Error importing' /tmp/whisperwood-lod-import.log; then tail -n 100 /tmp/whisperwood-lod-import.log; exit 1; fi
+          "$G" --headless --script audit.gd > /tmp/whisperwood-lod-audit.log 2>&1 || { cat /tmp/whisperwood-lod-audit.log; exit 1; }
+          if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/whisperwood-lod-audit.log; then exit 1; fi
+          grep -F 'GODOT_TRIPO_LOD_PASS 258 ' /tmp/whisperwood-lod-audit.log
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: tripo-lod-candidates-not-art-approved
+          path: /tmp/tripo-lods/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tripo-lod-audit-logs
+          path: |
+            /tmp/whisperwood-*.log
+            /tmp/whisperwood-intake.json
