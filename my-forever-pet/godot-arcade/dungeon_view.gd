@@ -64,6 +64,9 @@ var woods_lighting_budget_tier:int=-1
 var woods_air_budget_tier:int=-1
 var woods_air_anchor_count:int=0
 var woods_air_type_count:int=0
+var woods_water_budget_tier:int=-1
+var woods_spray_minimum:int=0
+var woods_cascade_count:int=0
 const RenderQuality=preload("res://world_render_quality.gd")
 var camera:Camera3D
 var camera_pose_valid:bool=false
@@ -1357,6 +1360,7 @@ func apply_world_render_quality()->void:
 	viewport.msaa_3d=Viewport.MSAA_DISABLED if world_adaptive_enabled and world_adaptive_tier>=3 else Viewport.MSAA_2X if (world_adaptive_enabled and world_adaptive_tier>=1) or render_quality==0 else Viewport.MSAA_4X
 	apply_woods_lighting_budget()
 	apply_woods_air_budget()
+	apply_woods_water_budget()
 
 # A44.47: change shadow coverage only at tier boundaries; never
 # modify sun/moon color, daylight energy, water materials or combat lights.
@@ -1390,6 +1394,26 @@ func apply_woods_air_budget()->void:
 		layers=RenderQuality.air_prefix_count(mm.instance_count,woods_air_type_count,tier)
 		mm.visible_instance_count=layers
 	if world_adaptive_enabled:print("KINDRIA_A44_48_AIR tier=",tier," motes=",motes," layers=",layers)
+
+# A44.49: all contact foam and at least two mist cards per cascade.
+# Spray retains up to four validated trajectories per pool at minimum.
+func apply_woods_water_budget()->void:
+	if region!=0:return
+	var tier:int=world_adaptive_tier if world_adaptive_enabled else 0
+	if tier==woods_water_budget_tier:return
+	woods_water_budget_tier=tier
+	var cascade_slots:int=0
+	var spray_slots:int=0
+	if is_instance_valid(cascade_fx) and cascade_fx.multimesh!=null:
+		var mm:MultiMesh=cascade_fx.multimesh
+		var mist_per_vista:int=[6,5,3,2][clampi(tier,0,3)]
+		cascade_slots=mini(mm.instance_count,woods_cascade_count*(CASCADE_FOAM_COUNT+mist_per_vista))
+		mm.visible_instance_count=cascade_slots
+	if is_instance_valid(woods_spray) and woods_spray.multimesh!=null:
+		var mm:MultiMesh=woods_spray.multimesh
+		spray_slots=RenderQuality.air_prefix_count(mm.instance_count,woods_spray_minimum,tier)
+		mm.visible_instance_count=spray_slots
+	if world_adaptive_enabled:print("KINDRIA_A44_49_WATER tier=",tier," cascade_slots=",cascade_slots," spray=",spray_slots)
 
 func reset_world_adaptive()->void:
 	world_adaptive_enabled=region==0 and OS.is_debug_build() and DisplayServer.get_name()!="headless" and (OS.get_environment("KINDRIA_ADAPTIVE_WORLD")=="1" or "--kindria-adaptive-world" in OS.get_cmdline_user_args())
@@ -3982,10 +4006,14 @@ func clear_cascade_ambience()->void:
 	cascade_fx_material=null
 	woods_spray=null
 	woods_spray_material=null
+	woods_water_budget_tier=-1
+	woods_spray_minimum=0
+	woods_cascade_count=0
 
 func build_cascade_ambience(placements:Array[Transform3D])->void:
 	if region!=0 or not run.starter_woods or placements.is_empty():return
 	var count:int=mini(placements.size(),CASCADE_VISTA_CAP)
+	woods_cascade_count=count
 	var shader:=Shader.new()
 	shader.code="""shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
@@ -4072,13 +4100,15 @@ void fragment(){
 		var landing:=cascade_landing(placement)
 		for i in range(CASCADE_MIST_COUNT):
 			var offset:Vector3=placement.basis*Vector3((float(i%3)-1.0)*.22,.08+float(i/3)*.12,.04)
-			mm.set_instance_transform(index,Transform3D(camera_basis,landing+offset))
-			mm.set_instance_custom_data(index,Color(float(i)/float(CASCADE_MIST_COUNT),0,0,1))
+			var slot:int=CASCADE_FOAM_COUNT*count+i*count+v if world_adaptive_enabled else index
+			mm.set_instance_transform(slot,Transform3D(camera_basis,landing+offset))
+			mm.set_instance_custom_data(slot,Color(float(i)/float(CASCADE_MIST_COUNT),0,0,1))
 			index+=1
 		for i in range(CASCADE_FOAM_COUNT):
 			var offset:Vector3=placement.basis*Vector3((float(i%2)-.5)*.30,.015,.05+float(i/2)*.18)
-			mm.set_instance_transform(index,Transform3D(pool_basis,landing+offset))
-			mm.set_instance_custom_data(index,Color(float(i)/float(CASCADE_FOAM_COUNT),1,0,1))
+			var slot:int=i*count+v if world_adaptive_enabled else index
+			mm.set_instance_transform(slot,Transform3D(pool_basis,landing+offset))
+			mm.set_instance_custom_data(slot,Color(float(i)/float(CASCADE_FOAM_COUNT),1,0,1))
 			index+=1
 		var sound:=AudioStreamPlayer3D.new()
 		sound.stream=cascade_sound_loop()
@@ -4125,6 +4155,8 @@ func build_woods_grounded_air(low:Vector2i,width:int,depth:int,heights:PackedFlo
 	build_woods_atmosphere(low,width,depth,heights,ecology)
 	woods_air_budget_tier=-1
 	apply_woods_air_budget()
+	woods_water_budget_tier=-1
+	apply_woods_water_budget()
 	print("KINDRIA_A40_18_AIR anchors=",anchors.size()," motes=",woods_ambient_count(anchors.size())," air_layers=",woods_atmosphere_bounds.size())
 
 func woods_ambient_count(anchors:int)->int:
@@ -6443,9 +6475,24 @@ void fragment(){
 	mm.use_custom_data=true
 	mm.mesh=droplet
 	mm.instance_count=transforms.size()
+	var by_origin:Dictionary={}
 	for i in range(transforms.size()):
-		mm.set_instance_transform(i,transforms[i])
-		mm.set_instance_custom_data(i,seeds[i])
+		var origin:Vector3=transforms[i].origin
+		if not by_origin.has(origin):by_origin[origin]=[]
+		by_origin[origin].append(i)
+	var groups:Array=by_origin.values()
+	woods_spray_minimum=0
+	for group in groups:woods_spray_minimum+=mini(4,group.size())
+	# The round prefix must cover the first four rounds, including pools
+	# with fewer than four valid droplets. No trajectory is regenerated.
+	var order:=PackedInt32Array()
+	if world_adaptive_enabled:order=RenderQuality.air_interleave(groups)
+	else:
+		for i in range(transforms.size()):order.append(i)
+	for slot in range(order.size()):
+		var i:int=order[slot]
+		mm.set_instance_transform(slot,transforms[i])
+		mm.set_instance_custom_data(slot,seeds[i])
 	woods_spray=MultiMeshInstance3D.new()
 	woods_spray.name="WhisperwoodBallisticSpray"
 	woods_spray.multimesh=mm
