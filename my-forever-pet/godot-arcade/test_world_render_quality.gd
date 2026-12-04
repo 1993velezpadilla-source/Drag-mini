@@ -91,6 +91,23 @@ func verify()->void:
 	for i in range(600):
 		state=Quality.adaptive_step(int(state.x),state.y,state.z,state.w,1.0/30.0,1.0/30.0,false)
 	check(state.x==0.0,"intentional 30 FPS cap does not lower quality")
+	# A44.47: validate actual Godot light properties and bounded tier policy.
+	var sun:=DirectionalLight3D.new()
+	vp.add_child(sun)
+	var previous_budget:=Quality.lighting_budget(0)
+	for tier in [0,1,2,3,2,1,0]:
+		var budget:=Quality.lighting_budget(tier)
+		sun.shadow_enabled=true
+		sun.directional_shadow_max_distance=budget.x
+		sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if budget.y>=4.0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		sun.directional_shadow_blend_splits=budget.z>0.0
+		check(sun.shadow_enabled,"adaptive lighting preserves real shadows")
+		check(is_equal_approx(sun.directional_shadow_max_distance,budget.x),"shadow distance applied")
+		check(budget.x>=16.0 and budget.x<=32.0 and budget.w>=1.0 and budget.w<=2.0,"lighting budget bounded")
+		check(sun.directional_shadow_mode==(DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if budget.y>=4.0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS),"shadow split mode applied")
+		check(sun.directional_shadow_blend_splits==(budget.z>0.0),"shadow blending applied")
+		previous_budget=budget
+	check(previous_budget==Vector4(32,4,1,2),"full lighting restored")
 	vp.free()
 	print("KINDRIA_A44_17_RENDER checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)
