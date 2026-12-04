@@ -4821,6 +4821,16 @@ func build_woods_enchanted_understory(low:Vector2i,width:int,depth:int,heights:P
 	var ferns:int=0
 	var rosettes:int=0
 	var blooms:int=0
+	# A44.40: diversify existing mid-height pockets, not the tactical map.
+	var premium_enabled:bool=woods_premium_expansion_enabled()
+	var premium_names:Array[String]=["plant_04_fern_a","plant_01_broadleaf_a","plant_09_round_shrub"]
+	var premium_families:Array=[[],[],[]]
+	var premium_placements:Array=[[],[],[]]
+	var premium_sectors:Dictionary={}
+	var premium_count:int=0
+	if premium_enabled:
+		for i in range(premium_names.size()):
+			premium_families[i]=rock_parts("res://assets/whisperwood_recovered/models/"+premium_names[i]+".gltf")
 	# First establish mid-height silhouettes, then weave smaller plants into
 	# the remaining subcell pockets. Existing plants and rocks stay intact.
 	for pass_index in range(2):
@@ -4848,7 +4858,21 @@ func build_woods_enchanted_understory(low:Vector2i,width:int,depth:int,heights:P
 				for scenic in scenic_bounds:
 					if scenic.intersects(bounds):safe=false;break
 				if not safe:continue
-				if family<=1 or weights.z>.18:
+				var is_fern:bool=family<=1 or weights.z>.18
+				var premium_choice:int=0 if is_fern else (1 if family==2 else 2)
+				var premium_used:bool=false
+				var sector:=Vector2i(floori(float(q.x)/4.0),floori(float(q.y)/4.0))
+				# Keep the authored flower clusters and small procedural carpet.
+				# At most two premium plants per sector, four per family.
+				if premium_enabled and pass_index==0 and family!=4 and premium_count<12 and premium_placements[premium_choice].size()<4 and int(premium_sectors.get(sector,0))<2:
+					var trial:Variant=woods_premium_fit(premium_families[premium_choice],bounds,angle,base.y+.022,.018)
+					if trial!=null:
+						premium_placements[premium_choice].append(trial)
+						premium_sectors[sector]=int(premium_sectors.get(sector,0))+1
+						premium_count+=1
+						premium_used=true
+				if premium_used:pass
+				elif is_fern:
 					woods_botanical_fern(st,base,angle,size_value,weights.z>.10)
 					ferns+=1
 				else:
@@ -4870,14 +4894,20 @@ func build_woods_enchanted_understory(low:Vector2i,width:int,depth:int,heights:P
 				scenic_bounds.append(bounds)
 				accepted+=1
 				break
-	if accepted>0:
+	if accepted>premium_count:
 		var detail:=MeshInstance3D.new()
 		detail.name="WoodsEnchantedUnderstory"
 		detail.mesh=st.commit()
 		detail.material_override=woods_botanical_motion_material()
 		detail.extra_cull_margin=.16
 		geometry.add_child(detail)
-	print("KINDRIA_A44_32_UNDERSTORY cells=",accepted," sectors=",sectors.size()," ferns=",ferns," rosettes=",rosettes," blooms=",blooms)
+	for i in range(premium_families.size()):
+		var batch:Array[Transform3D]=[]
+		batch.assign(premium_placements[i])
+		woods_premium_batch(premium_families[i],batch)
+	if premium_enabled:
+		print("KINDRIA_A44_40_BOTANICAL_PBR total=",premium_count," ferns=",premium_placements[0].size()," broadleaf=",premium_placements[1].size()," shrubs=",premium_placements[2].size()," sectors=",premium_sectors.size()," procedural=",accepted-premium_count)
+	print("KINDRIA_A44_32_UNDERSTORY cells=",accepted," sectors=",sectors.size()," ferns=",ferns+premium_placements[0].size()," rosettes=",rosettes+premium_placements[1].size()+premium_placements[2].size()," blooms=",blooms)
 
 func build_woods_gap_gardens(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
 	var young:Array=rock_parts("res://assets/dungeon_forest_young_grove.glb")
