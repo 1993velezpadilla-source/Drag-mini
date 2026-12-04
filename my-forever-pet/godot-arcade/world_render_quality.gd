@@ -163,3 +163,19 @@ static func wildlife_swap_slots(mm:MultiMesh,pair:Vector2i)->void:
 	mm.set_instance_custom_data(pair.x,seed_b)
 	mm.set_instance_transform(pair.y,a)
 	mm.set_instance_custom_data(pair.y,seed_a)
+
+# A44.50.2: body sides, butterfly outline segments, antenna/eye sides.
+static func wildlife_mesh_detail(lod:int)->Vector3i:
+	match clampi(lod,0,2):
+		0:return Vector3i(10,16,6)
+		1:return Vector3i(8,12,4)
+		_:return Vector3i(6,8,4)
+
+# Conservatively reduce a shared MultiMesh only when every submitted
+# insect is outside the expanded screen. Restore before it enters view.
+static func wildlife_geometry_lod(tier:int,current:int,nearest:float,screen_protected:bool)->int:
+	if tier<=0 or screen_protected or not is_finite(nearest) or nearest<0.0:return 0
+	var limit:int=1 if tier==1 else 2
+	if limit>=2 and nearest>=(16.0 if current==2 else 18.0):return 2
+	if nearest>=(10.0 if current>=1 else 12.0):return 1
+	return 0

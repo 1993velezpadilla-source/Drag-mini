@@ -243,6 +243,44 @@ func verify()->void:
 	check(wildlife_mm.get_instance_transform(4).is_equal_approx(old_b) and wildlife_mm.get_instance_transform(9).is_equal_approx(old_a),"wildlife swaps whole transform")
 	check(wildlife_mm.get_instance_custom_data(4).is_equal_approx(seed_b) and wildlife_mm.get_instance_custom_data(9).is_equal_approx(seed_a),"wildlife phase follows its insect")
 	check(wildlife_mm.instance_count==12 and wildlife_mm.visible_instance_count==12,"wildlife swap leaves allocation and visibility unchanged")
+	# A44.50.2: validate actual production mesh vertices, attributes and bounds.
+	var wildlife_builder:=Dungeon.new()
+	for dragonfly in [false,true]:
+		var previous_count:int=2147483647
+		var full_bounds:=AABB()
+		for lod in range(3):
+			var mesh_value:ArrayMesh=wildlife_builder.woods_wildlife_mesh(dragonfly,lod)
+			var arrays:Array=mesh_value.surface_get_arrays(0)
+			var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			var normals:PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+			var colors:PackedColorArray=arrays[Mesh.ARRAY_COLOR]
+			var uvs:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
+			var expected:int=[204,160,116][lod] if dragonfly else [232,172,136][lod]
+			check(vertices.size()==expected*3 and vertices.size()<previous_count,"wildlife real triangle topology")
+			check(normals.size()==vertices.size() and colors.size()==vertices.size() and uvs.size()==vertices.size(),"wildlife shader attributes intact")
+			if lod==0:full_bounds=mesh_value.get_aabb()
+			else:
+				check(mesh_value.get_aabb().size.distance_to(full_bounds.size)<.025,"wildlife silhouette bounds retained")
+				check(mesh_value.get_aabb().get_center().distance_to(full_bounds.get_center())<.015,"wildlife center retained")
+			var has_wing:bool=false
+			var has_body:bool=false
+			for uv in uvs:
+				if is_equal_approx(uv.y,1.0):has_wing=true
+				if is_zero_approx(uv.y):has_body=true
+			check(has_wing and has_body,"wildlife separate wing and body weights")
+			check(wildlife_builder.woods_wildlife_mesh(dragonfly,lod)==mesh_value,"wildlife cached mesh reused")
+			previous_count=vertices.size()
+	wildlife_builder.free()
+	for tier in range(4):
+		for current in range(3):
+			for distance_step in range(101):
+				var distance:float=float(distance_step)*.25
+				var lod:int=Quality.wildlife_geometry_lod(tier,current,distance,false)
+				check(lod>=0 and lod<=mini(tier,2),"wildlife distance LOD bounded")
+				check(Quality.wildlife_geometry_lod(tier,current,distance,true)==0,"wildlife on-screen full geometry")
+				if distance<10.0:check(lod==0,"wildlife nearby full geometry")
+	check(Quality.wildlife_geometry_lod(3,0,11.0,false)==0 and Quality.wildlife_geometry_lod(3,1,11.0,false)==1,"wildlife medium hysteresis")
+	check(Quality.wildlife_geometry_lod(3,1,17.0,false)==1 and Quality.wildlife_geometry_lod(3,2,17.0,false)==2,"wildlife distant hysteresis")
 	vp.free()
 	print("KINDRIA_A44_17_RENDER checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)

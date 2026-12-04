@@ -528,6 +528,8 @@ var woods_wildlife_budget_tier:int=-1
 var woods_butterfly_minimum:int=0
 var woods_dragonfly_minimum:int=0
 var woods_wildlife_refresh:float=0.0
+var woods_butterfly_lod_meshes:Dictionary={}
+var woods_dragonfly_lod_meshes:Dictionary={}
 const WOODS_ATMOSPHERE_CAP:int=8
 var woods_atmosphere_batch:MultiMeshInstance3D
 var woods_atmosphere_material:ShaderMaterial
@@ -1438,10 +1440,12 @@ func apply_woods_wildlife_budget()->void:
 		var mm:MultiMesh=woods_butterflies.multimesh
 		butterflies=RenderQuality.wildlife_prefix_count(mm.instance_count,woods_butterfly_minimum,tier)
 		mm.visible_instance_count=butterflies
+		if tier==0:mm.mesh=woods_wildlife_mesh(false,0)
 	if is_instance_valid(woods_dragonflies) and woods_dragonflies.multimesh!=null:
 		var mm:MultiMesh=woods_dragonflies.multimesh
 		dragonflies=RenderQuality.wildlife_prefix_count(mm.instance_count,woods_dragonfly_minimum,tier)
 		mm.visible_instance_count=dragonflies
+		if tier==0:mm.mesh=woods_wildlife_mesh(true,0)
 	if world_adaptive_enabled:print("KINDRIA_A44_50_WILDLIFE tier=",tier," butterflies=",butterflies," dragonflies=",dragonflies)
 
 # A44.50.1: never rearrange the mandatory habitat prefix. Optional
@@ -1460,6 +1464,7 @@ func refresh_woods_wildlife_batch(batch:MultiMeshInstance3D,minimum:int,focus:Ve
 	if not is_instance_valid(batch) or batch.multimesh==null:return
 	var mm:MultiMesh=batch.multimesh
 	var visible:int=mm.visible_instance_count
+	update_woods_wildlife_mesh(batch,focus,screen)
 	if visible<=minimum or visible>=mm.instance_count:return
 	var distances:=PackedFloat32Array()
 	var protected:=PackedByteArray()
@@ -1472,6 +1477,32 @@ func refresh_woods_wildlife_batch(batch:MultiMeshInstance3D,minimum:int,focus:Ve
 		protected[i]=int(RenderQuality.wildlife_screen_protected(camera.unproject_position(center),screen,camera.size))
 	var pair:=RenderQuality.wildlife_swap_candidate(distances,protected,minimum,visible)
 	if pair.x>=0:RenderQuality.wildlife_swap_slots(mm,pair)
+
+# Cached topology variants keep the same shader, transform buffer and seeds.
+func woods_wildlife_mesh(dragonfly:bool,lod:int)->ArrayMesh:
+	var cache:Dictionary=woods_dragonfly_lod_meshes if dragonfly else woods_butterfly_lod_meshes
+	var detail:int=clampi(lod,0,2)
+	if not cache.has(detail):
+		cache[detail]=woods_dragonfly_mesh(detail) if dragonfly else woods_butterfly_mesh(detail)
+	return cache[detail]
+
+func update_woods_wildlife_mesh(batch:MultiMeshInstance3D,focus:Vector3,screen:Vector2)->void:
+	var mm:MultiMesh=batch.multimesh
+	var dragonfly:bool=batch==woods_dragonflies
+	var cache:Dictionary=woods_dragonfly_lod_meshes if dragonfly else woods_butterfly_lod_meshes
+	var current:int=0
+	for key in cache:
+		if cache[key]==mm.mesh:current=int(key);break
+	var nearest:float=INF
+	var protected:bool=false
+	for i in range(mm.visible_instance_count):
+		var center:Vector3=batch.to_global(mm.get_instance_transform(i).origin)
+		var delta:Vector3=center-focus
+		nearest=minf(nearest,Vector2(delta.x,delta.z).length())
+		if RenderQuality.wildlife_screen_protected(camera.unproject_position(center),screen,camera.size):
+			protected=true;break
+	var lod:int=RenderQuality.wildlife_geometry_lod(world_adaptive_tier,current,nearest,protected)
+	if lod!=current:mm.mesh=woods_wildlife_mesh(dragonfly,lod)
 
 func reset_world_adaptive()->void:
 	world_adaptive_enabled=region==0 and OS.is_debug_build() and DisplayServer.get_name()!="headless" and (OS.get_environment("KINDRIA_ADAPTIVE_WORLD")=="1" or "--kindria-adaptive-world" in OS.get_cmdline_user_args())
@@ -6645,11 +6676,12 @@ func build_woods_water_ecosystem(low:Vector2i,width:int,depth:int,heights:Packed
 # A40.8: sculpted dragonflies, not camera-facing particles. Separate
 # body and wing weights let the wing roots stay joined during animation.
 # A44.1: folded butterfly wing meshes and articulated body.
-func woods_butterfly_mesh()->ArrayMesh:
+func woods_butterfly_mesh(lod:int=0)->ArrayMesh:
+	var detail:=RenderQuality.wildlife_mesh_detail(lod)
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var spine:=PackedVector3Array([Vector3(0,0,-.076),Vector3(0,0,-.028),Vector3(0,0,.027),Vector3(0,0,.084)])
-	woods_micro_tube(st,spine,PackedFloat32Array([.009,.015,.013,.004]),Color("#392a24"),Color("#736045"),10)
+	woods_micro_tube(st,spine,PackedFloat32Array([.009,.015,.013,.004]),Color("#392a24"),Color("#736045"),detail.x)
 	for side in [-1.0,1.0]:
 		var sign_value:float=float(side)
 		for pair in range(2):
@@ -6657,8 +6689,8 @@ func woods_butterfly_mesh()->ArrayMesh:
 			var outline:=PackedVector3Array()
 			var span:float=.145 if pair==0 else .108
 			var length_value:float=.072 if pair==0 else .058
-			for k in range(17):
-				var angle:float=-PI*.5+PI*float(k)/16.0
+			for k in range(detail.y+1):
+				var angle:float=-PI*.5+PI*float(k)/float(detail.y)
 				var swell:float=pow(maxf(0.0,cos(angle)),.72)
 				var scallop:float=1.0-.065*pow(.5+.5*cos(angle*10.0),3.0)
 				outline.append(root+Vector3(sign_value*span*swell*scallop,.009*swell,length_value*sin(angle)))
@@ -6670,14 +6702,17 @@ func woods_butterfly_mesh()->ArrayMesh:
 					st.set_color(Color("#d9a84a").lerp(Color("#754025"),smoothstep(.62,.96,weight)))
 					st.set_uv(Vector2(weight,1.0))
 					st.add_vertex(vtx)
-			for k in [3,6,10,13]:
+			var vein_indices:Array[int]=[3,6,10,13]
+			if lod==1:vein_indices.assign([2,6,10])
+			elif lod>=2:vein_indices.assign([2,6])
+			for k in vein_indices:
 				var tip:Vector3=outline[k]+Vector3.UP*.001
 				for vtx in [root+Vector3.UP*.002,tip,tip.lerp(center,.08)+Vector3(0,.001,.0015)]:
 					st.set_normal(Vector3.UP)
 					st.set_color(Color("#563822"))
 					st.set_uv(Vector2(clampf((absf(vtx.x)-.009)/span,0.0,1.0),1.0))
 					st.add_vertex(vtx)
-		woods_micro_tube(st,PackedVector3Array([Vector3(sign_value*.006,.006,-.069),Vector3(sign_value*.018,.023,-.098),Vector3(sign_value*.035,.026,-.117)]),PackedFloat32Array([.003,.002,.001]),Color("#392a24"),Color("#736045"),6)
+		woods_micro_tube(st,PackedVector3Array([Vector3(sign_value*.006,.006,-.069),Vector3(sign_value*.018,.023,-.098),Vector3(sign_value*.035,.026,-.117)]),PackedFloat32Array([.003,.002,.001]),Color("#392a24"),Color("#736045"),detail.z)
 	return st.commit()
 
 func build_woods_butterflies(anchors:Array[Vector3])->void:
@@ -6742,7 +6777,7 @@ void fragment(){
 	var mm:=MultiMesh.new()
 	mm.transform_format=MultiMesh.TRANSFORM_3D
 	mm.use_custom_data=true
-	mm.mesh=woods_butterfly_mesh()
+	mm.mesh=woods_wildlife_mesh(false,0)
 	mm.instance_count=transforms.size()
 	woods_butterfly_minimum=RenderQuality.wildlife_minimum(groups)
 	var order:=PackedInt32Array()
@@ -6762,15 +6797,16 @@ void fragment(){
 	geometry.add_child(woods_butterflies)
 	print("KINDRIA_A44_WILDLIFE butterflies=",transforms.size()," anchors=",anchors.size())
 
-func woods_dragonfly_mesh()->ArrayMesh:
+func woods_dragonfly_mesh(lod:int=0)->ArrayMesh:
+	var detail:=RenderQuality.wildlife_mesh_detail(lod)
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var spine:=PackedVector3Array([Vector3(0,0,-.105),Vector3(0,0,-.045),Vector3(0,0,.025),Vector3(0,0,.13)])
-	woods_micro_tube(st,spine,PackedFloat32Array([.010,.023,.016,.004]),Color("#25766e"),Color("#74b59a"),10)
+	woods_micro_tube(st,spine,PackedFloat32Array([.010,.023,.016,.004]),Color("#25766e"),Color("#74b59a"),detail.x)
 	for side in [-1.0,1.0]:
 		var sign_value:float=float(side)
 		var eye:=Vector3(sign_value*.018,.008,-.091)
-		woods_micro_tube(st,PackedVector3Array([eye-Vector3.UP*.009,eye,eye+Vector3.UP*.009]),PackedFloat32Array([.008,.014,.006]),Color("#183a45"),Color("#45868b"),8)
+		woods_micro_tube(st,PackedVector3Array([eye-Vector3.UP*.009,eye,eye+Vector3.UP*.009]),PackedFloat32Array([.008,.014,.006]),Color("#183a45"),Color("#45868b"),8 if lod<=0 else 6 if lod==1 else 4)
 		for pair in range(2):
 			var z:float=-.040+float(pair)*.047
 			var root:=Vector3(sign_value*.012,.010,z)
@@ -6786,7 +6822,10 @@ func woods_dragonfly_mesh()->ArrayMesh:
 				st.set_uv(Vector2(weight,1.0))
 				st.add_vertex(vertex)
 			# Fine structural veins share the same motion weights.
-			for j in range(1,4):
+			var veins:Array[int]=[1,2,3]
+			if lod==1:veins.assign([1,3])
+			elif lod>=2:veins.assign([2])
+			for j in veins:
 				var t:float=float(j)/4.0
 				var mid:Vector3=root.lerp(tip,t)+Vector3.UP*.005
 				var end:Vector3=front.lerp(tip,t)
@@ -6861,7 +6900,7 @@ void fragment(){
 	var mm:=MultiMesh.new()
 	mm.transform_format=MultiMesh.TRANSFORM_3D
 	mm.use_custom_data=true
-	mm.mesh=woods_dragonfly_mesh()
+	mm.mesh=woods_wildlife_mesh(true,0)
 	mm.instance_count=placements.size()
 	woods_dragonfly_minimum=RenderQuality.wildlife_minimum(groups)
 	var order:=PackedInt32Array()
