@@ -780,8 +780,12 @@ func lab_settings_overlay()->void:
 			woods_bench_next_tier=index-1
 			save_control_preferences())
 		label(stack,"Applies on next floor or dungeon entry.",11,Color("#b2c5d0"))
-		lab_button(stack,"Copy last benchmark JSON",func():
-			if not woods_bench_last_report.is_empty():DisplayServer.clipboard_set(woods_bench_last_report))
+		var copy_report:=lab_button(stack,"Copy last benchmark JSON",func():
+			var report_text:String=woods_bench_last_report
+			if report_text.is_empty() and FileAccess.file_exists("user://whisperwood-benchmark-last.log"):
+				report_text=FileAccess.get_file_as_string("user://whisperwood-benchmark-last.log").strip_edges()
+			if not report_text.is_empty():DisplayServer.clipboard_set(report_text))
+		copy_report.tooltip_text="Copies latest completed run, including a prior dungeon."
 	label(stack,"Moxie controls",14,hud_accent_color())
 	var strike_choice:=OptionButton.new();stack.add_child(strike_choice)
 	strike_choice.add_item("Strike · On panel",0);strike_choice.add_item("Strike · Floating bubble",1)
@@ -3477,6 +3481,10 @@ func woods_bench_sample(focus:Vector3,exterior_usec:int=0)->void:
 		woods_bench_active=false
 		print("KINDRIA_A44_45_BENCH_REJECT reason=headless")
 		return
+	# Opening settings invalidates the current measurement window.
+	if is_instance_valid(dev_settings_panel) and dev_settings_panel.visible:
+		if woods_bench_last_usec>0 or woods_bench_warmup<120:woods_bench_reset()
+		return
 	if woods_bench_warmup>0:
 		woods_bench_warmup-=1
 		return
@@ -3511,6 +3519,7 @@ func woods_bench_sample(focus:Vector3,exterior_usec:int=0)->void:
 	var report:Dictionary={"schema":1,"os":OS.get_name(),"engine":Engine.get_version_info().string,"renderer":RenderingServer.get_current_rendering_method(),"driver":RenderingServer.get_current_rendering_driver_name(),"gpu":RenderingServer.get_video_adapter_name(),"vsync":DisplayServer.window_get_vsync_mode(),"max_fps":Engine.max_fps,"seed":landscape_seed(),"floor":run.floor_number,"width":woods_bench_size.x,"height":woods_bench_size.y,"quality":woods_bench_quality,"msaa":viewport.msaa_3d,"premium_instances":woods_premium_admitted,"premium_triangles":woods_premium_triangles,"lod_pairs":woods_premium_lod_pairs.size(),"lod_switches":woods_premium_lod_switches,"start_cell":[woods_bench_start_cell.x,woods_bench_start_cell.y],"end_cell":[run.player.x,run.player.y],"camera_travel":woods_bench_travel,"frame_intervals":stats,"mean_fps":1000000.0/float(stats.mean_usec),"viewport_visible_draws":woods_bench_count_stats(woods_bench_draws),"viewport_visible_primitives":woods_bench_count_stats(woods_bench_primitives),"sampled_peak_video_bytes":woods_bench_peak_video,"sampled_peak_texture_bytes":woods_bench_peak_texture,"floor_build_usec":floor_build_usec}
 	report["schema"]=2
 	report["fixed_adaptive_tier"]=woods_bench_fixed_tier
+	report["run_id"]="%s-%d"%[str(Time.get_unix_time_from_system()),Time.get_ticks_usec()]
 	report["exterior_cpu_submission"]=fx_diag_stats(woods_bench_exterior_cpu)
 	report["living_batches_end"]={"butterflies":woods_bench_batch_snapshot(woods_butterflies),"dragonflies":woods_bench_batch_snapshot(woods_dragonflies),"airborne":woods_bench_batch_snapshot(woods_ambient),"atmosphere":woods_bench_batch_snapshot(woods_atmosphere_batch),"cascade":woods_bench_batch_snapshot(cascade_fx),"spray":woods_bench_batch_snapshot(woods_spray)}
 	woods_bench_last_report="KINDRIA_A44_45_RENDER_BENCH "+JSON.stringify(report)
