@@ -1,0 +1,2 @@
+# V0.3 corner lab
+Local six-source-GLB fixture, 28 walkable tiles, 26 straight segments, six convex and two concave pieces. Five geometrical fixtures, 10,199,550 conservative triangle-bound checks of corner meshes, no detected floor interior overlaps. Source meshes unchanged. The GDScript port requires CI validation and measured calibration JSON supplied by the local room lab. Visible seams and excessive compression of short straight segments remain. No Godot screenshot or APK yet.
