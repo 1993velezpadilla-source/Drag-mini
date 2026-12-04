@@ -3323,7 +3323,7 @@ func woods_seat_vegetation(parts:Array,placement:Transform3D,ground_y:float,embe
 # waterfall. The legacy pool and spray anchors are authored coordinates;
 # a textured solid waterfall cannot be treated as a live water surface.
 func woods_premium_waterfall_review()->void:
-	var recovered:Array=rock_parts("res://assets/whisperwood_recovered/models/waterfall_01_single_a.gltf")
+	var recovered:Array=rock_parts("res://assets/whisperwood_recovered/models/waterfall_01_single_a.glb")
 	if recovered.is_empty():
 		print("KINDRIA_A44_39_WATER_REVIEW loaded=false active=false reason=missing_asset")
 		return
@@ -3796,7 +3796,7 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 				woods_species_placements[species]=[]
 	var imported_parts:Dictionary={}
 	var imported_placements:Dictionary={}
-	var premium_parts:Array=rock_parts("res://assets/whisperwood_recovered/models/tree_01_oak_a.gltf") if woods_premium_expansion_enabled() else []
+	var premium_parts:Array=rock_parts("res://assets/whisperwood_recovered/models/tree_01_oak_a.glb") if woods_premium_expansion_enabled() else []
 	var premium_placements:Array[Transform3D]=[]
 	var premium_static:Array[Transform3D]=[]
 	woods_imported_tree_count=0
@@ -4952,7 +4952,7 @@ func landscape_terraces(wall_cells:Dictionary):
 				var q:Vector2i=wall+Vector2i(dx,dy)
 				if posmod(q.x,2)==0 and posmod(q.y,2)==0:candidates[q]=true
 	var placements:Array[Transform3D]=[]
-	var premium_parts:Array=rock_parts("res://assets/whisperwood_recovered/models/wall_02_moss_flowers.gltf") if woods_premium_expansion_enabled() else []
+	var premium_parts:Array=rock_parts("res://assets/whisperwood_recovered/models/wall_02_moss_flowers.glb") if woods_premium_expansion_enabled() else []
 	var premium_placements:Array[Transform3D]=[]
 	var premium_static:Array[Transform3D]=[]
 	var terrace_envelopes:Array[AABB]=[]
@@ -5601,7 +5601,7 @@ func build_woods_enchanted_understory(low:Vector2i,width:int,depth:int,heights:P
 	var premium_count:int=0
 	if premium_enabled:
 		for i in range(premium_names.size()):
-			premium_families[i]=rock_parts("res://assets/whisperwood_recovered/models/"+premium_names[i]+".gltf")
+			premium_families[i]=rock_parts("res://assets/whisperwood_recovered/models/"+premium_names[i]+".glb")
 	# First establish mid-height silhouettes, then weave smaller plants into
 	# the remaining subcell pockets. Existing plants and rocks stay intact.
 	for pass_index in range(2):
@@ -5693,7 +5693,7 @@ func build_woods_gap_gardens(low:Vector2i,width:int,depth:int,heights:PackedFloa
 	if pilot_enabled:
 		var names:Array[String]=["tree_01_oak_a","plant_04_fern_a","plant_09_round_shrub"]
 		for i in range(names.size()):
-			pilot_families[i]=rock_parts("res://assets/whisperwood_recovered/models/"+names[i]+".gltf")
+			pilot_families[i]=rock_parts("res://assets/whisperwood_recovered/models/"+names[i]+".glb")
 	var accepted:Array[Vector2i]=[]
 	var candidates:Array[Vector2i]=woods_balanced_cells(habitat_ground_candidates,[2,3,4,5,6,7])
 	for q in candidates:
@@ -6009,7 +6009,7 @@ func build_woods_rock_formations(low:Vector2i,width:int,depth:int,heights:Packed
 	var candidates:Array[Vector2i]=woods_balanced_cells(habitat_ground_candidates,[2,3,4,5,6,7,8])
 	var accepted:Array[Vector2i]=[]
 	var stones:int=0
-	var premium_parts:Array=rock_parts("res://assets/whisperwood_recovered/models/rock_03_flat.gltf") if woods_premium_expansion_enabled() else []
+	var premium_parts:Array=rock_parts("res://assets/whisperwood_recovered/models/rock_03_flat.glb") if woods_premium_expansion_enabled() else []
 	var premium_placements:Array[Transform3D]=[]
 	var banks:int=0
 	var roots:int=0
