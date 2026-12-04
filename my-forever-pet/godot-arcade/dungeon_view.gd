@@ -92,6 +92,20 @@ const WOODS_PREMIUM_PATH:String="res://assets/whisperwood_recovered/"
 var woods_premium_used_meshes:Dictionary={}
 var woods_premium_memory_pending:bool=false
 var woods_premium_memory_age:float=0.0
+# A44.45: opt-in, bounded benchmark of the actual rendered dungeon.
+var woods_bench_active:bool=false
+var woods_bench_warmup:int=120
+var woods_bench_last_usec:int=0
+var woods_bench_intervals:=PackedInt64Array()
+var woods_bench_draws:=PackedInt64Array()
+var woods_bench_primitives:=PackedInt64Array()
+var woods_bench_peak_video:int=0
+var woods_bench_peak_texture:int=0
+var woods_bench_size:Vector2i
+var woods_bench_start_cell:Vector2i
+var woods_bench_quality:int=0
+var woods_bench_travel:float=0.0
+var woods_bench_last_focus:Vector3
 const WOODS_PREMIUM_LOD_NEAR:float=12.6
 const WOODS_PREMIUM_LOD_FAR:float=15.4
 var woods_soundscape:WoodsSoundscape
@@ -3190,6 +3204,62 @@ func woods_premium_memory_sample(dt:float)->void:
 	woods_premium_memory_pending=false
 	# Whole renderer snapshot, not an attribution to premium assets.
 	print("KINDRIA_A44_43_RENDER video_bytes=",Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)," texture_bytes=",Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)," buffer_bytes=",Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)," draw_calls=",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," fps=",Engine.get_frames_per_second())
+
+func woods_bench_reset()->void:
+	woods_bench_active=region==0 and OS.is_debug_build() and (OS.get_environment("KINDRIA_RENDER_BENCH")=="1" or "--kindria-render-bench" in OS.get_cmdline_user_args())
+	woods_bench_warmup=120
+	woods_bench_last_usec=0
+	woods_bench_intervals.clear()
+	woods_bench_draws.clear()
+	woods_bench_primitives.clear()
+	woods_bench_peak_video=0
+	woods_bench_peak_texture=0
+	woods_bench_travel=0.0
+
+func woods_bench_sample(focus:Vector3)->void:
+	if not woods_bench_active or not is_instance_valid(viewport):return
+	if DisplayServer.get_name()=="headless":
+		woods_bench_active=false
+		print("KINDRIA_A44_45_BENCH_REJECT reason=headless")
+		return
+	if woods_bench_warmup>0:
+		woods_bench_warmup-=1
+		return
+	var now:int=Time.get_ticks_usec()
+	if woods_bench_last_usec==0:
+		woods_bench_last_usec=now
+		woods_bench_size=viewport.size
+		woods_bench_quality=render_quality
+		woods_bench_start_cell=run.player
+		woods_bench_last_focus=focus
+		return
+	if viewport.size!=woods_bench_size or render_quality!=woods_bench_quality:
+		woods_bench_reset()
+		print("KINDRIA_A44_45_BENCH_RESET reason=resolution_changed")
+		return
+	var interval:int=now-woods_bench_last_usec
+	woods_bench_last_usec=now
+	if interval<=0:return
+	# Keep long intervals: excluding stalls would bias the benchmark.
+	woods_bench_intervals.append(interval)
+	woods_bench_travel+=focus.distance_to(woods_bench_last_focus)
+	woods_bench_last_focus=focus
+	if woods_bench_intervals.size()%30==0:
+		woods_bench_draws.append(viewport.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME))
+		woods_bench_primitives.append(viewport.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+		woods_bench_peak_video=maxi(woods_bench_peak_video,int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)))
+		woods_bench_peak_texture=maxi(woods_bench_peak_texture,int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)))
+	if woods_bench_intervals.size()<600:return
+	woods_bench_active=false
+	var stats:Dictionary=fx_diag_stats(woods_bench_intervals)
+	var report:Dictionary={"schema":1,"os":OS.get_name(),"engine":Engine.get_version_info().string,"renderer":RenderingServer.get_current_rendering_method(),"driver":RenderingServer.get_current_rendering_driver_name(),"gpu":RenderingServer.get_video_adapter_name(),"seed":landscape_seed(),"floor":run.floor_number,"width":woods_bench_size.x,"height":woods_bench_size.y,"quality":woods_bench_quality,"msaa":viewport.msaa_3d,"premium_instances":woods_premium_admitted,"premium_triangles":woods_premium_triangles,"lod_pairs":woods_premium_lod_pairs.size(),"lod_switches":woods_premium_lod_switches,"start_cell":[woods_bench_start_cell.x,woods_bench_start_cell.y],"end_cell":[run.player.x,run.player.y],"camera_travel":woods_bench_travel,"frame_intervals":stats,"mean_fps":1000000.0/float(stats.mean_usec),"viewport_visible_draws":fx_diag_stats(woods_bench_draws),"viewport_visible_primitives":fx_diag_stats(woods_bench_primitives),"sampled_peak_video_bytes":woods_bench_peak_video,"sampled_peak_texture_bytes":woods_bench_peak_texture,"floor_build_usec":floor_build_usec}
+	print("KINDRIA_A44_45_RENDER_BENCH ",JSON.stringify(report))
+	# Optional local screenshot, after the measurement so readback is not timed.
+	if OS.get_environment("KINDRIA_RENDER_CAPTURE")=="1":
+		var image:=viewport.get_texture().get_image()
+		if image!=null:
+			var result:int=image.save_png("user://whisperwood-benchmark-%s-%d.png"%[report.renderer,Time.get_ticks_msec()])
+			print("KINDRIA_A44_45_CAPTURE result=",result)
 
 func woods_premium_lod_enabled()->bool:
 	return region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_RECOVERED_WOODS")=="1" and OS.get_environment("KINDRIA_RECOVERED_CAMERA_LOD")=="1"
@@ -7152,6 +7222,7 @@ func build_floor():
 	woods_premium_lod_switches=0
 	woods_premium_memory_pending=false
 	woods_premium_memory_age=0.0
+	woods_bench_reset()
 	if is_instance_valid(geometry):geometry.hide();geometry.queue_free()
 	if is_instance_valid(actors):actors.hide();actors.queue_free()
 	geometry=Node3D.new();world.add_child(geometry);actors=Node3D.new();world.add_child(actors);actor_nodes.clear()
@@ -25757,6 +25828,7 @@ func _process(dt:float):
 	update_dungeon_camera(focus,shake,contact_shift)
 	woods_premium_lod_update(focus,dt)
 	woods_premium_memory_sample(dt)
+	woods_bench_sample(focus)
 	if fx_diag_enabled:
 		var frame_end:int=Time.get_ticks_usec()
 		fx_diag_sample(start_usec,submit_usec,frame_active,actor_start-world_start,frame_end-actor_start,frame_end-process_start)
