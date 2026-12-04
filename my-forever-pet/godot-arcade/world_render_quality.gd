@@ -76,3 +76,19 @@ static func lighting_budget(tier:int)->Vector4:
 		1:return Vector4(26.0,4,1,2)
 		2:return Vector4(20.0,2,1,2)
 		_:return Vector4(16.0,2,0,1)
+
+# A44.48: layered atmosphere is allocated in rounds, so reducing the
+# visible prefix keeps all available spatial anchors and both air types.
+static func air_prefix_count(total:int,minimum:int,tier:int)->int:
+	if total<=0:return 0
+	var factors:Array[float]=[1.0,.85,.65,.45]
+	return clampi(maxi(minimum,ceili(float(total)*factors[clampi(tier,0,3)])),0,total)
+
+static func air_interleave(groups:Array)->PackedInt32Array:
+	var result:=PackedInt32Array()
+	var rounds:int=0
+	for group in groups:rounds=maxi(rounds,group.size())
+	for i in range(rounds):
+		for group in groups:
+			if i<group.size():result.append(int(group[i]))
+	return result
