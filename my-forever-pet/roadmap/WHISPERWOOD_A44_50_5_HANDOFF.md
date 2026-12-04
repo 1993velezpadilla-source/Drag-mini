@@ -1,0 +1,6 @@
+# A44.50.5 — ambient shader specialization
+Date: 2026-12-04. Branch: feature/kindria-v27-1-validation.
+A44.50.4 source 665f00bebfeb533e6d620277c966df2fa10c1d63: both Godot 4.4.1 and 4.6 passed 41,491 render checks each (82,982 total), and camera 1,923 each. Presentation regression https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/47347531370 passed, integration 47347531342 passed, smoke 47347531338 cancelled.
+A44.50.5 production commit 2183df3a6d01a5deef8883715ae2dee229b30b56: only leaves evaluate wind; only relevant fragment shape is evaluated; exactly zero night/day/fade contribution discards; firefly radial distance reused. No change to density, seed, paths, pulse timing or nonzero alpha.
+Test commit 1da1cda0ac02a4c37d8c834fd33ed2b37e8ac604: compares original and new shader framebuffer at six day/night/twilight scenarios, per-byte maximum delta 2, nonempty scene guard. Pending CI: https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/47348365550 ; integration 47348365661 ; smoke 47348365450.
+No GPU timing or visual approval yet. Next: inspect both framebuffer qualification runs, fix any issues before further optimization. Android Kenney invalid ZIP remains open. No new screenshots/APK generated here.
