@@ -1,0 +1,6 @@
+# A44.50.7 — wildlife shader specialization
+2026-12-04; feature/kindria-v27-1-validation. Source checkpoint cd791370b92df62923cf93e835b4f571a9795314.
+A44.50.6 presentation regression passed on Godot 4.4.1 and 4.6: 42,409 checks each, 84,818 total, zero failures. Integration passed, smoke cancelled. https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/47348948290
+A44.50.7 production commit 5e4632bffd2dae9cfe9d016200b976c2e07d34fe: shared orbit/rotation trig expressions; butterfly species tint evaluated at vertices instead of fragments; dragonfly sheen skipped on body-only fragments; unchanged clocks, flight, LOD, density and wing deformation. Both production shader factories reusable by tests.
+Test commit cd791370b92df62923cf93e835b4f571a9795314: 24 framebuffer scenario pairs (2 species x 3 LODs x 4 clock/daylight samples); 54 checks including visibility guards; tolerance 2 per byte. Pending CI: https://github.com/1993velezpadilla-source/Drag-mini/commit/cd791370b92df62923cf93e835b4f571a9795314/checks .
+No physical GPU timings or APK/captures; shader compilers may already eliminate some redundant trig. Next verify both engines, fix any discrepancies, then profile before adding more optimization. Android invalid Kenney ZIP remains unresolved. Adaptive mode still opt-in.
