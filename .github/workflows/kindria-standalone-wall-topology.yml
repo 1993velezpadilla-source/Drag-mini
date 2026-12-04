@@ -26,8 +26,15 @@ jobs:
           timeout 600 /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path /tmp/kindria-standalone --script res://test_wall_boundary.gd 2>&1 | tee /tmp/kindria-topology.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/kindria-topology.log; then exit 1; fi
           grep -E 'KINDRIA_STANDALONE_BOUNDARY_RESULT seeds=1024 checks=[1-9][0-9]* failures=0' /tmp/kindria-topology.log
+      - name: Exercise V0.4 run merge and calibrated transforms
+        run: |
+          set -euo pipefail
+          cp my-forever-pet/mystery-dungeon-standalone/socket-calibration-v04.json /tmp/kindria-standalone/
+          timeout 600 /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path /tmp/kindria-standalone --script res://test_wall_run_merge.gd 2>&1 | tee /tmp/kindria-run-merge.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/kindria-run-merge.log; then exit 1; fi
+          grep -E 'KINDRIA_RUN_MERGE_RESULT seeds=1024 checks=[1-9][0-9]* failures=0' /tmp/kindria-run-merge.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: standalone-wall-topology-evidence
-          path: /tmp/kindria-topology.log
+          path: /tmp/kindria-*.log
