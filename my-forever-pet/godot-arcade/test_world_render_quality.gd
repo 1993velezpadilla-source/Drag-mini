@@ -427,6 +427,132 @@ void fragment(){
 	check(visible_frames>=3,"ambient parity uses nonempty rendered scenes")
 	ambient_builder.geometry.free()
 	ambient_builder.free()
+
+	# A44.50.7: compare both production wildlife shader factories at every LOD.
+	var insect_builder:=Dungeon.new()
+	var old_butterfly:=Shader.new()
+	old_butterfly.code="""shader_type spatial;
+render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
+uniform float scene_time=0.0;
+uniform float daylight_life=1.0;
+uniform float twilight=0.0;
+varying float wing;
+varying float weight;
+varying float species;
+void vertex(){
+ wing=UV.y;
+ weight=UV.x;
+ species=INSTANCE_CUSTOM.y;
+ float seed=INSTANCE_CUSTOM.x*6.283185;
+ float phase=scene_time*.72*INSTANCE_CUSTOM.z+seed;
+ float active=smoothstep(.02,.34,daylight_life);
+ float flap=sin(scene_time*20.0+seed*4.0)*.85+.20;
+ float span=max(abs(VERTEX.x)-.009,0.0);
+ VERTEX.x=mix(VERTEX.x,sign(VERTEX.x)*(.009+span*cos(flap)),wing);
+ VERTEX.y+=wing*span*sin(flap);
+ float yaw=sin(phase)*.8+cos(phase*1.7)*.34;
+ mat2 turn=mat2(vec2(cos(yaw),sin(yaw)),vec2(-sin(yaw),cos(yaw)));
+ VERTEX.xz=turn*VERTEX.xz;
+ NORMAL.xz=turn*NORMAL.xz;
+ VERTEX*=mix(.001,1.0,active);
+ VERTEX+=vec3(sin(phase)*.32,sin(phase*1.6)*.12,cos(phase*1.3)*.28);
+}
+void fragment(){
+ vec3 tint=COLOR.rgb;
+ vec3 pattern=mix(vec3(.91,.54,.22),vec3(.43,.68,.93),smoothstep(.0,.5,species));
+ pattern=mix(pattern,vec3(.82,.69,.37),smoothstep(.5,1.0,species));
+ float edge=smoothstep(.55,.98,weight);
+ ALBEDO=mix(tint,mix(pattern,vec3(.20,.13,.09),edge),wing*.52);
+ ROUGHNESS=.66;
+ SPECULAR=.28;
+ EMISSION=ALBEDO*wing*twilight*.025;
+}"""
+	var old_dragonfly:=Shader.new()
+	old_dragonfly.code="""shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+uniform float scene_time=0.0;
+uniform float daylight_life=1.0;
+varying float wing;
+varying float wing_weight;
+void vertex(){
+ wing=UV.y;
+ wing_weight=UV.x;
+ float seed=INSTANCE_CUSTOM.x*6.283185;
+ float phase=scene_time*.91*INSTANCE_CUSTOM.y+seed;
+ float hover=smoothstep(.48,.91,sin(phase*.68+seed));
+ float beat=sin(scene_time*35.0+seed*3.0);
+ float fold=beat*.72;
+ VERTEX.y+=wing*wing_weight*.10*beat;
+ VERTEX.x*=mix(1.0,cos(fold),wing);
+ // The entire insect follows a small continuous figure-eight orbit.
+ float heading=atan(cos(phase)*.29,cos(phase*2.0)*.38+.001);
+ float turn=heading+sin(phase)*.20;
+ VERTEX.xz=mat2(vec2(cos(turn),sin(turn)),vec2(-sin(turn),cos(turn)))*VERTEX.xz;
+ VERTEX.x+=sin(phase)*mix(.29,.13,hover);
+ VERTEX.z+=sin(phase*2.0)*mix(.19,.09,hover);
+ VERTEX.y+=sin(phase*1.7)*.065;
+ // Daylight fades the entire silhouette continuously without deleting it.
+ VERTEX*=mix(.001,1.0,smoothstep(.01,.25,daylight_life));
+}
+void fragment(){
+ vec3 tint=COLOR.rgb;
+ float sheen=pow(1.0-abs(dot(normalize(NORMAL),normalize(VIEW))),3.0);
+ ALBEDO=mix(tint,tint*vec3(.83,1.20,1.28),wing*sheen*.50);
+ ROUGHNESS=mix(.43,.27,wing);
+ SPECULAR=mix(.40,.60,wing);
+}"""
+	var insect_light:=DirectionalLight3D.new()
+	insect_light.rotation_degrees=Vector3(-45,-30,0)
+	vp.add_child(insect_light)
+	camera.size=2.0
+	camera.position=Dungeon.DUNGEON_CAMERA_OFFSET
+	camera.look_at(Vector3.ZERO)
+	var insect_batch:=MultiMeshInstance3D.new()
+	var insect_mm:=MultiMesh.new()
+	insect_mm.transform_format=MultiMesh.TRANSFORM_3D
+	insect_mm.use_custom_data=true
+	insect_mm.mesh=insect_builder.woods_wildlife_mesh(false,0)
+	insect_mm.instance_count=3
+	for i in range(3):
+		insect_mm.set_instance_transform(i,Transform3D(Basis(Vector3.UP,float(i)*.7),Vector3(float(i-1)*.62,0,0)))
+	insect_batch.multimesh=insect_mm
+	insect_batch.extra_cull_margin=1.0
+	vp.add_child(insect_batch)
+	var optimized_insects:Array[Shader]=[insect_builder.woods_butterfly_shader(),insect_builder.woods_dragonfly_shader()]
+	var original_insects:Array[Shader]=[old_butterfly,old_dragonfly]
+	for kind in range(2):
+		for i in range(3):
+			var custom:Color=Color(float(i+1)/8.0,float(i)*.5,.8+.1*float(i),1) if kind==0 else Color(float(i+1)/8.0,.78+.11*float(i),0,1)
+			insect_mm.set_instance_custom_data(i,custom)
+		for lod in range(3):
+			insect_mm.mesh=insect_builder.woods_wildlife_mesh(kind==1,lod)
+			var lit_cases:int=0
+			for sample in [Vector2(0,1),Vector2(1.27,.6),Vector2(3.84,.25),Vector2(8.19,.05)]:
+				var insect_frames:Array[Image]=[]
+				for variant in [original_insects[kind],optimized_insects[kind]]:
+					var material:=ShaderMaterial.new()
+					material.shader=variant
+					material.set_shader_parameter("scene_time",sample.x)
+					material.set_shader_parameter("daylight_life",sample.y)
+					if kind==0:material.set_shader_parameter("twilight",.5)
+					insect_batch.material_override=material
+					await process_frame
+					await RenderingServer.frame_post_draw
+					insect_frames.append(vp.get_texture().get_image())
+				var original_pixels:PackedByteArray=insect_frames[0].get_data()
+				var optimized_pixels:PackedByteArray=insect_frames[1].get_data()
+				check(original_pixels.size()==optimized_pixels.size() and original_pixels.size()>0,"wildlife framebuffer dimensions")
+				var worst:int=0
+				var occupied:int=0
+				for i in range(mini(original_pixels.size(),optimized_pixels.size())):
+					worst=maxi(worst,absi(int(original_pixels[i])-int(optimized_pixels[i])))
+					if i%4==3 and original_pixels[i]>0:occupied+=1
+				if occupied>20:lit_cases+=1
+				check(worst<=2,"wildlife shader framebuffer parity")
+			check(lit_cases>=2,"wildlife framebuffer contains visible insects")
+	insect_batch.free()
+	insect_light.free()
+	insect_builder.free()
 	vp.free()
 	print("KINDRIA_A44_17_RENDER checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)
