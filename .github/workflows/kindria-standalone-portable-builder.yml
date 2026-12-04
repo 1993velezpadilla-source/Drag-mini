@@ -1,0 +1,36 @@
+name: Kindria portable Godot Android builder
+on:
+  push:
+    branches: [feature/kindria-mystery-dungeon-standalone]
+    paths: ['.github/workflows/kindria-standalone-portable-builder.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable-builder:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Prepare pinned official Godot editor and Android templates
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/md-builder/godot /tmp/md-builder/templates /tmp/md-builder/sdk
+          base=https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable
+          curl -fLsS --retry 3 "$base/Godot_v4.4.1-stable_linux.x86_64.zip" -o /tmp/editor.zip
+          unzip -q /tmp/editor.zip -d /tmp/md-builder/godot
+          curl -fLsS --retry 3 "$base/Godot_v4.4.1-stable_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -j /tmp/templates.tpz templates/android_debug.apk templates/android_release.apk -d /tmp/md-builder/templates
+          /tmp/md-builder/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --version
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;34.0.0' 'platforms;android-34' 'platform-tools'
+          cp -a "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms" "$ANDROID_HOME/platform-tools" /tmp/md-builder/sdk/
+          cp -a "$ANDROID_HOME/licenses" /tmp/md-builder/sdk/ || true
+          keytool -genkeypair -keystore /tmp/md-builder/lab-debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Kindria Test Only'
+          cd /tmp/md-builder
+          sha256sum godot/* templates/* > SHA256SUMS
+          tar -czf /tmp/Kindria-Godot-Android-Builder.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kindria-portable-android-builder
+          path: /tmp/Kindria-Godot-Android-Builder.tar.gz
+          compression-level: 0
+          retention-days: 3
