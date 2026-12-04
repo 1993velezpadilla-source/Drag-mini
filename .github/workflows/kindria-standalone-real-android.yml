@@ -1,0 +1,62 @@
+name: Kindria Standalone real Android APK
+on:
+  push:
+    branches: [feature/kindria-mystery-dungeon-standalone]
+    paths: ['my-forever-pet/mystery-dungeon-standalone/assets/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require actual asset package and prepare isolated project
+        run: |
+          set -euo pipefail
+          src=my-forever-pet/mystery-dungeon-standalone
+          python3 "$src/verify_real_wall_assets.py" "$src"
+          mkdir -p /tmp/md-lab
+          cp -r "$src"/. /tmp/md-lab/
+          cp my-forever-pet/godot-arcade/{dungeon_rules,pixel_pet_art,pet_part_rig,pet_external_fx}.gd /tmp/md-lab/
+      - name: Install Godot and Android signing tools
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          curl -fLsS --retry 3 -o /tmp/templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          unzip -q /tmp/templates.tpz templates/android_debug.apk templates/android_release.apk -d /tmp/templates
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable" "$HOME/.config/godot" "$HOME/.android"
+          cp /tmp/templates/templates/android_*.apk "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;34.0.0'
+          keytool -genkeypair -keystore "$HOME/.android/md-lab-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Kindria Dungeon Lab"
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/md-lab-debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+      - name: Validate real models, gameplay and export ARM64
+        run: |
+          set -euo pipefail
+          export GODOT_BIN=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          bash /tmp/md-lab/build_android_lab.sh /tmp/Kindria-Dungeon-Lab-V06-arm64.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify /tmp/Kindria-Dungeon-Lab-V06-arm64.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging /tmp/Kindria-Dungeon-Lab-V06-arm64.apk | tee /tmp/md-lab/badging.log
+          grep -F "package: name='org.kindria.mysterydungeon.lab'" /tmp/md-lab/badging.log
+          grep -F "native-code: 'arm64-v8a'" /tmp/md-lab/badging.log
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: kindria-standalone-real-arm64
+          path: /tmp/Kindria-Dungeon-Lab-V06-arm64.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kindria-standalone-real-build-logs
+          path: /tmp/md-lab/*.log
+          if-no-files-found: warn

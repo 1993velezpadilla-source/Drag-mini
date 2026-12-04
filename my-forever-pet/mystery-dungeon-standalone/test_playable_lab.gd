@@ -33,5 +33,8 @@ func test()->void:
 			lab.descend()
 			if lab.run.floor_number!=floor_before+1:quit(4);return
 			checks+=1
-	print("KINDRIA_LAB_FIXTURE_PASS checks=",checks," REAL_ASSETS=false")
+	if lab.fixture_mode:
+		print("KINDRIA_LAB_FIXTURE_PASS checks=",checks," REAL_ASSETS=false")
+	else:
+		print("KINDRIA_LAB_REAL_ASSETS_PASS checks=",checks," REAL_ASSETS=true")
 	quit(0)
