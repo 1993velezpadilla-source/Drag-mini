@@ -1,0 +1,74 @@
+name: Kindria Tripo export exclusion audit
+on:
+  push:
+    branches: [feature/kindria-v27-1-validation]
+    paths:
+      - 'my-forever-pet/godot-arcade/export_presets.cfg'
+      - '.github/workflows/kindria-tripo-export-exclusion.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export-filter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Godot
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+      - name: Build isolated export filter fixture from actual preset
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import configparser,pathlib,shutil
+          game=pathlib.Path('my-forever-pet/godot-arcade')
+          cfg=configparser.ConfigParser(interpolation=None)
+          cfg.read(game/'export_presets.cfg')
+          filters=cfg['preset.0']['exclude_filter']
+          assert 'assets/whisperwood_recovered/models/*' in filters
+          root=pathlib.Path('/tmp/tripo-export-fixture')
+          source=root/'assets/whisperwood_recovered/models'
+          source.mkdir(parents=True)
+          original=game/'assets/whisperwood_recovered/models/rock_03_flat.glb'
+          shutil.copy2(original,source/original.name)
+          mobile=root/'assets/whisperwood_mobile/models'
+          mobile.mkdir(parents=True)
+          # Same bytes in both paths isolate export selection from optimization.
+          shutil.copy2(original,mobile/'fixture.glb')
+          (root/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Export fixture"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
+          (root/'export_presets.cfg').write_text('[preset.0]\nname="Filter fixture"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\nexclude_filter='+filters+'\nexport_path=""\n[preset.0.options]\n')
+          (root/'capture_tripo_map_preview.gd').write_text('extends Node\n')
+          PY
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          "$G" --headless --path /tmp/tripo-export-fixture --editor --import --quit > /tmp/tripo-export-import.log 2>&1
+          "$G" --headless --path /tmp/tripo-export-fixture --export-pack "Filter fixture" /tmp/tripo-export-fixture.pck > /tmp/tripo-export-pack.log 2>&1
+      - name: Verify actual PCK resource directory and retained mobile mesh
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee /tmp/tripo-export-audit.log
+          import pathlib,struct,json
+          data=pathlib.Path('/tmp/tripo-export-fixture.pck').read_bytes()
+          assert data[:4]==b'GDPC' and struct.unpack_from('<I',data,4)[0]==2
+          count=struct.unpack_from('<I',data,96)[0]
+          base=struct.unpack_from('<Q',data,24)[0]
+          cursor=100
+          names=[]
+          for _ in range(count):
+              length=struct.unpack_from('<I',data,cursor)[0]
+              cursor+=4
+              assert 0<length and cursor+length+36<=base
+              name=data[cursor:cursor+length].rstrip(b'\x00').decode()
+              names.append(name)
+              cursor+=length+36
+          assert any('whisperwood_mobile/models/fixture.glb' in n for n in names),names
+          assert not any('whisperwood_recovered/' in n or 'rock_03_flat.glb' in n or 'capture_tripo_map_preview' in n for n in names),names
+          print('TRIPO_EXPORT_FILTER_PASS',json.dumps(names))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tripo-export-filter-evidence
+          path: /tmp/tripo-export-*.log
