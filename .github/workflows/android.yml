@@ -15,6 +15,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+          cache-read-only: false
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
@@ -22,7 +23,19 @@ jobs:
       - run: mkdir -p /tmp/hayuya-tests && javac -d /tmp/hayuya-tests app/src/main/java/com/hayuya/browser/GlbValidator.java tests/GlbValidatorTest.java && java -cp /tmp/hayuya-tests GlbValidatorTest
       - run: node tests/export-helper.test.cjs
       - run: node tests/glb-lab.test.cjs
-      - run: gradle assembleDebug
+      - name: Build APK with bounded dependency rate-limit recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle assembleDebug 2>&1 | tee /tmp/hayuya-gradle.log; then
+              exit 0
+            fi
+            if ! grep -Eq '429|Too Many Requests' /tmp/hayuya-gradle.log || [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep "$((attempt * 30))"
+          done
       - name: Verify APK metadata and signature
         shell: bash
         run: |
