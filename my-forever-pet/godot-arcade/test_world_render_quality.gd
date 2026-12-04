@@ -440,6 +440,27 @@ void fragment(){
 	var lab_view:=Dungeon.new()
 	lab_view.woods_bench_lab_tier=0
 	check(lab_view.daylight_local_hour()==12.0,"benchmark fixed midday")
+	var route_a:=Dungeon.woods_bench_make_route(lab_a.cells,lab_a.player)
+	var route_b:=Dungeon.woods_bench_make_route(lab_b.cells,lab_b.player)
+	check(route_a.size()==13 and route_a==route_b,"benchmark camera route deterministic")
+	if route_a.size()==13:
+		check(route_a[0]==lab_a.player and route_a[-1]==lab_a.player,"benchmark camera route returns to spawn")
+		for i in range(13):
+			check(lab_a.cells.has(route_a[i]),"benchmark route uses valid dungeon cells")
+			check(route_a[i]==route_a[12-i],"benchmark route mirrored")
+			if i>0:check((route_a[i]-route_a[i-1]).length_squared()==1,"benchmark route cardinal segment")
+		var route_previous:=Dungeon.woods_bench_route_focus(route_a,0)
+		var total_travel:float=0.0
+		for frame in range(1,601):
+			var route_next:=Dungeon.woods_bench_route_focus(route_a,frame)
+			var travel_step:float=route_next.distance_to(route_previous)
+			check(travel_step<=.043,"benchmark smooth camera step")
+			total_travel+=travel_step
+			route_previous=route_next
+		check(absf(total_travel-16.8)<.01,"benchmark complete round trip distance")
+		check(route_previous.is_equal_approx(Dungeon.woods_bench_route_focus(route_a,0)),"benchmark returns to initial camera focus")
+	check(Dungeon.woods_bench_make_route({Vector2i.ZERO:true},Vector2i.ZERO).is_empty(),"benchmark insufficient route fails closed")
+
 	lab_view.free()
 	# A44.51.3: retain bounded complete history across dungeon instances.
 	var marker:String="KINDRIA_A44_45_RENDER_BENCH "
