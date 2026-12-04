@@ -14,17 +14,63 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String HOME="https://studio.tripo3d.ai/";
     private WebView web; private TextView status; private EditText address; private Button download;
+    private TextView jsIndicator; private String lastDiagnostic="Waiting for page"; private int pageGeneration=0;
     private Uri pending; private String pendingName; private long job=-1; private boolean validating=false;
     private final Handler handler=new Handler(Looper.getMainLooper());
-    private final Runnable poll=new Runnable(){ public void run(){ checkJob(); handler.postDelayed(this,1500); }};
+    private final Runnable poll=new Runnable(){ public void run(){ checkJob(); inspectPage(); handler.postDelayed(this,1500); }};
     private boolean https(Uri u){ return u!=null && "https".equalsIgnoreCase(u.getScheme()) && u.getHost()!=null && u.getUserInfo()==null; }
-    private void state(String s){status.setText(s); download.setEnabled(pending!=null && job<0 && !validating);}
+    private void state(String s){status.setText(s); download.setEnabled(job<0 && !validating);}
     private Button button(String label, View.OnClickListener listener){Button b=new Button(this); b.setText(label); b.setOnClickListener(listener); return b;}
+    private boolean studio(){Uri u=Uri.parse(web.getUrl()==null?"":web.getUrl());return https(u)&&"studio.tripo3d.ai".equalsIgnoreCase(u.getHost());}
+    // Page-local read-only diagnostics. No resource interception or credential collection.
+    private static final String INSPECT_JS = """
+        (() => {
+          const visible = e => e.getClientRects().length && !e.disabled && e.getAttribute('aria-disabled') !== 'true' && getComputedStyle(e).visibility !== 'hidden';
+          const controls = Array.from(document.querySelectorAll('button,[role="button"],a')).filter(visible);
+          const exports = controls.filter(e => /^(export|download)(\\s|$)/i.test((e.innerText || e.getAttribute('aria-label') || '').trim()));
+          return JSON.stringify({ready:document.readyState,canvas:document.querySelectorAll('canvas').length,exportControls:exports.length});
+        })()
+        """;
+    private void inspectPage(){
+        if(web==null||jsIndicator==null)return;
+        if(!studio()){jsIndicator.setText("JS: standby");return;}
+        final int generation=pageGeneration;
+        web.evaluateJavascript(INSPECT_JS,value->{
+            if(generation!=pageGeneration||!studio())return;
+            try{Object parsed=new org.json.JSONTokener(value).nextValue();org.json.JSONObject info=new org.json.JSONObject(String.valueOf(parsed));
+                lastDiagnostic="Page: "+info.optString("ready")+"\nCanvas: "+info.optInt("canvas")+"\nVisible export controls: "+info.optInt("exportControls");
+                jsIndicator.setText("JS: ON · "+info.optInt("exportControls")+" export");
+            }catch(Exception e){jsIndicator.setText("JS: waiting");}
+        });
+    }
+    private void showMenu(View anchor){
+        PopupMenu menu=new PopupMenu(this,anchor);
+        menu.getMenu().add("Refresh");menu.getMenu().add("JavaScript diagnostics");menu.getMenu().add("Open in system browser");
+        menu.setOnMenuItemClickListener(item->{String label=item.getTitle().toString();
+            if(label.equals("Refresh"))web.reload();
+            else if(label.equals("JavaScript diagnostics"))new AlertDialog.Builder(this).setTitle("Page diagnostics").setMessage(lastDiagnostic+"\n\nRead-only. Runs while browser is open.").setPositiveButton("OK",null).show();
+            else try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(web.getUrl()==null?HOME:web.getUrl())));}catch(Exception e){state("No external browser available.");}
+            return true;});menu.show();
+    }
+    private void downloadAction(){
+        if(pending!=null){confirm();return;}
+        if(!studio()){state("Open an authorized GLB export on the website.");return;}
+        web.evaluateJavascript("""
+            (()=>{const found=Array.from(document.querySelectorAll('button,[role="button"],a')).filter(e=>e.getClientRects().length && !e.disabled && e.getAttribute('aria-disabled')!=='true' && getComputedStyle(e).visibility!=='hidden' && /^export(\\s|$)/i.test((e.innerText||e.getAttribute('aria-label')||'').trim()));
+            if(found.length!==1)return false;
+            found[0].scrollIntoView({block:'center',behavior:'smooth'});found[0].focus({preventScroll:true});return true;})()
+            """, result->state("true".equals(result)?"Select GLB in Tripo's Export menu.":"Use Tripo's visible Export menu, then select GLB."));
+    }
     @Override public void onCreate(Bundle saved){super.onCreate(saved);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout bar=new LinearLayout(this); address=new EditText(this);address.setSingleLine();address.setText(HOME);
+        root.setOnApplyWindowInsetsListener((view,insets)->{
+            if(Build.VERSION.SDK_INT>=30){android.graphics.Insets p=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());view.setPadding(p.left,p.top,p.right,p.bottom);}
+            else view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+        LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL); address=new EditText(this);address.setSingleLine();address.setTextSize(14);address.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);address.setText(HOME);
         bar.addView(button("←",v->{if(web.canGoBack())web.goBack();}));bar.addView(address,new LinearLayout.LayoutParams(0,-2,1));
-        bar.addView(button("Go",v->{Uri u=Uri.parse(address.getText().toString().trim());if(https(u))web.loadUrl(u.toString());else state("Enter an HTTPS address.");}));root.addView(bar);
+        bar.addView(button("Go",v->{Uri u=Uri.parse(address.getText().toString().trim());if(https(u))web.loadUrl(u.toString());else state("Enter an HTTPS address.");}));bar.addView(button("⋮",v->showMenu(v)));root.addView(bar);
         web=new WebView(this);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);
@@ -33,7 +79,8 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return !https(r.getUrl());}
-            @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap icon){address.setText(url);pending=null;pendingName=null;if(job<0)state("Use the website's official GLB export.");}
+            @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap icon){pageGeneration++;address.setText(url);pending=null;pendingName=null;if(job<0)state("Use the website's official GLB export.");}
+            @Override public void onPageFinished(WebView w,String url){inspectPage();}
         });
         // Only standard download events emitted by the web page. No resource interception, JS hooks, cookie copying, or private API calls.
         web.setDownloadListener((url,ua,disposition,mime,length)->{
@@ -42,10 +89,11 @@ public class MainActivity extends Activity {
             if(!https(u)||!glb||length>GlbValidator.MAX_BYTES){state("Unsupported download. Use the site's official export in your browser.");return;}
             pending=u;pendingName=safeName(name);state("GLB download offered: "+pendingName);
         });
-        status=new TextView(this);status.setPadding(16,8,16,8);root.addView(status);
-        download=button("DOWNLOAD GLB",v->confirm());root.addView(download);
-        root.addView(button("Open in system browser",v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(web.getUrl()==null?HOME:web.getUrl())));}catch(Exception e){state("No external browser available.");}}));
-        setContentView(root); job=getPreferences(0).getLong("job",-1);state(job<0?"Use the website's official GLB export.":"Checking download…");
+        LinearLayout footer=new LinearLayout(this);footer.setGravity(Gravity.CENTER_VERTICAL);footer.setPadding(8,0,8,0);
+        LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);status=new TextView(this);status.setTextSize(12);status.setMaxLines(2);labels.addView(status);
+        jsIndicator=new TextView(this);jsIndicator.setTextSize(11);jsIndicator.setText("JS: waiting");labels.addView(jsIndicator);footer.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        download=button("DOWNLOAD GLB",v->downloadAction());download.setTextSize(12);footer.addView(download);root.addView(footer);
+        setContentView(root);root.requestApplyInsets(); job=getPreferences(0).getLong("job",-1);state(job<0?"Use the website's official GLB export.":"Checking download…");
         if(saved==null || web.restoreState(saved)==null)web.loadUrl(HOME);
     }
     private static String safeName(String n){String s=n.replaceAll("[^A-Za-z0-9._-]","_");if(s.length()>100)s=s.substring(0,100);if(!s.toLowerCase(Locale.ROOT).endsWith(".glb"))s+=".glb";return "hayuya-"+s;}
