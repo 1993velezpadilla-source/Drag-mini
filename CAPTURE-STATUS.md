@@ -1,0 +1,2 @@
+# HAYUYA 0.8
+CAPTURE invokes the existing models3DH() function in the active main frame, if installed, and reports the count of already registered models. It does not install a hook, scan resources, fetch models or export them. The bundled hook remains limited to the offline lab. The general EXECUTE editor and official export flow remain unchanged. Runtime verification on Android is pending.

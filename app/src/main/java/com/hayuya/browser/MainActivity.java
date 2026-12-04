@@ -14,7 +14,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String HOME="https://studio.tripo3d.ai/";
     private WebView web; private TextView status; private EditText address; private Button download;
-    private Button execute;
+    private Button execute,capture;
     private boolean pageReady=false, executing=false, consoleActive=false;
     private String developerScript="({title:document.title, url:location.href, ready:document.readyState})";
     private String developerResult="No execution yet.";
@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
             }catch(Exception e){jsIndicator.setText("JS: waiting");}
         });
     }
-    private void refreshExecute(){if(execute!=null)execute.setEnabled(pageReady&&!executing);}
+    private void refreshExecute(){if(execute!=null)execute.setEnabled(pageReady&&!executing);if(capture!=null)capture.setEnabled(pageReady&&!executing);}
     private void editDeveloperScript(){
         EditText editor=new EditText(this);editor.setTypeface(android.graphics.Typeface.MONOSPACE);editor.setTextSize(13);
         editor.setGravity(Gravity.TOP|Gravity.LEFT);editor.setMinLines(7);editor.setMaxLines(14);
@@ -87,6 +87,28 @@ public class MainActivity extends Activity {
                     state("JavaScript callback received. Open Developer output for details.");
                 });
             }).show();
+    }
+    private void captureStatus(){
+        if(!pageReady||executing||web==null)return;
+        final int generation=pageGeneration;
+        final String url=web.getUrl();
+        if(url==null||!https(Uri.parse(url)))return;
+        executing=true;consoleActive=true;refreshExecute();
+        try(InputStream in=getAssets().open("models-status.js");ByteArrayOutputStream out=new ByteArrayOutputStream()){
+            byte[] bytes=new byte[4096];int n;while((n=in.read(bytes))!=-1)out.write(bytes,0,n);
+            web.evaluateJavascript(out.toString("UTF-8"),result->{
+                if(isDestroyed()||isFinishing()||generation!=pageGeneration)return;
+                executing=false;refreshExecute();
+                if(!url.equals(web.getUrl()))return;
+                try{
+                    org.json.JSONObject info=new org.json.JSONObject(result);
+                    String code=info.optString("status");
+                    int count=info.optInt("count");
+                    developerResult="models3DH(): "+code+" · "+count+" model(s)";
+                    state("ok".equals(code)?count+" model(s) already registered":"not-installed".equals(code)?"models3DH() not installed in this page":"Model query failed. See Developer output.");
+                }catch(Exception e){developerResult="models3DH(): invalid callback";state("Model query failed.");}
+            });
+        }catch(IOException e){executing=false;refreshExecute();state("Model status module missing.");}
     }
     private void showMenu(View anchor){
         PopupMenu menu=new PopupMenu(this,anchor);
@@ -152,7 +174,12 @@ public class MainActivity extends Activity {
         LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);status=new TextView(this);status.setTextSize(12);status.setMaxLines(2);labels.addView(status);
         jsIndicator=new TextView(this);jsIndicator.setTextSize(11);jsIndicator.setText("JS: waiting");labels.addView(jsIndicator);footer.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         execute=button("EXECUTE",v->requestExecution());execute.setEnabled(false);
-        execute.setTextSize(11);root.addView(execute);
+        execute.setTextSize(11);
+        capture=button("CAPTURE",v->captureStatus());capture.setEnabled(false);capture.setTextSize(11);
+        LinearLayout developerBar=new LinearLayout(this);
+        developerBar.addView(execute,new LinearLayout.LayoutParams(0,-2,1));
+        developerBar.addView(capture,new LinearLayout.LayoutParams(0,-2,1));
+        root.addView(developerBar);
         download=button("DOWNLOAD GLB",v->downloadAction());download.setTextSize(12);download.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff4656bd));footer.addView(download);root.addView(footer);
         setContentView(root);root.requestApplyInsets(); job=getPreferences(0).getLong("job",-1);state(job<0?"Use the website's official GLB export.":"Checking download…");
         if(saved==null || web.restoreState(saved)==null)web.loadUrl(HOME);

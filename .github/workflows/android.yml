@@ -23,6 +23,7 @@ jobs:
       - run: mkdir -p /tmp/hayuya-tests && javac -d /tmp/hayuya-tests app/src/main/java/com/hayuya/browser/GlbValidator.java tests/GlbValidatorTest.java && java -cp /tmp/hayuya-tests GlbValidatorTest
       - run: node tests/export-helper.test.cjs
       - run: node tests/glb-lab.test.cjs
+      - run: node tests/models-status.test.cjs
       - name: Build APK with bounded dependency rate-limit recovery
         shell: bash
         run: |
@@ -47,7 +48,7 @@ jobs:
           metadata=$("$sdk/build-tools/35.0.0/aapt" dump badging "$apk")
           printf '%s\n' "$metadata" | grep '^package:'
           printf '%s\n' "$metadata" | grep -F "name='com.hayuya.browser'"
-          printf '%s\n' "$metadata" | grep -F "versionCode='7' versionName='0.7'"
+          printf '%s\n' "$metadata" | grep -F "versionCode='8' versionName='0.8'"
       - uses: actions/upload-artifact@v4
         with:
           name: hayuya-debug-apk
