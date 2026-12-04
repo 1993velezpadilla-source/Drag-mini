@@ -285,6 +285,125 @@ func verify()->void:
 				if distance<10.0:check(lod==0,"wildlife nearby full geometry")
 	check(Quality.wildlife_geometry_lod(3,0,11.0,false)==0 and Quality.wildlife_geometry_lod(3,1,11.0,false)==1,"wildlife medium hysteresis")
 	check(Quality.wildlife_geometry_lod(3,1,17.0,false)==1 and Quality.wildlife_geometry_lod(3,2,17.0,false)==2,"wildlife distant hysteresis")
+
+	# A44.50.5: actual framebuffer parity with the previous ambient shader.
+	var ambient_builder:=Dungeon.new()
+	ambient_builder.region=0
+	ambient_builder.geometry=Node3D.new()
+	vp.add_child(ambient_builder.geometry)
+	var anchors:Array[Vector3]=[Vector3(-1.2,0,0),Vector3(0,0,0),Vector3(1.2,0,0)]
+	ambient_builder.build_woods_ambient(anchors)
+	var optimized:Shader=ambient_builder.woods_ambient_material.shader
+	var reference_shader:=Shader.new()
+	reference_shader.code="""shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+uniform float scene_time=0.0;
+uniform float daylight_life=1.0;
+uniform float night_life=0.0;
+uniform float twilight=0.0;
+uniform vec4 key_tint:source_color=vec4(1.0,.84,.58,1.0);
+// A44.22: the same continuous world-space gust travels through all layers.
+vec2 woods_breeze(vec2 p,float t){
+ vec2 direction=vec2(.894427,.447214);
+ vec2 crosswind=vec2(-direction.y,direction.x);
+ float front=dot(p,direction)*.53-t*.61;
+ float envelope=.52+.30*sin(front)+.18*sin(front*.47+1.4);
+ float curl=sin(dot(p,crosswind)*.37+t*.29);
+ return direction*envelope+crosswind*(.18*curl);
+}
+varying float mote_kind;
+varying float life;
+varying float seed_value;
+varying float local_moisture;
+void vertex(){
+ mote_kind=INSTANCE_CUSTOM.y;
+ seed_value=INSTANCE_CUSTOM.z;
+ local_moisture=clamp(INSTANCE_CUSTOM.w,0.0,1.0);
+ bool is_leaf=mote_kind>.75;
+ bool is_firefly=mote_kind>.25 && !is_leaf;
+ life=fract(scene_time*(is_leaf?.075:is_firefly?.10:.13)*(0.75+seed_value*.5)+INSTANCE_CUSTOM.x);
+ float turn=life*6.283+seed_value*6.283;
+ // Separate slow canopy gusts from the insect's independent flutter.
+ vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+ vec2 gust=woods_breeze(wp.xz,scene_time);
+ VERTEX.xy*=is_leaf?1.0:is_firefly?.65:.34;
+ if(is_leaf){
+  float roll=sin(turn*1.6+seed_value*6.28)*.72;
+  VERTEX.x*=mix(.24,1.0,abs(cos(turn*1.6)));
+  VERTEX.xy=mat2(vec2(cos(roll),sin(roll)),vec2(-sin(roll),cos(roll)))*VERTEX.xy;
+  VERTEX.x+=sin(turn)*.22;
+  VERTEX.y+=.54-life*1.08+.035*sin(turn*3.0);
+  VERTEX.z+=.12*sin(turn*.94+seed_value*9.0);
+  VERTEX+=inverse(mat3(MODEL_MATRIX))*vec3(gust.x,0.0,gust.y)*(.09+.18*life);
+ }else{
+  VERTEX.x+=sin(turn)*.24+sin(turn*2.0)*.07;
+  VERTEX.y+=.17*sin(turn*1.5)+.08*cos(turn*2.0);
+  VERTEX.z+=.14*sin(turn+seed_value*8.0);
+ }
+}
+void fragment(){
+ vec2 p=UV*2.0-1.0;
+ float glow=1.0-smoothstep(.03,.92,length(p));
+ float leaf=1.0-smoothstep(.78,1.0,abs(p.x)*1.10+abs(p.y)*.67);
+ float vein=1.0-smoothstep(.03,.12,abs(p.x+.10*p.y));
+ float fade=smoothstep(0.0,.14,life)*(1.0-smoothstep(.76,1.0,life));
+ if(mote_kind>.75){
+  vec3 foliage=mix(vec3(.30,.43,.15),vec3(.68,.46,.14),seed_value);
+  ALBEDO=mix(foliage,foliage*1.35,vein)*mix(vec3(.54,.65,.88),key_tint.rgb,daylight_life);
+  ALPHA=fade*leaf*(.44+.28*daylight_life);
+ }else if(mote_kind>.25){
+  float clock=scene_time*(.72+seed_value*.48)+seed_value*19.0;
+  float flash=pow(.5+.5*sin(clock*2.7),5.0);
+  float rest=smoothstep(-.75,.15,sin(clock*.39+seed_value*6.28));
+  float echo=pow(.5+.5*sin(clock*2.7-1.45),10.0)*.27;
+  float core=1.0-smoothstep(.0,.23,length(p));
+  ALBEDO=mix(vec3(.54,.80,.25),vec3(1.0,.96,.53),core);
+  // Damp sheltered banks favor the nocturnal ambient-light composition.
+  float wet_activity=mix(.72,1.0,local_moisture);
+  ALPHA=fade*(glow*.25+core*.70)*clamp(flash+echo,0.0,1.0)*night_life*rest*wet_activity;
+ }else{
+  ALBEDO=mix(vec3(.92,.84,.47),key_tint.rgb,twilight*.7);
+  float pollen_grain=.80+.20*sin(seed_value*22.0+scene_time*1.9);
+  // Dry air carries more visible pollen; wet banks retain their mist.
+  float dry_activity=mix(1.0,.42,local_moisture);
+  ALPHA=fade*glow*(.40+.12*twilight)*daylight_life*pollen_grain*dry_activity;
+ }
+}"""
+	vp.size=Vector2i(320,320)
+	vp.transparent_bg=true
+	vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	camera.size=4.0
+	camera.position=Dungeon.DUNGEON_CAMERA_OFFSET
+	camera.look_at(Vector3(0,1.2,0))
+	var scenarios:Array[Vector3]=[Vector3(0,1,0),Vector3(4.3,0,1),Vector3(6.9,.45,.55),Vector3(9.7,.001,.999),Vector3(12.4,.999,.001),Vector3(17.1,0,0)]
+	var visible_frames:int=0
+	for scenario in scenarios:
+		var frames:Array[Image]=[]
+		for variant in [reference_shader,optimized]:
+			var material:=ShaderMaterial.new()
+			material.shader=variant
+			material.set_shader_parameter("scene_time",scenario.x)
+			material.set_shader_parameter("daylight_life",scenario.y)
+			material.set_shader_parameter("night_life",scenario.z)
+			material.set_shader_parameter("twilight",.5)
+			ambient_builder.woods_ambient.material_override=material
+			await process_frame
+			await RenderingServer.frame_post_draw
+			frames.append(vp.get_texture().get_image())
+		check(not frames[0].is_empty() and not frames[1].is_empty(),"ambient framebuffer available")
+		var before:PackedByteArray=frames[0].get_data()
+		var after:PackedByteArray=frames[1].get_data()
+		check(before.size()==after.size() and before.size()>0,"ambient framebuffer dimensions equal")
+		var max_delta:int=0
+		var has_visible:bool=false
+		for i in range(mini(before.size(),after.size())):
+			max_delta=maxi(max_delta,absi(int(before[i])-int(after[i])))
+			if i%4==3 and before[i]>0:has_visible=true
+		if has_visible:visible_frames+=1
+		check(max_delta<=2,"ambient shader framebuffer parity within two byte levels")
+	check(visible_frames>=3,"ambient parity uses nonempty rendered scenes")
+	ambient_builder.geometry.free()
+	ambient_builder.free()
 	vp.free()
 	print("KINDRIA_A44_17_RENDER checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)
