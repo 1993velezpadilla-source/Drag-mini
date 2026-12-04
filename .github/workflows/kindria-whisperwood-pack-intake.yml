@@ -2,7 +2,7 @@ name: Kindria verified Tripo pack intake
 on:
   push:
     branches: [feature/kindria-v27-1-validation]
-    paths: ['my-forever-pet/tripo-source/pack-*.bin']
+    paths: ['my-forever-pet/tripo-source/pack-*.bin', '.github/workflows/kindria-whisperwood-pack-intake.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -53,7 +53,8 @@ jobs:
       - name: Install independent Blender and pinned Godot
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq blender
+          sudo apt-get install -y -qq blender python3-numpy
+          blender --background --factory-startup --python-exit-code 1 --python-expr 'import numpy; print("BLENDER_NUMPY_READY", numpy.__version__)'
           curl -fLsS --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
       - name: Audit every original mesh in Blender
