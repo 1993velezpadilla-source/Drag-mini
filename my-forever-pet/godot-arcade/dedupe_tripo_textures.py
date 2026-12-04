@@ -16,7 +16,10 @@ def convert(raw, textures):
     doc, blob = unpack_glb(raw)
     assert len(doc["buffers"]) == 1 and "uri" not in doc["buffers"][0]
     views = doc["bufferViews"]
-    assert not doc.get("extensionsUsed"), "Unsupported glTF extensions; inspect before conversion"
+    safe_extensions = {"KHR_materials_specular", "KHR_materials_ior", "KHR_materials_clearcoat",
+                       "KHR_materials_transmission", "KHR_materials_unlit",
+                       "KHR_materials_emissive_strength", "KHR_texture_transform"}
+    assert set(doc.get("extensionsUsed", [])) <= safe_extensions, doc.get("extensionsUsed")
     assert all(v.get("buffer", 0) == 0 and not v.get("extensions") for v in views)
     image_views = set()
     image_refs = []
@@ -82,13 +85,15 @@ def main():
     textures.mkdir(parents=True)
     paths = sorted(src.glob("*.glb"))
     assert len(paths) == 86
+    expected = {row["name"]: row["triangles"] for row in json.loads((src.parent/"recovery.json").read_text())["models"]}
+    assert set(expected) == {p.stem for p in paths}
     rows = []
     for path in paths:
         raw = path.read_bytes()
         out, images, geom = convert(raw, textures)
         (dst/path.name).write_bytes(out)
         rows.append(dict(file=path.name, source_sha256=digest(raw),
-                         geometry_sha256=geom, bytes=len(out), original_bytes=len(raw),
+                         geometry_sha256=geom, bytes=len(out), original_bytes=len(raw), triangles=expected[path.stem],
                          sha256=digest(out), images=images))
         print("TRIPO_SHARED_TEXTURE_MODEL",path.name,len(raw),len(out),flush=True)
     original = sum(r["original_bytes"] for r in rows)
