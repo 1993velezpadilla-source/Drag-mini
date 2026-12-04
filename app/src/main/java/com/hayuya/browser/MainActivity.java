@@ -19,8 +19,11 @@ public class MainActivity extends Activity {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable poll=new Runnable(){ public void run(){ checkJob(); inspectPage(); handler.postDelayed(this,1500); }};
     private boolean https(Uri u){ return u!=null && "https".equalsIgnoreCase(u.getScheme()) && u.getHost()!=null && u.getUserInfo()==null; }
-    private void state(String s){status.setText(s); download.setEnabled(job<0 && !validating);}
+    private void state(String s){status.setText(s); download.setEnabled(job<0 && !validating);download.setText(pending!=null?"SAVE GLB":"DOWNLOAD GLB");}
     private Button button(String label, View.OnClickListener listener){Button b=new Button(this); b.setText(label); b.setOnClickListener(listener); return b;}
+    private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    private Button toolbarButton(String label,String description,View.OnClickListener listener){Button b=button(label,listener);b.setContentDescription(description);b.setTextSize(18);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(0,0,0,0);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff363941));b.setLayoutParams(new LinearLayout.LayoutParams(dp(44),dp(48)));return b;}
+    private void navigate(){Uri u=Uri.parse(address.getText().toString().trim());if(https(u)){web.loadUrl(u.toString());address.clearFocus();((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(address.getWindowToken(),0);}else state("Enter an HTTPS address.");}
     private boolean studio(){Uri u=Uri.parse(web.getUrl()==null?"":web.getUrl());return https(u)&&"studio.tripo3d.ai".equalsIgnoreCase(u.getHost());}
     // Page-local read-only diagnostics. No resource interception or credential collection.
     private static final String INSPECT_JS = """
@@ -55,11 +58,12 @@ public class MainActivity extends Activity {
     private void downloadAction(){
         if(pending!=null){confirm();return;}
         if(!studio()){state("Open an authorized GLB export on the website.");return;}
+        final int generation=pageGeneration;
         web.evaluateJavascript("""
             (()=>{const found=Array.from(document.querySelectorAll('button,[role="button"],a')).filter(e=>e.getClientRects().length && !e.disabled && e.getAttribute('aria-disabled')!=='true' && getComputedStyle(e).visibility!=='hidden' && /^export(\\s|$)/i.test((e.innerText||e.getAttribute('aria-label')||'').trim()));
             if(found.length!==1)return false;
-            found[0].scrollIntoView({block:'center',behavior:'smooth'});found[0].focus({preventScroll:true});return true;})()
-            """, result->state("true".equals(result)?"Select GLB in Tripo's Export menu.":"Use Tripo's visible Export menu, then select GLB."));
+            found[0].click();return true;})()
+            """, result->{if(generation==pageGeneration&&pending==null&&job<0)state("true".equals(result)?"Export requested. Select GLB and confirm on Tripo.":"Use Tripo’s visible Export menu, then select GLB.");});
     }
     @Override public void onCreate(Bundle saved){super.onCreate(saved);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
@@ -69,8 +73,11 @@ public class MainActivity extends Activity {
             return insets;
         });
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL); address=new EditText(this);address.setSingleLine();address.setTextSize(14);address.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);address.setText(HOME);
-        bar.addView(button("←",v->{if(web.canGoBack())web.goBack();}));bar.addView(address,new LinearLayout.LayoutParams(0,-2,1));
-        bar.addView(button("Go",v->{Uri u=Uri.parse(address.getText().toString().trim());if(https(u))web.loadUrl(u.toString());else state("Enter an HTTPS address.");}));bar.addView(button("⋮",v->showMenu(v)));root.addView(bar);
+        bar.setPadding(dp(4),0,dp(4),0);
+        address.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
+        address.setOnEditorActionListener((v,action,event)->{if(action==android.view.inputmethod.EditorInfo.IME_ACTION_GO){navigate();return true;}return false;});
+        bar.addView(toolbarButton("‹","Back",v->{if(web.canGoBack())web.goBack();}));bar.addView(address,new LinearLayout.LayoutParams(0,dp(48),1));
+        bar.addView(toolbarButton("→","Go to address",v->navigate()));bar.addView(toolbarButton("⋮","Browser menu",v->showMenu(v)));root.addView(bar);
         web=new WebView(this);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);
@@ -92,7 +99,7 @@ public class MainActivity extends Activity {
         LinearLayout footer=new LinearLayout(this);footer.setGravity(Gravity.CENTER_VERTICAL);footer.setPadding(8,0,8,0);
         LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);status=new TextView(this);status.setTextSize(12);status.setMaxLines(2);labels.addView(status);
         jsIndicator=new TextView(this);jsIndicator.setTextSize(11);jsIndicator.setText("JS: waiting");labels.addView(jsIndicator);footer.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        download=button("DOWNLOAD GLB",v->downloadAction());download.setTextSize(12);footer.addView(download);root.addView(footer);
+        download=button("DOWNLOAD GLB",v->downloadAction());download.setTextSize(12);download.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff4656bd));footer.addView(download);root.addView(footer);
         setContentView(root);root.requestApplyInsets(); job=getPreferences(0).getLong("job",-1);state(job<0?"Use the website's official GLB export.":"Checking download…");
         if(saved==null || web.restoreState(saved)==null)web.loadUrl(HOME);
     }
