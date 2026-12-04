@@ -61,6 +61,9 @@ var world_adaptive_grace:float=2.0
 var world_adaptive_last_usec:int=0
 var world_adaptive_enabled:bool=false
 var woods_lighting_budget_tier:int=-1
+var woods_air_budget_tier:int=-1
+var woods_air_anchor_count:int=0
+var woods_air_type_count:int=0
 const RenderQuality=preload("res://world_render_quality.gd")
 var camera:Camera3D
 var camera_pose_valid:bool=false
@@ -1353,6 +1356,7 @@ func apply_world_render_quality()->void:
 		if is_instance_valid(aim_preview):aim_preview.queue_redraw()
 	viewport.msaa_3d=Viewport.MSAA_DISABLED if world_adaptive_enabled and world_adaptive_tier>=3 else Viewport.MSAA_2X if (world_adaptive_enabled and world_adaptive_tier>=1) or render_quality==0 else Viewport.MSAA_4X
 	apply_woods_lighting_budget()
+	apply_woods_air_budget()
 
 # A44.47: change shadow coverage only at tier boundaries; never
 # modify sun/moon color, daylight energy, water materials or combat lights.
@@ -1367,6 +1371,25 @@ func apply_woods_lighting_budget()->void:
 	daylight_sun.directional_shadow_blend_splits=budget.z>0.0
 	if is_instance_valid(geometry) and not room_lights.is_empty():update_room_lights()
 	if world_adaptive_enabled:print("KINDRIA_A44_47_LIGHTING tier=",tier," shadow_distance=",budget.x," splits=",int(budget.y)," accent_limit=",int(budget.w))
+
+# A44.48: keep both mist and shafts, all pollen anchors, and all
+# water/animal effects. Change only a deterministic visible instance prefix.
+func apply_woods_air_budget()->void:
+	if region!=0:return
+	var tier:int=world_adaptive_tier if world_adaptive_enabled else 0
+	if tier==woods_air_budget_tier:return
+	woods_air_budget_tier=tier
+	var motes:int=0
+	var layers:int=0
+	if is_instance_valid(woods_ambient) and woods_ambient.multimesh!=null:
+		var mm:MultiMesh=woods_ambient.multimesh
+		motes=RenderQuality.air_prefix_count(mm.instance_count,woods_air_anchor_count*3,tier)
+		mm.visible_instance_count=motes
+	if is_instance_valid(woods_atmosphere_batch) and woods_atmosphere_batch.multimesh!=null:
+		var mm:MultiMesh=woods_atmosphere_batch.multimesh
+		layers=RenderQuality.air_prefix_count(mm.instance_count,woods_air_type_count,tier)
+		mm.visible_instance_count=layers
+	if world_adaptive_enabled:print("KINDRIA_A44_48_AIR tier=",tier," motes=",motes," layers=",layers)
 
 func reset_world_adaptive()->void:
 	world_adaptive_enabled=region==0 and OS.is_debug_build() and DisplayServer.get_name()!="headless" and (OS.get_environment("KINDRIA_ADAPTIVE_WORLD")=="1" or "--kindria-adaptive-world" in OS.get_cmdline_user_args())
@@ -3949,6 +3972,9 @@ func clear_cascade_ambience()->void:
 	woods_atmosphere_batch=null
 	woods_atmosphere_material=null
 	woods_atmosphere_bounds.clear()
+	woods_air_budget_tier=-1
+	woods_air_anchor_count=0
+	woods_air_type_count=0
 	for sound in cascade_sounds:
 		if is_instance_valid(sound):sound.stop()
 	cascade_sounds.clear()
@@ -4097,6 +4123,8 @@ func build_woods_grounded_air(low:Vector2i,width:int,depth:int,heights:PackedFlo
 	build_woods_ambient(anchors,ecology)
 	build_woods_butterflies(anchors)
 	build_woods_atmosphere(low,width,depth,heights,ecology)
+	woods_air_budget_tier=-1
+	apply_woods_air_budget()
 	print("KINDRIA_A40_18_AIR anchors=",anchors.size()," motes=",woods_ambient_count(anchors.size())," air_layers=",woods_atmosphere_bounds.size())
 
 func woods_ambient_count(anchors:int)->int:
@@ -4189,17 +4217,27 @@ void fragment(){
 	mm.mesh=quad
 	mm.instance_count=woods_ambient_count(anchors.size())
 	var facing_basis:=Basis.looking_at(-DUNGEON_CAMERA_OFFSET.normalized(),Vector3.UP)
-	for i in range(mm.instance_count):
+	var order:=PackedInt32Array()
+	# First three rounds retain pollen, nocturnal life and falling leaves
+	# at every anchor, before adding the remaining variants.
+	woods_air_anchor_count=anchors.size()
+	if world_adaptive_enabled:
+		for j in [0,2,4,1,3]:
+			for a in range(anchors.size()):order.append(a*WOODS_AMBIENT_PER_ANCHOR+j)
+	else:
+		for i in range(mm.instance_count):order.append(i)
+	for slot in range(order.size()):
+		var i:int=order[slot]
 		var anchor:Vector3=anchors[i/WOODS_AMBIENT_PER_ANCHOR]
 		var j:int=i%WOODS_AMBIENT_PER_ANCHOR
 		var a:float=float(i)*2.399
 		var offset:=Vector3(cos(a)*0.42,0.90+float(j)*0.24,sin(a)*0.42)
-		mm.set_instance_transform(i,Transform3D(facing_basis,anchor+offset))
+		mm.set_instance_transform(slot,Transform3D(facing_basis,anchor+offset))
 		# Distinct pollen, nocturnal fireflies, and falling leaves.
 		var kind:float=1.0 if j==4 else .5 if j>=2 else 0.0
 		var q:=Vector2i(roundi(anchor.x/1.4),roundi(anchor.z/1.4))
 		var weights:Vector4=ecology.get(q,Vector4.ZERO)
-		mm.set_instance_custom_data(i,Color(float(posmod(i*37,97))/97.0,kind,float(posmod(i*13,31))/31.0,clampf(weights.z,0.0,1.0)))
+		mm.set_instance_custom_data(slot,Color(float(posmod(i*37,97))/97.0,kind,float(posmod(i*13,31))/31.0,clampf(weights.z,0.0,1.0)))
 	woods_ambient=MultiMeshInstance3D.new()
 	woods_ambient.name="WhisperwoodAirborneLife"
 	woods_ambient.multimesh=mm
@@ -4368,9 +4406,18 @@ void fragment(){
 	mm.use_custom_data=true
 	mm.mesh=quad
 	mm.instance_count=transforms.size()
-	for i in range(transforms.size()):
-		mm.set_instance_transform(i,transforms[i])
-		mm.set_instance_custom_data(i,custom[i])
+	var groups:Array=[[],[]]
+	for i in range(custom.size()):
+		groups[clampi(roundi(custom[i].r),0,1)].append(i)
+	woods_air_type_count=int(not groups[0].is_empty())+int(not groups[1].is_empty())
+	var order:=PackedInt32Array()
+	if world_adaptive_enabled:order=RenderQuality.air_interleave(groups)
+	else:
+		for i in range(transforms.size()):order.append(i)
+	for slot in range(order.size()):
+		var i:int=order[slot]
+		mm.set_instance_transform(slot,transforms[i])
+		mm.set_instance_custom_data(slot,custom[i])
 	woods_atmosphere_batch=MultiMeshInstance3D.new()
 	woods_atmosphere_batch.name="WhisperwoodEnchantedAtmosphere"
 	woods_atmosphere_batch.multimesh=mm
