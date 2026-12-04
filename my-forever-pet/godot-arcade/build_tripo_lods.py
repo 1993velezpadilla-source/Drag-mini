@@ -4,6 +4,7 @@ Run with Blender:
 Source files are never overwritten. Output requires independent Godot and visual approval.
 """
 import bpy
+import bmesh
 import hashlib
 import json
 import math
@@ -86,6 +87,8 @@ def build(src, dst):
             target = min(cap, max(4, int(count * fraction)))
             ratio = min(1., target / count)
             out = dst / f"{path.stem}__{tier}.glb"
+            previous = None
+            stalled = 0
             for attempt in range(1, 9):
                 objects = load(path)
                 for obj in objects:
@@ -93,6 +96,18 @@ def build(src, dst):
                     bpy.ops.object.select_all(action="DESELECT")
                     obj.select_set(True)
                     bpy.context.view_layer.objects.active = obj
+                    if stalled >= 2:
+                        # Clean coincident vertices and degenerate edges on a fresh
+                        # copy; do not delete disconnected visible components.
+                        bm = bmesh.new()
+                        bm.from_mesh(obj.data)
+                        extent = max(obj.dimensions)
+                        distance = max(1e-9, extent * (1e-6 if stalled < 4 else 1e-5))
+                        bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=distance)
+                        bmesh.ops.dissolve_degenerate(bm, edges=list(bm.edges), dist=distance)
+                        bm.to_mesh(obj.data)
+                        bm.free()
+                        obj.data.update()
                     mod = obj.modifiers.new("Tripo source LOD", "DECIMATE")
                     mod.decimate_type = "COLLAPSE"
                     mod.ratio = ratio
@@ -115,10 +130,12 @@ def build(src, dst):
                 if reduced <= 0:
                     raise ValueError(f"Empty LOD: {out.name}")
                 print("TRIPO_LOD_RETRY", out.name, attempt, reduced, cap, flush=True)
+                stalled = stalled + 1 if reduced == previous else 0
+                previous = reduced
                 ratio *= min(.90, (cap / reduced) * .95)
             else:
                 out.unlink(missing_ok=True)
-                raise ValueError(f"LOD cannot meet hard cap: {out.name} {reduced}/{count}")
+                raise ValueError(f"LOD cannot meet hard cap after topology cleanup: {out.name} {reduced}/{count}")
             drift = check_bounds(original_bounds, bounds(restored))
             records.append({"source": path.name, "source_sha256": source_hash,
                             "source_triangles": count, "tier": tier, "file": out.name,
