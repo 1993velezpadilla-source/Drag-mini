@@ -44,3 +44,25 @@ static func portrait_vista_bonus(bounds:AABB,focus:Vector3,width:float,up:Vector
 	var upper:float=smoothstep(-.4,1.6,center_y)*(1.0-smoothstep(3.5,7.0,center_y))
 	var side:float=smoothstep(.6,2.4,absf(delta.x))*(1.0-smoothstep(3.8,6.2,absf(delta.x)))
 	return coverage*(.60+.26*upper+.18*side)
+
+# A44.46: opt-in world-only render scaling; manual mode remains the ceiling.
+static func adaptive_size(base:Vector2i,tier:int)->Vector2i:
+	var factors:Array[float]=[1.0,.85,.70,.55]
+	var factor:float=factors[clampi(tier,0,3)]
+	return Vector2i(maxi(2,roundi(float(base.x)*factor)),maxi(2,roundi(float(base.y)*factor)))
+
+# Pure state transition for production and headless regression. Input is
+# measured frame interval in seconds, never an inferred GPU utilization.
+static func adaptive_step(tier:int,average:float,pressure:float,recovery:float,dt:float,target:float,combat:bool)->Vector4:
+	if not is_finite(dt) or dt<=0.0 or dt>.25:
+		return Vector4(tier,target,0.0,0.0)
+	average=lerpf(average,dt,1.0-exp(-dt*2.0))
+	if tier<3 and average>target*1.35:
+		pressure+=dt;recovery=0.0
+		if pressure>=1.5:return Vector4(tier+1,average,0.0,0.0)
+	elif tier>0 and average<target*1.08 and not combat:
+		recovery+=dt;pressure=0.0
+		if recovery>=8.0:return Vector4(tier-1,average,0.0,0.0)
+	else:
+		pressure=0.0;recovery=0.0
+	return Vector4(tier,average,pressure,recovery)
