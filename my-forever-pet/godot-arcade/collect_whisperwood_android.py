@@ -437,7 +437,7 @@ def control_orchestrate(args):
     require(installed_digest(args.serial) == manifest["build_sha256"], "installed APK changed")
     require(manifest["device_serial_sha256"] == hashlib.sha256(args.serial.encode()).hexdigest(),
             "session belongs to another device")
-    atomic_write(args.report, json.dumps(control_report(manifest, args.interval), indent=2, allow_nan=False) + "\\n")
+    atomic_write(args.report, json.dumps(control_report(manifest, args.interval), indent=2, allow_nan=False) + "\n")
 
 
 def self_test():
@@ -500,6 +500,40 @@ def self_test():
         pass
     else:
         raise AssertionError("accepted polling in endpoint-only control")
+    # Exercise paired reporting with valid synthetic benchmark rows.
+    from compare_whisperwood_bench import PHASES, BATCHES
+    stats = {"samples": 600, "p50_usec": 8000, "p95_usec": 10000,
+             "p99_usec": 14000, "max_usec": 18000, "mean_usec": 10000}
+    manifest = {"purpose": "instrumentation_control", "session_id": "synthetic",
+                "build_sha256": "a"*64, "runs": {}}
+    for i, policy in enumerate(CONTROL_PLAN):
+        epoch = 1800000000 + 20*i
+        key = f"{epoch}-1"
+        row = dict.fromkeys(MATCH, "same")
+        row.update(schema=2, fixed_adaptive_tier=0, scenario="woods_stationary_v1",
+                   seed=440514, floor=1, daylight_hour=12, width=1000, height=2000,
+                   camera_travel=0, mean_fps=100, msaa=2, run_id=key,
+                   ablation="full", ablation_hidden_nodes=[], sun_shadows_enabled=True,
+                   frame_intervals={**stats, "p95_usec": 10200 if policy == POLL_POLICY else 10000},
+                   exterior_cpu_submission=stats,
+                   exterior_cpu_phases={p: {k: v if k == "samples" else v/5
+                                             for k,v in stats.items()} for p in PHASES},
+                   living_batches_end={n: {"allocated": 10, "submitted": 5} for n in BATCHES})
+        manifest["runs"][key] = {"session_id": "synthetic", "build_sha256": "a"*64,
+            "start_epoch": epoch-10, "end_epoch": epoch+1, "thermal_start": 0, "thermal_end": 0,
+            "power_state": "battery", "benchmark": row, "poll_policy": policy,
+            "thermal_poll_interval_seconds": 5 if policy == POLL_POLICY else None,
+            "thermal_samples": [{"status": 0}] if policy == POLL_POLICY else []}
+    report = control_report(manifest, 5)
+    assert len(report["pairs"]) == 6 and report["median_delta_pct"] == 2
+    assert report["min_delta_pct"] == report["max_delta_pct"] == 2
+    manifest["runs"][key]["thermal_end"] = 2
+    try:
+        control_report(manifest, 5)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("accepted unstable control endpoints")
     print("KINDRIA_ANDROID_EVIDENCE_SELFTEST PASS synthetic_only=true")
 
 
