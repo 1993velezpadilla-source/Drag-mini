@@ -66,3 +66,13 @@ static func adaptive_step(tier:int,average:float,pressure:float,recovery:float,d
 	else:
 		pressure=0.0;recovery=0.0
 	return Vector4(tier,average,pressure,recovery)
+
+# A44.47: retain real directional shadows at every tier.
+# x = maximum shadow distance, y = split count, z = blend splits,
+# w = number of nearby room accent lights. Palette and combat stay unchanged.
+static func lighting_budget(tier:int)->Vector4:
+	match clampi(tier,0,3):
+		0:return Vector4(32.0,4,1,2)
+		1:return Vector4(26.0,4,1,2)
+		2:return Vector4(20.0,2,1,2)
+		_:return Vector4(16.0,2,0,1)
