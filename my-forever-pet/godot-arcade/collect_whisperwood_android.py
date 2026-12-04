@@ -15,9 +15,45 @@ import time
 import uuid
 from pathlib import Path
 
-from compare_whisperwood_bench import ABLATIONS, MARKER, require, validate
+from compare_whisperwood_bench import ABLATIONS, MARKER, compare_ablation, require, validate
 
 PACKAGE = "org.myforeverpet.godot.v29"
+# Three rounds, rotating order to reduce systematic order bias.
+# Full rendering brackets the entire session, with a midpoint reference.
+PLAN = ("full", "wildlife", "air", "water_fx", "sun_shadows", "botanical_detail",
+        "water_fx", "sun_shadows", "botanical_detail", "full", "wildlife", "air",
+        "botanical_detail", "sun_shadows", "water_fx", "air", "wildlife", "full")
+
+
+def completed_prefix(manifest):
+    runs = sorted(manifest["runs"].values(), key=lambda run: run["start_epoch"])
+    groups = tuple(run["benchmark"]["ablation"] for run in runs)
+    require(len(groups) <= len(PLAN) and groups == PLAN[:len(groups)],
+            "existing session does not match the ordered benchmark plan")
+    return len(groups)
+
+
+def thermal_trace_valid(samples, expected):
+    return bool(samples) and expected in (0, 1) and all(
+        sample["status"] == expected for sample in samples)
+
+
+def poll_window(serial, pid, before, timeout, interval, initial):
+    require(0 < interval <= timeout, "invalid polling interval")
+    deadline = time.monotonic() + timeout
+    trace = []
+    while time.monotonic() < deadline:
+        require(process_id(serial) == pid, "game process changed")
+        status = thermal_status(shell(serial, "dumpsys", "thermalservice"))
+        trace.append({"epoch": device_epoch(serial), "status": status})
+        require(thermal_trace_valid(trace[-1:], initial), "thermal state changed; retry after cooldown")
+        after = log_rows(serial, pid)
+        fresh = set(after) - set(before)
+        if fresh:
+            require(len(fresh) == 1, "multiple new benchmarks")
+            return after, trace
+        time.sleep(min(interval, max(0, deadline - time.monotonic())))
+    raise ValueError("benchmark timed out; no window recorded")
 
 
 def adb(serial, *args):
@@ -149,6 +185,9 @@ def capture(args):
         require(manifest["build_sha256"] == digest, "APK changed; start a new session")
         require(manifest["device_serial_sha256"] == hashlib.sha256(serial.encode()).hexdigest(),
                 "device changed; start a new session")
+        if getattr(args, "ordered", False):
+            index = completed_prefix(manifest)
+            require(index < len(PLAN) and PLAN[index] == args.group, "unexpected next benchmark group")
         pid = process_id(serial)
         input("Keep the game on its lab menu. Press Enter to arm capture: ")
         before = log_rows(serial, pid)
@@ -156,20 +195,34 @@ def capture(args):
         start = device_epoch(serial)
         require(all(run["end_epoch"] <= start for run in manifest["runs"].values()),
                 "capture overlaps previous run or device clock changed")
+        if getattr(args, "ordered", False):
+            require(first["thermal"] in (0, 1), "device too warm; cool down before capture")
+            previous = list(manifest["runs"].values())
+            require(all(run["thermal_start"] == first["thermal"] and
+                        run["thermal_end"] == first["thermal"] and run["power_state"] == first["power"]
+                        for run in previous), "session thermal or power conditions changed")
         print("Launch exactly one stationary Ultra benchmark:", args.group, flush=True)
-        input("After the benchmark completes, press Enter: ")
+        trace = []
+        if getattr(args, "ordered", False):
+            after, trace = poll_window(serial, pid, before, args.timeout, args.interval, first["thermal"])
+        else:
+            input("After the benchmark completes, press Enter: ")
+            after = log_rows(serial, pid)
         end = device_epoch(serial)
         last = snapshot(serial, pid)
         require(process_id(serial) == pid, "game process changed during capture")
         require(installed_digest(serial) == digest, "APK changed during capture")
         require(first["power"] == last["power"], "power state changed between snapshots")
-        row = select_window(before, log_rows(serial, pid), args.group, start, end)
+        if getattr(args, "ordered", False):
+            require(last["thermal"] == first["thermal"], "thermal state changed at end")
+        row = select_window(before, after, args.group, start, end)
         key = row["run_id"]
         require(key not in manifest["runs"], "run already recorded")
         manifest["runs"][key] = {"session_id": manifest["session_id"], "build_sha256": digest,
             "start_epoch": start, "end_epoch": end, "thermal_start": first["thermal"],
             "thermal_end": last["thermal"], "power_state": first["power"],
-            "memory_start": first["memory"], "memory_end": last["memory"], "benchmark": row}
+            "memory_start": first["memory"], "memory_end": last["memory"], "benchmark": row,
+            "thermal_samples": trace, "thermal_poll_interval_seconds": args.interval if trace else None}
         atomic_write(path, json.dumps(manifest, indent=2, allow_nan=False) + "\n")
         print("Recorded", key, "thermal", first["thermal"], "->", last["thermal"],
               "PSS KiB", first["memory"]["pss_kib"], "->", last["memory"]["pss_kib"])
@@ -184,6 +237,33 @@ def export_log(args):
     require(bool(runs), "session is empty")
     atomic_write(args.log, "".join(MARKER + json.dumps(run["benchmark"], allow_nan=False) + "\n"
                                    for run in runs))
+
+
+def orchestrate(args):
+    outputs = [args.session.resolve(), args.log.resolve(), args.report.resolve()]
+    require(len(set(outputs)) == 3, "session, log and report must be different files")
+    require(1 <= args.interval <= 30 and args.timeout >= args.interval, "invalid polling configuration")
+    while True:
+        manifest = json.loads(args.session.read_text(encoding="utf-8")) if args.session.exists() else {"runs": {}}
+        index = completed_prefix(manifest)
+        # Do not mix legacy manually captured runs with monitored runs.
+        require(all(thermal_trace_valid(run.get("thermal_samples", []), run["thermal_start"])
+                    for run in manifest["runs"].values()), "session contains unmonitored or unstable runs")
+        if index == len(PLAN):
+            break
+        args.group = PLAN[index]
+        args.ordered = True
+        print(f"Window {index + 1}/{len(PLAN)}: {args.group}", flush=True)
+        capture(args)
+    require(installed_digest(args.serial) == manifest["build_sha256"], "installed APK changed")
+    require(manifest["device_serial_sha256"] == hashlib.sha256(args.serial.encode()).hexdigest(),
+            "session belongs to another device")
+    export_log(args)
+    rows = [run["benchmark"] for run in manifest["runs"].values()]
+    report = compare_ablation(rows, manifest=manifest)
+    report["capture_method"] = "periodic ADB thermal polling; may perturb performance"
+    atomic_write(args.report, json.dumps(report, indent=2, allow_nan=False) + "\n")
+    print("Complete:", args.report)
 
 
 def self_test():
@@ -205,6 +285,22 @@ def self_test():
         path = Path(tmp) / "evidence.json"
         atomic_write(path, '{"ok":true}')
         assert json.loads(path.read_text()) == {"ok": True}
+    assert len(PLAN) == 18 and PLAN[0] == PLAN[-1] == PLAN[9] == "full"
+    assert all(PLAN.count(group) == 3 for group in ABLATIONS)
+    assert completed_prefix({"runs": {}}) == 0
+    partial = {"runs": {str(i): {"start_epoch": i, "benchmark": {"ablation": group}}
+                        for i, group in enumerate(PLAN[:5])}}
+    assert completed_prefix(partial) == 5
+    partial["runs"]["4"]["benchmark"]["ablation"] = "full"
+    try:
+        completed_prefix(partial)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("accepted incorrect capture order")
+    assert thermal_trace_valid([{"status": 1}, {"status": 1}], 1)
+    assert not thermal_trace_valid([{"status": 1}, {"status": 2}], 1)
+    assert not thermal_trace_valid([], 0)
     print("KINDRIA_ANDROID_EVIDENCE_SELFTEST PASS synthetic_only=true")
 
 
@@ -219,6 +315,14 @@ def main():
     exp = sub.add_parser("export")
     exp.add_argument("--session", type=Path, required=True)
     exp.add_argument("--log", type=Path, required=True)
+    auto = sub.add_parser("orchestrate", help="resume the ordered 18-window capture")
+    auto.add_argument("--serial", required=True)
+    auto.add_argument("--session", type=Path, required=True)
+    auto.add_argument("--apk", type=Path)
+    auto.add_argument("--log", type=Path, required=True)
+    auto.add_argument("--report", type=Path, required=True)
+    auto.add_argument("--timeout", type=float, default=180)
+    auto.add_argument("--interval", type=float, default=5)
     sub.add_parser("self-test")
     args = parser.parse_args()
     try:
@@ -226,6 +330,8 @@ def main():
             capture(args)
         elif args.command == "export":
             export_log(args)
+        elif args.command == "orchestrate":
+            orchestrate(args)
         else:
             self_test()
     except (ValueError, KeyError, OSError, subprocess.SubprocessError, EOFError) as exc:
