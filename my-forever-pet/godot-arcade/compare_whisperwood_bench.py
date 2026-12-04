@@ -10,7 +10,7 @@ SCALES = (1.0, .85, .70, .55)
 BATCHES = ("butterflies", "dragonflies", "airborne", "atmosphere", "cascade", "spray")
 MATCH = ("os", "engine", "renderer", "driver", "gpu", "vsync", "max_fps",
          "seed", "floor", "quality", "start_cell", "end_cell",
-         "premium_instances", "premium_triangles", "lod_pairs")
+         "premium_instances", "premium_triangles", "lod_pairs", "scenario", "layout_signature", "daylight_hour")
 
 def require(ok, message):
     if not ok:
@@ -34,6 +34,10 @@ def validate(row):
     require(type(tier) is int and 0 <= tier <= 3, "explicit tier 0–3 required")
     for key in MATCH:
         require(key in row, "missing comparison field: " + key)
+    require(row["scenario"] == "woods_stationary_v1", "stationary laboratory evidence required")
+    require(row["seed"] == 440514 and row["floor"] == 1 and row["daylight_hour"] == 12, "incorrect lab scenario")
+    require(isinstance(row["layout_signature"], str) and bool(row["layout_signature"]), "missing layout signature")
+    require(row["start_cell"] == row["end_cell"], "stationary lab moved")
     for key in ("width", "height"):
         require(number(row[key]) and row[key] > 0, "invalid resolution")
     for key in ("frame_intervals", "exterior_cpu_submission"):
@@ -110,7 +114,8 @@ def self_test():
     stats = {"samples": 600, "p50_usec": 10000, "p95_usec": 12000,
              "p99_usec": 14000, "max_usec": 20000, "mean_usec": 10000}
     base = dict.fromkeys(MATCH, "same")
-    base.update(schema=2, width=1000, height=2000, camera_travel=3.0, mean_fps=100,
+    base.update(schema=2, width=1000, height=2000, camera_travel=0.0, mean_fps=100,
+                scenario="woods_stationary_v1", seed=440514, floor=1, daylight_hour=12,
                 frame_intervals=stats, exterior_cpu_submission=stats,
                 viewport_visible_draws={"p95": 10}, viewport_visible_primitives={"p95": 100},
                 sampled_peak_video_bytes=1000,
@@ -125,7 +130,8 @@ def self_test():
             rows.append(run)
     assert compare(rows)["tiers"][3]["frame_p95_reduction_pct"] == 0
     for key, value in [("gpu", "different"), ("width", 9999), ("camera_travel", 100),
-                       ("fixed_adaptive_tier", -1), ("mean_fps", 1)]:
+                       ("fixed_adaptive_tier", -1), ("mean_fps", 1), ("seed", 123),
+                       ("layout_signature", "different"), ("daylight_hour", 18), ("scenario", "manual")]:
         bad = deepcopy(rows)
         bad[-1][key] = value
         try:
@@ -148,7 +154,7 @@ def self_test():
         pass
     else:
         raise AssertionError("accepted duplicated run")
-    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=8 synthetic_only=true")
+    print("KINDRIA_A44_51_COMPARE_SELFTEST PASS cases=12 synthetic_only=true")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
