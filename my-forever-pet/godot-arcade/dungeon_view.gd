@@ -6731,6 +6731,50 @@ func woods_butterfly_mesh(lod:int=0)->ArrayMesh:
 		woods_micro_tube(st,PackedVector3Array([Vector3(sign_value*.006,.006,-.069),Vector3(sign_value*.018,.023,-.098),Vector3(sign_value*.035,.026,-.117)]),PackedFloat32Array([.003,.002,.001]),Color("#392a24"),Color("#736045"),detail.z)
 	return st.commit()
 
+# A44.50.7: production shader factory shared with renderer qualification.
+func woods_butterfly_shader()->Shader:
+	var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
+uniform float scene_time=0.0;
+uniform float daylight_life=1.0;
+uniform float twilight=0.0;
+varying float wing;
+varying float weight;
+varying vec3 species_pattern;
+void vertex(){
+ wing=UV.y;
+ weight=UV.x;
+ float species=INSTANCE_CUSTOM.y;
+ vec3 pattern=mix(vec3(.91,.54,.22),vec3(.43,.68,.93),smoothstep(.0,.5,species));
+ species_pattern=mix(pattern,vec3(.82,.69,.37),smoothstep(.5,1.0,species));
+ float seed=INSTANCE_CUSTOM.x*6.283185;
+ float phase=scene_time*.72*INSTANCE_CUSTOM.z+seed;
+ float active=smoothstep(.02,.34,daylight_life);
+ float flap=sin(scene_time*20.0+seed*4.0)*.85+.20;
+ float span=max(abs(VERTEX.x)-.009,0.0);
+ VERTEX.x=mix(VERTEX.x,sign(VERTEX.x)*(.009+span*cos(flap)),wing);
+ VERTEX.y+=wing*span*sin(flap);
+ float orbit_sin=sin(phase);
+ float yaw=orbit_sin*.8+cos(phase*1.7)*.34;
+ float yaw_sin=sin(yaw);
+ float yaw_cos=cos(yaw);
+ mat2 turn=mat2(vec2(yaw_cos,yaw_sin),vec2(-yaw_sin,yaw_cos));
+ VERTEX.xz=turn*VERTEX.xz;
+ NORMAL.xz=turn*NORMAL.xz;
+ VERTEX*=mix(.001,1.0,active);
+ VERTEX+=vec3(orbit_sin*.32,sin(phase*1.6)*.12,cos(phase*1.3)*.28);
+}
+void fragment(){
+ vec3 tint=COLOR.rgb;
+ float edge=smoothstep(.55,.98,weight);
+ ALBEDO=mix(tint,mix(species_pattern,vec3(.20,.13,.09),edge),wing*.52);
+ ROUGHNESS=.66;
+ SPECULAR=.28;
+ EMISSION=ALBEDO*wing*twilight*.025;
+}"""
+	return shader
+
 func build_woods_butterflies(anchors:Array[Vector3])->void:
 	if region!=0 or anchors.is_empty() or not is_instance_valid(geometry):return
 	var transforms:Array[Transform3D]=[]
@@ -6750,43 +6794,7 @@ func build_woods_butterflies(anchors:Array[Vector3])->void:
 			transforms.append(Transform3D(Basis(Vector3.UP,phase),center))
 			seeds.append(Color(float(posmod(i*37+j*17,97))/97.0,float(posmod(i+j,3))*.5,.8+.2*float(j),1.0))
 	if transforms.is_empty():return
-	var shader:=Shader.new()
-	shader.code="""shader_type spatial;
-render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
-uniform float scene_time=0.0;
-uniform float daylight_life=1.0;
-uniform float twilight=0.0;
-varying float wing;
-varying float weight;
-varying float species;
-void vertex(){
- wing=UV.y;
- weight=UV.x;
- species=INSTANCE_CUSTOM.y;
- float seed=INSTANCE_CUSTOM.x*6.283185;
- float phase=scene_time*.72*INSTANCE_CUSTOM.z+seed;
- float active=smoothstep(.02,.34,daylight_life);
- float flap=sin(scene_time*20.0+seed*4.0)*.85+.20;
- float span=max(abs(VERTEX.x)-.009,0.0);
- VERTEX.x=mix(VERTEX.x,sign(VERTEX.x)*(.009+span*cos(flap)),wing);
- VERTEX.y+=wing*span*sin(flap);
- float yaw=sin(phase)*.8+cos(phase*1.7)*.34;
- mat2 turn=mat2(vec2(cos(yaw),sin(yaw)),vec2(-sin(yaw),cos(yaw)));
- VERTEX.xz=turn*VERTEX.xz;
- NORMAL.xz=turn*NORMAL.xz;
- VERTEX*=mix(.001,1.0,active);
- VERTEX+=vec3(sin(phase)*.32,sin(phase*1.6)*.12,cos(phase*1.3)*.28);
-}
-void fragment(){
- vec3 tint=COLOR.rgb;
- vec3 pattern=mix(vec3(.91,.54,.22),vec3(.43,.68,.93),smoothstep(.0,.5,species));
- pattern=mix(pattern,vec3(.82,.69,.37),smoothstep(.5,1.0,species));
- float edge=smoothstep(.55,.98,weight);
- ALBEDO=mix(tint,mix(pattern,vec3(.20,.13,.09),edge),wing*.52);
- ROUGHNESS=.66;
- SPECULAR=.28;
- EMISSION=ALBEDO*wing*twilight*.025;
-}"""
+	var shader:=woods_butterfly_shader()
 	woods_butterfly_material=ShaderMaterial.new()
 	woods_butterfly_material.shader=shader
 	woods_butterfly_material.set_shader_parameter("daylight_life",woods_atmosphere.y)
@@ -6852,6 +6860,50 @@ func woods_dragonfly_mesh(lod:int=0)->ArrayMesh:
 					st.add_vertex(vertex)
 	return st.commit()
 
+# A44.50.7: production shader factory shared with renderer qualification.
+func woods_dragonfly_shader()->Shader:
+	var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+uniform float scene_time=0.0;
+uniform float daylight_life=1.0;
+varying float wing;
+varying float wing_weight;
+void vertex(){
+ wing=UV.y;
+ wing_weight=UV.x;
+ float seed=INSTANCE_CUSTOM.x*6.283185;
+ float phase=scene_time*.91*INSTANCE_CUSTOM.y+seed;
+ float hover=smoothstep(.48,.91,sin(phase*.68+seed));
+ float beat=sin(scene_time*35.0+seed*3.0);
+ float fold=beat*.72;
+ VERTEX.y+=wing*wing_weight*.10*beat;
+ VERTEX.x*=mix(1.0,cos(fold),wing);
+ // The entire insect follows a small continuous figure-eight orbit.
+ float orbit_sin=sin(phase);
+ float heading=atan(cos(phase)*.29,cos(phase*2.0)*.38+.001);
+ float turn=heading+orbit_sin*.20;
+ float turn_sin=sin(turn);
+ float turn_cos=cos(turn);
+ VERTEX.xz=mat2(vec2(turn_cos,turn_sin),vec2(-turn_sin,turn_cos))*VERTEX.xz;
+ VERTEX.x+=orbit_sin*mix(.29,.13,hover);
+ VERTEX.z+=sin(phase*2.0)*mix(.19,.09,hover);
+ VERTEX.y+=sin(phase*1.7)*.065;
+ // Daylight fades the entire silhouette continuously without deleting it.
+ VERTEX*=mix(.001,1.0,smoothstep(.01,.25,daylight_life));
+}
+void fragment(){
+ vec3 tint=COLOR.rgb;
+ float sheen=0.0;
+ if(wing>0.0){
+  sheen=pow(1.0-abs(dot(normalize(NORMAL),normalize(VIEW))),3.0);
+ }
+ ALBEDO=mix(tint,tint*vec3(.83,1.20,1.28),wing*sheen*.50);
+ ROUGHNESS=mix(.43,.27,wing);
+ SPECULAR=mix(.40,.60,wing);
+}"""
+	return shader
+
 func build_woods_dragonflies()->void:
 	var placements:Array[Transform3D]=[]
 	var seeds:Array[Color]=[]
@@ -6876,40 +6928,7 @@ func build_woods_dragonflies()->void:
 			placements.append(Transform3D(Basis(Vector3.UP,angle),center))
 			seeds.append(Color(float(posmod(placements.size()*37,97))/97.0,.78+.11*float(j),0,1))
 	if placements.is_empty():return
-	var shader:=Shader.new()
-	shader.code="""shader_type spatial;
-render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
-uniform float scene_time=0.0;
-uniform float daylight_life=1.0;
-varying float wing;
-varying float wing_weight;
-void vertex(){
- wing=UV.y;
- wing_weight=UV.x;
- float seed=INSTANCE_CUSTOM.x*6.283185;
- float phase=scene_time*.91*INSTANCE_CUSTOM.y+seed;
- float hover=smoothstep(.48,.91,sin(phase*.68+seed));
- float beat=sin(scene_time*35.0+seed*3.0);
- float fold=beat*.72;
- VERTEX.y+=wing*wing_weight*.10*beat;
- VERTEX.x*=mix(1.0,cos(fold),wing);
- // The entire insect follows a small continuous figure-eight orbit.
- float heading=atan(cos(phase)*.29,cos(phase*2.0)*.38+.001);
- float turn=heading+sin(phase)*.20;
- VERTEX.xz=mat2(vec2(cos(turn),sin(turn)),vec2(-sin(turn),cos(turn)))*VERTEX.xz;
- VERTEX.x+=sin(phase)*mix(.29,.13,hover);
- VERTEX.z+=sin(phase*2.0)*mix(.19,.09,hover);
- VERTEX.y+=sin(phase*1.7)*.065;
- // Daylight fades the entire silhouette continuously without deleting it.
- VERTEX*=mix(.001,1.0,smoothstep(.01,.25,daylight_life));
-}
-void fragment(){
- vec3 tint=COLOR.rgb;
- float sheen=pow(1.0-abs(dot(normalize(NORMAL),normalize(VIEW))),3.0);
- ALBEDO=mix(tint,tint*vec3(.83,1.20,1.28),wing*sheen*.50);
- ROUGHNESS=mix(.43,.27,wing);
- SPECULAR=mix(.40,.60,wing);
-}"""
+	var shader:=woods_dragonfly_shader()
 	woods_dragonfly_material=ShaderMaterial.new()
 	woods_dragonfly_material.shader=shader
 	woods_dragonfly_material.set_shader_parameter("daylight_life",woods_atmosphere.y)
