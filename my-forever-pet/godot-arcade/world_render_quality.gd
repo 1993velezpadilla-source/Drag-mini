@@ -113,3 +113,53 @@ static func wildlife_prefix_count(total:int,minimum:int,tier:int)->int:
 	if total<=0:return 0
 	var factors:Array[float]=[1.0,.85,.65,.50]
 	return clampi(maxi(minimum,ceili(float(total)*factors[clampi(tier,0,3)])),0,total)
+
+# A44.50.1: immutable habitat floor; only optional insects are distance ranked.
+static func wildlife_priority_order(order:PackedInt32Array,transforms:Array[Transform3D],minimum:int,focus:Vector3)->PackedInt32Array:
+	var result:=order.duplicate()
+	for slot in range(clampi(minimum,0,result.size()),result.size()):
+		var best:int=slot
+		for candidate in range(slot+1,result.size()):
+			var a:Vector3=transforms[result[candidate]].origin-focus
+			var b:Vector3=transforms[result[best]].origin-focus
+			if Vector2(a.x,a.z).length_squared()<Vector2(b.x,b.z).length_squared():best=candidate
+		if best!=slot:
+			var index:int=result[slot]
+			result[slot]=result[best]
+			result[best]=index
+	return result
+
+# A replacement may not remove or introduce an insect in the protected
+# screen area. The 1.4-unit gap avoids churn around adjacent dungeon tiles.
+static func wildlife_swap_candidate(distances:PackedFloat32Array,protected:PackedByteArray,minimum:int,visible:int)->Vector2i:
+	var total:int=distances.size()
+	if protected.size()!=total or visible<=minimum or visible>=total:return Vector2i(-1,-1)
+	var outgoing:int=-1
+	var incoming:int=-1
+	for i in range(clampi(minimum,0,total),total):
+		if protected[i]!=0 or not is_finite(distances[i]) or distances[i]<0.0:continue
+		if i<visible:
+			if outgoing<0 or distances[i]>distances[outgoing]:outgoing=i
+		else:
+			if incoming<0 or distances[i]<distances[incoming]:incoming=i
+	if outgoing<0 or incoming<0:return Vector2i(-1,-1)
+	if distances[outgoing]-distances[incoming]<1.4:return Vector2i(-1,-1)
+	return Vector2i(outgoing,incoming)
+
+# Camera uses KEEP_WIDTH. A padded screen rectangle protects the complete
+# small insect orbit, not just the anchor at its center.
+static func wildlife_screen_protected(point:Vector2,screen:Vector2,camera_width:float)->bool:
+	if not point.is_finite() or screen.x<=0.0 or screen.y<=0.0 or camera_width<=0.0:return true
+	var padding:float=1.4*maxf(screen.x,screen.y)/camera_width
+	return Rect2(Vector2.ZERO,screen).grow(padding).has_point(point)
+
+static func wildlife_swap_slots(mm:MultiMesh,pair:Vector2i)->void:
+	if pair.x<0 or pair.y<0 or pair.x==pair.y or pair.x>=mm.instance_count or pair.y>=mm.instance_count:return
+	var a:=mm.get_instance_transform(pair.x)
+	var b:=mm.get_instance_transform(pair.y)
+	var seed_a:=mm.get_instance_custom_data(pair.x)
+	var seed_b:=mm.get_instance_custom_data(pair.y)
+	mm.set_instance_transform(pair.x,b)
+	mm.set_instance_custom_data(pair.x,seed_b)
+	mm.set_instance_transform(pair.y,a)
+	mm.set_instance_custom_data(pair.y,seed_a)

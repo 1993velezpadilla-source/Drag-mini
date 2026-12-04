@@ -210,6 +210,39 @@ func verify()->void:
 		for i in range(12):
 			check(wildlife_mm.get_instance_transform(i).origin.is_equal_approx(Vector3(i,0,0)),"wildlife position retained")
 			check(is_equal_approx(wildlife_mm.get_instance_custom_data(i).r,float(i)/12.0),"wildlife phase retained")
+	# A44.50.1: nearby optional insects, screen guards and stable phase.
+	var candidates:Array[Transform3D]=[]
+	for x in [12.0,1.0,9.0,4.0,15.0,2.0]:
+		candidates.append(Transform3D(Basis.IDENTITY,Vector3(x,0,0)))
+	var ranked:=Quality.wildlife_priority_order(PackedInt32Array([0,1,2,3,4,5]),candidates,2,Vector3.ZERO)
+	check(ranked==PackedInt32Array([0,1,5,3,2,4]),"wildlife mandatory floor and nearest optional order")
+	check(Quality.wildlife_screen_protected(Vector2(0,0),Vector2(540,960),10.4),"wildlife screen edge protected")
+	check(Quality.wildlife_screen_protected(Vector2(-20,450),Vector2(540,960),10.4),"wildlife orbit margin protected")
+	check(not Quality.wildlife_screen_protected(Vector2(-300,450),Vector2(540,960),10.4),"wildlife far offscreen eligible")
+	for mask in range(64):
+		var protected:=PackedByteArray()
+		for i in range(6):protected.append((mask>>i)&1)
+		for visible in range(2,7):
+			var distances:=PackedFloat32Array([25,24,20,15,4,2])
+			var pair:=Quality.wildlife_swap_candidate(distances,protected,2,visible)
+			var possible:bool=false
+			for a in range(2,visible):
+				for b in range(visible,6):
+					if protected[a]==0 and protected[b]==0 and distances[a]-distances[b]>=1.4:possible=true
+			check((pair.x>=0)==possible,"wildlife finds eligible improvement")
+			if pair.x>=0:
+				check(pair.x>=2 and pair.x<visible and pair.y>=visible and pair.y<6,"wildlife prefix boundary")
+				check(protected[pair.x]==0 and protected[pair.y]==0,"wildlife protected slots never swapped")
+				check(distances[pair.x]-distances[pair.y]>=1.4,"wildlife hysteresis")
+	check(Quality.wildlife_swap_candidate(PackedFloat32Array([0,3,2]),PackedByteArray([0,0,0]),1,2)==Vector2i(-1,-1),"wildlife ignores small improvements")
+	var old_a:=wildlife_mm.get_instance_transform(4)
+	var old_b:=wildlife_mm.get_instance_transform(9)
+	var seed_a:=wildlife_mm.get_instance_custom_data(4)
+	var seed_b:=wildlife_mm.get_instance_custom_data(9)
+	Quality.wildlife_swap_slots(wildlife_mm,Vector2i(4,9))
+	check(wildlife_mm.get_instance_transform(4).is_equal_approx(old_b) and wildlife_mm.get_instance_transform(9).is_equal_approx(old_a),"wildlife swaps whole transform")
+	check(wildlife_mm.get_instance_custom_data(4).is_equal_approx(seed_b) and wildlife_mm.get_instance_custom_data(9).is_equal_approx(seed_a),"wildlife phase follows its insect")
+	check(wildlife_mm.instance_count==12 and wildlife_mm.visible_instance_count==12,"wildlife swap leaves allocation and visibility unchanged")
 	vp.free()
 	print("KINDRIA_A44_17_RENDER checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)

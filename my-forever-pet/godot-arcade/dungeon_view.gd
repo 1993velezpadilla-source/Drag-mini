@@ -527,6 +527,7 @@ var woods_butterfly_material:ShaderMaterial
 var woods_wildlife_budget_tier:int=-1
 var woods_butterfly_minimum:int=0
 var woods_dragonfly_minimum:int=0
+var woods_wildlife_refresh:float=0.0
 const WOODS_ATMOSPHERE_CAP:int=8
 var woods_atmosphere_batch:MultiMeshInstance3D
 var woods_atmosphere_material:ShaderMaterial
@@ -1442,6 +1443,35 @@ func apply_woods_wildlife_budget()->void:
 		dragonflies=RenderQuality.wildlife_prefix_count(mm.instance_count,woods_dragonfly_minimum,tier)
 		mm.visible_instance_count=dragonflies
 	if world_adaptive_enabled:print("KINDRIA_A44_50_WILDLIFE tier=",tier," butterflies=",butterflies," dragonflies=",dragonflies)
+
+# A44.50.1: never rearrange the mandatory habitat prefix. Optional
+# swaps are limited to one per batch per refresh and outside padded view.
+func update_woods_wildlife_proximity(dt:float)->void:
+	if not world_adaptive_enabled or world_adaptive_tier<=0 or region!=0 or not is_instance_valid(camera):return
+	woods_wildlife_refresh-=clampf(dt,0.0,.25)
+	if woods_wildlife_refresh>0.0:return
+	woods_wildlife_refresh=.35
+	var screen:Vector2=camera.get_viewport().get_visible_rect().size
+	var focus:Vector3=pos(run.player)
+	refresh_woods_wildlife_batch(woods_butterflies,woods_butterfly_minimum,focus,screen)
+	refresh_woods_wildlife_batch(woods_dragonflies,woods_dragonfly_minimum,focus,screen)
+
+func refresh_woods_wildlife_batch(batch:MultiMeshInstance3D,minimum:int,focus:Vector3,screen:Vector2)->void:
+	if not is_instance_valid(batch) or batch.multimesh==null:return
+	var mm:MultiMesh=batch.multimesh
+	var visible:int=mm.visible_instance_count
+	if visible<=minimum or visible>=mm.instance_count:return
+	var distances:=PackedFloat32Array()
+	var protected:=PackedByteArray()
+	distances.resize(mm.instance_count)
+	protected.resize(mm.instance_count)
+	for i in range(minimum,mm.instance_count):
+		var center:Vector3=batch.to_global(mm.get_instance_transform(i).origin)
+		var delta:Vector3=center-focus
+		distances[i]=Vector2(delta.x,delta.z).length()
+		protected[i]=int(RenderQuality.wildlife_screen_protected(camera.unproject_position(center),screen,camera.size))
+	var pair:=RenderQuality.wildlife_swap_candidate(distances,protected,minimum,visible)
+	if pair.x>=0:RenderQuality.wildlife_swap_slots(mm,pair)
 
 func reset_world_adaptive()->void:
 	world_adaptive_enabled=region==0 and OS.is_debug_build() and DisplayServer.get_name()!="headless" and (OS.get_environment("KINDRIA_ADAPTIVE_WORLD")=="1" or "--kindria-adaptive-world" in OS.get_cmdline_user_args())
@@ -4022,6 +4052,7 @@ func clear_cascade_ambience()->void:
 	woods_wildlife_budget_tier=-1
 	woods_butterfly_minimum=0
 	woods_dragonfly_minimum=0
+	woods_wildlife_refresh=0.0
 	woods_ambient=null
 	woods_ambient_material=null
 	woods_atmosphere_batch=null
@@ -4493,6 +4524,7 @@ void fragment(){
 
 func update_exterior_world(dt:float):
 	exterior_clock+=clampf(dt,0.0,.25)
+	update_woods_wildlife_proximity(dt)
 	if is_instance_valid(woods_spray) and woods_spray_material!=null:
 		set_fx_uniform(woods_spray_material,&"scene_time",exterior_clock)
 		set_fx_uniform(woods_spray_material,&"forest_air",woods_atmosphere)
@@ -6714,7 +6746,7 @@ void fragment(){
 	mm.instance_count=transforms.size()
 	woods_butterfly_minimum=RenderQuality.wildlife_minimum(groups)
 	var order:=PackedInt32Array()
-	if world_adaptive_enabled:order=RenderQuality.air_interleave(groups)
+	if world_adaptive_enabled:order=RenderQuality.wildlife_priority_order(RenderQuality.air_interleave(groups),transforms,woods_butterfly_minimum,pos(run.player))
 	else:
 		for i in range(transforms.size()):order.append(i)
 	for slot in range(order.size()):
@@ -6833,7 +6865,7 @@ void fragment(){
 	mm.instance_count=placements.size()
 	woods_dragonfly_minimum=RenderQuality.wildlife_minimum(groups)
 	var order:=PackedInt32Array()
-	if world_adaptive_enabled:order=RenderQuality.air_interleave(groups)
+	if world_adaptive_enabled:order=RenderQuality.wildlife_priority_order(RenderQuality.air_interleave(groups),placements,woods_dragonfly_minimum,pos(run.player))
 	else:
 		for i in range(placements.size()):order.append(i)
 	for slot in range(order.size()):
