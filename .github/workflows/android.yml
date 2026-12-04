@@ -21,6 +21,7 @@ jobs:
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - run: mkdir -p /tmp/hayuya-tests && javac -d /tmp/hayuya-tests app/src/main/java/com/hayuya/browser/GlbValidator.java tests/GlbValidatorTest.java && java -cp /tmp/hayuya-tests GlbValidatorTest
       - run: node tests/export-helper.test.cjs
+      - run: node tests/glb-lab.test.cjs
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:

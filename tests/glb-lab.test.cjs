@@ -1,0 +1,26 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const path='app/src/main/assets/';
+const quiet={log(){},error(){},table(){}};
+const context={Blob,URL,fetch,ArrayBuffer,DataView,Uint8Array,TextEncoder,console:quiet,performance:{getEntriesByType:()=>[]},XMLHttpRequest:class{open(){}send(){}},setTimeout:()=>{},document:{createElement:()=>({style:{},click(){},remove(){}}),body:{appendChild(){}}}};
+context.window=context;
+(async()=>{
+vm.createContext(context);
+vm.runInContext(fs.readFileSync(path+'glb-hook-v2.js','utf8'),context);
+vm.runInContext(fs.readFileSync(path+'glb-lab.js','utf8'),context);
+assert.equal(context.GLB_HOOK_V2,true);
+const total=context.loadLabModel();
+await new Promise(r=>setTimeout(r,20));
+await context.labCaptureModel();
+assert.equal(context.labCapture.length,1);
+assert.equal(context.labCapture[0].source,'URL.createObjectURL');
+assert.equal(context.labCapture[0].size,total);
+const b=Buffer.from(await context.__3dhModels[0].blob.arrayBuffer());
+assert.equal(b.readUInt32LE(0),0x46546c67);
+assert.equal(b.readUInt32LE(4),2);
+assert.equal(b.readUInt32LE(8),b.length);
+const n=b.readUInt32LE(12);
+assert.equal(JSON.parse(b.subarray(20,20+n).toString()).meshes.length,1);
+assert.equal(b.readUInt32LE(20+n),36);
+context.download3DH();
+console.log('Offline lab: 9 assertions PASS');
+})().catch(e=>{console.error(e);process.exitCode=1;});

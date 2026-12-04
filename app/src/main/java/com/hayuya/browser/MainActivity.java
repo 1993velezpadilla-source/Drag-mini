@@ -48,9 +48,10 @@ public class MainActivity extends Activity {
     }
     private void showMenu(View anchor){
         PopupMenu menu=new PopupMenu(this,anchor);
-        menu.getMenu().add("Refresh");menu.getMenu().add("JavaScript diagnostics");menu.getMenu().add("Open in system browser");
+        menu.getMenu().add("Offline GLB Capture Lab");menu.getMenu().add("Refresh");menu.getMenu().add("JavaScript diagnostics");menu.getMenu().add("Open in system browser");
         menu.setOnMenuItemClickListener(item->{String label=item.getTitle().toString();
-            if(label.equals("Refresh"))web.reload();
+            if(label.equals("Offline GLB Capture Lab"))startActivity(new Intent(this,LabActivity.class));
+            else if(label.equals("Refresh"))web.reload();
             else if(label.equals("JavaScript diagnostics"))new AlertDialog.Builder(this).setTitle("Page diagnostics").setMessage(lastDiagnostic+"\n\nRead-only. Runs while browser is open.").setPositiveButton("OK",null).show();
             else try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(web.getUrl()==null?HOME:web.getUrl())));}catch(Exception e){state("No external browser available.");}
             return true;});menu.show();
