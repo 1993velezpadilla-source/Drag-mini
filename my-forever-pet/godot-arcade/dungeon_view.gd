@@ -120,6 +120,8 @@ var woods_bench_peak_texture:int=0
 var woods_bench_size:Vector2i
 var woods_bench_start_cell:Vector2i
 var woods_bench_quality:int=0
+var woods_bench_fixed_tier:int=-1
+var woods_bench_exterior_cpu:=PackedInt64Array()
 var woods_bench_travel:float=0.0
 var woods_bench_last_focus:Vector3
 const WOODS_PREMIUM_LOD_NEAR:float=12.6
@@ -1512,9 +1514,12 @@ func update_woods_wildlife_mesh(batch:MultiMeshInstance3D,nearest:float,protecte
 
 func reset_world_adaptive()->void:
 	world_adaptive_enabled=region==0 and OS.is_debug_build() and DisplayServer.get_name()!="headless" and (OS.get_environment("KINDRIA_ADAPTIVE_WORLD")=="1" or "--kindria-adaptive-world" in OS.get_cmdline_user_args())
-	# Fixed-render benchmark runs never silently change quality.
-	if OS.get_environment("KINDRIA_RENDER_BENCH")=="1" or "--kindria-render-bench" in OS.get_cmdline_user_args():world_adaptive_enabled=false
-	world_adaptive_tier=0
+	# A44.51: benchmark tiers are explicit, fixed and debug-only.
+	woods_bench_fixed_tier=-1
+	if OS.get_environment("KINDRIA_RENDER_BENCH")=="1" or "--kindria-render-bench" in OS.get_cmdline_user_args():
+		woods_bench_fixed_tier=woods_bench_parse_tier(OS.get_environment("KINDRIA_RENDER_BENCH_TIER")) if region==0 and OS.is_debug_build() and DisplayServer.get_name()!="headless" else -1
+		world_adaptive_enabled=woods_bench_fixed_tier>=0
+	world_adaptive_tier=maxi(0,woods_bench_fixed_tier)
 	world_adaptive_average=1.0/60.0
 	world_adaptive_pressure=0.0
 	world_adaptive_recovery=0.0
@@ -1522,7 +1527,7 @@ func reset_world_adaptive()->void:
 	world_adaptive_last_usec=0
 
 func update_world_adaptive()->void:
-	if not world_adaptive_enabled:return
+	if not world_adaptive_enabled or woods_bench_fixed_tier>=0:return
 	var now:int=Time.get_ticks_usec()
 	var previous:int=world_adaptive_last_usec
 	world_adaptive_last_usec=now
@@ -3418,11 +3423,15 @@ func woods_premium_memory_sample(dt:float)->void:
 	# Whole renderer snapshot, not an attribution to premium assets.
 	print("KINDRIA_A44_43_RENDER video_bytes=",Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)," texture_bytes=",Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)," buffer_bytes=",Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)," draw_calls=",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," fps=",Engine.get_frames_per_second())
 
+static func woods_bench_parse_tier(value:String)->int:
+	return int(value) if value in ["0","1","2","3"] else -1
+
 func woods_bench_reset()->void:
 	woods_bench_active=region==0 and OS.is_debug_build() and (OS.get_environment("KINDRIA_RENDER_BENCH")=="1" or "--kindria-render-bench" in OS.get_cmdline_user_args())
 	woods_bench_warmup=120
 	woods_bench_last_usec=0
 	woods_bench_intervals.clear()
+	woods_bench_exterior_cpu.clear()
 	woods_bench_draws.clear()
 	woods_bench_primitives.clear()
 	woods_bench_peak_video=0
@@ -3437,7 +3446,12 @@ func woods_bench_count_stats(samples:PackedInt64Array)->Dictionary:
 	for value in sorted:total+=value
 	return {"samples":sorted.size(),"min":sorted[0],"p50":sorted[ceili(sorted.size()*.50)-1],"p95":sorted[ceili(sorted.size()*.95)-1],"max":sorted[-1],"mean":float(total)/sorted.size()}
 
-func woods_bench_sample(focus:Vector3)->void:
+func woods_bench_batch_snapshot(batch:MultiMeshInstance3D)->Dictionary:
+	if not is_instance_valid(batch) or batch.multimesh==null:return {"allocated":0,"submitted":0}
+	var mm:MultiMesh=batch.multimesh
+	return {"allocated":mm.instance_count,"submitted":mm.instance_count if mm.visible_instance_count<0 else mm.visible_instance_count}
+
+func woods_bench_sample(focus:Vector3,exterior_usec:int=0)->void:
 	if not woods_bench_active or not is_instance_valid(viewport):return
 	if DisplayServer.get_name()=="headless":
 		woods_bench_active=false
@@ -3463,6 +3477,7 @@ func woods_bench_sample(focus:Vector3)->void:
 	if interval<=0:return
 	# Keep long intervals: excluding stalls would bias the benchmark.
 	woods_bench_intervals.append(interval)
+	woods_bench_exterior_cpu.append(maxi(0,exterior_usec))
 	woods_bench_travel+=focus.distance_to(woods_bench_last_focus)
 	woods_bench_last_focus=focus
 	if woods_bench_intervals.size()%30==0:
@@ -3474,6 +3489,10 @@ func woods_bench_sample(focus:Vector3)->void:
 	woods_bench_active=false
 	var stats:Dictionary=fx_diag_stats(woods_bench_intervals)
 	var report:Dictionary={"schema":1,"os":OS.get_name(),"engine":Engine.get_version_info().string,"renderer":RenderingServer.get_current_rendering_method(),"driver":RenderingServer.get_current_rendering_driver_name(),"gpu":RenderingServer.get_video_adapter_name(),"vsync":DisplayServer.window_get_vsync_mode(),"max_fps":Engine.max_fps,"seed":landscape_seed(),"floor":run.floor_number,"width":woods_bench_size.x,"height":woods_bench_size.y,"quality":woods_bench_quality,"msaa":viewport.msaa_3d,"premium_instances":woods_premium_admitted,"premium_triangles":woods_premium_triangles,"lod_pairs":woods_premium_lod_pairs.size(),"lod_switches":woods_premium_lod_switches,"start_cell":[woods_bench_start_cell.x,woods_bench_start_cell.y],"end_cell":[run.player.x,run.player.y],"camera_travel":woods_bench_travel,"frame_intervals":stats,"mean_fps":1000000.0/float(stats.mean_usec),"viewport_visible_draws":woods_bench_count_stats(woods_bench_draws),"viewport_visible_primitives":woods_bench_count_stats(woods_bench_primitives),"sampled_peak_video_bytes":woods_bench_peak_video,"sampled_peak_texture_bytes":woods_bench_peak_texture,"floor_build_usec":floor_build_usec}
+	report["schema"]=2
+	report["fixed_adaptive_tier"]=woods_bench_fixed_tier
+	report["exterior_cpu_submission"]=fx_diag_stats(woods_bench_exterior_cpu)
+	report["living_batches_end"]={"butterflies":woods_bench_batch_snapshot(woods_butterflies),"dragonflies":woods_bench_batch_snapshot(woods_dragonflies),"airborne":woods_bench_batch_snapshot(woods_ambient),"atmosphere":woods_bench_batch_snapshot(woods_atmosphere_batch),"cascade":woods_bench_batch_snapshot(cascade_fx),"spray":woods_bench_batch_snapshot(woods_spray)}
 	print("KINDRIA_A44_45_RENDER_BENCH ",JSON.stringify(report))
 	# Optional local screenshot, after the measurement so readback is not timed.
 	if OS.get_environment("KINDRIA_RENDER_CAPTURE")=="1":
@@ -26009,7 +26028,9 @@ func _process(dt:float):
 	update_combat_scope_lights()
 	update_living_ambient(dt)
 	update_house_landing_fx(dt)
+	var bench_exterior_start:int=Time.get_ticks_usec() if woods_bench_active else 0
 	update_exterior_world(dt)
+	var bench_exterior_usec:int=Time.get_ticks_usec()-bench_exterior_start if bench_exterior_start>0 else 0
 	var actor_start:int=Time.get_ticks_usec() if fx_diag_enabled else 0
 	if reward_age>0.0:
 		reward_age=maxf(0.0,reward_age-dt)
@@ -26177,7 +26198,7 @@ func _process(dt:float):
 	update_dungeon_camera(focus,shake,contact_shift)
 	woods_premium_lod_update(focus,dt)
 	woods_premium_memory_sample(dt)
-	woods_bench_sample(focus)
+	woods_bench_sample(focus,bench_exterior_usec)
 	update_world_adaptive()
 	if fx_diag_enabled:
 		var frame_end:int=Time.get_ticks_usec()
