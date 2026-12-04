@@ -129,6 +129,9 @@ var woods_bench_next_tier:int=-1
 var woods_bench_floor_tier:int=-1
 var woods_bench_last_report:String=""
 var woods_bench_exterior_cpu:=PackedInt64Array()
+const WOODS_BENCH_CPU_PHASES:Array[String]=["wildlife_proximity","ambient_uniforms","reaction_scope","material_uniforms","legacy_life_and_overhead"]
+var woods_bench_phase_marks:=PackedInt64Array([0,0,0,0])
+var woods_bench_phase_samples:Array[PackedInt64Array]=[]
 var woods_bench_travel:float=0.0
 var woods_bench_last_focus:Vector3
 const WOODS_PREMIUM_LOD_NEAR:float=12.6
@@ -3527,6 +3530,8 @@ func woods_bench_reset()->void:
 	woods_bench_last_usec=0
 	woods_bench_intervals.clear()
 	woods_bench_exterior_cpu.clear()
+	woods_bench_phase_samples.clear()
+	for phase in WOODS_BENCH_CPU_PHASES:woods_bench_phase_samples.append(PackedInt64Array())
 	woods_bench_draws.clear()
 	woods_bench_primitives.clear()
 	woods_bench_peak_video=0
@@ -3545,6 +3550,19 @@ func woods_bench_batch_snapshot(batch:MultiMeshInstance3D)->Dictionary:
 	if not is_instance_valid(batch) or batch.multimesh==null:return {"allocated":0,"submitted":0}
 	var mm:MultiMesh=batch.multimesh
 	return {"allocated":mm.instance_count,"submitted":mm.instance_count if mm.visible_instance_count<0 else mm.visible_instance_count}
+
+# A44.51.6: cumulative CPU timestamps partition a single exterior update.
+# The final bucket includes residual work and timestamp overhead; not GPU time.
+static func woods_bench_partition_cpu(total:int,marks:PackedInt64Array)->PackedInt64Array:
+	var result:=PackedInt64Array()
+	if marks.size()!=4 or total<0:return result
+	var previous:int=0
+	for mark in marks:
+		if mark<previous or mark>total:return PackedInt64Array()
+		result.append(mark-previous)
+		previous=mark
+	result.append(total-previous)
+	return result
 
 func woods_bench_sample(focus:Vector3,exterior_usec:int=0)->void:
 	if not woods_bench_active or not is_instance_valid(viewport):return
@@ -3585,7 +3603,16 @@ func woods_bench_sample(focus:Vector3,exterior_usec:int=0)->void:
 	if interval<=0:return
 	# Keep long intervals: excluding stalls would bias the benchmark.
 	woods_bench_intervals.append(interval)
-	woods_bench_exterior_cpu.append(maxi(0,exterior_usec))
+	var phase_values:=woods_bench_partition_cpu(exterior_usec,woods_bench_phase_marks)
+	if phase_values.size()!=WOODS_BENCH_CPU_PHASES.size():
+		woods_bench_active=false
+		print("KINDRIA_A44_51_BENCH_REJECT reason=invalid_cpu_partition")
+		return
+	woods_bench_exterior_cpu.append(exterior_usec)
+	for phase in range(phase_values.size()):
+		var values:PackedInt64Array=woods_bench_phase_samples[phase]
+		values.append(phase_values[phase])
+		woods_bench_phase_samples[phase]=values
 	woods_bench_travel+=focus.distance_to(woods_bench_last_focus)
 	woods_bench_last_focus=focus
 	if woods_bench_intervals.size()%30==0:
@@ -3608,6 +3635,9 @@ func woods_bench_sample(focus:Vector3,exterior_usec:int=0)->void:
 	report["daylight_hour"]=daylight_last_sample
 	report["run_id"]="%s-%d"%[str(Time.get_unix_time_from_system()),Time.get_ticks_usec()]
 	report["exterior_cpu_submission"]=fx_diag_stats(woods_bench_exterior_cpu)
+	var phase_report:Dictionary={}
+	for phase in range(WOODS_BENCH_CPU_PHASES.size()):phase_report[WOODS_BENCH_CPU_PHASES[phase]]=fx_diag_stats(woods_bench_phase_samples[phase])
+	report["exterior_cpu_phases"]=phase_report
 	report["living_batches_end"]={"butterflies":woods_bench_batch_snapshot(woods_butterflies),"dragonflies":woods_bench_batch_snapshot(woods_dragonflies),"airborne":woods_bench_batch_snapshot(woods_ambient),"atmosphere":woods_bench_batch_snapshot(woods_atmosphere_batch),"cascade":woods_bench_batch_snapshot(cascade_fx),"spray":woods_bench_batch_snapshot(woods_spray)}
 	woods_bench_last_report="KINDRIA_A44_45_RENDER_BENCH "+JSON.stringify(report)
 	print(woods_bench_last_report)
@@ -4708,9 +4738,10 @@ void fragment(){
 	geometry.add_child(woods_atmosphere_batch)
 	print("KINDRIA_WOODS_ATMOSPHERE slots=",transforms.size())
 
-func update_exterior_world(dt:float):
+func update_exterior_world(dt:float,bench_start:int=0):
 	exterior_clock+=clampf(dt,0.0,.25)
 	update_woods_wildlife_proximity(dt)
+	if bench_start>0:woods_bench_phase_marks[0]=Time.get_ticks_usec()-bench_start
 	if is_instance_valid(woods_spray) and woods_spray_material!=null:
 		set_fx_uniform(woods_spray_material,&"scene_time",exterior_clock)
 		set_fx_uniform(woods_spray_material,&"forest_air",woods_atmosphere)
@@ -4738,6 +4769,7 @@ func update_exterior_world(dt:float):
 		set_fx_uniform(cascade_fx_material,&"dawn_mist",woods_atmosphere.z)
 		set_fx_uniform(cascade_fx_material,&"cascade_key_tint",woods_cinematic_tint)
 		set_fx_uniform(cascade_fx_material,&"cascade_twilight",woods_cinematic_twilight)
+	if bench_start>0:woods_bench_phase_marks[1]=Time.get_ticks_usec()-bench_start
 	# Select the strongest live local reaction, not the last visited tile.
 	var reaction:Dictionary=exterior_response_pick(fx_residues) if not exterior_motion_materials.is_empty() and not fx_residues.is_empty() else {}
 	var pulse:Vector4=reaction.get("pulse",Vector4.ZERO)
@@ -4775,6 +4807,7 @@ func update_exterior_world(dt:float):
 			set_fx_uniform(woods_atmosphere_material,&"scope_rect",scope_environment.rect)
 			set_fx_uniform(woods_atmosphere_material,&"scope_response",scope_environment.response)
 			set_fx_uniform(woods_atmosphere_material,&"scope_tint",scope_environment.tint)
+	if bench_start>0:woods_bench_phase_marks[2]=Time.get_ticks_usec()-bench_start
 	for kind in exterior_motion_materials:
 		var material:ShaderMaterial=exterior_motion_materials[kind]
 		var uniform_cache:Dictionary=fx_uniform_cache(material)
@@ -4808,6 +4841,7 @@ func update_exterior_world(dt:float):
 					set_fx_uniform_cached(material,uniform_cache,&"forest_key_to_light",daylight_sun.global_transform.basis.z.normalized())
 				if run.starter_woods:
 					set_fx_uniform_cached(material,uniform_cache,&"player_center",Vector2(center.x,center.z))
+	if bench_start>0:woods_bench_phase_marks[3]=Time.get_ticks_usec()-bench_start
 	if exterior_life.is_empty():return
 	if region==0:
 		for batch in exterior_life:
@@ -26150,7 +26184,7 @@ func _process(dt:float):
 	update_living_ambient(dt)
 	update_house_landing_fx(dt)
 	var bench_exterior_start:int=Time.get_ticks_usec() if woods_bench_active else 0
-	update_exterior_world(dt)
+	update_exterior_world(dt,bench_exterior_start)
 	var bench_exterior_usec:int=Time.get_ticks_usec()-bench_exterior_start if bench_exterior_start>0 else 0
 	var actor_start:int=Time.get_ticks_usec() if fx_diag_enabled else 0
 	if reward_age>0.0:
