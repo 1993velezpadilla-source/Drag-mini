@@ -1,0 +1,9 @@
+# A44.36 — Recovered asset pilot (2026-12-04)
+
+Branch `feature/kindria-v27-1-validation`. Source commit `66b6542cdcd4a38f8f0dfaf8e28fe5d803a5489e`; private asset directory ignore `c44a0b9da37424f54cd4a14485058006516b6bcd`.
+
+Local re-read of all 85 glTF and BIN files: finite positions, normals and UVs; valid index bounds, exact accessor bounds and matching per-BIN SHA256. Total 4,972,822 triangles, 2,706,806 vertices, zero triangles with repeated indices. Five samples imported with Trimesh process=False: tree_01_oak_a 235422, plant_01_broadleaf_a 46460, wall_02_moss_flowers 103444, rock_03_flat 23408, waterfall_01_single_a 73370 triangles. Blender/Godot executables unavailable locally. No visual approval or GPU timing claim.
+
+Pilot changes: debug-only `KINDRIA_RECOVERED_WOODS=1` enables up to four substitutions for each of tree_01_oak_a, plant_04_fern_a and plant_09_round_shrub within existing accepted gap garden placements. Uniform scale constrained to original measured rotated AABB, seating against heightfield, original envelope containment, floor and sightline checks, existing reservation preserved. Falls back to original if absent or unsafe. No changes to other biomes or normal mode. Actual accepted count can be zero. No asset decimation. Private binaries remain outside public repo.
+
+Installation: obtain verified private `Whisperwood_85_individual_assets.zip` from Kindria Drive. Extract contents into `my-forever-pet/godot-arcade/assets/whisperwood_recovered/` (models and textures siblings). Keep .gitignore. Import through Godot editor in debug environment with `KINDRIA_RECOVERED_WOODS=1`, or launch debug Godot from a shell with this variable set. Check `KINDRIA_A44_36_RECOVERED_PILOT` log and compare fixed-seed screenshots. Verify import, texture atlas sharing, visual quality, gameplay readability and frame timing before expanding. Never put private binaries or private links on the public branch. No Android build or new captures yet.
