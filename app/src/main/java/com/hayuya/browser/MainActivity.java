@@ -25,20 +25,20 @@ public class MainActivity extends Activity {
     private Button toolbarButton(String label,String description,View.OnClickListener listener){Button b=button(label,listener);b.setContentDescription(description);b.setTextSize(18);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(0,0,0,0);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff363941));b.setLayoutParams(new LinearLayout.LayoutParams(dp(44),dp(48)));return b;}
     private void navigate(){Uri u=Uri.parse(address.getText().toString().trim());if(https(u)){web.loadUrl(u.toString());address.clearFocus();((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(address.getWindowToken(),0);}else state("Enter an HTTPS address.");}
     private boolean studio(){Uri u=Uri.parse(web.getUrl()==null?"":web.getUrl());return https(u)&&"studio.tripo3d.ai".equalsIgnoreCase(u.getHost());}
-    // Page-local read-only diagnostics. No resource interception or credential collection.
-    private static final String INSPECT_JS = """
-        (() => {
-          const visible = e => e.getClientRects().length && !e.disabled && e.getAttribute('aria-disabled') !== 'true' && getComputedStyle(e).visibility !== 'hidden';
-          const controls = Array.from(document.querySelectorAll('button,[role="button"],a')).filter(visible);
-          const exports = controls.filter(e => /^(export|download)(\\s|$)/i.test((e.innerText || e.getAttribute('aria-label') || '').trim()));
-          return JSON.stringify({ready:document.readyState,canvas:document.querySelectorAll('canvas').length,exportControls:exports.length});
-        })()
-        """;
+    private String exportScript;
+    private String loadExportScript(){
+        try(InputStream in=getAssets().open("hayuya-export.js");ByteArrayOutputStream out=new ByteArrayOutputStream()){
+            byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);
+            return out.toString("UTF-8");
+        }catch(IOException e){return null;}
+    }
+    private String scriptCall(String expression){return "(()=>{const helper="+exportScript+";return "+expression+";})()";}
     private void inspectPage(){
         if(web==null||jsIndicator==null)return;
         if(!studio()){jsIndicator.setText("JS: standby");return;}
+        if(exportScript==null){jsIndicator.setText("JS: module missing");return;}
         final int generation=pageGeneration;
-        web.evaluateJavascript(INSPECT_JS,value->{
+        web.evaluateJavascript(scriptCall("JSON.stringify(helper.inspect())"),value->{
             if(generation!=pageGeneration||!studio())return;
             try{Object parsed=new org.json.JSONTokener(value).nextValue();org.json.JSONObject info=new org.json.JSONObject(String.valueOf(parsed));
                 lastDiagnostic="Page: "+info.optString("ready")+"\nCanvas: "+info.optInt("canvas")+"\nVisible export controls: "+info.optInt("exportControls");
@@ -59,13 +59,10 @@ public class MainActivity extends Activity {
         if(pending!=null){confirm();return;}
         if(!studio()){state("Open an authorized GLB export on the website.");return;}
         final int generation=pageGeneration;
-        web.evaluateJavascript("""
-            (()=>{const found=Array.from(document.querySelectorAll('button,[role="button"],a')).filter(e=>e.getClientRects().length && !e.disabled && e.getAttribute('aria-disabled')!=='true' && getComputedStyle(e).visibility!=='hidden' && /^export(\\s|$)/i.test((e.innerText||e.getAttribute('aria-label')||'').trim()));
-            if(found.length!==1)return false;
-            found[0].click();return true;})()
-            """, result->{if(generation==pageGeneration&&pending==null&&job<0)state("true".equals(result)?"Export requested. Select GLB and confirm on Tripo.":"Use Tripo’s visible Export menu, then select GLB.");});
+        if(exportScript==null){state("JavaScript module unavailable. Use Tripo Export.");return;}
+        web.evaluateJavascript(scriptCall("helper.openExport()"), result->{if(generation==pageGeneration&&pending==null&&job<0)state("true".equals(result)?"Export requested. Select GLB and confirm on Tripo.":"Use Tripo’s visible Export menu, then select GLB.");});
     }
-    @Override public void onCreate(Bundle saved){super.onCreate(saved);
+    @Override public void onCreate(Bundle saved){super.onCreate(saved);exportScript=loadExportScript();
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         root.setOnApplyWindowInsetsListener((view,insets)->{
             if(Build.VERSION.SDK_INT>=30){android.graphics.Insets p=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());view.setPadding(p.left,p.top,p.right,p.bottom);}
