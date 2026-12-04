@@ -2911,6 +2911,7 @@ func build_exterior_world(wall_cells:Dictionary):
 	batch_exterior_parts(secondary_parts,secondary_placements,false,region==0)
 	if region==0:print("KINDRIA_A44_30_WATERFALL materials=",woods_waterfall_materials.size()," source_meshes=",woods_waterfall_meshes.size())
 	build_cascade_ambience(cascade_placements)
+	if woods_premium_expansion_enabled():woods_premium_waterfall_review()
 	if region==0:
 		woods_hero_vista_count=vista_placements.size();woods_secondary_vista_count=secondary_placements.size()
 		print("KINDRIA_A37_VISTA_VARIANTS hero=",woods_hero_vista_count," secondary=",woods_secondary_vista_count)
@@ -3011,6 +3012,31 @@ func woods_seat_vegetation(parts:Array,placement:Transform3D,ground_y:float,embe
 	return placement
 
 # A44.38: opt-in premium expansion, independent from the gap garden pilot.
+# A44.39: inspect recovered water topology without replacing a proven
+# waterfall. The legacy pool and spray anchors are authored coordinates;
+# a textured solid waterfall cannot be treated as a live water surface.
+func woods_premium_waterfall_review()->void:
+	var recovered:Array=rock_parts("res://assets/whisperwood_recovered/models/waterfall_01_single_a.gltf")
+	if recovered.is_empty():
+		print("KINDRIA_A44_39_WATER_REVIEW loaded=false active=false reason=missing_asset")
+		return
+	var bounds:=measure_scenery(recovered,Transform3D.IDENTITY)
+	var stream_surfaces:int=0
+	var surfaces:int=0
+	for part in recovered:
+		var source:Mesh=part.mesh
+		for i in range(source.get_surface_count()):
+			surfaces+=1
+			var material:Material=source.surface_get_material(i)
+			if material!=null and String(material.resource_name).to_lower().contains("woodland turquoise stream"):stream_surfaces+=1
+	var faces:=woods_water_pool_faces({"parts":recovered,"placement":Transform3D.IDENTITY})
+	var landing_hit:bool=false
+	if not faces.is_empty():
+		landing_hit=woods_water_surface_hit(faces,cascade_landing(Transform3D.IDENTITY))!=null
+	print("KINDRIA_A44_39_WATER_REVIEW loaded=true active=false surfaces=",surfaces," stream_surfaces=",stream_surfaces," pool_triangles=",faces.size()/3," legacy_landing_hit=",landing_hit," size=",bounds.size)
+	# No activation until independent flow material, lip/landing anchors,
+	# pool extent and actual spray trajectories have been visually verified.
+
 func woods_premium_expansion_enabled()->bool:
 	return region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_RECOVERED_WOODS")=="1" and OS.get_environment("KINDRIA_RECOVERED_EXPANSION")=="1"
 
@@ -4158,9 +4184,13 @@ func landscape_terraces(wall_cells:Dictionary):
 				var q:Vector2i=wall+Vector2i(dx,dy)
 				if posmod(q.x,2)==0 and posmod(q.y,2)==0:candidates[q]=true
 	var placements:Array[Transform3D]=[]
+	var premium_parts:Array=rock_parts("res://assets/whisperwood_recovered/models/wall_02_moss_flowers.gltf") if woods_premium_expansion_enabled() else []
+	var premium_placements:Array[Transform3D]=[]
+	var terrace_envelopes:Array[AABB]=[]
+	var accepted_count:int=0
 	for q in candidates:
-		if placements.size()>=24:break
-		if posmod(q.x*13+q.y*11+landscape_seed(),5)==0 and not placements.is_empty():continue
+		if accepted_count>=24:break
+		if posmod(q.x*13+q.y*11+landscape_seed(),5)==0 and accepted_count>0:continue
 		var safe=true
 		for dy in range(2):
 			for dx in range(2):
@@ -4177,8 +4207,31 @@ func landscape_terraces(wall_cells:Dictionary):
 			for dx in range(2):terrace_cells[q+Vector2i(dx,dy)]=true
 		var center_point=pos(q)+Vector3(.7,-.53,.7)
 		var angle=float(posmod(q.x*7+q.y*11,4))*PI*.5
-		placements.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(.88,.90,.88)),center_point))
-	batch_exterior_parts(parts,placements);terrace_count=placements.size()
+		var original:=Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(.88,.90,.88)),center_point)
+		var bounds:=measure_scenery(parts,original)
+		var premium_used:bool=false
+		if not premium_parts.is_empty() and premium_placements.size()<4 and accepted_count%3==0:
+			# Fit moss walls strictly inside the original terrace envelope.
+			# Existing terraces, paths, sight lines and focal points retain priority.
+			var trial:Variant=woods_premium_fit(premium_parts,bounds,angle,bounds.position.y+minf(.10,bounds.size.y*.25),.02)
+			if trial!=null:
+				var trial_bounds:=measure_scenery(premium_parts,trial)
+				var clear:bool=true
+				for scenic in scenic_bounds:
+					if scenic.grow(.04).intersects(trial_bounds):clear=false;break
+				if clear:
+					for reserved in terrace_envelopes:
+						if reserved.grow(.04).intersects(trial_bounds):clear=false;break
+				if clear:
+					premium_placements.append(trial)
+					premium_used=true
+		if not premium_used:placements.append(original)
+		terrace_envelopes.append(bounds)
+		accepted_count+=1
+	batch_exterior_parts(parts,placements)
+	woods_premium_batch(premium_parts,premium_placements)
+	terrace_count=accepted_count
+	if woods_premium_expansion_enabled():print("KINDRIA_A44_39_PREMIUM_WALL loaded=",not premium_parts.is_empty()," replaced=",premium_placements.size()," cap=4")
 func interior_floor_detail():
 	floor_detail_count=0;floor_detail_bounds.clear()
 	var parts=rock_parts("res://assets/dungeon_"+["forest","reef","star"][region]+"_floor_detail.glb")
