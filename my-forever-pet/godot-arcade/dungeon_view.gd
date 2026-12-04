@@ -3010,6 +3010,33 @@ func woods_seat_vegetation(parts:Array,placement:Transform3D,ground_y:float,embe
 		placement.origin.y-=maxf(0.0,bounds.position.y-(ground_y-embed))
 	return placement
 
+# A44.38: opt-in premium expansion, independent from the gap garden pilot.
+func woods_premium_expansion_enabled()->bool:
+	return region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_RECOVERED_WOODS")=="1" and OS.get_environment("KINDRIA_RECOVERED_EXPANSION")=="1"
+
+func woods_premium_fit(parts:Array,bounds:AABB,yaw:float,ground_y:float,embed:float)->Variant:
+	if parts.is_empty() or not bounds.position.is_finite() or not bounds.size.is_finite() or not bounds.has_volume() or not is_finite(ground_y):return null
+	var pose:=Transform3D(Basis(Vector3.UP,yaw),Vector3.ZERO)
+	var raw:=measure_scenery(parts,pose)
+	if not raw.position.is_finite() or not raw.size.is_finite() or minf(raw.size.x,minf(raw.size.y,raw.size.z))<=.0001:return null
+	var fit:float=minf(bounds.size.x/raw.size.x,minf(bounds.size.y/raw.size.y,bounds.size.z/raw.size.z))*.96
+	if not is_finite(fit) or fit<=.000001:return null
+	pose.basis=pose.basis.scaled(Vector3.ONE*fit)
+	var scaled:=measure_scenery(parts,pose)
+	var target:Vector3=bounds.get_center()
+	var source:Vector3=scaled.get_center()
+	var root:float=maxf(bounds.position.y,minf(ground_y-embed,bounds.end.y-scaled.size.y))
+	pose.origin=Vector3(target.x-source.x,root-scaled.position.y,target.z-source.z)
+	var result:=measure_scenery(parts,pose)
+	if not result.position.is_finite() or not result.size.is_finite() or result.position.y>ground_y or not bounds.grow(.001).encloses(result):return null
+	if not scenery_clear_of_floor(result) or obscures_vista_or_room(result):return null
+	return pose
+
+func woods_premium_batch(parts:Array,placements:Array[Transform3D])->void:
+	for chunk in exterior_chunks(placements).values():
+		batch_parts(parts,chunk,false,false,false)
+		exterior_static_batches+=parts.size()
+
 func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Dictionary):
 	var contact:=woods_contact_noise() if region==0 else null
 	var tall_parts=rock_parts(prefix+"_habitat.glb")
@@ -3030,6 +3057,8 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 				woods_species_placements[species]=[]
 	var imported_parts:Dictionary={}
 	var imported_placements:Dictionary={}
+	var premium_parts:Array=rock_parts("res://assets/whisperwood_recovered/models/tree_01_oak_a.gltf") if woods_premium_expansion_enabled() else []
+	var premium_placements:Array[Transform3D]=[]
 	woods_imported_tree_count=0
 	woods_imported_tree_counts.clear()
 	if woods_asset_review_enabled("KINDRIA_A35_TREE_REVIEW"):
@@ -3139,7 +3168,20 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 			if region==0:placement=woods_seat_vegetation(selected_parts,placement,woods_contact_height(q,contact),.075)
 			bounds=measure_scenery(selected_parts,placement)
 			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
-		if not imported_id.is_empty():
+		var premium_used:bool=false
+		var premium_pose:Variant=null
+		if region==0 and imported_id.is_empty() and not premium_parts.is_empty() and premium_placements.size()<4 and habitat_tall.size()%3==0:
+			premium_pose=woods_premium_fit(premium_parts,bounds,angle,woods_contact_height(q,contact),.075)
+			if premium_pose!=null:
+				var premium_bounds:=measure_scenery(premium_parts,premium_pose)
+				var premium_clear:bool=true
+				for scenic in scenic_bounds:
+					if scenic.grow(.04).intersects(premium_bounds):premium_clear=false;break
+				if premium_clear:
+					premium_placements.append(premium_pose)
+					premium_used=true
+		if premium_used:pass
+		elif not imported_id.is_empty():
 			imported_placements[imported_id].append(placement)
 			woods_imported_tree_count+=1
 			woods_imported_tree_counts[imported_id]=int(woods_imported_tree_counts.get(imported_id,0))+1
@@ -3149,12 +3191,16 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 		else:tall_placements.append(placement)
 		habitat_variant_counts[variant]+=1
 		if region==0:
-			var species_id:String="imported_"+imported_id if not imported_id.is_empty() else woods_species_id if not woods_species_id.is_empty() else "oak" if variant==1 else "mixed"
+			var species_id:String="premium_oak" if premium_used else "imported_"+imported_id if not imported_id.is_empty() else woods_species_id if not woods_species_id.is_empty() else "oak" if variant==1 else "mixed"
 			woods_actual_species[species_id]=int(woods_actual_species.get(species_id,0))+1
 		scenic_bounds.append(bounds)
-		if region==0:woods_botanical_hosts.append({"parts":selected_parts,"placement":placement,"cell":q})
+		if region==0:
+			if premium_used:woods_botanical_hosts.append({"parts":premium_parts,"placement":premium_pose,"cell":q,"premium":true})
+			else:woods_botanical_hosts.append({"parts":selected_parts,"placement":placement,"cell":q})
 		habitat_tall.append(q)
 		if large:habitat_large.append(q)
+	woods_premium_batch(premium_parts,premium_placements)
+	if woods_premium_expansion_enabled():print("KINDRIA_A44_38_PREMIUM_OAK loaded=",not premium_parts.is_empty()," replaced=",premium_placements.size()," cap=4")
 	batch_exterior_parts(tall_parts,tall_placements,true)
 	batch_exterior_parts(crystal_parts,crystal_placements,true)
 	batch_exterior_parts(ruin_parts,ruin_placements)
@@ -5107,6 +5153,8 @@ func build_woods_rock_formations(low:Vector2i,width:int,depth:int,heights:Packed
 	var candidates:Array[Vector2i]=woods_balanced_cells(habitat_ground_candidates,[2,3,4,5,6,7,8])
 	var accepted:Array[Vector2i]=[]
 	var stones:int=0
+	var premium_parts:Array=rock_parts("res://assets/whisperwood_recovered/models/rock_03_flat.gltf") if woods_premium_expansion_enabled() else []
+	var premium_placements:Array[Transform3D]=[]
 	var banks:int=0
 	var roots:int=0
 	var seed_value:int=landscape_seed()
@@ -5155,9 +5203,18 @@ func build_woods_rock_formations(low:Vector2i,width:int,depth:int,heights:Packed
 				if Vector2(q-vista).length_squared()<(9.0 if vista_large.has(vista) else 5.0):safe=false;break
 			if not safe:continue
 			var stone_origin:Vector2=origin-axis*.14
-			woods_sculpt_rock(st,stone_origin,Vector2(.41,.28),rise,yaw,rng.randi(),low,width,depth,heights,weights.z)
-			woods_sculpt_rock(st,origin+axis*.39,Vector2(.20,.15),rise*.48,yaw+.55,rng.randi(),low,width,depth,heights,weights.z)
-			stones+=2
+			var first_seed:int=rng.randi()
+			var second_seed:int=rng.randi()
+			var premium_pose:Variant=null
+			if not bank and premium_placements.size()<8:
+				premium_pose=woods_premium_fit(premium_parts,bounds,yaw,center_y,.045)
+			if premium_pose!=null:
+				premium_placements.append(premium_pose)
+				stones+=1
+			else:
+				woods_sculpt_rock(st,stone_origin,Vector2(.41,.28),rise,yaw,first_seed,low,width,depth,heights,weights.z)
+				woods_sculpt_rock(st,origin+axis*.39,Vector2(.20,.15),rise*.48,yaw+.55,second_seed,low,width,depth,heights,weights.z)
+				stones+=2
 			if bank and roots<18:
 				var centers:=PackedVector3Array()
 				for j in range(5):
@@ -5173,12 +5230,16 @@ func build_woods_rock_formations(low:Vector2i,width:int,depth:int,heights:Packed
 	if accepted.is_empty():
 		print("KINDRIA_A40_16_ROCKS groups=0 stones=0 banks=0 roots=0")
 		return
-	var detail:=MeshInstance3D.new()
-	detail.name="WoodsSculptedRockFormations"
-	detail.mesh=st.commit()
-	woods_rock_surface_material=build_woods_rock_surface_material()
-	detail.material_override=woods_rock_surface_material
-	geometry.add_child(detail)
+	woods_premium_batch(premium_parts,premium_placements)
+	if woods_premium_expansion_enabled():print("KINDRIA_A44_38_PREMIUM_ROCK loaded=",not premium_parts.is_empty()," replaced=",premium_placements.size()," cap=8")
+	var sculpted:Mesh=st.commit() if stones>premium_placements.size() else null
+	if sculpted!=null:
+		var detail:=MeshInstance3D.new()
+		detail.name="WoodsSculptedRockFormations"
+		detail.mesh=sculpted
+		woods_rock_surface_material=build_woods_rock_surface_material()
+		detail.material_override=woods_rock_surface_material
+		geometry.add_child(detail)
 	print("KINDRIA_A40_16_ROCKS groups=",accepted.size()," stones=",stones," banks=",banks," roots=",roots)
 
 # A40.17: miniature forest-floor communities with distinct 3D morphologies.
@@ -5667,6 +5728,8 @@ func build_woods_botanical_architecture(low:Vector2i,width:int,depth:int,heights
 	var used:Dictionary={}
 	for host in woods_botanical_hosts:
 		if vines>=18:break
+		# Do not run legacy bark ray scans on 235k-triangle premium trees.
+		if host.get("premium",false):continue
 		if woods_botanical_vine(st,host):vines+=1
 	# Prioritize moist banks, then fill sheltered ground in spatial sectors.
 	var candidates:Array[Vector2i]=woods_balanced_cells(habitat_ground_candidates,[2,3,4,5,6])
