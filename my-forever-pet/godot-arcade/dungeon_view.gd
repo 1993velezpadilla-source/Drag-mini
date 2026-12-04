@@ -4288,9 +4288,13 @@ void vertex(){
  bool is_firefly=mote_kind>.25 && !is_leaf;
  life=fract(scene_time*(is_leaf?.075:is_firefly?.10:.13)*(0.75+seed_value*.5)+INSTANCE_CUSTOM.x);
  float turn=life*6.283+seed_value*6.283;
- // Separate slow canopy gusts from the insect's independent flutter.
- vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
- vec2 gust=woods_breeze(wp.xz,scene_time);
+ // A44.50.5: only leaves consume the world-space wind calculation.
+ // Preserve the original pre-scale world position for their gust.
+ vec2 gust=vec2(0.0);
+ if(is_leaf){
+  vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+  gust=woods_breeze(wp.xz,scene_time);
+ }
  VERTEX.xy*=is_leaf?1.0:is_firefly?.65:.34;
  if(is_leaf){
   float roll=sin(turn*1.6+seed_value*6.28)*.72;
@@ -4307,26 +4311,32 @@ void vertex(){
  }
 }
 void fragment(){
+ // Zero contribution only: no cutoff during twilight or faint pulses.
+ if(mote_kind<=.75 && mote_kind>.25 && night_life==0.0){discard;}
+ if(mote_kind<=.25 && daylight_life==0.0){discard;}
  vec2 p=UV*2.0-1.0;
- float glow=1.0-smoothstep(.03,.92,length(p));
- float leaf=1.0-smoothstep(.78,1.0,abs(p.x)*1.10+abs(p.y)*.67);
- float vein=1.0-smoothstep(.03,.12,abs(p.x+.10*p.y));
  float fade=smoothstep(0.0,.14,life)*(1.0-smoothstep(.76,1.0,life));
+ if(fade==0.0){discard;}
  if(mote_kind>.75){
+  float leaf=1.0-smoothstep(.78,1.0,abs(p.x)*1.10+abs(p.y)*.67);
+  float vein=1.0-smoothstep(.03,.12,abs(p.x+.10*p.y));
   vec3 foliage=mix(vec3(.30,.43,.15),vec3(.68,.46,.14),seed_value);
   ALBEDO=mix(foliage,foliage*1.35,vein)*mix(vec3(.54,.65,.88),key_tint.rgb,daylight_life);
   ALPHA=fade*leaf*(.44+.28*daylight_life);
  }else if(mote_kind>.25){
+  float radius=length(p);
+  float glow=1.0-smoothstep(.03,.92,radius);
   float clock=scene_time*(.72+seed_value*.48)+seed_value*19.0;
   float flash=pow(.5+.5*sin(clock*2.7),5.0);
   float rest=smoothstep(-.75,.15,sin(clock*.39+seed_value*6.28));
   float echo=pow(.5+.5*sin(clock*2.7-1.45),10.0)*.27;
-  float core=1.0-smoothstep(.0,.23,length(p));
+  float core=1.0-smoothstep(.0,.23,radius);
   ALBEDO=mix(vec3(.54,.80,.25),vec3(1.0,.96,.53),core);
   // Damp sheltered banks favor the nocturnal ambient-light composition.
   float wet_activity=mix(.72,1.0,local_moisture);
   ALPHA=fade*(glow*.25+core*.70)*clamp(flash+echo,0.0,1.0)*night_life*rest*wet_activity;
  }else{
+  float glow=1.0-smoothstep(.03,.92,length(p));
   ALBEDO=mix(vec3(.92,.84,.47),key_tint.rgb,twilight*.7);
   float pollen_grain=.80+.20*sin(seed_value*22.0+scene_time*1.9);
   // Dry air carries more visible pollen; wet banks retain their mist.
