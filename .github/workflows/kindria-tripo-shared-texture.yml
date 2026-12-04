@@ -1,0 +1,86 @@
+name: Kindria Tripo shared texture audit
+on:
+  push:
+    branches: [feature/whisperwood-tripo-mobile-textures]
+    paths: ['.github/workflows/kindria-tripo-shared-texture.yml', 'my-forever-pet/godot-arcade/dedupe_tripo_textures.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  texture-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install texture tools and pinned Godot
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pil
+          curl -fLsS --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+      - name: Externalize shared images from the 86 original GLBs
+        run: |
+          set -euo pipefail
+          cd my-forever-pet/godot-arcade
+          /usr/bin/python3 dedupe_tripo_textures.py assets/whisperwood_recovered/models /tmp/tripo-shared/models | tee /tmp/tripo-shared-build.log
+          grep -F 'TRIPO_SHARED_TEXTURE_PASS 86 ' /tmp/tripo-shared-build.log
+      - name: Independent Godot import and geometry check
+        run: |
+          set -euo pipefail
+          cd /tmp/tripo-shared
+          printf 'config_version=5\n[application]\nconfig/name="Tripo texture audit"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' > project.godot
+          cat > audit.gd <<'GD'
+          extends SceneTree
+          func _initialize():
+              call_deferred("_audit")
+          func _audit():
+              var report = JSON.parse_string(FileAccess.get_file_as_string("res://shared-texture-report.json"))
+              var total:int = 0
+              var count:int = 0
+              for row in report["models"]:
+                  var packed = load("res://models/" + str(row["file"]))
+                  if not packed is PackedScene:
+                      quit(1)
+                      return
+                  var node = packed.instantiate()
+                  var meshes = node.find_children("*", "MeshInstance3D", true, false)
+                  if node is MeshInstance3D:
+                      meshes.append(node)
+                  var tris:int = 0
+                  for child in meshes:
+                      if child.mesh != null:
+                          tris += child.mesh.get_faces().size() / 3
+                  node.free()
+                  if tris != int(row["triangles"]):
+                      printerr("TRIPO_SHARED_TRIANGLE_MISMATCH ",row["file"]," ",tris)
+                      quit(1)
+                      return
+                  total += tris
+                  count += 1
+              if total != 4972822 or count != 86:
+                  quit(1)
+                  return
+              print("GODOT_TRIPO_SHARED_PASS ",count," ",total)
+              quit(0)
+          GD
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          timeout 1200s "$G" --headless --editor --import --quit > /tmp/tripo-shared-import.log 2>&1 || { tail -100 /tmp/tripo-shared-import.log; exit 1; }
+          if grep -Ei 'SCRIPT ERROR|Parse Error|Failed to import|Error importing' /tmp/tripo-shared-import.log; then exit 1; fi
+          timeout 300s "$G" --headless --script audit.gd > /tmp/tripo-shared-godot.log 2>&1 || { cat /tmp/tripo-shared-godot.log; exit 1; }
+          if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/tripo-shared-godot.log; then exit 1; fi
+          grep -F 'GODOT_TRIPO_SHARED_PASS 86 4972822' /tmp/tripo-shared-godot.log
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: tripo-shared-texture-candidates
+          path: |
+            /tmp/tripo-shared/models/
+            /tmp/tripo-shared/shared-texture-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tripo-shared-audit-logs
+          path: |
+            /tmp/tripo-shared-*.log
+            /tmp/tripo-shared/shared-texture-report.json
