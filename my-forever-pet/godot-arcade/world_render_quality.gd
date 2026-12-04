@@ -179,3 +179,15 @@ static func wildlife_geometry_lod(tier:int,current:int,nearest:float,screen_prot
 	if limit>=2 and nearest>=(16.0 if current==2 else 18.0):return 2
 	if nearest>=(10.0 if current>=1 else 12.0):return 1
 	return 0
+
+# A44.50.6: fail closed on invalid measurements; use only the submitted prefix.
+# x = nearest horizontal distance, y = any protected visible anchor.
+static func wildlife_visible_activity(distances:PackedFloat32Array,protected:PackedByteArray,visible:int)->Vector2:
+	if protected.size()!=distances.size() or visible<0 or visible>distances.size():return Vector2(0.0,1.0)
+	var nearest:float=INF
+	var guard:bool=false
+	for i in range(visible):
+		if not is_finite(distances[i]) or distances[i]<0.0:return Vector2(0.0,1.0)
+		nearest=minf(nearest,distances[i])
+		if protected[i]!=0:guard=true
+	return Vector2(nearest,1.0 if guard else 0.0)
