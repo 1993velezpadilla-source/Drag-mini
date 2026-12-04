@@ -1,0 +1,20 @@
+name: Kindria Whisperwood benchmark analysis
+on:
+  push:
+    branches: [feature/kindria-v27-1-validation]
+    paths:
+      - 'my-forever-pet/godot-arcade/compare_whisperwood_bench.py'
+      - '.github/workflows/kindria-whisperwood-benchmark-analysis.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comparator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate analysis and rejection of incomparable evidence
+        run: |
+          set -euo pipefail
+          python3 my-forever-pet/godot-arcade/compare_whisperwood_bench.py --self-test
