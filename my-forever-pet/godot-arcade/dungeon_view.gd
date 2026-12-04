@@ -126,6 +126,7 @@ var woods_bench_camera_route:bool=false
 const WOODS_BENCH_ABLATIONS:Array[String]=["full","wildlife","air","water_fx","sun_shadows","botanical_detail"]
 var woods_bench_ablation:String="full"
 var woods_bench_ablation_nodes:Array[Node3D]=[]
+var woods_bench_ablation_applied:String=""
 var woods_bench_route:Array[Vector2i]=[]
 var woods_bench_fixed_tier:int=-1
 var woods_bench_next_tier:int=-1
@@ -3570,28 +3571,53 @@ static func woods_bench_partition_cpu(total:int,marks:PackedInt64Array)->PackedI
 
 # A44.51.7: isolate only named renderer groups in a debug lab.
 # Keep simulation and material submission intact; do not claim isolated GPU time.
+# Reject partial groups before mutating any node; accept only stationary Ultra.
+func woods_bench_expected_ablation_count()->int:
+	match woods_bench_ablation:
+		"wildlife","air":return 2
+		"water_fx","botanical_detail":return 3
+		"sun_shadows","full":return 0
+	return -1
+
 func woods_bench_apply_ablation()->void:
 	woods_bench_ablation_nodes.clear()
-	if woods_bench_lab_tier<0 or woods_bench_ablation=="full":return
+	woods_bench_ablation_applied=""
+	if woods_bench_lab_tier!=0 or woods_bench_camera_route or woods_bench_ablation=="full":return
+	if woods_bench_ablation=="sun_shadows":
+		if not is_instance_valid(daylight_sun) or not daylight_sun.shadow_enabled:return
+		daylight_sun.shadow_enabled=false
+		woods_bench_ablation_applied=woods_bench_ablation
+		return
 	var candidates:Array[Node3D]=[]
 	match woods_bench_ablation:
 		"wildlife":candidates.assign([woods_butterflies,woods_dragonflies])
 		"air":candidates.assign([woods_ambient,woods_atmosphere_batch])
-		"water_fx":candidates.assign([woods_spray,cascade_fx,geometry.get_node_or_null("WoodsWaterSurfaceFoam")])
-		"botanical_detail":candidates.assign([geometry.get_node_or_null("WoodsEnchantedUnderstory"),geometry.get_node_or_null("WoodsBotanicalArchitecture"),geometry.get_node_or_null("WoodsWaterBankReeds")])
-		"sun_shadows":
-			if is_instance_valid(daylight_sun):daylight_sun.shadow_enabled=false
+		"water_fx":
+			if not is_instance_valid(geometry):return
+			candidates.assign([woods_spray,cascade_fx,geometry.get_node_or_null("WoodsWaterSurfaceFoam")])
+		"botanical_detail":
+			if not is_instance_valid(geometry):return
+			candidates.assign([geometry.get_node_or_null("WoodsEnchantedUnderstory"),geometry.get_node_or_null("WoodsBotanicalArchitecture"),geometry.get_node_or_null("WoodsWaterBankReeds")])
+	if candidates.size()!=woods_bench_expected_ablation_count():return
+	var unique:Dictionary={}
 	for candidate in candidates:
-		if is_instance_valid(candidate) and candidate.visible:
-			candidate.hide()
-			woods_bench_ablation_nodes.append(candidate)
+		if not is_instance_valid(candidate) or not candidate.visible:return
+		var identity:int=candidate.get_instance_id()
+		if unique.has(identity):return
+		unique[identity]=true
+	for candidate in candidates:
+		candidate.hide()
+		woods_bench_ablation_nodes.append(candidate)
+	woods_bench_ablation_applied=woods_bench_ablation
 
 func woods_bench_ablation_valid()->bool:
 	if woods_bench_ablation=="full":return true
-	if woods_bench_lab_tier<0:return false
+	if woods_bench_lab_tier!=0 or woods_bench_camera_route:return false
+	if woods_bench_ablation_applied!=woods_bench_ablation:return false
 	if woods_bench_ablation=="sun_shadows":
 		return is_instance_valid(daylight_sun) and not daylight_sun.shadow_enabled
-	if woods_bench_ablation_nodes.is_empty():return false
+	var expected:int=woods_bench_expected_ablation_count()
+	if expected<=0 or woods_bench_ablation_nodes.size()!=expected:return false
 	for node in woods_bench_ablation_nodes:
 		if not is_instance_valid(node) or node.visible:return false
 	return true
