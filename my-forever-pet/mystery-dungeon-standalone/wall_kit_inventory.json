@@ -1,0 +1,119 @@
+{
+  "version": "0.1",
+  "source": "hayuya-model-1796420940350.glb",
+  "source_sha256": "bfac8e91042b03f32aedaa9ccb29a0b17e98b53549de4549bf156b4249cdbf10",
+  "source_bytes": 37850576,
+  "triangles": 4733430,
+  "components": 20,
+  "asset_count": 14,
+  "shared_textures": 3,
+  "assets": [
+    {
+      "file": "straight_long.glb",
+      "triangles": 440776,
+      "source_components": [
+        0
+      ]
+    },
+    {
+      "file": "straight_short.glb",
+      "triangles": 197076,
+      "source_components": [
+        6
+      ]
+    },
+    {
+      "file": "straight_tall.glb",
+      "triangles": 398106,
+      "source_components": [
+        9
+      ]
+    },
+    {
+      "file": "straight_roots.glb",
+      "triangles": 367790,
+      "source_components": [
+        4,
+        10
+      ]
+    },
+    {
+      "file": "corner_concave.glb",
+      "triangles": 371316,
+      "source_components": [
+        1
+      ]
+    },
+    {
+      "file": "corner_convex_a.glb",
+      "triangles": 407982,
+      "source_components": [
+        8
+      ]
+    },
+    {
+      "file": "corner_convex_b.glb",
+      "triangles": 360532,
+      "source_components": [
+        7
+      ]
+    },
+    {
+      "file": "junction_t.glb",
+      "triangles": 447108,
+      "source_components": [
+        5
+      ]
+    },
+    {
+      "file": "corridor_side_a.glb",
+      "triangles": 224196,
+      "source_components": [
+        2
+      ]
+    },
+    {
+      "file": "corridor_side_b.glb",
+      "triangles": 247606,
+      "source_components": [
+        3
+      ]
+    },
+    {
+      "file": "arch.glb",
+      "triangles": 364276,
+      "source_components": [
+        14,
+        15,
+        16,
+        19
+      ]
+    },
+    {
+      "file": "stairs.glb",
+      "triangles": 241136,
+      "source_components": [
+        11
+      ]
+    },
+    {
+      "file": "waterfall.glb",
+      "triangles": 326478,
+      "source_components": [
+        12,
+        17,
+        18
+      ]
+    },
+    {
+      "file": "ruin.glb",
+      "triangles": 339052,
+      "source_components": [
+        13
+      ]
+    }
+  ],
+  "state": "recovered locally, binary archive not yet committed",
+  "socket_alignment_verified": false,
+  "godot_import_verified": false
+}

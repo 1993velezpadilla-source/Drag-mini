@@ -1,0 +1,33 @@
+name: Kindria Standalone wall topology
+on:
+  push:
+    branches: [feature/kindria-mystery-dungeon-standalone]
+    paths: ['my-forever-pet/mystery-dungeon-standalone/**', '.github/workflows/kindria-standalone-wall-topology.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  topology:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.4.1
+        run: |
+          curl -fLsS --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+      - name: Exercise boundary planning in isolated project
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/kindria-standalone
+          cp my-forever-pet/mystery-dungeon-standalone/*.gd /tmp/kindria-standalone/
+          cp my-forever-pet/godot-arcade/dungeon_rules.gd /tmp/kindria-standalone/
+          printf 'config_version=5\n[application]\nconfig/name="Kindria Standalone Topology"\n' >/tmp/kindria-standalone/project.godot
+          timeout 600 /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path /tmp/kindria-standalone --script res://test_wall_boundary.gd 2>&1 | tee /tmp/kindria-topology.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/kindria-topology.log; then exit 1; fi
+          grep -E 'KINDRIA_STANDALONE_BOUNDARY_RESULT seeds=1024 checks=[1-9][0-9]* failures=0' /tmp/kindria-topology.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standalone-wall-topology-evidence
+          path: /tmp/kindria-topology.log
