@@ -24,7 +24,7 @@ public class MainActivity extends Activity {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable poll=new Runnable(){ public void run(){ checkJob(); inspectPage(); handler.postDelayed(this,1500); }};
     private boolean https(Uri u){ return u!=null && "https".equalsIgnoreCase(u.getScheme()) && u.getHost()!=null && u.getUserInfo()==null; }
-    private void state(String s){status.setText(s); download.setEnabled(job<0 && !validating);download.setText(pending!=null?"SAVE GLB":"DOWNLOAD GLB");}
+    private void state(String s){status.setText(s); download.setEnabled(job<0 && !validating);download.setText("DOWNLOAD");}
     private Button button(String label, View.OnClickListener listener){Button b=new Button(this); b.setText(label); b.setOnClickListener(listener); return b;}
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private Button toolbarButton(String label,String description,View.OnClickListener listener){Button b=button(label,listener);b.setContentDescription(description);b.setTextSize(18);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(0,0,0,0);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff363941));b.setLayoutParams(new LinearLayout.LayoutParams(dp(44),dp(48)));return b;}
@@ -123,11 +123,9 @@ public class MainActivity extends Activity {
             return true;});menu.show();
     }
     private void downloadAction(){
+        if(job>=0||validating)return;
         if(pending!=null){confirm();return;}
-        if(!studio()){state("Open an authorized GLB export on the website.");return;}
-        final int generation=pageGeneration;
-        if(exportScript==null){state("JavaScript module unavailable. Use Tripo Export.");return;}
-        web.evaluateJavascript(scriptCall("helper.openExport()"), result->{if(generation==pageGeneration&&pending==null&&job<0)state("true".equals(result)?"Export requested. Select GLB and confirm on Tripo.":"Use Tripo’s visible Export menu, then select GLB.");});
+        state("No offered GLB. For download3DH(), open the offline GLB lab.");
     }
     @Override public void onCreate(Bundle saved){super.onCreate(saved);exportScript=loadExportScript();
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
@@ -180,7 +178,7 @@ public class MainActivity extends Activity {
         developerBar.addView(execute,new LinearLayout.LayoutParams(0,-2,1));
         developerBar.addView(capture,new LinearLayout.LayoutParams(0,-2,1));
         root.addView(developerBar);
-        download=button("DOWNLOAD GLB",v->downloadAction());download.setTextSize(12);download.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff4656bd));footer.addView(download);root.addView(footer);
+        download=button("DOWNLOAD",v->downloadAction());download.setTextSize(12);download.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff4656bd));footer.addView(download);root.addView(footer);
         setContentView(root);root.requestApplyInsets(); job=getPreferences(0).getLong("job",-1);state(job<0?"Use the website's official GLB export.":"Checking download…");
         if(saved==null || web.restoreState(saved)==null)web.loadUrl(HOME);
     }

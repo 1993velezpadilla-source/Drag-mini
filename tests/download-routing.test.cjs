@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const main=fs.readFileSync('app/src/main/java/com/hayuya/browser/MainActivity.java','utf8');
+const lab=fs.readFileSync('app/src/main/java/com/hayuya/browser/LabActivity.java','utf8');
+const adapter=fs.readFileSync('app/src/main/assets/glb-lab.js','utf8');
+const action=main.slice(main.indexOf('private void downloadAction()'),main.indexOf('@Override public void onCreate'));
+assert.ok(action.includes('if(pending!=null){confirm();return;}'));
+assert.ok(!action.includes('evaluateJavascript'));
+assert.ok(!main.includes('helper.openExport()'));
+assert.ok(lab.includes('save.setText("DOWNLOAD")'));
+assert.ok(lab.includes('evaluateJavascript("labPrepareDownload();true"'));
+assert.ok(adapter.includes('download3DH();'));
+console.log('Download routing: 6 source-contract assertions PASS');

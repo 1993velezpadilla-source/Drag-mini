@@ -1,0 +1,2 @@
+# HAYUYA 0.9
+The browser DOWNLOAD button no longer clicks or activates the website's Export control. It can save an explicitly offered GLB download; if none exists it reports that fact. In the isolated offline lab, DOWNLOAD calls the existing download3DH() through the native validated-save adapter. The browser does not invoke download3DH() on third-party websites. The lab remains network-blocked. Device tests and CI are pending.

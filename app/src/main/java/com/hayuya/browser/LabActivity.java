@@ -57,7 +57,7 @@ public final class LabActivity extends Activity {
         LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);
         execute=new Button(this);execute.setText("EXECUTE");execute.setOnClickListener(v->executeHook());root.addView(execute);
         capture=new Button(this);capture.setText("CAPTURE MODEL");capture.setOnClickListener(v->captureModel());
-        save=new Button(this);save.setText("DOWNLOAD GLB");save.setOnClickListener(v->downloadModel());
+        save=new Button(this);save.setText("DOWNLOAD");save.setOnClickListener(v->downloadModel());
         controls.addView(capture,new LinearLayout.LayoutParams(0,-2,1));controls.addView(save,new LinearLayout.LayoutParams(0,-2,1));root.addView(controls);
         setContentView(root);root.requestApplyInsets();setBusy(true);
         try{
