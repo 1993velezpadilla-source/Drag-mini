@@ -4835,12 +4835,19 @@ func build_woods_gap_gardens(low:Vector2i,width:int,depth:int,heights:PackedFloa
 			var unit_pose:=Transform3D(Basis(Vector3.UP,angle),Vector3.ZERO)
 			var imported_bounds:=measure_scenery(imported,unit_pose)
 			var extent:Vector3=imported_bounds.size
-			if extent.x>.0001 and extent.y>.0001 and extent.z>.0001:
+			if extent.is_finite() and imported_bounds.position.is_finite() and bounds.size.is_finite() and bounds.position.is_finite() and extent.x>.0001 and extent.y>.0001 and extent.z>.0001:
 				var fit:float=minf(bounds.size.x/extent.x,minf(bounds.size.y/extent.y,bounds.size.z/extent.z))*.96
-				var trial:=Transform3D(unit_pose.basis.scaled(Vector3.ONE*fit),center)
-				trial=woods_seat_vegetation(imported,trial,heights[local.y*width+local.x],.045)
+				# A44.37: normalize the rotated mesh bounds, not the authored pivot.
+				# Keep the original root contact and center in the reserved envelope.
+				var trial:=Transform3D(unit_pose.basis.scaled(Vector3.ONE*fit),Vector3.ZERO)
+				var scaled_bounds:=measure_scenery(imported,trial)
+				var old_center:Vector3=bounds.get_center()
+				var new_center:Vector3=scaled_bounds.get_center()
+				var ground_y:float=heights[local.y*width+local.x]
+				var root_y:float=maxf(bounds.position.y,minf(ground_y-.045,bounds.end.y-scaled_bounds.size.y))
+				trial.origin=Vector3(old_center.x-new_center.x,root_y-scaled_bounds.position.y,old_center.z-new_center.z)
 				var trial_bounds:=measure_scenery(imported,trial)
-				if bounds.grow(.001).encloses(trial_bounds) and scenery_clear_of_floor(trial_bounds) and not obscures_vista_or_room(trial_bounds):
+				if fit>.000001 and is_finite(fit) and trial_bounds.position.is_finite() and trial_bounds.size.is_finite() and trial_bounds.position.y<=ground_y and bounds.grow(.001).encloses(trial_bounds) and scenery_clear_of_floor(trial_bounds) and not obscures_vista_or_room(trial_bounds):
 					var clear:bool=true
 					for scenic in scenic_bounds:
 						if scenic.grow(.04).intersects(trial_bounds):clear=false;break
@@ -4859,8 +4866,15 @@ func build_woods_gap_gardens(low:Vector2i,width:int,depth:int,heights:PackedFloa
 	for i in range(pilot_families.size()):
 		var batch:Array[Transform3D]=[]
 		batch.assign(pilot_placements[i])
-		if not batch.is_empty():batch_exterior_parts(pilot_families[i],batch)
+		if not batch.is_empty():
+			# Recovered PBR assets are already authored; do not replace their
+			# materials or rebuild their mesh with legacy bark/foliage shaders.
+			for chunk in exterior_chunks(batch).values():
+				batch_parts(pilot_families[i],chunk,false,false,false)
+				exterior_static_batches+=pilot_families[i].size()
 	print("KINDRIA_A44_36_RECOVERED_PILOT enabled=",pilot_enabled," trees=",pilot_placements[0].size()," ferns=",pilot_placements[1].size()," shrubs=",pilot_placements[2].size())
+	if pilot_enabled:
+		print("KINDRIA_A44_37_PREMIUM_PBR loaded=",int(not pilot_families[0].is_empty())+int(not pilot_families[1].is_empty())+int(not pilot_families[2].is_empty())," replaced=",pilot_placements[0].size()+pilot_placements[1].size()+pilot_placements[2].size()," fallback=",placements[0].size()+placements[1].size()+placements[2].size())
 	print("KINDRIA_A40_12_GAP_GARDENS count=",accepted.size()," young=",placements[0].size()+pilot_placements[0].size()," fern=",placements[1].size()+pilot_placements[1].size()," moss=",placements[2].size()+pilot_placements[2].size())
 
 func build_woods_groundcover(low:Vector2i,width:int,depth:int,heights:PackedFloat32Array)->void:
