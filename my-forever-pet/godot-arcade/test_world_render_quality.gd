@@ -442,7 +442,26 @@ void fragment(){
 	isolation.woods_bench_ablation="wildlife"
 	isolation.woods_bench_apply_ablation()
 	check(isolation.woods_butterflies.visible and isolation.woods_dragonflies.visible,"render isolation does not alter normal gameplay")
+	isolation.woods_bench_lab_tier=1
+	isolation.woods_bench_apply_ablation()
+	check(isolation.woods_butterflies.visible and isolation.woods_dragonflies.visible and not isolation.woods_bench_ablation_valid(),"render isolation rejects non-Ultra lab")
 	isolation.woods_bench_lab_tier=0
+	isolation.woods_bench_camera_route=true
+	isolation.woods_bench_apply_ablation()
+	check(isolation.woods_butterflies.visible and isolation.woods_dragonflies.visible and not isolation.woods_bench_ablation_valid(),"render isolation rejects moving lab")
+	isolation.woods_bench_camera_route=false
+	var original_dragonflies:MultiMeshInstance3D=isolation.woods_dragonflies
+	isolation.woods_dragonflies=null
+	isolation.woods_bench_apply_ablation()
+	check(isolation.woods_butterflies.visible and not isolation.woods_bench_ablation_valid(),"render isolation rejects missing target atomically")
+	isolation.woods_dragonflies=isolation.woods_butterflies
+	isolation.woods_bench_apply_ablation()
+	check(isolation.woods_butterflies.visible and not isolation.woods_bench_ablation_valid(),"render isolation rejects duplicate target atomically")
+	isolation.woods_dragonflies=original_dragonflies
+	isolation.woods_dragonflies.hide()
+	isolation.woods_bench_apply_ablation()
+	check(isolation.woods_butterflies.visible and not isolation.woods_bench_ablation_valid(),"render isolation rejects previously hidden target")
+	isolation.woods_dragonflies.show()
 	isolation.woods_bench_apply_ablation()
 	check(not isolation.woods_butterflies.visible and not isolation.woods_dragonflies.visible,"render isolation hides wildlife")
 	check(isolation.woods_ambient.visible and isolation.woods_atmosphere_batch.visible,"render isolation preserves unrelated air")
@@ -458,6 +477,11 @@ void fragment(){
 	isolation.woods_bench_ablation="sun_shadows"
 	isolation.woods_bench_apply_ablation()
 	check(not isolation.daylight_sun.shadow_enabled and isolation.woods_bench_ablation_valid(),"render isolation disables only sun shadow")
+	isolation.daylight_sun.shadow_enabled=true
+	check(not isolation.woods_bench_ablation_valid(),"render isolation rejects restored solar shadows")
+	isolation.daylight_sun.shadow_enabled=false
+	isolation.woods_bench_apply_ablation()
+	check(not isolation.woods_bench_ablation_valid(),"render isolation rejects initially disabled solar shadows")
 	isolation.geometry.free()
 	isolation.free()
 	# A44.51.6: every timestamp interval is allocated exactly once.
