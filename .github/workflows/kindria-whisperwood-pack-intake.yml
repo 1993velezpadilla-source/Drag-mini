@@ -22,6 +22,11 @@ jobs:
         run: |
           set -euo pipefail
           cd my-forever-pet/tripo-source
+          for part in 000 001 002; do
+            fragments=(pack-"$part"-[0-9][0-9].bin)
+            test "${#fragments[@]}" -eq 14
+            cat "${fragments[@]}" > "pack-$part.bin"
+          done
           sha256sum -c <<'EOF'
           8fe5792661cd85a8d21f161ccf407ae88308390e7d85ab7315da640c4cb95a8d  pack-000.bin
           f83e883ffd8bf9f1aa6dfa28dc80f937e392f71d7ebe790cf5f2bf06c92802a1  pack-001.bin
