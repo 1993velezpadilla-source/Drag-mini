@@ -286,6 +286,29 @@ func verify()->void:
 	check(Quality.wildlife_geometry_lod(3,0,11.0,false)==0 and Quality.wildlife_geometry_lod(3,1,11.0,false)==1,"wildlife medium hysteresis")
 	check(Quality.wildlife_geometry_lod(3,1,17.0,false)==1 and Quality.wildlife_geometry_lod(3,2,17.0,false)==2,"wildlife distant hysteresis")
 
+	# A44.50.6: post-swap visible aggregate agrees with independent scan.
+	for mask in range(64):
+		for visible in range(7):
+			var ds:=PackedFloat32Array([24,22,18,14,8,2])
+			var guards:=PackedByteArray()
+			for i in range(6):guards.append((mask>>i)&1)
+			var pair:=Quality.wildlife_swap_candidate(ds,guards,2,visible)
+			if pair.x>=0:
+				var previous:float=ds[pair.x]
+				ds[pair.x]=ds[pair.y];ds[pair.y]=previous
+				var previous_guard:int=guards[pair.x]
+				guards[pair.x]=guards[pair.y];guards[pair.y]=previous_guard
+			var expected_distance:float=INF
+			var expected_guard:bool=false
+			for i in range(visible):
+				expected_distance=minf(expected_distance,ds[i])
+				expected_guard=expected_guard or guards[i]!=0
+			var activity:=Quality.wildlife_visible_activity(ds,guards,visible)
+			check(activity.x==expected_distance,"wildlife fused scan nearest after swap")
+			check((activity.y>0.0)==expected_guard,"wildlife fused scan screen guard after swap")
+	check(Quality.wildlife_visible_activity(PackedFloat32Array([NAN]),PackedByteArray([0]),1)==Vector2(0,1),"wildlife invalid distance fail closed")
+	check(Quality.wildlife_visible_activity(PackedFloat32Array([1]),PackedByteArray(),1)==Vector2(0,1),"wildlife invalid guard length fail closed")
+	check(Quality.wildlife_visible_activity(PackedFloat32Array([1]),PackedByteArray([0]),2)==Vector2(0,1),"wildlife invalid visible prefix fail closed")
 	# A44.50.5: actual framebuffer parity with the previous ambient shader.
 	var ambient_builder:=Dungeon.new()
 	ambient_builder.region=0
