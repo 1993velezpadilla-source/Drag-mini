@@ -195,6 +195,8 @@ func verify()->void:
 						check(seen.size()==minimum,"wildlife every occupied habitat represented")
 						if tier==0:check(count==order.size(),"wildlife full quality")
 						previous=count
+	# Readback requires a real rendering backend; never certify the dummy driver.
+	check(DisplayServer.get_name()!="headless","wildlife readback requires graphical backend")
 	var wildlife_mm:=MultiMesh.new()
 	wildlife_mm.transform_format=MultiMesh.TRANSFORM_3D
 	wildlife_mm.use_custom_data=true
@@ -202,14 +204,14 @@ func verify()->void:
 	wildlife_mm.instance_count=12
 	for i in range(12):
 		wildlife_mm.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(i,0,0)))
-		wildlife_mm.set_instance_custom_data(i,Color(float(i)/12.0,.5,.25,1.0))
+		wildlife_mm.set_instance_custom_data(i,Color(float(i)/16.0,.5,.25,1.0))
 	for tier in [0,1,2,3,2,1,0]:
 		wildlife_mm.visible_instance_count=Quality.wildlife_prefix_count(12,4,tier)
 		check(wildlife_mm.visible_instance_count==Quality.wildlife_prefix_count(12,4,tier),"wildlife actual visible count")
 		check(wildlife_mm.instance_count==12,"wildlife allocation retained")
 		for i in range(12):
 			check(wildlife_mm.get_instance_transform(i).origin.is_equal_approx(Vector3(i,0,0)),"wildlife position retained")
-			check(is_equal_approx(wildlife_mm.get_instance_custom_data(i).r,float(i)/12.0),"wildlife phase retained")
+			check(is_equal_approx(wildlife_mm.get_instance_custom_data(i).r,float(i)/16.0),"wildlife phase retained")
 	# A44.50.1: nearby optional insects, screen guards and stable phase.
 	var candidates:Array[Transform3D]=[]
 	for x in [12.0,1.0,9.0,4.0,15.0,2.0]:
@@ -239,6 +241,8 @@ func verify()->void:
 	var old_b:=wildlife_mm.get_instance_transform(9)
 	var seed_a:=wildlife_mm.get_instance_custom_data(4)
 	var seed_b:=wildlife_mm.get_instance_custom_data(9)
+	check(old_a.origin.is_equal_approx(Vector3(4,0,0)) and old_b.origin.is_equal_approx(Vector3(9,0,0)),"wildlife swap begins with distinct expected positions")
+	check(is_equal_approx(seed_a.r,.25) and is_equal_approx(seed_b.r,.5625),"wildlife swap begins with distinct expected phases")
 	Quality.wildlife_swap_slots(wildlife_mm,Vector2i(4,9))
 	check(wildlife_mm.get_instance_transform(4).is_equal_approx(old_b) and wildlife_mm.get_instance_transform(9).is_equal_approx(old_a),"wildlife swaps whole transform")
 	check(wildlife_mm.get_instance_custom_data(4).is_equal_approx(seed_b) and wildlife_mm.get_instance_custom_data(9).is_equal_approx(seed_a),"wildlife phase follows its insect")
