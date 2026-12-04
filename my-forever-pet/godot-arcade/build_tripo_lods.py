@@ -83,39 +83,47 @@ def build(src, dst):
         materials = signature(original)
         source_hash = sha(path)
         for tier, fraction, cap in TIERS:
-            objects = load(path)
             target = min(cap, max(4, int(count * fraction)))
             ratio = min(1., target / count)
-            for obj in objects:
-                obj.data = obj.data.copy()
-                bpy.ops.object.select_all(action="DESELECT")
-                obj.select_set(True)
-                bpy.context.view_layer.objects.active = obj
-                mod = obj.modifiers.new("Tripo source LOD", "DECIMATE")
-                mod.decimate_type = "COLLAPSE"
-                mod.ratio = ratio
-                mod.use_collapse_triangulate = True
-                bpy.ops.object.modifier_apply(modifier=mod.name)
-            validate_uv(objects)
-            if signature(objects) != materials:
-                raise ValueError(f"Material slots changed: {path.name}/{tier}")
             out = dst / f"{path.stem}__{tier}.glb"
-            result = bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB",
-                                               export_animations=False)
-            if "FINISHED" not in result:
-                raise ValueError(f"Export failed: {out}")
-            restored = load(out)
-            validate_uv(restored)
-            reduced = triangles(restored)
-            if not 0 < reduced <= cap or reduced >= count:
-                raise ValueError(f"Invalid reduction: {out.name} {reduced}/{count}")
-            if signature(restored) != materials:
-                raise ValueError(f"Material names changed after export: {out.name}")
+            for attempt in range(1, 9):
+                objects = load(path)
+                for obj in objects:
+                    obj.data = obj.data.copy()
+                    bpy.ops.object.select_all(action="DESELECT")
+                    obj.select_set(True)
+                    bpy.context.view_layer.objects.active = obj
+                    mod = obj.modifiers.new("Tripo source LOD", "DECIMATE")
+                    mod.decimate_type = "COLLAPSE"
+                    mod.ratio = ratio
+                    mod.use_collapse_triangulate = True
+                    bpy.ops.object.modifier_apply(modifier=mod.name)
+                validate_uv(objects)
+                if signature(objects) != materials:
+                    raise ValueError(f"Material slots changed: {path.name}/{tier}")
+                result = bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB",
+                                                   export_animations=False)
+                if "FINISHED" not in result:
+                    raise ValueError(f"Export failed: {out}")
+                restored = load(out)
+                validate_uv(restored)
+                reduced = triangles(restored)
+                if signature(restored) != materials:
+                    raise ValueError(f"Material names changed after export: {out.name}")
+                if 0 < reduced <= cap and reduced < count:
+                    break
+                if reduced <= 0:
+                    raise ValueError(f"Empty LOD: {out.name}")
+                print("TRIPO_LOD_RETRY", out.name, attempt, reduced, cap, flush=True)
+                ratio *= min(.90, (cap / reduced) * .95)
+            else:
+                out.unlink(missing_ok=True)
+                raise ValueError(f"LOD cannot meet hard cap: {out.name} {reduced}/{count}")
             drift = check_bounds(original_bounds, bounds(restored))
             records.append({"source": path.name, "source_sha256": source_hash,
                             "source_triangles": count, "tier": tier, "file": out.name,
                             "sha256": sha(out), "triangles": reduced,
-                            "bounds_drift": drift, "material_names": sorted(materials)})
+                            "bounds_drift": drift, "attempts": attempt, "material_names": sorted(materials)})
             print("TRIPO_LOD_CANDIDATE", out.name, count, reduced, flush=True)
         if sha(path) != source_hash:
             raise ValueError(f"Source mutated: {path}")
