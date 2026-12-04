@@ -1,6 +1,6 @@
 """A44.52 asset intake preflight, not runtime visual certification.
 
-Run on the recovered 85-model pack after extracting it under
+Run on the recovered 85-model pack plus the preserved additional component after extracting it under
 assets/whisperwood_recovered/models. No substitute assets are generated.
 """
 import argparse
@@ -10,7 +10,8 @@ import struct
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-EXPECTED = 85
+EXPECTED = 86
+EXPECTED_TRIANGLES = 4972822
 REQUIRED = {
     "tree_01_oak_a", "plant_04_fern_a", "plant_01_broadleaf_a",
     "plant_09_round_shrub", "wall_02_moss_flowers", "rock_03_flat",
@@ -70,11 +71,27 @@ def verify(root):
                 if not dep.is_relative_to(root) or not dep.is_file() or not dep.stat().st_size:
                     raise ValueError("missing or invalid dependency: " + uri)
                 dependencies[dep.relative_to(root).as_posix()] = hashlib.sha256(dep.read_bytes()).hexdigest()
+            triangles = 0
+            for mesh in model.get("meshes", []):
+                for primitive in mesh.get("primitives", []):
+                    if primitive.get("mode", 4) != 4 or "indices" not in primitive:
+                        raise ValueError("expected indexed source triangles")
+                    count = model["accessors"][primitive["indices"]]["count"]
+                    if count <= 0 or count % 3:
+                        raise ValueError("invalid triangle index count")
+                    triangles += count // 3
             records.append({"path": path.relative_to(root).as_posix(), "sha256": digest,
-                            "dependencies": dependencies})
+                            "triangles": triangles, "dependencies": dependencies})
         except (ValueError, OSError, KeyError, TypeError, struct.error) as exc:
             errors.append(str(path.relative_to(root)) + ": " + str(exc))
+    total = sum(row["triangles"] for row in records)
+    if total != EXPECTED_TRIANGLES:
+        errors.append(f"Expected {EXPECTED_TRIANGLES} source triangles, found {total}")
+    if sum(row["triangles"] >= 5000 for row in records) != 85 or not any(
+            row["path"] == "models/component_085.gltf" and row["triangles"] == 3452 for row in records):
+        errors.append("Expected 85 main components and preserved 3452-triangle additional component")
     return {"status": "PASS_INTAKE" if not errors else "BLOCKED",
+            "source_triangles": total,
             "model_count": len(paths), "records": records, "errors": errors,
             "limitations": "File structure and dependency inventory only; does not prove provenance, import, visual coverage or zero legacy placements."}
 
