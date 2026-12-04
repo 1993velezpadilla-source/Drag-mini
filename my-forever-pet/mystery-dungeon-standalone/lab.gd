@@ -1,0 +1,287 @@
+extends Node3D
+# Standalone lab: real dungeon rules, independent presentation and save namespace.
+const Rules=preload("res://dungeon_rules.gd")
+const PixelArt=preload("res://pixel_pet_art.gd")
+const Assembler=preload("res://wall_corner_assembler.gd")
+const TILE=1.4
+const ANGLES=[45.0,55.0,65.0]
+const REQUIRED=["straight_long","straight_short","straight_tall","straight_roots","corner_convex_a","corner_convex_b","corner_concave"]
+var run=Rules.new()
+var seed_value:int=943
+var angle_index:int=1
+var cam:Camera3D
+var scenery:Node3D
+var actors:Node3D
+var hero:Sprite3D
+var status:Label
+var message:Label
+var stairs_button:Button
+var calibration:Dictionary={}
+var meshes:Dictionary={}
+var ready_to_play:bool=false
+var fixture_mode:bool=false
+var last_facing:int=0
+var placement_count:int=0
+
+func _ready()->void:
+	fixture_mode="--test-fixture" in OS.get_cmdline_user_args()
+	var data=JSON.parse_string(FileAccess.get_file_as_string("res://socket-calibration-v04.json"))
+	if data is Dictionary:calibration=data
+	build_ui()
+	if calibration.is_empty() or not load_modules():
+		message.text="Missing Tripo wall kit. Copy the seven GLBs and textures into assets/."
+		return
+	build_world()
+	ready_to_play=true
+	restart(seed_value)
+
+func world_pos(cell:Vector2i)->Vector3:
+	return Vector3(cell.x*TILE,0,cell.y*TILE)
+
+func load_modules()->bool:
+	for name in REQUIRED:
+		if fixture_mode:
+			# Synthetic geometry is permitted exclusively in the explicit CI mode.
+			var box:=BoxMesh.new()
+			box.size=Vector3(.15,.15,.15)
+			meshes[name]=[{"mesh":box,"local":Transform3D.IDENTITY}]
+			continue
+		var path:String="res://assets/"+name+".glb"
+		if not ResourceLoader.exists(path):return false
+		var packed:=load(path) as PackedScene
+		if packed==null:return false
+		var node:=packed.instantiate() as Node3D
+		if node==null:return false
+		add_child(node)
+		var inv:=node.global_transform.affine_inverse()
+		var parts:Array=[]
+		var candidates:Array[Node]=node.find_children("*","MeshInstance3D",true,false)
+		if node is MeshInstance3D:candidates.append(node)
+		for c in candidates:
+			var m:=c as MeshInstance3D
+			if m.mesh!=null:parts.append({"mesh":m.mesh,"local":inv*m.global_transform})
+		node.free()
+		if parts.is_empty():return false
+		meshes[name]=parts
+	return true
+
+func build_world()->void:
+	var env:=WorldEnvironment.new()
+	env.environment=Environment.new()
+	env.environment.background_mode=Environment.BG_COLOR
+	env.environment.background_color=Color("#314a31")
+	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color=Color("#d5e5be")
+	env.environment.ambient_light_energy=.85
+	add_child(env)
+	var sun:=DirectionalLight3D.new()
+	sun.rotation_degrees=Vector3(-52,-35,0)
+	sun.light_color=Color("#fff1cf")
+	sun.light_energy=1.15
+	sun.shadow_enabled=true
+	add_child(sun)
+	cam=Camera3D.new()
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	cam.keep_aspect=Camera3D.KEEP_WIDTH
+	cam.size=11.8
+	add_child(cam)
+	cam.current=true
+
+func restart(next_seed:int)->void:
+	if not ready_to_play:return
+	seed_value=next_seed
+	run=Rules.new()
+	run.setup(0,1,0,false,true,seed_value,0)
+	run.reveal()
+	rebuild_floor()
+	refresh()
+
+func rebuild_floor()->void:
+	if is_instance_valid(scenery):
+		remove_child(scenery)
+		scenery.queue_free()
+	scenery=Node3D.new()
+	add_child(scenery)
+	build_terrain()
+	var placements:Array[Dictionary]=Assembler.plan(run.cells,seed_value+run.floor_number,calibration)
+	placement_count=placements.size()
+	var groups:Dictionary={}
+	# Spatial chunks preserve frustum culling while sharing imported meshes.
+	for p in placements:
+		var t:Transform3D=p.transform
+		var chunk:=Vector2i(floori(t.origin.x/11.2),floori(t.origin.z/11.2))
+		var key:String="%s:%d:%d"%[p.asset,chunk.x,chunk.y]
+		if not groups.has(key):groups[key]={"asset":p.asset,"poses":[]}
+		groups[key].poses.append(t)
+	for group in groups.values():
+		for part in meshes[group.asset]:
+			var mm:=MultiMesh.new()
+			mm.transform_format=MultiMesh.TRANSFORM_3D
+			mm.mesh=part.mesh
+			mm.instance_count=group.poses.size()
+			for i in range(group.poses.size()):mm.set_instance_transform(i,group.poses[i]*part.local)
+			var m:=MultiMeshInstance3D.new()
+			m.multimesh=mm
+			scenery.add_child(m)
+	if is_instance_valid(actors):
+		remove_child(actors)
+		actors.queue_free()
+	actors=Node3D.new()
+	add_child(actors)
+	hero=PixelArt.world_sprite(actors,0,1.25)
+
+func build_terrain()->void:
+	var low:=Vector2i(100000,100000)
+	var high:=Vector2i(-100000,-100000)
+	for p in run.cells:
+		low=Vector2i(mini(low.x,p.x),mini(low.y,p.y))
+		high=Vector2i(maxi(high.x,p.x),maxi(high.y,p.y))
+	low-=Vector2i(10,10)
+	high+=Vector2i(10,10)
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z in range(low.y,high.y+1):
+		for x in range(low.x,high.x+1):
+			var p:=Vector2i(x,z)
+			var center:=world_pos(p)
+			var tint:=Color("#a28c58") if run.cells.has(p) else Color("#53713d")
+			for q in [Vector2(-.5,-.5),Vector2(.5,-.5),Vector2(.5,.5),Vector2(-.5,-.5),Vector2(.5,.5),Vector2(-.5,.5)]:
+				st.set_color(tint)
+				st.set_normal(Vector3.UP)
+				st.add_vertex(center+Vector3(q.x*TILE,-.015,q.y*TILE))
+	var m:=MeshInstance3D.new()
+	m.mesh=st.commit()
+	var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+render_mode cull_disabled;
+varying vec3 wp;
+void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;}
+void fragment(){
+float n=sin(wp.x*4.1+sin(wp.z*3.7))*cos(wp.z*4.3);
+float b=sin(wp.x*.51)*cos(wp.z*.63);
+ALBEDO=COLOR.rgb*(.92+.08*n+.12*b);
+ROUGHNESS=.96;
+}"""
+	var mat:=ShaderMaterial.new()
+	mat.shader=shader
+	m.material_override=mat
+	scenery.add_child(m)
+
+func camera_follow(immediate:bool=false)->void:
+	var focus:=world_pos(run.player)+Vector3(0,.45,0)
+	var a:float=deg_to_rad(ANGLES[angle_index])
+	var desired:=focus+Vector3(0,sin(a)*16,cos(a)*16)
+	if immediate:cam.position=desired
+	else:cam.position=cam.position.lerp(desired,.24)
+	cam.look_at(cam.position-Vector3(0,sin(a)*16,cos(a)*16),Vector3.UP)
+
+func _process(_dt:float)->void:
+	if ready_to_play:camera_follow()
+
+func refresh()->void:
+	hero.position=world_pos(run.player)+Vector3(0,.625,0)
+	hero.texture=PixelArt.adventure_frame(last_facing,"idle")
+	# Only the visible region is represented; no enemy AI is run by rendering.
+	for node in actors.get_children():
+		if node!=hero:
+			actors.remove_child(node)
+			node.queue_free()
+	for e in run.enemies:
+		var p:Vector2i=e.pos
+		if not run.revealed.has(p) or Vector2(p-run.player).length()>8:continue
+		var enemy:=Sprite3D.new()
+		enemy.texture=PixelArt.enemy_pixel_texture(str(e.get("species","sporeling")),0,"idle",0)
+		enemy.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		enemy.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		enemy.pixel_size=1.15/48.0
+		enemy.position=world_pos(p)+Vector3(0,.575,0)
+		actors.add_child(enemy)
+	if run.revealed.has(run.stairs):
+		var marker:=Label3D.new()
+		marker.text="STAIRS"
+		marker.font_size=36
+		marker.pixel_size=.012
+		marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		marker.position=world_pos(run.stairs)+Vector3(0,.22,0)
+		actors.add_child(marker)
+	status.text="Whisperwood  B%d/%d   HP %d/%d   Turn %d"%[run.floor_number,run.floor_count,run.hp,run.max_hp,run.turns]
+	message.text=run.message if not run.message.is_empty() else "Find the stairs"
+	stairs_button.disabled=run.player!=run.stairs or not run.stairs_available() or run.finished
+	if run.finished:message.text="Expedition complete" if run.success else "Expedition ended — New Seed"
+	camera_follow(true)
+
+func move_direction(d:Vector2i)->bool:
+	if not ready_to_play or run.finished:return false
+	var i:int=Rules.DIR8.find(d)
+	if i<0:return false
+	last_facing=i
+	var accepted:bool=run.move(run.player+d)
+	if accepted:refresh()
+	return accepted
+
+func strike()->void:
+	if not ready_to_play or run.finished:return
+	run.attack(false)
+	refresh()
+
+func descend()->void:
+	if not ready_to_play:return
+	var before:int=run.floor_number
+	if run.descend():
+		if run.floor_number!=before:rebuild_floor()
+		refresh()
+
+func cycle_angle()->void:
+	angle_index=(angle_index+1)%ANGLES.size()
+	if ready_to_play:camera_follow(true)
+
+func make_button(parent:Node,label_text:String,action:Callable)->Button:
+	var btn:=Button.new()
+	btn.text=label_text
+	btn.custom_minimum_size=Vector2(76,52)
+	btn.pressed.connect(action)
+	parent.add_child(btn)
+	return btn
+
+func build_ui()->void:
+	var layer:=CanvasLayer.new()
+	add_child(layer)
+	var panel:=PanelContainer.new()
+	layer.add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	var top:=VBoxContainer.new()
+	panel.add_child(top)
+	status=Label.new()
+	status.text="Mystery Dungeon Standalone V0.5"
+	top.add_child(status)
+	message=Label.new()
+	message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	top.add_child(message)
+	var bottom:=PanelContainer.new()
+	layer.add_child(bottom)
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_top=-228
+	var controls:=VBoxContainer.new()
+	bottom.add_child(controls)
+	var actions:=HBoxContainer.new()
+	controls.add_child(actions)
+	make_button(actions,"Camera",cycle_angle)
+	make_button(actions,"New Seed",func():restart(seed_value+1))
+	stairs_button=make_button(actions,"Stairs",descend)
+	stairs_button.disabled=true
+	var pad:=GridContainer.new()
+	pad.columns=3
+	controls.add_child(pad)
+	var dirs=[Vector2i(-1,-1),Vector2i.UP,Vector2i(1,-1),Vector2i.LEFT,Vector2i.ZERO,Vector2i.RIGHT,Vector2i(-1,1),Vector2i.DOWN,Vector2i(1,1)]
+	var labels=["NW","N","NE","W","Strike","E","SW","S","SE"]
+	for i in range(dirs.size()):
+		var d:Vector2i=dirs[i]
+		if d==Vector2i.ZERO:make_button(pad,labels[i],strike)
+		else:make_button(pad,labels[i],func():move_direction(d))
+
+func _unhandled_key_input(event:InputEvent)->void:
+	if not event is InputEventKey or not event.pressed or event.echo:return
+	var dirs={KEY_UP:Vector2i.UP,KEY_DOWN:Vector2i.DOWN,KEY_LEFT:Vector2i.LEFT,KEY_RIGHT:Vector2i.RIGHT,KEY_Q:Vector2i(-1,-1),KEY_E:Vector2i(1,-1),KEY_Z:Vector2i(-1,1),KEY_C:Vector2i(1,1)}
+	if dirs.has(event.keycode):move_direction(dirs[event.keycode])
+	elif event.keycode==KEY_SPACE:strike()
+	elif event.keycode==KEY_ENTER:descend()

@@ -1,0 +1,44 @@
+name: Kindria Standalone playable lab
+on:
+  push:
+    branches: [feature/kindria-mystery-dungeon-standalone]
+    paths: ['my-forever-pet/mystery-dungeon-standalone/**', '.github/workflows/kindria-standalone-playable.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixture-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare isolated Godot source project
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/md-lab
+          cp my-forever-pet/mystery-dungeon-standalone/{*.gd,*.json,project.godot,lab.tscn} /tmp/md-lab/
+          cp my-forever-pet/godot-arcade/{dungeon_rules,pixel_pet_art,pet_part_rig,pet_external_fx}.gd /tmp/md-lab/
+          test -s /tmp/md-lab/dungeon_rules.gd
+          curl -fLsS --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+      - name: Headless gameplay smoke with explicit synthetic fixture geometry
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          timeout 600 "$G" --headless --path /tmp/md-lab --script res://test_playable_lab.gd -- --test-fixture 2>&1 | tee /tmp/md-lab.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/md-lab.log; then exit 1; fi
+          grep -F KINDRIA_LAB_FIXTURE_PASS /tmp/md-lab.log
+      - name: Package portable source project (user GLB kit required)
+        run: |
+          cd /tmp/md-lab
+          zip -q /tmp/Kindria-Standalone-V05-source.zip *.gd *.json project.godot lab.tscn
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: kindria-standalone-v05-source
+          path: /tmp/Kindria-Standalone-V05-source.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kindria-standalone-v05-log
+          path: /tmp/md-lab.log

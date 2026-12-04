@@ -1,0 +1,37 @@
+extends SceneTree
+func _initialize()->void:
+	call_deferred("test")
+func test()->void:
+	var lab=load("res://lab.tscn").instantiate()
+	root.add_child(lab)
+	await process_frame
+	if not lab.ready_to_play or lab.placement_count<=0:
+		printerr("LAB_START_FAILED")
+		quit(1)
+		return
+	var checks:int=0
+	for i in range(3):
+		lab.cycle_angle()
+		if not lab.cam.global_transform.is_finite():quit(1);return
+		checks+=1
+	for i in range(8):
+		lab.restart(943+i)
+		var before:Vector2i=lab.run.player
+		var moved:bool=false
+		for d in lab.run.DIR8:
+			if lab.run.step_clear(before,d) and lab.run.enemy_at(before+d)<0 and lab.run.ally_at(before+d)<0:
+				moved=lab.move_direction(d)
+				if not moved or lab.run.player!=before+d:quit(2);return
+				checks+=1
+				break
+		if not moved:quit(3);return
+		lab.strike()
+		checks+=1
+		if not lab.run.finished and lab.run.stairs_available():
+			var floor_before:int=lab.run.floor_number
+			lab.run.player=lab.run.stairs
+			lab.descend()
+			if lab.run.floor_number!=floor_before+1:quit(4);return
+			checks+=1
+	print("KINDRIA_LAB_FIXTURE_PASS checks=",checks," REAL_ASSETS=false")
+	quit(0)
