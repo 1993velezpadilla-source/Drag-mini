@@ -6,6 +6,8 @@ The user launches the corresponding in-game laboratory button after the prompt.
 import argparse
 import hashlib
 import json
+import math
+import statistics
 import os
 import queue
 import re
@@ -17,7 +19,7 @@ import time
 import uuid
 from pathlib import Path
 
-from compare_whisperwood_bench import ABLATIONS, MARKER, compare_ablation, require, validate
+from compare_whisperwood_bench import ABLATIONS, MARKER, MATCH, compare_ablation, require, validate
 
 PACKAGE = "org.myforeverpet.godot.v29"
 # Three rounds, rotating order to reduce systematic order bias.
@@ -41,6 +43,10 @@ def thermal_trace_valid(samples, expected):
 
 
 POLL_POLICY = "stream_logcat_batched_thermal_v2"
+ZERO_POLICY = "stream_logcat_endpoint_only_v1"
+CONTROL_PLAN = (ZERO_POLICY, POLL_POLICY, POLL_POLICY, ZERO_POLICY,
+                POLL_POLICY, ZERO_POLICY, ZERO_POLICY, POLL_POLICY,
+                ZERO_POLICY, POLL_POLICY, POLL_POLICY, ZERO_POLICY)
 POLL_SEPARATOR = "__KINDRIA_POLL_SEPARATOR__"
 
 
@@ -64,7 +70,7 @@ def poll_snapshot(serial, pid):
     return sample
 
 
-def poll_window(serial, pid, before, timeout, interval, initial, group):
+def poll_window(serial, pid, before, timeout, interval, initial, group, polling=True):
     require(0 < interval <= timeout, "invalid polling interval")
     # One persistent reader replaces repeated logcat ring-buffer dumps.
     process = subprocess.Popen(
@@ -87,10 +93,10 @@ def poll_window(serial, pid, before, timeout, interval, initial, group):
         print("Launch exactly one stationary Ultra benchmark:", group, flush=True)
         deadline = time.monotonic() + timeout
         trace = []
-        next_poll = time.monotonic()
+        next_poll = time.monotonic() if polling else deadline
         while time.monotonic() < deadline:
             now = time.monotonic()
-            if now >= next_poll:
+            if polling and now >= next_poll:
                 sample = poll_snapshot(serial, pid)
                 require(thermal_trace_valid([sample], initial), "thermal state changed; retry after cooldown")
                 require(not trace or sample["epoch"] >= trace[-1]["epoch"], "device clock moved backwards")
@@ -247,7 +253,21 @@ def capture(args):
         require(manifest["build_sha256"] == digest, "APK changed; start a new session")
         require(manifest["device_serial_sha256"] == hashlib.sha256(serial.encode()).hexdigest(),
                 "device changed; start a new session")
-        if getattr(args, "ordered", False):
+        control = getattr(args, "control", False)
+        policy = getattr(args, "policy", POLL_POLICY)
+        ordered = getattr(args, "ordered", False)
+        if control:
+            require(manifest.get("purpose", "instrumentation_control") == "instrumentation_control" and
+                    (not manifest["runs"] or manifest.get("purpose") == "instrumentation_control"),
+                    "control requires a separate session")
+            manifest["purpose"] = "instrumentation_control"
+            index = control_prefix(manifest, args.interval)
+            require(index < len(CONTROL_PLAN) and CONTROL_PLAN[index] == policy and args.group == "full",
+                    "unexpected control window")
+        else:
+            require(manifest.get("purpose", "ablation") == "ablation", "cannot mix control and ablation sessions")
+            manifest["purpose"] = "ablation"
+        if ordered:
             index = completed_prefix(manifest)
             require(index < len(PLAN) and PLAN[index] == args.group, "unexpected next benchmark group")
         pid = process_id(serial)
@@ -257,15 +277,16 @@ def capture(args):
         start = device_epoch(serial)
         require(all(run["end_epoch"] <= start for run in manifest["runs"].values()),
                 "capture overlaps previous run or device clock changed")
-        if getattr(args, "ordered", False):
+        if ordered or control:
             require(first["thermal"] in (0, 1), "device too warm; cool down before capture")
             previous = list(manifest["runs"].values())
             require(all(run["thermal_start"] == first["thermal"] and
                         run["thermal_end"] == first["thermal"] and run["power_state"] == first["power"]
                         for run in previous), "session thermal or power conditions changed")
         trace = []
-        if getattr(args, "ordered", False):
-            after, trace = poll_window(serial, pid, before, args.timeout, args.interval, first["thermal"], args.group)
+        if ordered or control:
+            after, trace = poll_window(serial, pid, before, args.timeout, args.interval,
+                                       first["thermal"], args.group, polling=policy == POLL_POLICY)
         else:
             print("Launch exactly one stationary Ultra benchmark:", args.group, flush=True)
             input("After the benchmark completes, press Enter: ")
@@ -275,9 +296,9 @@ def capture(args):
         require(process_id(serial) == pid, "game process changed during capture")
         require(installed_digest(serial) == digest, "APK changed during capture")
         require(first["power"] == last["power"], "power state changed between snapshots")
-        if getattr(args, "ordered", False):
+        if ordered or control:
             require(last["thermal"] == first["thermal"], "thermal state changed at end")
-        if trace:
+        if ordered or control:
             # Reconcile the streaming result with one post-window dump. Never
             # accept lost or duplicated evidence, even if the reader saw a row.
             final_rows = log_rows(serial, pid)
@@ -292,7 +313,7 @@ def capture(args):
             "thermal_end": last["thermal"], "power_state": first["power"],
             "memory_start": first["memory"], "memory_end": last["memory"], "benchmark": row,
             "thermal_samples": trace, "thermal_poll_interval_seconds": args.interval if trace else None,
-            "poll_policy": POLL_POLICY if trace else "manual",
+            "poll_policy": policy if ordered or control else "manual",
             "poll_roundtrip_total_ms": sum(sample["adb_roundtrip_ms"] for sample in trace)}
         atomic_write(path, json.dumps(manifest, indent=2, allow_nan=False) + "\n")
         print("Recorded", key, "thermal", first["thermal"], "->", last["thermal"],
@@ -316,6 +337,7 @@ def orchestrate(args):
     require(1 <= args.interval <= 30 and args.timeout >= args.interval, "invalid polling configuration")
     while True:
         manifest = json.loads(args.session.read_text(encoding="utf-8")) if args.session.exists() else {"runs": {}}
+        require(manifest.get("purpose", "ablation") == "ablation", "control session cannot certify ablations")
         index = completed_prefix(manifest)
         # Do not mix legacy manually captured runs with monitored runs.
         require(all(thermal_trace_valid(run.get("thermal_samples", []), run["thermal_start"])
@@ -343,6 +365,79 @@ def orchestrate(args):
         "limitations": "Host roundtrip time is not device CPU or GPU overhead; periodic polling may perturb frames."}
     atomic_write(args.report, json.dumps(report, indent=2, allow_nan=False) + "\n")
     print("Complete:", args.report)
+
+
+def control_prefix(manifest, interval):
+    runs = sorted(manifest["runs"].values(), key=lambda run: run["start_epoch"])
+    require(not runs or manifest.get("purpose") == "instrumentation_control", "not a control session")
+    require(tuple(run["poll_policy"] for run in runs) == CONTROL_PLAN[:len(runs)],
+            "control order mismatch")
+    require(all(run["benchmark"]["ablation"] == "full" and
+                (run["thermal_poll_interval_seconds"] == interval and
+                 thermal_trace_valid(run["thermal_samples"], run["thermal_start"])
+                 if run["poll_policy"] == POLL_POLICY else
+                 run["thermal_poll_interval_seconds"] is None and not run["thermal_samples"])
+                for run in runs), "mixed control instrumentation")
+    return len(runs)
+
+
+def control_report(manifest, interval):
+    require(control_prefix(manifest, interval) == len(CONTROL_PLAN), "control session incomplete")
+    runs = sorted(manifest["runs"].values(), key=lambda run: run["start_epoch"])
+    base = runs[0]["benchmark"]
+    thermal = set()
+    power = set()
+    seen = set()
+    for run in runs:
+        row = run["benchmark"]
+        require(validate(row) == 0 and row["scenario"] == "woods_stationary_v1" and
+                row.get("ablation") == "full" and row["sun_shadows_enabled"] is True and
+                row["ablation_hidden_nodes"] == [], "control requires complete Ultra rendering")
+        require(all(row[k] == base[k] for k in MATCH + ("width", "height", "msaa")), "control conditions differ")
+        require(run["session_id"] == manifest["session_id"] and run["build_sha256"] == manifest["build_sha256"],
+                "mixed control session or build")
+        require(row["run_id"] not in seen, "duplicate control window")
+        seen.add(row["run_id"])
+        start, end = run["start_epoch"], run["end_epoch"]
+        epoch, ticks = row["run_id"].rsplit("-", 1)
+        require(ticks.isdecimal() and 0 < start <= float(epoch) <= end and start < end, "invalid control timing")
+        thermal.update((run["thermal_start"], run["thermal_end"]))
+        power.add(run["power_state"])
+    require(all(a["end_epoch"] <= b["start_epoch"] for a, b in zip(runs, runs[1:])), "overlapping control windows")
+    require(len(thermal) == 1 and thermal <= {0, 1} and len(power) == 1, "unstable control endpoints")
+    pairs = []
+    for i in range(0, len(runs), 2):
+        pair = {run["poll_policy"]: run["benchmark"]["frame_intervals"]["p95_usec"] for run in runs[i:i+2]}
+        zero, monitored = pair[ZERO_POLICY], pair[POLL_POLICY]
+        require(zero > 0 and monitored > 0, "invalid control p95")
+        pairs.append({"pair": i//2+1, "endpoint_only_p95_usec": zero, "monitored_p95_usec": monitored,
+                      "delta_usec": monitored-zero, "delta_pct": 100*(monitored-zero)/zero})
+    delta = [p["delta_pct"] for p in pairs]
+    return {"purpose": "instrumentation_control", "session_id": manifest["session_id"],
+            "pairs": pairs, "median_delta_pct": statistics.median(delta),
+            "min_delta_pct": min(delta), "max_delta_pct": max(delta),
+            "poll_interval_seconds": interval,
+            "limitations": "Descriptive paired differences only. Both modes stream Logcat; endpoint-only mode has no periodic ADB queries or thermal samples. Transient thermal changes may be missed. Not GPU time or total instrumentation overhead."}
+
+
+def control_orchestrate(args):
+    require(args.session.resolve() != args.report.resolve(), "session and report must differ")
+    require(math.isfinite(args.interval) and math.isfinite(args.timeout) and
+            1 <= args.interval <= 30 and args.timeout >= args.interval, "invalid control timing")
+    args.control = True
+    args.group = "full"
+    while True:
+        manifest = json.loads(args.session.read_text(encoding="utf-8")) if args.session.exists() else {"runs": {}}
+        index = control_prefix(manifest, args.interval)
+        if index == len(CONTROL_PLAN):
+            break
+        args.policy = CONTROL_PLAN[index]
+        print(f"Control {index+1}/{len(CONTROL_PLAN)}: {args.policy}", flush=True)
+        capture(args)
+    require(installed_digest(args.serial) == manifest["build_sha256"], "installed APK changed")
+    require(manifest["device_serial_sha256"] == hashlib.sha256(args.serial.encode()).hexdigest(),
+            "session belongs to another device")
+    atomic_write(args.report, json.dumps(control_report(manifest, args.interval), indent=2, allow_nan=False) + "\\n")
 
 
 def self_test():
@@ -390,6 +485,21 @@ def self_test():
             pass
         else:
             raise AssertionError("accepted invalid batched snapshot")
+    assert len(CONTROL_PLAN) == 12 and CONTROL_PLAN.count(ZERO_POLICY) == CONTROL_PLAN.count(POLL_POLICY) == 6
+    assert all(set(CONTROL_PLAN[i:i+2]) == {ZERO_POLICY, POLL_POLICY} for i in range(0, 12, 2))
+    assert sum(CONTROL_PLAN[i] == ZERO_POLICY for i in range(0, 12, 2)) == 3
+    assert control_prefix({"runs": {}}, 5) == 0
+    example = {"purpose": "instrumentation_control", "runs": {"a": {"start_epoch": 1,
+               "poll_policy": ZERO_POLICY, "benchmark": {"ablation": "full"},
+               "thermal_poll_interval_seconds": None, "thermal_samples": []}}}
+    assert control_prefix(example, 5) == 1
+    example["runs"]["a"]["thermal_samples"] = [{"status": 0}]
+    try:
+        control_prefix(example, 5)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("accepted polling in endpoint-only control")
     print("KINDRIA_ANDROID_EVIDENCE_SELFTEST PASS synthetic_only=true")
 
 
@@ -412,6 +522,13 @@ def main():
     auto.add_argument("--report", type=Path, required=True)
     auto.add_argument("--timeout", type=float, default=180)
     auto.add_argument("--interval", type=float, default=5)
+    control = sub.add_parser("instrumentation-control", help="run a separate paired 12-window control")
+    control.add_argument("--serial", required=True)
+    control.add_argument("--session", type=Path, required=True)
+    control.add_argument("--apk", type=Path)
+    control.add_argument("--report", type=Path, required=True)
+    control.add_argument("--timeout", type=float, default=180)
+    control.add_argument("--interval", type=float, default=5)
     sub.add_parser("self-test")
     args = parser.parse_args()
     try:
@@ -421,6 +538,8 @@ def main():
             export_log(args)
         elif args.command == "orchestrate":
             orchestrate(args)
+        elif args.command == "instrumentation-control":
+            control_orchestrate(args)
         else:
             self_test()
     except (ValueError, KeyError, OSError, subprocess.SubprocessError, EOFError) as exc:
