@@ -1,11 +1,11 @@
 // User-provided GLB_HOOK_V2, formatting normalized.
 // Loaded ONLY in the offline LabActivity; never injected into third-party pages.
 (() => {
-if (window.GLB_HOOK_V2) {
+if (window.__GLB_HOOK_V2__) {
 console.log("[3DH] Hook already installed.");
 return;
 }
-window.GLB_HOOK_V2 = true;
+window.__GLB_HOOK_V2__ = true;
 window.__3dhModels = [];
 const MAGIC_GLB = 0x46546c67;
 function isGLBBuffer(buf) {

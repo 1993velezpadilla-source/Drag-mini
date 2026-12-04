@@ -97,6 +97,8 @@ public class MainActivity extends Activity {
         LinearLayout footer=new LinearLayout(this);footer.setGravity(Gravity.CENTER_VERTICAL);footer.setPadding(8,0,8,0);
         LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);status=new TextView(this);status.setTextSize(12);status.setMaxLines(2);labels.addView(status);
         jsIndicator=new TextView(this);jsIndicator.setTextSize(11);jsIndicator.setText("JS: waiting");labels.addView(jsIndicator);footer.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        Button execute=button("EXECUTE LAB",v->startActivity(new Intent(this,LabActivity.class).putExtra("execute",true)));
+        execute.setTextSize(11);root.addView(execute);
         download=button("DOWNLOAD GLB",v->downloadAction());download.setTextSize(12);download.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff4656bd));footer.addView(download);root.addView(footer);
         setContentView(root);root.requestApplyInsets(); job=getPreferences(0).getLong("job",-1);state(job<0?"Use the website's official GLB export.":"Checking download…");
         if(saved==null || web.restoreState(saved)==null)web.loadUrl(HOME);
