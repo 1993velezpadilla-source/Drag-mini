@@ -1460,23 +1460,37 @@ func update_woods_wildlife_proximity(dt:float)->void:
 	refresh_woods_wildlife_batch(woods_butterflies,woods_butterfly_minimum,focus,screen)
 	refresh_woods_wildlife_batch(woods_dragonflies,woods_dragonfly_minimum,focus,screen)
 
+# A44.50.6: use one readback/projection per insect for both proximity
+# selection and geometry. Recompute the visible aggregate after a swap.
 func refresh_woods_wildlife_batch(batch:MultiMeshInstance3D,minimum:int,focus:Vector3,screen:Vector2)->void:
 	if not is_instance_valid(batch) or batch.multimesh==null:return
 	var mm:MultiMesh=batch.multimesh
 	var visible:int=mm.visible_instance_count
-	update_woods_wildlife_mesh(batch,focus,screen)
-	if visible<=minimum or visible>=mm.instance_count:return
+	if visible<0:visible=mm.instance_count
+	visible=clampi(visible,0,mm.instance_count)
+	var can_swap:bool=visible>minimum and visible<mm.instance_count
+	var scan_count:int=mm.instance_count if can_swap else visible
 	var distances:=PackedFloat32Array()
 	var protected:=PackedByteArray()
-	distances.resize(mm.instance_count)
-	protected.resize(mm.instance_count)
-	for i in range(minimum,mm.instance_count):
+	distances.resize(scan_count)
+	protected.resize(scan_count)
+	for i in range(scan_count):
 		var center:Vector3=batch.to_global(mm.get_instance_transform(i).origin)
 		var delta:Vector3=center-focus
 		distances[i]=Vector2(delta.x,delta.z).length()
 		protected[i]=int(RenderQuality.wildlife_screen_protected(camera.unproject_position(center),screen,camera.size))
-	var pair:=RenderQuality.wildlife_swap_candidate(distances,protected,minimum,visible)
-	if pair.x>=0:RenderQuality.wildlife_swap_slots(mm,pair)
+	if can_swap:
+		var pair:=RenderQuality.wildlife_swap_candidate(distances,protected,minimum,visible)
+		if pair.x>=0:
+			RenderQuality.wildlife_swap_slots(mm,pair)
+			var old_distance:float=distances[pair.x]
+			distances[pair.x]=distances[pair.y]
+			distances[pair.y]=old_distance
+			var old_guard:int=protected[pair.x]
+			protected[pair.x]=protected[pair.y]
+			protected[pair.y]=old_guard
+	var activity:=RenderQuality.wildlife_visible_activity(distances,protected,visible)
+	update_woods_wildlife_mesh(batch,activity.x,activity.y>0.0)
 
 # Cached topology variants keep the same shader, transform buffer and seeds.
 func woods_wildlife_mesh(dragonfly:bool,lod:int)->ArrayMesh:
@@ -1486,21 +1500,13 @@ func woods_wildlife_mesh(dragonfly:bool,lod:int)->ArrayMesh:
 		cache[detail]=woods_dragonfly_mesh(detail) if dragonfly else woods_butterfly_mesh(detail)
 	return cache[detail]
 
-func update_woods_wildlife_mesh(batch:MultiMeshInstance3D,focus:Vector3,screen:Vector2)->void:
+func update_woods_wildlife_mesh(batch:MultiMeshInstance3D,nearest:float,protected:bool)->void:
 	var mm:MultiMesh=batch.multimesh
 	var dragonfly:bool=batch==woods_dragonflies
 	var cache:Dictionary=woods_dragonfly_lod_meshes if dragonfly else woods_butterfly_lod_meshes
 	var current:int=0
 	for key in cache:
 		if cache[key]==mm.mesh:current=int(key);break
-	var nearest:float=INF
-	var protected:bool=false
-	for i in range(mm.visible_instance_count):
-		var center:Vector3=batch.to_global(mm.get_instance_transform(i).origin)
-		var delta:Vector3=center-focus
-		nearest=minf(nearest,Vector2(delta.x,delta.z).length())
-		if RenderQuality.wildlife_screen_protected(camera.unproject_position(center),screen,camera.size):
-			protected=true;break
 	var lod:int=RenderQuality.wildlife_geometry_lod(world_adaptive_tier,current,nearest,protected)
 	if lod!=current:mm.mesh=woods_wildlife_mesh(dragonfly,lod)
 
