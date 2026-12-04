@@ -1,0 +1,28 @@
+name: Kindria Android benchmark evidence
+on:
+  push:
+    paths:
+      - 'my-forever-pet/godot-arcade/collect_whisperwood_android.py'
+      - 'my-forever-pet/godot-arcade/compare_whisperwood_bench.py'
+      - '.github/workflows/kindria-android-benchmark-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: my-forever-pet/godot-arcade
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile evidence scripts
+        run: python -m py_compile collect_whisperwood_android.py compare_whisperwood_bench.py
+      - name: Test capture parsers and atomic storage
+        run: python collect_whisperwood_android.py self-test
+      - name: Test comparator and session gate
+        run: python compare_whisperwood_bench.py --self-test
