@@ -1,0 +1,5 @@
+# A44.50.6 — fused wildlife proximity scan
+2026-12-04; feature/kindria-v27-1-validation. Source b9c5545db986b84fa912842d5413fdfafef7357b.
+A44.50.5: presentation regression passed on Godot 4.4.1 and 4.6, 41,510 checks each, 0 failures, six framebuffer scenarios per engine; integration passed; smoke cancelled. https://github.com/1993velezpadilla-source/Drag-mini/actions/runs/47348365550
+A44.50.6: 9b07948d769373a40aa861c5d74caffd0d895fe8 consolidates wildlife distance/projection reads and calculates LOD after optional exchange; 52cc895c951926f182ae5d39e4bd325fe19248bd supplies fail-closed aggregate; b9c5545db986b84fa912842d5413fdfafef7357b adds 448 combinations (896 comparisons plus 3 malformed inputs). Current shader clocks, animation and habitat floor unchanged. No measured GPU gain; readback-count reduction is theoretical and depends on visibility/protection. CI pending, see https://github.com/1993velezpadilla-source/Drag-mini/commit/b9c5545db986b84fa912842d5413fdfafef7357b/checks .
+Next: verify CI, assess per-species animation optimizations with actual visual parity; Android Kenney archive issue remains. No APK or new screenshots; adaptive mode still opt-in.
