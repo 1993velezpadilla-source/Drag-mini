@@ -42,11 +42,16 @@ jobs:
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_camera_pose.gd 2>&1 | tee /tmp/camera-regression.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/camera-regression.log; then exit 1; fi
           grep -E 'KINDRIA_CAMERA_REGRESSION frames=960 writes=[1-9][0-9]* skips=[1-9][0-9]* checks=1923 failures=0$' /tmp/camera-regression.log
+      - name: Install software OpenGL and virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri
       - name: Verify Native, 2K and 4K camera and touch mapping
         run: |
           set -euo pipefail
           G="/tmp/godot/Godot_v${{ matrix.godot }}-stable_linux.x86_64"
-          timeout 120s "$G" --headless --path my-forever-pet/godot-arcade --script res://test_world_render_quality.gd 2>&1 | tee /tmp/render-quality.log
+          # Headless uses dummy rendering storage; MultiMesh readback requires real GL.
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 120s xvfb-run -a -s "-screen 0 1280x1024x24" "$G" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --path my-forever-pet/godot-arcade --script res://test_world_render_quality.gd 2>&1 | tee /tmp/render-quality.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' /tmp/render-quality.log; then exit 1; fi
           grep -E 'KINDRIA_A44_17_RENDER checks=[1-9][0-9]* failures=0$' /tmp/render-quality.log
       - name: Compare actor traversal against legacy reference
