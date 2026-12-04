@@ -428,6 +428,38 @@ void fragment(){
 	ambient_builder.geometry.free()
 	ambient_builder.free()
 
+	# A44.51.7: isolate known renderer nodes, without changing ordinary runs.
+	var isolation:=Dungeon.new()
+	isolation.geometry=Node3D.new()
+	isolation.woods_butterflies=MultiMeshInstance3D.new()
+	isolation.woods_dragonflies=MultiMeshInstance3D.new()
+	isolation.woods_ambient=MultiMeshInstance3D.new()
+	isolation.woods_atmosphere_batch=MultiMeshInstance3D.new()
+	isolation.geometry.add_child(isolation.woods_butterflies)
+	isolation.geometry.add_child(isolation.woods_dragonflies)
+	isolation.geometry.add_child(isolation.woods_ambient)
+	isolation.geometry.add_child(isolation.woods_atmosphere_batch)
+	isolation.woods_bench_ablation="wildlife"
+	isolation.woods_bench_apply_ablation()
+	check(isolation.woods_butterflies.visible and isolation.woods_dragonflies.visible,"render isolation does not alter normal gameplay")
+	isolation.woods_bench_lab_tier=0
+	isolation.woods_bench_apply_ablation()
+	check(not isolation.woods_butterflies.visible and not isolation.woods_dragonflies.visible,"render isolation hides wildlife")
+	check(isolation.woods_ambient.visible and isolation.woods_atmosphere_batch.visible,"render isolation preserves unrelated air")
+	check(isolation.woods_bench_ablation_valid(),"render isolation validates hidden group")
+	isolation.woods_butterflies.show()
+	check(not isolation.woods_bench_ablation_valid(),"render isolation rejects changed visibility")
+	isolation.woods_bench_ablation="water_fx"
+	isolation.woods_bench_apply_ablation()
+	check(not isolation.woods_bench_ablation_valid(),"render isolation rejects absent group")
+	isolation.daylight_sun=DirectionalLight3D.new()
+	isolation.geometry.add_child(isolation.daylight_sun)
+	isolation.daylight_sun.shadow_enabled=true
+	isolation.woods_bench_ablation="sun_shadows"
+	isolation.woods_bench_apply_ablation()
+	check(not isolation.daylight_sun.shadow_enabled and isolation.woods_bench_ablation_valid(),"render isolation disables only sun shadow")
+	isolation.geometry.free()
+	isolation.free()
 	# A44.51.6: every timestamp interval is allocated exactly once.
 	for total in range(0,101):
 		for first in range(0,total+1,5):
