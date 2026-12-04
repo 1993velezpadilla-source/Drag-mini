@@ -55,9 +55,13 @@ def recover(src, out):
         name = f"texture_{i:02d}" + (".jpg" if source["mimeType"] == "image/jpeg" else ".png")
         (out / "textures" / name).write_bytes(data(source["bufferView"]))
         images.append({"uri": "../textures/" + name, "name": source["name"]})
+    mapping = json.loads((Path(__file__).parent / "component_map.json").read_text())
+    assert len(groups) == mapping["components"] == 86
+    assert len(groups[-1]) == mapping["additional_component"]["triangles"] == 3452
+    aliases = mapping["existing_runtime_aliases"]
     records = []
     for i, group in enumerate(groups):
-        name = f"component_{i:03d}"
+        name = aliases.get(str(i), f"component_{i:03d}")
         selected = faces[group]
         original, indices = np.unique(selected.reshape(-1), return_inverse=True)
         pos = positions[original].copy()
@@ -95,12 +99,12 @@ def recover(src, out):
         model_path = out/"models"/(name+".gltf")
         model_path.write_text(json.dumps(model))
         (out/"models"/(name+".bin")).write_bytes(payload)
-        records.append({"name":name,"triangles":len(group),"vertices":len(original),
+        records.append({"component_id":i,"name":name,"triangles":len(group),"vertices":len(original),
                         "source_min":lo.tolist(),"source_max":hi.tolist(),
                         "source_anchor":center.tolist(),"sha256":hashlib.sha256(payload).hexdigest()})
     assert sum(x["triangles"] for x in records) == len(faces)
     report = {"status":"COMPONENTS_RECOVERED_NOT_ART_APPROVED", "graph_components":count,
-              "exported_components":len(records),"triangles":len(faces),"models":records}
+              "exported_components":len(records),"primary_components":85,"additional_components":1,"triangles":len(faces),"models":records}
     (out/"recovery.json").write_text(json.dumps(report,indent=2))
     print("WHISPERWOOD_TRIANGLE_CONSERVATION_PASS",len(faces),"components",len(records))
     return report
