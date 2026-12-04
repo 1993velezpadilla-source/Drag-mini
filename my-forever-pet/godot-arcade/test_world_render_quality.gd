@@ -66,7 +66,7 @@ func verify()->void:
 						else:check(point.distance_to(reference[tile])<1.5,"logical projection stays stable")
 	# A44.46: exercise production policy and live viewport mapping at all tiers.
 	for base in [Vector2i(2160,3840),Vector2i(1440,2560),Vector2i(540,960),Vector2i(411,620)]:
-		var last:=base
+		var last:Vector2i=base
 		for tier in range(4):
 			var size:=Quality.adaptive_size(base,tier)
 			check(size.x<=last.x and size.y<=last.y,"adaptive quality never increases selected ceiling")
