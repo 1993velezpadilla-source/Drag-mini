@@ -108,6 +108,29 @@ func verify()->void:
 		check(sun.directional_shadow_blend_splits==(budget.z>0.0),"shadow blending applied")
 		previous_budget=budget
 	check(previous_budget==Vector4(32,4,1,2),"full lighting restored")
+	# A44.48: exercise all possible mist/shaft counts and pollen anchors.
+	for shafts in range(9):
+		for mist in range(9):
+			var groups:Array=[[],[]]
+			for i in range(shafts):groups[0].append(i)
+			for i in range(mist):groups[1].append(shafts+i)
+			var order:=Quality.air_interleave(groups)
+			check(order.size()==shafts+mist,"air order size")
+			var seen:Dictionary={}
+			for index in order:seen[index]=true
+			check(seen.size()==order.size(),"air order permutation")
+			var minimum:int=int(shafts>0)+int(mist>0)
+			var previous:int=order.size()
+			for tier in range(4):
+				var count:int=Quality.air_prefix_count(order.size(),minimum,tier)
+				check(count>=minimum and count<=previous,"bounded atmosphere prefix")
+				if shafts>0 and mist>0:
+					check(order[0]<shafts and order[1]>=shafts and count>=2,"both atmosphere types retained")
+				previous=count
+	for anchors in range(11):
+		for tier in range(4):
+			var count:int=Quality.air_prefix_count(anchors*5,anchors*3,tier)
+			check(count>=anchors*3 and count<=anchors*5,"three life categories at every anchor")
 	vp.free()
 	print("KINDRIA_A44_17_RENDER checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)
