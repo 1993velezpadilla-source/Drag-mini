@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "source": "hayuya-model-1796360415643.glb",
+  "size_bytes": 41643944,
+  "sha256": "50565dabb278fe405e2be71920906bb724775d6386b046517d85d696d7bec8b4",
+  "parts": [
+    {
+      "file": "part-000.bin",
+      "bytes": 20971520,
+      "sha256": "29663a9433839768f081b59f246002c9fc743ac1b41402fe770297f9ad41cf51"
+    },
+    {
+      "file": "part-001.bin",
+      "bytes": 20672424,
+      "sha256": "38c40e6e73e4bdad1a1391677b310b02a24ab213f88a01a24e15b74bb2b0baf6"
+    }
+  ],
+  "geometry": {
+    "mesh_count": 1,
+    "primitive_count": 1,
+    "vertices": 2706806,
+    "triangles": 4972822,
+    "compression": "EXT_meshopt_compression"
+  },
+  "textures": [
+    {
+      "role": "base_color",
+      "width": 4096,
+      "height": 4096,
+      "bytes": 6108076,
+      "sha256": "7405bca7dc1528f3dc8277d5ea67a9ffbc2b73815f9b95b3b97a89153f60fc38"
+    },
+    {
+      "role": "metallic_roughness",
+      "width": 4096,
+      "height": 4096,
+      "bytes": 2635566,
+      "sha256": "a2b92cfbecee3e8cb71958bae56b1402f4096e32f73c91c0a0f49c9eba9d9d9d"
+    },
+    {
+      "role": "normal",
+      "width": 4096,
+      "height": 4096,
+      "bytes": 4518899,
+      "sha256": "1b64346cb80b74e1e7d1b898cdda9d5f537e0c0bc106518850d426d0f867c361"
+    }
+  ],
+  "scope": "Whisperwood environment only; preserve Moxies, combat VFX, gameplay and other biomes",
+  "status": "SOURCE_BYTES_VERIFIED_LOCALLY; GITHUB_BINARY_TRANSFER_PENDING; ASSET_SEPARATION_NOT_CERTIFIED"
+}
