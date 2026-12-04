@@ -173,6 +173,43 @@ func verify()->void:
 		check(segments.x>=8 and segments.y>=4,"minimum rounded silhouette")
 		previous_triangles=triangles
 	check(previous_triangles<full_triangles,"reduced droplet geometry")
+	# A44.50: all four habitat populations, including rejected/empty hosts.
+	for a in range(4):
+		for b in range(4):
+			for c in range(4):
+				for e in range(4):
+					var groups:Array=[[],[],[],[]]
+					var lengths:Array[int]=[a,b,c,e]
+					for host in range(4):
+						for i in range(lengths[host]):groups[host].append(host*3+i)
+					var order:=Quality.air_interleave(groups)
+					var minimum:int=Quality.wildlife_minimum(groups)
+					var previous:int=order.size()
+					check(order.size()==a+b+c+e,"wildlife complete population")
+					check(minimum==int(a>0)+int(b>0)+int(c>0)+int(e>0),"wildlife occupied habitats")
+					for tier in range(4):
+						var count:int=Quality.wildlife_prefix_count(order.size(),minimum,tier)
+						check(count>=minimum and count<=previous,"wildlife monotonic prefix")
+						var seen:Dictionary={}
+						for i in range(count):seen[int(order[i]/3)]=true
+						check(seen.size()==minimum,"wildlife every occupied habitat represented")
+						if tier==0:check(count==order.size(),"wildlife full quality")
+						previous=count
+	var wildlife_mm:=MultiMesh.new()
+	wildlife_mm.transform_format=MultiMesh.TRANSFORM_3D
+	wildlife_mm.use_custom_data=true
+	wildlife_mm.mesh=BoxMesh.new()
+	wildlife_mm.instance_count=12
+	for i in range(12):
+		wildlife_mm.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(i,0,0)))
+		wildlife_mm.set_instance_custom_data(i,Color(float(i)/12.0,.5,.25,1.0))
+	for tier in [0,1,2,3,2,1,0]:
+		wildlife_mm.visible_instance_count=Quality.wildlife_prefix_count(12,4,tier)
+		check(wildlife_mm.visible_instance_count==Quality.wildlife_prefix_count(12,4,tier),"wildlife actual visible count")
+		check(wildlife_mm.instance_count==12,"wildlife allocation retained")
+		for i in range(12):
+			check(wildlife_mm.get_instance_transform(i).origin.is_equal_approx(Vector3(i,0,0)),"wildlife position retained")
+			check(is_equal_approx(wildlife_mm.get_instance_custom_data(i).r,float(i)/12.0),"wildlife phase retained")
 	vp.free()
 	print("KINDRIA_A44_17_RENDER checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)

@@ -100,3 +100,16 @@ static func spray_mesh_segments(tier:int)->Vector2i:
 		0,1:return Vector2i(12,6)
 		2:return Vector2i(10,5)
 		_:return Vector2i(8,4)
+
+# A44.50: first accepted insect at every habitat survives all tiers.
+# Additional insects are allocated in deterministic habitat rounds.
+static func wildlife_minimum(groups:Array)->int:
+	var minimum:int=0
+	for group in groups:
+		if not group.is_empty():minimum+=1
+	return minimum
+
+static func wildlife_prefix_count(total:int,minimum:int,tier:int)->int:
+	if total<=0:return 0
+	var factors:Array[float]=[1.0,.85,.65,.50]
+	return clampi(maxi(minimum,ceili(float(total)*factors[clampi(tier,0,3)])),0,total)

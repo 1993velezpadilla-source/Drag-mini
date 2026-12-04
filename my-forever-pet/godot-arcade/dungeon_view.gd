@@ -524,6 +524,9 @@ var woods_dragonflies:MultiMeshInstance3D
 var woods_dragonfly_material:ShaderMaterial
 var woods_butterflies:MultiMeshInstance3D
 var woods_butterfly_material:ShaderMaterial
+var woods_wildlife_budget_tier:int=-1
+var woods_butterfly_minimum:int=0
+var woods_dragonfly_minimum:int=0
 const WOODS_ATMOSPHERE_CAP:int=8
 var woods_atmosphere_batch:MultiMeshInstance3D
 var woods_atmosphere_material:ShaderMaterial
@@ -1362,6 +1365,7 @@ func apply_world_render_quality()->void:
 	apply_woods_lighting_budget()
 	apply_woods_air_budget()
 	apply_woods_water_budget()
+	apply_woods_wildlife_budget()
 
 # A44.47: change shadow coverage only at tier boundaries; never
 # modify sun/moon color, daylight energy, water materials or combat lights.
@@ -1419,6 +1423,25 @@ func apply_woods_water_budget()->void:
 			if mm.mesh!=mesh_value:mm.mesh=mesh_value
 		mm.visible_instance_count=spray_slots
 	if world_adaptive_enabled:print("KINDRIA_A44_49_WATER tier=",tier," cascade_slots=",cascade_slots," spray=",spray_slots)
+
+# A44.50: keep one validated insect per occupied habitat before adding
+# secondary insects. Instance transforms and shader phase stay unchanged.
+func apply_woods_wildlife_budget()->void:
+	if region!=0:return
+	var tier:int=world_adaptive_tier if world_adaptive_enabled else 0
+	if tier==woods_wildlife_budget_tier:return
+	woods_wildlife_budget_tier=tier
+	var butterflies:int=0
+	var dragonflies:int=0
+	if is_instance_valid(woods_butterflies) and woods_butterflies.multimesh!=null:
+		var mm:MultiMesh=woods_butterflies.multimesh
+		butterflies=RenderQuality.wildlife_prefix_count(mm.instance_count,woods_butterfly_minimum,tier)
+		mm.visible_instance_count=butterflies
+	if is_instance_valid(woods_dragonflies) and woods_dragonflies.multimesh!=null:
+		var mm:MultiMesh=woods_dragonflies.multimesh
+		dragonflies=RenderQuality.wildlife_prefix_count(mm.instance_count,woods_dragonfly_minimum,tier)
+		mm.visible_instance_count=dragonflies
+	if world_adaptive_enabled:print("KINDRIA_A44_50_WILDLIFE tier=",tier," butterflies=",butterflies," dragonflies=",dragonflies)
 
 func reset_world_adaptive()->void:
 	world_adaptive_enabled=region==0 and OS.is_debug_build() and DisplayServer.get_name()!="headless" and (OS.get_environment("KINDRIA_ADAPTIVE_WORLD")=="1" or "--kindria-adaptive-world" in OS.get_cmdline_user_args())
@@ -3996,6 +4019,9 @@ func clear_cascade_ambience()->void:
 	woods_dragonfly_material=null
 	woods_butterflies=null
 	woods_butterfly_material=null
+	woods_wildlife_budget_tier=-1
+	woods_butterfly_minimum=0
+	woods_dragonfly_minimum=0
 	woods_ambient=null
 	woods_ambient_material=null
 	woods_atmosphere_batch=null
@@ -4157,6 +4183,8 @@ func build_woods_grounded_air(low:Vector2i,width:int,depth:int,heights:PackedFlo
 		if spaced:anchors.append(center)
 	build_woods_ambient(anchors,ecology)
 	build_woods_butterflies(anchors)
+	woods_wildlife_budget_tier=-1
+	apply_woods_wildlife_budget()
 	build_woods_atmosphere(low,width,depth,heights,ecology)
 	woods_air_budget_tier=-1
 	apply_woods_air_budget()
@@ -6624,7 +6652,10 @@ func build_woods_butterflies(anchors:Array[Vector3])->void:
 	if region!=0 or anchors.is_empty() or not is_instance_valid(geometry):return
 	var transforms:Array[Transform3D]=[]
 	var seeds:Array[Color]=[]
+	var groups:Array=[]
 	for i in range(anchors.size()):
+		var group:Array[int]=[]
+		groups.append(group)
 		var anchor:Vector3=anchors[i]
 		for j in range(2):
 			var phase:float=float(i*2+j)*2.399963
@@ -6632,6 +6663,7 @@ func build_woods_butterflies(anchors:Array[Vector3])->void:
 			# Conservative swept bounds include rotation, wings and orbit.
 			var bounds:=AABB(center-Vector3(.65,.32,.65),Vector3(1.30,.64,1.30))
 			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+			group.append(transforms.size())
 			transforms.append(Transform3D(Basis(Vector3.UP,phase),center))
 			seeds.append(Color(float(posmod(i*37+j*17,97))/97.0,float(posmod(i+j,3))*.5,.8+.2*float(j),1.0))
 	if transforms.is_empty():return
@@ -6680,9 +6712,15 @@ void fragment(){
 	mm.use_custom_data=true
 	mm.mesh=woods_butterfly_mesh()
 	mm.instance_count=transforms.size()
-	for i in range(transforms.size()):
-		mm.set_instance_transform(i,transforms[i])
-		mm.set_instance_custom_data(i,seeds[i])
+	woods_butterfly_minimum=RenderQuality.wildlife_minimum(groups)
+	var order:=PackedInt32Array()
+	if world_adaptive_enabled:order=RenderQuality.air_interleave(groups)
+	else:
+		for i in range(transforms.size()):order.append(i)
+	for slot in range(order.size()):
+		var i:int=order[slot]
+		mm.set_instance_transform(slot,transforms[i])
+		mm.set_instance_custom_data(slot,seeds[i])
 	woods_butterflies=MultiMeshInstance3D.new()
 	woods_butterflies.name="WhisperwoodButterflies"
 	woods_butterflies.multimesh=mm
@@ -6730,7 +6768,10 @@ func woods_dragonfly_mesh()->ArrayMesh:
 func build_woods_dragonflies()->void:
 	var placements:Array[Transform3D]=[]
 	var seeds:Array[Color]=[]
+	var groups:Array=[]
 	for host in woods_water_hosts:
+		var group:Array[int]=[]
+		groups.append(group)
 		var faces:=woods_water_pool_faces(host)
 		if faces.is_empty():continue
 		var placement:Transform3D=host.placement
@@ -6744,6 +6785,7 @@ func build_woods_dragonflies()->void:
 			# Bound the entire animated orbit, including wings and body.
 			var bounds:=AABB(center-Vector3(.57,.20,.57),Vector3(1.14,.40,1.14))
 			if not scenery_clear_of_floor(bounds) or obscures_vista_or_room(bounds):continue
+			group.append(placements.size())
 			placements.append(Transform3D(Basis(Vector3.UP,angle),center))
 			seeds.append(Color(float(posmod(placements.size()*37,97))/97.0,.78+.11*float(j),0,1))
 	if placements.is_empty():return
@@ -6789,9 +6831,15 @@ void fragment(){
 	mm.use_custom_data=true
 	mm.mesh=woods_dragonfly_mesh()
 	mm.instance_count=placements.size()
-	for i in range(placements.size()):
-		mm.set_instance_transform(i,placements[i])
-		mm.set_instance_custom_data(i,seeds[i])
+	woods_dragonfly_minimum=RenderQuality.wildlife_minimum(groups)
+	var order:=PackedInt32Array()
+	if world_adaptive_enabled:order=RenderQuality.air_interleave(groups)
+	else:
+		for i in range(placements.size()):order.append(i)
+	for slot in range(order.size()):
+		var i:int=order[slot]
+		mm.set_instance_transform(slot,placements[i])
+		mm.set_instance_custom_data(slot,seeds[i])
 	woods_dragonflies=MultiMeshInstance3D.new()
 	woods_dragonflies.name="WhisperwoodDragonflies"
 	woods_dragonflies.multimesh=mm
