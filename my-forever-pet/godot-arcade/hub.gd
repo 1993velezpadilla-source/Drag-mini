@@ -978,6 +978,11 @@ func build_habitat():
 	var roam=button(hero,"EXPLORE OPEN TERRITORY",func():open_active_field(r,false,true))
 	roam.custom_minimum_size.y=52;roam.disabled=go.disabled
 	if not hunt_message.is_empty():label(hero,hunt_message,15).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	if OS.is_debug_build() and r==0:
+		var bench=panel(actions)
+		label(bench,"DEV · stationary performance lab",15)
+		for tier in range(4):
+			button(bench,["Ultra","High","Balanced","Performance"][tier],func():open_woods_benchmark(tier))
 	var options=row(actions)
 	button(options,"Local survey",func():open_field_options(r,false)).custom_minimum_size.y=50
 	button(options,"Sanctuaries",func():open_field_options(r,true)).custom_minimum_size.y=50
@@ -990,6 +995,17 @@ func open_field_options(r:int,sanctuaries:bool):
 	if sanctuaries:sanctuary_cards(actions,r)
 	else:field_contract(actions,r)
 	swipe_children(actions);section_scroll.scroll_vertical=0
+func open_woods_benchmark(tier:int)->void:
+	if not OS.is_debug_build() or tier not in [0,1,2,3]:return
+	var field=preload("res://dungeon_view.gd").new()
+	add_child(field);field.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	field.setup(0,0,0,false,false,0,0,{},true,tier)
+	live_stage.hide()
+	# Isolated scene: no field_begin, field_finish or economy writes.
+	field.canceled.connect(func():field.hide();field.queue_free();live_stage.show();select.call_deferred("Habitat"))
+	field.ended.connect(func(_success:bool,_completed:int,_elapsed:float):
+		field.hide();field.queue_free();live_stage.show();select.call_deferred("Habitat"))
+
 func open_active_field(r:int,patrol:bool,legacy:bool=false):
 	var session:Dictionary=store.field_begin(r,patrol,not legacy)
 	if session.is_empty():hunt_message="Cannot explore right now. Check energy and rank.";select("Habitat");return
