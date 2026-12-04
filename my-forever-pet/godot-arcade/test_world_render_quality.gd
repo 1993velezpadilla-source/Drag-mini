@@ -428,6 +428,17 @@ void fragment(){
 	ambient_builder.geometry.free()
 	ambient_builder.free()
 
+	# A44.51.3: retain bounded complete history across dungeon instances.
+	var marker:String="KINDRIA_A44_45_RENDER_BENCH "
+	var history:String=""
+	for i in range(60):
+		history=Dungeon.woods_bench_history_lines(history,marker+str(i))
+	var history_lines:=history.split("\n",false)
+	check(history_lines.size()==48,"benchmark history bounded")
+	check(history_lines[0]==marker+"12" and history_lines[-1]==marker+"59","benchmark history keeps latest runs")
+	check(Dungeon.woods_bench_history_lines(history,marker+"59")==history,"benchmark history duplicate line ignored")
+	check(Dungeon.woods_bench_history_lines("garbage\n"+history,"invalid")==history,"benchmark history rejects unrelated lines")
+	check(Dungeon.woods_bench_history_lines(history,marker+"x".repeat(16385))==history,"benchmark history rejects oversized report")
 	# A44.51: explicitly selected benchmark tier; no coercion of malformed input.
 	for tier in range(4):
 		check(Dungeon.woods_bench_parse_tier(str(tier))==tier,"benchmark accepts exact tier")
