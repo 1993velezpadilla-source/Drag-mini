@@ -122,6 +122,8 @@ var woods_bench_start_cell:Vector2i
 var woods_bench_quality:int=0
 const WOODS_BENCH_SEED:int=440514
 var woods_bench_lab_tier:int=-1
+var woods_bench_camera_route:bool=false
+var woods_bench_route:Array[Vector2i]=[]
 var woods_bench_fixed_tier:int=-1
 var woods_bench_next_tier:int=-1
 var woods_bench_floor_tier:int=-1
@@ -616,12 +618,14 @@ func save_layout_history()->void:
 	var error:int=Rules.write_layout_history(LAYOUT_HISTORY_PATH,run.recent_layouts,run.recent_shapes)
 	if error!=OK:push_warning("Kindria layout history save failed: %d"%error)
 
-func setup(r:int,id:int,step:int,finale:bool,patrol:bool,seed_id:int,companion:int,training:Dictionary={},intro_woods:bool=false,benchmark_lab_tier:int=-1):
+func setup(r:int,id:int,step:int,finale:bool,patrol:bool,seed_id:int,companion:int,training:Dictionary={},intro_woods:bool=false,benchmark_lab_tier:int=-1,benchmark_camera_route:bool=false):
 	woods_bench_lab_tier=benchmark_lab_tier if OS.is_debug_build() and r==0 and benchmark_lab_tier in [0,1,2,3] else -1
 	fx_diag_enabled="--kindria-diagnostics" in OS.get_cmdline_user_args() or FileAccess.file_exists("user://kindria-diagnostics.enabled")
 	region=r;companion_id=0
 	if woods_bench_lab_tier<0:load_layout_history()
 	run.setup(r,id,step,finale,patrol,WOODS_BENCH_SEED if woods_bench_lab_tier>=0 else seed_id,0,intro_woods)
+	woods_bench_camera_route=woods_bench_lab_tier>=0 and benchmark_camera_route
+	if woods_bench_camera_route:woods_bench_route=woods_bench_make_route(run.cells,run.player)
 	if not training.is_empty():run.configure_training(training)
 	hp_previous=run.hp
 	palette=[ [Color("#37574b"),Color("#58775a"),Color("#17392f"),Color("#f4c77b")], [Color("#244c64"),Color("#39748a"),Color("#123449"),Color("#7ce8e4")], [Color("#414264"),Color("#62678b"),Color("#282c50"),Color("#dbb8ff")] ][r]
@@ -3480,6 +3484,43 @@ func woods_bench_save_history(report:String)->void:
 	if file!=null:file.store_string(updated+"\n")
 	else:print("KINDRIA_A44_51_HISTORY_SAVE_FAILED")
 
+# A44.51.5: fixed six-tile BFS route, then return along the same path.
+# Stable cardinal order makes the path independent of dictionary insertion.
+static func woods_bench_make_route(cells:Dictionary,start:Vector2i)->Array[Vector2i]:
+	var result:Array[Vector2i]=[]
+	if not cells.has(start):return result
+	var queue:Array[Vector2i]=[start]
+	var parent:Dictionary={start:start}
+	var distance:Dictionary={start:0}
+	var cursor:int=0
+	while cursor<queue.size():
+		var cell:Vector2i=queue[cursor]
+		cursor+=1
+		if int(distance[cell])==6:
+			result.append(cell)
+			while cell!=start:
+				cell=parent[cell]
+				result.push_front(cell)
+			for i in range(5,-1,-1):result.append(result[i])
+			return result
+		for direction in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]:
+			var next:Vector2i=cell+direction
+			if cells.has(next) and not parent.has(next):
+				parent[next]=cell
+				distance[next]=int(distance[cell])+1
+				queue.append(next)
+	return result
+
+static func woods_bench_route_focus(route:Array[Vector2i],frame:int)->Vector3:
+	if route.size()!=13:return Vector3.ZERO
+	var step:float=float(clampi(frame,0,600))/50.0
+	var index:int=mini(11,floori(step))
+	var a:Vector2i=route[index]
+	var b:Vector2i=route[index+1]
+	var blend:float=smoothstep(0.0,1.0,step-float(index))
+	var point:Vector2=Vector2(a).lerp(Vector2(b),blend)*1.4
+	return Vector3(point.x,.18,point.y-.48)
+
 func woods_bench_reset()->void:
 	woods_bench_active=region==0 and OS.is_debug_build() and (OS.get_environment("KINDRIA_RENDER_BENCH")=="1" or "--kindria-render-bench" in OS.get_cmdline_user_args() or woods_bench_floor_tier>=0)
 	woods_bench_warmup=120
@@ -3511,7 +3552,11 @@ func woods_bench_sample(focus:Vector3,exterior_usec:int=0)->void:
 		woods_bench_active=false
 		print("KINDRIA_A44_45_BENCH_REJECT reason=headless")
 		return
-	# The isolated laboratory is a stationary scenario; actions invalidate it.
+	if woods_bench_camera_route and woods_bench_route.size()!=13:
+		woods_bench_active=false
+		print("KINDRIA_A44_51_BENCH_REJECT reason=missing_camera_route")
+		return
+	# Both isolated laboratory scenarios reject gameplay actions.
 	if woods_bench_lab_tier>=0 and (run.turns!=0 or run.floor_number!=1):
 		woods_bench_active=false
 		print("KINDRIA_A44_51_BENCH_REJECT reason=lab_gameplay_action")
@@ -3554,7 +3599,11 @@ func woods_bench_sample(focus:Vector3,exterior_usec:int=0)->void:
 	var report:Dictionary={"schema":1,"os":OS.get_name(),"engine":Engine.get_version_info().string,"renderer":RenderingServer.get_current_rendering_method(),"driver":RenderingServer.get_current_rendering_driver_name(),"gpu":RenderingServer.get_video_adapter_name(),"vsync":DisplayServer.window_get_vsync_mode(),"max_fps":Engine.max_fps,"seed":run.seed_value,"art_seed":landscape_seed(),"floor":run.floor_number,"width":woods_bench_size.x,"height":woods_bench_size.y,"quality":woods_bench_quality,"msaa":viewport.msaa_3d,"premium_instances":woods_premium_admitted,"premium_triangles":woods_premium_triangles,"lod_pairs":woods_premium_lod_pairs.size(),"lod_switches":woods_premium_lod_switches,"start_cell":[woods_bench_start_cell.x,woods_bench_start_cell.y],"end_cell":[run.player.x,run.player.y],"camera_travel":woods_bench_travel,"frame_intervals":stats,"mean_fps":1000000.0/float(stats.mean_usec),"viewport_visible_draws":woods_bench_count_stats(woods_bench_draws),"viewport_visible_primitives":woods_bench_count_stats(woods_bench_primitives),"sampled_peak_video_bytes":woods_bench_peak_video,"sampled_peak_texture_bytes":woods_bench_peak_texture,"floor_build_usec":floor_build_usec}
 	report["schema"]=2
 	report["fixed_adaptive_tier"]=woods_bench_fixed_tier
-	report["scenario"]="woods_stationary_v1" if woods_bench_lab_tier>=0 else "manual"
+	report["scenario"]=("woods_camera_route_v1" if woods_bench_camera_route else "woods_stationary_v1") if woods_bench_lab_tier>=0 else "manual"
+	if woods_bench_camera_route:
+		var route_cells:Array=[]
+		for cell in woods_bench_route:route_cells.append([cell.x,cell.y])
+		report["camera_route_cells"]=route_cells
 	report["layout_signature"]=run.layout_signature
 	report["daylight_hour"]=daylight_last_sample
 	report["run_id"]="%s-%d"%[str(Time.get_unix_time_from_system()),Time.get_ticks_usec()]
@@ -26264,9 +26313,13 @@ func _process(dt:float):
 		apply_enemy_body_transform(companion_shadow,shadow_sample.position,shadow_sample.scale,pet_pose.visible and not is_instance_valid(disguise_actor))
 	update_form_effect(dt,pose)
 	var focus=pet.position+Vector3(0,.18,-.48)
+	if woods_bench_active and woods_bench_camera_route and woods_bench_route.size()==13:
+		var route_frame:int=0 if woods_bench_warmup>0 or woods_bench_last_usec==0 else woods_bench_intervals.size()+1
+		focus=woods_bench_route_focus(woods_bench_route,route_frame)
 	# The prior floor-build-only shake never reached the actual render loop.
 	var shake:float=minf(fx_ground_shake,.10)
 	var contact_shift:Vector3=fx_contact_camera*contact_camera_sample(fx_contact_camera_age/.18)
+	if woods_bench_active and woods_bench_camera_route:shake=0.0;contact_shift=Vector3.ZERO
 	update_dungeon_camera(focus,shake,contact_shift)
 	woods_premium_lod_update(focus,dt)
 	woods_premium_memory_sample(dt)
