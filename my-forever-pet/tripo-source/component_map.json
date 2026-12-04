@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "source_sha256": "50565dabb278fe405e2be71920906bb724775d6386b046517d85d696d7bec8b4",
+  "source_triangles": 4972822,
+  "components": 86,
+  "primary_components": 85,
+  "additional_component": {
+    "id": 85,
+    "triangles": 3452
+  },
+  "id_order": "descending triangle count; tie breaks by first source triangle index",
+  "families": {
+    "trees": [
+      0,
+      1,
+      2,
+      3,
+      7
+    ],
+    "walls_arches": [
+      4,
+      6,
+      8,
+      9,
+      10,
+      11,
+      27,
+      32
+    ],
+    "waterfalls": [
+      12,
+      13,
+      17,
+      22
+    ],
+    "terrain_tiles": [
+      16,
+      18,
+      19,
+      23,
+      24,
+      25,
+      26,
+      30,
+      31
+    ],
+    "plants": [
+      14,
+      21,
+      28,
+      29,
+      33,
+      34,
+      39,
+      41,
+      48,
+      52,
+      84
+    ],
+    "shrubs": [
+      53
+    ],
+    "flower_clusters": [
+      15,
+      35,
+      37,
+      42,
+      44,
+      45,
+      46,
+      47,
+      54,
+      55,
+      62,
+      63,
+      64
+    ],
+    "hanging_vegetation": [
+      20,
+      36,
+      40,
+      50,
+      67,
+      73,
+      79
+    ],
+    "roots_logs": [
+      5,
+      38,
+      43,
+      49,
+      51,
+      65,
+      66
+    ],
+    "mushrooms": [
+      56,
+      57,
+      58,
+      59,
+      60,
+      68
+    ],
+    "stumps": [
+      61,
+      71,
+      74,
+      78,
+      83
+    ],
+    "rocks": [
+      69,
+      70,
+      72,
+      75,
+      76,
+      77,
+      80,
+      81,
+      82
+    ],
+    "additional": [
+      85
+    ]
+  },
+  "existing_runtime_aliases": {
+    "0": "tree_01_oak_a",
+    "9": "wall_02_moss_flowers",
+    "14": "plant_04_fern_a",
+    "22": "waterfall_01_single_a",
+    "41": "plant_01_broadleaf_a",
+    "53": "plant_09_round_shrub",
+    "69": "rock_03_flat"
+  },
+  "status": "LOCAL_GEOMETRY_AND_TRIMESH_IMPORT_PASS; VISUAL_FAMILY_MAPPING_CANDIDATE; NOT_GODOT_RUNTIME_CERTIFIED",
+  "notes": "Families are based on an orthographic albedo projection of recovered source geometry. Aliases identify seven existing runtime paths. All other components retain numeric IDs. No legacy assets or procedural replacements included. Do not activate until actual Godot import and placement gates pass."
+}
