@@ -66,6 +66,7 @@ var woods_air_anchor_count:int=0
 var woods_air_type_count:int=0
 var woods_water_budget_tier:int=-1
 var woods_spray_minimum:int=0
+var woods_spray_lod_meshes:Dictionary={}
 var woods_cascade_count:int=0
 const RenderQuality=preload("res://world_render_quality.gd")
 var camera:Camera3D
@@ -1412,6 +1413,10 @@ func apply_woods_water_budget()->void:
 	if is_instance_valid(woods_spray) and woods_spray.multimesh!=null:
 		var mm:MultiMesh=woods_spray.multimesh
 		spray_slots=RenderQuality.air_prefix_count(mm.instance_count,woods_spray_minimum,tier)
+		var segments:=RenderQuality.spray_mesh_segments(tier)
+		if woods_spray_lod_meshes.has(segments):
+			var mesh_value:Mesh=woods_spray_lod_meshes[segments]
+			if mm.mesh!=mesh_value:mm.mesh=mesh_value
 		mm.visible_instance_count=spray_slots
 	if world_adaptive_enabled:print("KINDRIA_A44_49_WATER tier=",tier," cascade_slots=",cascade_slots," spray=",spray_slots)
 
@@ -6440,6 +6445,15 @@ func append_woods_spray(faces:PackedVector3Array,placement:Transform3D,transform
 		# Custom data: phase, distance, apex rise, normalized endpoint elevation.
 		seeds.append(Color(float(posmod(j*37+transforms.size()*13,97))/97.0,distance,rise,(delta.y+.14)/.28))
 
+# Reuse three immutable sphere meshes across pools and floor transitions.
+func woods_spray_lod_mesh(segments:Vector2i)->SphereMesh:
+	if not woods_spray_lod_meshes.has(segments):
+		var droplet:=SphereMesh.new()
+		droplet.radius=.016;droplet.height=.032
+		droplet.radial_segments=segments.x;droplet.rings=segments.y
+		woods_spray_lod_meshes[segments]=droplet
+	return woods_spray_lod_meshes[segments]
+
 func build_woods_spray(transforms:Array[Transform3D],seeds:Array[Color])->void:
 	if transforms.is_empty():return
 	var shader:=Shader.new()
@@ -6468,8 +6482,13 @@ void fragment(){
 	woods_spray_material=ShaderMaterial.new()
 	woods_spray_material.shader=shader
 	woods_spray_material.set_shader_parameter("forest_air",woods_atmosphere)
-	var droplet:=SphereMesh.new()
-	droplet.radius=.016;droplet.height=.032;droplet.radial_segments=12;droplet.rings=6
+	var droplet:=woods_spray_lod_mesh(RenderQuality.spray_mesh_segments(0))
+	if world_adaptive_enabled:
+		for tier in [2,3]:
+			# Force surface creation before the render loop; no new resource
+			# or mesh construction is required at a quality transition.
+			var warm_mesh:=woods_spray_lod_mesh(RenderQuality.spray_mesh_segments(tier))
+			warm_mesh.get_rid()
 	var mm:=MultiMesh.new()
 	mm.transform_format=MultiMesh.TRANSFORM_3D
 	mm.use_custom_data=true
