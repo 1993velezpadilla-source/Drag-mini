@@ -786,6 +786,9 @@ func lab_settings_overlay()->void:
 				report_text=FileAccess.get_file_as_string("user://whisperwood-benchmark-last.log").strip_edges()
 			if not report_text.is_empty():DisplayServer.clipboard_set(report_text))
 		copy_report.tooltip_text="Copies latest completed run, including a prior dungeon."
+		lab_button(stack,"Copy benchmark history",func():
+			var history:String=woods_bench_read_history()
+			if not history.is_empty():DisplayServer.clipboard_set(history))
 	label(stack,"Moxie controls",14,hud_accent_color())
 	var strike_choice:=OptionButton.new();stack.add_child(strike_choice)
 	strike_choice.add_item("Strike · On panel",0);strike_choice.add_item("Strike · Floating bubble",1)
@@ -3450,6 +3453,30 @@ func woods_premium_memory_sample(dt:float)->void:
 static func woods_bench_parse_tier(value:String)->int:
 	return int(value) if value in ["0","1","2","3"] else -1
 
+# A44.51.3: bounded persistent collection of distinct completed windows.
+const WOODS_BENCH_HISTORY_PATH:String="user://whisperwood-benchmark-history.log"
+const WOODS_BENCH_HISTORY_LIMIT:int=48
+static func woods_bench_history_lines(history:String,new_report:String)->String:
+	var lines:=PackedStringArray()
+	for line in history.split("\n",false):
+		if line.begins_with("KINDRIA_A44_45_RENDER_BENCH ") and line.length()<=16384:lines.append(line)
+	if not new_report.is_empty() and new_report.begins_with("KINDRIA_A44_45_RENDER_BENCH ") and new_report.length()<=16384 and not lines.has(new_report):
+		lines.append(new_report)
+	while lines.size()>WOODS_BENCH_HISTORY_LIMIT:lines.remove_at(0)
+	return "\n".join(lines)
+
+func woods_bench_read_history()->String:
+	if not FileAccess.file_exists(WOODS_BENCH_HISTORY_PATH):return ""
+	var file:=FileAccess.open(WOODS_BENCH_HISTORY_PATH,FileAccess.READ)
+	if file==null or file.get_length()>1048576:return ""
+	return woods_bench_history_lines(file.get_as_text(),"")
+
+func woods_bench_save_history(report:String)->void:
+	var updated:String=woods_bench_history_lines(woods_bench_read_history(),report)
+	var file:=FileAccess.open(WOODS_BENCH_HISTORY_PATH,FileAccess.WRITE)
+	if file!=null:file.store_string(updated+"\n")
+	else:print("KINDRIA_A44_51_HISTORY_SAVE_FAILED")
+
 func woods_bench_reset()->void:
 	woods_bench_active=region==0 and OS.is_debug_build() and (OS.get_environment("KINDRIA_RENDER_BENCH")=="1" or "--kindria-render-bench" in OS.get_cmdline_user_args() or woods_bench_floor_tier>=0)
 	woods_bench_warmup=120
@@ -3526,6 +3553,7 @@ func woods_bench_sample(focus:Vector3,exterior_usec:int=0)->void:
 	print(woods_bench_last_report)
 	var saved_report:=FileAccess.open("user://whisperwood-benchmark-last.log",FileAccess.WRITE)
 	if saved_report!=null:saved_report.store_line(woods_bench_last_report)
+	woods_bench_save_history(woods_bench_last_report)
 	# Optional local screenshot, after the measurement so readback is not timed.
 	if OS.get_environment("KINDRIA_RENDER_CAPTURE")=="1":
 		var image:=viewport.get_texture().get_image()
