@@ -156,6 +156,23 @@ func verify()->void:
 				for i in range(mist):slots[4*vistas+i*vistas+v]=true
 			check(slots.size()==vistas*(4+mist),"all foam and chosen mist rounds")
 			for i in range(vistas*(4+mist)):check(slots.has(i),"contiguous cascade prefix")
+	# A44.49.5: generate actual SphereMesh arrays and compare topology.
+	var previous_triangles:int=2147483647
+	var full_triangles:int=0
+	for tier in [0,1,2,3]:
+		var segments:=Quality.spray_mesh_segments(tier)
+		var droplet:=SphereMesh.new()
+		droplet.radius=.016;droplet.height=.032
+		droplet.radial_segments=segments.x;droplet.rings=segments.y
+		var arrays:Array=droplet.get_mesh_arrays()
+		var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+		var triangles:int=int(indices.size()/3)
+		if tier==0:full_triangles=triangles
+		check(triangles>0 and triangles<=previous_triangles,"spray geometry monotonically decreases")
+		check(is_equal_approx(droplet.radius,.016) and is_equal_approx(droplet.height,.032),"droplet dimensions preserved")
+		check(segments.x>=8 and segments.y>=4,"minimum rounded silhouette")
+		previous_triangles=triangles
+	check(previous_triangles<full_triangles,"reduced droplet geometry")
 	vp.free()
 	print("KINDRIA_A44_17_RENDER checks=",checks," failures=",failures.size())
 	for failure in failures:push_error(failure)
