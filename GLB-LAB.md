@@ -1,1 +1,2 @@
-HAYUYA 0.6: EXECUTE LAB launches the isolated offline fixture and runs the supplied GLB Hook V2 using WebView.evaluateJavascript. In the lab, EXECUTE is also a manual button. The hook is not injected into third-party pages. CAPTURE MODEL and DOWNLOAD GLB activate after successful execution. The latest supplied guard __GLB_HOOK_V2__ is used; repeated execution is tested. The bundled hook retains the previously normalized formatting. Android runtime remains to be tested.
+# Offline GLB lab
+EXECUTE installs the bundled hook in a network-blocked fixture using WebView.evaluateJavascript. CAPTURE MODEL inspects the app-owned sample. The hook and adapter scripts remain available as source, with no native download button. No third-party injection.

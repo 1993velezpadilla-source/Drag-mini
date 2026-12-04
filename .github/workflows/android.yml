@@ -1,4 +1,4 @@
-name: HAYUYA Android prototype
+name: HAYUYA Browser Android
 on:
   push:
     branches: [hayuya-browser-v0.1]
@@ -50,7 +50,7 @@ jobs:
           metadata=$("$sdk/build-tools/35.0.0/aapt" dump badging "$apk")
           printf '%s\n' "$metadata" | grep '^package:'
           printf '%s\n' "$metadata" | grep -F "name='com.hayuya.browser'"
-          printf '%s\n' "$metadata" | grep -F "versionCode='10' versionName='0.10'"
+          printf '%s\n' "$metadata" | grep -F "versionCode='11' versionName='0.11'"
       - uses: actions/upload-artifact@v4
         with:
           name: hayuya-debug-apk

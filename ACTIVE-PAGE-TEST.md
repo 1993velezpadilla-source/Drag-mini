@@ -1,2 +1,2 @@
-# HAYUYA 0.10
-Menu > Active page JS test loads an app-owned inline test page in the existing browser WebView. DOWNLOAD directly evaluates download3DH() there, reports the actual returned invocation count, and shows a DOM update. The test function is a diagnostic, not the GLB interceptor, and does not save any file. Outside the local test page, existing offered-export handling is unchanged. No third-party capture/download integration. Android runtime and CI remain pending.
+# Active page test
+The menu opens an app-owned JavaScript test fixture in the existing WebView. The developer editor and console remain available. The fixture script is retained, but no dedicated download control invokes it.
