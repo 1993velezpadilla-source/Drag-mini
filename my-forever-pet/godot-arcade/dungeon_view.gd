@@ -87,6 +87,11 @@ var woods_premium_denied:int=0
 var woods_premium_lod_pairs:Array[Dictionary]=[]
 var woods_premium_lod_clock:float=0.0
 var woods_premium_lod_switches:int=0
+# A44.43: only retain extracted premium meshes used by this floor.
+const WOODS_PREMIUM_PATH:String="res://assets/whisperwood_recovered/"
+var woods_premium_used_meshes:Dictionary={}
+var woods_premium_memory_pending:bool=false
+var woods_premium_memory_age:float=0.0
 const WOODS_PREMIUM_LOD_NEAR:float=12.6
 const WOODS_PREMIUM_LOD_FAR:float=15.4
 var woods_soundscape:WoodsSoundscape
@@ -1922,16 +1927,26 @@ func rock_parts(file:String)->Array:
 	if rock_mesh_cache.has(file):return rock_mesh_cache[file]
 	var parts:Array=[]
 	var scene=cached_scene(file)
+	var premium:bool=file.begins_with(WOODS_PREMIUM_PATH)
+	# The extracted mesh references already retain their imported materials
+	# and textures. Avoid holding a second persistent PackedScene reference.
+	if premium:scene_cache.erase(file)
 	if scene==null:return parts
-	var template=scene.instantiate() as Node3D
-	if template==null:return parts
+	var root:Node=scene.instantiate()
+	var template:=root as Node3D
+	if template==null:
+		if root!=null:root.free()
+		return parts
 	geometry.add_child(template)
 	var inverse=template.global_transform.affine_inverse()
+	if premium and template is MeshInstance3D:
+		var source:=template as MeshInstance3D
+		if source.mesh!=null:parts.append({"mesh":source.mesh,"transform":Transform3D.IDENTITY,"node_name":String(source.name)})
 	for child in template.find_children("*","MeshInstance3D",true,false):
 		var source=child as MeshInstance3D
 		if source.mesh!=null:parts.append({"mesh":source.mesh,"transform":inverse*source.global_transform,"node_name":String(source.name)})
 	template.free()
-	rock_mesh_cache[file]=parts
+	if not premium or not parts.is_empty():rock_mesh_cache[file]=parts
 	return parts
 func batch_parts(parts:Array,placements:Array[Transform3D],shadows:bool=true,animate_exterior:bool=false,waterfall_surface:bool=false):
 	if placements.is_empty():return
@@ -2830,6 +2845,7 @@ func build_exterior_world(wall_cells:Dictionary):
 	woods_premium_triangles=0
 	woods_premium_band_triangles.assign([0,0,0])
 	woods_premium_mesh_cost.clear()
+	woods_premium_used_meshes.clear()
 	woods_premium_admitted=0
 	woods_premium_denied=0
 	woods_botanical_hosts.clear();woods_micro_cells.clear();woods_botanical_cells.clear();woods_water_hosts.clear();woods_canopy_hosts.clear()
@@ -3115,7 +3131,65 @@ func woods_premium_reserve(parts:Array,q:Vector2i)->bool:
 	woods_premium_triangles+=cost
 	woods_premium_band_triangles[band]+=cost
 	woods_premium_admitted+=1
+	for part in parts:
+		var mesh:Mesh=part.mesh
+		woods_premium_used_meshes[mesh.get_instance_id()]=true
 	return true
+
+# Only exact shared Resource identities are counted once. Never merge
+# materials by name, or read back/decompress texture pixels to compare them.
+func woods_premium_cache_finalize()->void:
+	var retained:int=0
+	var evicted:int=0
+	var materials:Dictionary={}
+	var textures:Dictionary={}
+	var meshes:Dictionary={}
+	for key in rock_mesh_cache.keys():
+		var path:String=String(key)
+		if not path.begins_with(WOODS_PREMIUM_PATH):continue
+		var parts:Array=rock_mesh_cache[key]
+		var used:bool=false
+		for part in parts:
+			var mesh:Mesh=part.mesh
+			if woods_premium_used_meshes.has(mesh.get_instance_id()):used=true;break
+		if not used:
+			rock_mesh_cache.erase(key)
+			evicted+=1
+			continue
+		retained+=1
+		for part in parts:
+			var mesh:Mesh=part.mesh
+			var mesh_id:int=mesh.get_instance_id()
+			if meshes.has(mesh_id):continue
+			meshes[mesh_id]=true
+			for i in range(mesh.get_surface_count()):
+				var material:Material=mesh.surface_get_material(i)
+				if material==null or materials.has(material.get_instance_id()):continue
+				materials[material.get_instance_id()]=true
+				if not material is BaseMaterial3D:continue
+				for property in material.get_property_list():
+					var name:String=String(property.name)
+					if not name.ends_with("_texture"):continue
+					var texture:Variant=material.get(name)
+					if texture is Texture2D:
+						textures[texture.get_instance_id()]=Vector2i(texture.get_width(),texture.get_height())
+	var pixels:int=0
+	var textures_4k:int=0
+	for size in textures.values():
+		pixels+=size.x*size.y
+		if maxi(size.x,size.y)>=4096:textures_4k+=1
+	if region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_RECOVERED_WOODS")=="1":
+		print("KINDRIA_A44_43_CACHE retained_sets=",retained," evicted_sets=",evicted," unique_meshes=",meshes.size()," unique_materials=",materials.size()," unique_textures=",textures.size()," textures_4k=",textures_4k," base_pixels=",pixels," rgba8_reference_bytes=",pixels*4)
+		woods_premium_memory_pending=true
+		woods_premium_memory_age=0.0
+
+func woods_premium_memory_sample(dt:float)->void:
+	if not woods_premium_memory_pending:return
+	woods_premium_memory_age+=dt
+	if woods_premium_memory_age<1.0:return
+	woods_premium_memory_pending=false
+	# Whole renderer snapshot, not an attribution to premium assets.
+	print("KINDRIA_A44_43_RENDER video_bytes=",Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)," texture_bytes=",Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)," buffer_bytes=",Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)," draw_calls=",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," fps=",Engine.get_frames_per_second())
 
 func woods_premium_lod_enabled()->bool:
 	return region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_RECOVERED_WOODS")=="1" and OS.get_environment("KINDRIA_RECOVERED_CAMERA_LOD")=="1"
@@ -7076,6 +7150,8 @@ func build_floor():
 	woods_premium_lod_pairs.clear()
 	woods_premium_lod_clock=0.0
 	woods_premium_lod_switches=0
+	woods_premium_memory_pending=false
+	woods_premium_memory_age=0.0
 	if is_instance_valid(geometry):geometry.hide();geometry.queue_free()
 	if is_instance_valid(actors):actors.hide();actors.queue_free()
 	geometry=Node3D.new();world.add_child(geometry);actors=Node3D.new();world.add_child(actors);actor_nodes.clear()
@@ -7118,6 +7194,7 @@ func build_floor():
 	landscape_terraces(seen)
 	fill_habitat_understory(seen)
 	build_exterior_surface()
+	woods_premium_cache_finalize()
 	if region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_RECOVERED_WOODS")=="1":
 		print("KINDRIA_A44_41_GEOMETRY_BUDGET triangles=",woods_premium_triangles," limit=",woods_premium_triangle_limit()," near=",woods_premium_band_triangles[0]," mid=",woods_premium_band_triangles[1]," far=",woods_premium_band_triangles[2]," admitted=",woods_premium_admitted," denied=",woods_premium_denied)
 	if woods_premium_lod_enabled():print("KINDRIA_A44_42_CAMERA_LOD pairs=",woods_premium_lod_pairs.size()," near=",WOODS_PREMIUM_LOD_NEAR," far=",WOODS_PREMIUM_LOD_FAR)
@@ -25679,6 +25756,7 @@ func _process(dt:float):
 	var contact_shift:Vector3=fx_contact_camera*contact_camera_sample(fx_contact_camera_age/.18)
 	update_dungeon_camera(focus,shake,contact_shift)
 	woods_premium_lod_update(focus,dt)
+	woods_premium_memory_sample(dt)
 	if fx_diag_enabled:
 		var frame_end:int=Time.get_ticks_usec()
 		fx_diag_sample(start_usec,submit_usec,frame_active,actor_start-world_start,frame_end-actor_start,frame_end-process_start)
