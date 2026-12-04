@@ -83,6 +83,12 @@ var woods_premium_band_triangles:Array[int]=[0,0,0]
 var woods_premium_mesh_cost:Dictionary={}
 var woods_premium_admitted:int=0
 var woods_premium_denied:int=0
+# A44.42: paired original/premium visual variants, no destructive edits.
+var woods_premium_lod_pairs:Array[Dictionary]=[]
+var woods_premium_lod_clock:float=0.0
+var woods_premium_lod_switches:int=0
+const WOODS_PREMIUM_LOD_NEAR:float=12.6
+const WOODS_PREMIUM_LOD_FAR:float=15.4
 var woods_soundscape:WoodsSoundscape
 var woods_audio_suspended:bool=false
 var geometry:Node3D
@@ -3111,6 +3117,59 @@ func woods_premium_reserve(parts:Array,q:Vector2i)->bool:
 	woods_premium_admitted+=1
 	return true
 
+func woods_premium_lod_enabled()->bool:
+	return region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_RECOVERED_WOODS")=="1" and OS.get_environment("KINDRIA_RECOVERED_CAMERA_LOD")=="1"
+
+func woods_premium_lod_group(parts:Array,placement:Transform3D,label:String)->Node3D:
+	var group:=Node3D.new()
+	group.name=label
+	geometry.add_child(group)
+	for part in parts:
+		var instance:=MeshInstance3D.new()
+		instance.mesh=part.mesh
+		instance.transform=placement*part.transform
+		instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		group.add_child(instance)
+		exterior_static_batches+=1
+	return group
+
+func woods_premium_lod_register(high_parts:Array,high_pose:Transform3D,low_parts:Array,low_pose:Transform3D,q:Vector2i)->bool:
+	if not woods_premium_lod_enabled():return false
+	var high_cost:int=woods_premium_triangle_cost(high_parts)
+	var low_cost:int=woods_premium_triangle_cost(low_parts)
+	# A low tier must be demonstrably cheaper, otherwise keep normal batching.
+	if high_cost<=0 or low_cost<=0 or low_cost>=high_cost:return false
+	var anchor:=Vector2(float(q.x)*1.4,float(q.y)*1.4)
+	var initial:=Vector2(float(run.player.x)*1.4,float(run.player.y)*1.4)
+	var near:bool=anchor.distance_squared_to(initial)<=WOODS_PREMIUM_LOD_NEAR*WOODS_PREMIUM_LOD_NEAR
+	var high:=woods_premium_lod_group(high_parts,high_pose,"PremiumLODHigh")
+	var low:=woods_premium_lod_group(low_parts,low_pose,"PremiumLODOriginal")
+	high.visible=near
+	low.visible=not near
+	woods_premium_lod_pairs.append({"high":high,"low":low,"anchor":anchor,"near":near,"high_cost":high_cost,"low_cost":low_cost})
+	return true
+
+func woods_premium_lod_update(focus:Vector3,dt:float)->void:
+	if woods_premium_lod_pairs.is_empty():return
+	woods_premium_lod_clock+=dt
+	if woods_premium_lod_clock<.125:return
+	woods_premium_lod_clock=fmod(woods_premium_lod_clock,.125)
+	var at:=Vector2(focus.x,focus.z)
+	for pair in woods_premium_lod_pairs:
+		var high:Node3D=pair.high
+		var low:Node3D=pair.low
+		if not is_instance_valid(high) or not is_instance_valid(low):continue
+		var anchor:Vector2=pair.anchor
+		var distance_sq:float=anchor.distance_squared_to(at)
+		var was_near:bool=pair.near
+		var next_near:bool=distance_sq<WOODS_PREMIUM_LOD_FAR*WOODS_PREMIUM_LOD_FAR if was_near else distance_sq<=WOODS_PREMIUM_LOD_NEAR*WOODS_PREMIUM_LOD_NEAR
+		if next_near==was_near:continue
+		# Atomic visual selection in one frame. No alpha overlap on mobile.
+		high.visible=next_near
+		low.visible=not next_near
+		pair.near=next_near
+		woods_premium_lod_switches+=1
+
 func woods_premium_batch(parts:Array,placements:Array[Transform3D])->void:
 	for chunk in exterior_chunks(placements).values():
 		batch_parts(parts,chunk,false,false,false)
@@ -3138,6 +3197,7 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 	var imported_placements:Dictionary={}
 	var premium_parts:Array=rock_parts("res://assets/whisperwood_recovered/models/tree_01_oak_a.gltf") if woods_premium_expansion_enabled() else []
 	var premium_placements:Array[Transform3D]=[]
+	var premium_static:Array[Transform3D]=[]
 	woods_imported_tree_count=0
 	woods_imported_tree_counts.clear()
 	if woods_asset_review_enabled("KINDRIA_A35_TREE_REVIEW"):
@@ -3258,6 +3318,7 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 					if scenic.grow(.04).intersects(premium_bounds):premium_clear=false;break
 				if premium_clear and woods_premium_reserve(premium_parts,q):
 					premium_placements.append(premium_pose)
+					if not woods_premium_lod_register(premium_parts,premium_pose,selected_parts,placement,q):premium_static.append(premium_pose)
 					premium_used=true
 		if premium_used:pass
 		elif not imported_id.is_empty():
@@ -3278,7 +3339,7 @@ func build_habitat_layers(prefix:String,queue:Array[Vector2i],wall_cells:Diction
 			else:woods_botanical_hosts.append({"parts":selected_parts,"placement":placement,"cell":q})
 		habitat_tall.append(q)
 		if large:habitat_large.append(q)
-	woods_premium_batch(premium_parts,premium_placements)
+	woods_premium_batch(premium_parts,premium_static)
 	if woods_premium_expansion_enabled():print("KINDRIA_A44_38_PREMIUM_OAK loaded=",not premium_parts.is_empty()," replaced=",premium_placements.size()," cap=4")
 	batch_exterior_parts(tall_parts,tall_placements,true)
 	batch_exterior_parts(crystal_parts,crystal_placements,true)
@@ -4239,6 +4300,7 @@ func landscape_terraces(wall_cells:Dictionary):
 	var placements:Array[Transform3D]=[]
 	var premium_parts:Array=rock_parts("res://assets/whisperwood_recovered/models/wall_02_moss_flowers.gltf") if woods_premium_expansion_enabled() else []
 	var premium_placements:Array[Transform3D]=[]
+	var premium_static:Array[Transform3D]=[]
 	var terrace_envelopes:Array[AABB]=[]
 	var accepted_count:int=0
 	for q in candidates:
@@ -4277,12 +4339,13 @@ func landscape_terraces(wall_cells:Dictionary):
 						if reserved.grow(.04).intersects(trial_bounds):clear=false;break
 				if clear and woods_premium_reserve(premium_parts,q):
 					premium_placements.append(trial)
+					if not woods_premium_lod_register(premium_parts,trial,parts,original,q):premium_static.append(trial)
 					premium_used=true
 		if not premium_used:placements.append(original)
 		terrace_envelopes.append(bounds)
 		accepted_count+=1
 	batch_exterior_parts(parts,placements)
-	woods_premium_batch(premium_parts,premium_placements)
+	woods_premium_batch(premium_parts,premium_static)
 	terrace_count=accepted_count
 	if woods_premium_expansion_enabled():print("KINDRIA_A44_39_PREMIUM_WALL loaded=",not premium_parts.is_empty()," replaced=",premium_placements.size()," cap=4")
 func interior_floor_detail():
@@ -4971,6 +5034,7 @@ func build_woods_gap_gardens(low:Vector2i,width:int,depth:int,heights:PackedFloa
 	var pilot_enabled:bool=OS.is_debug_build() and OS.get_environment("KINDRIA_RECOVERED_WOODS")=="1"
 	var pilot_families:Array=[[],[],[]]
 	var pilot_placements:Array=[[],[],[]]
+	var pilot_static:Array=[[],[],[]]
 	if pilot_enabled:
 		var names:Array[String]=["tree_01_oak_a","plant_04_fern_a","plant_09_round_shrub"]
 		for i in range(names.size()):
@@ -5035,6 +5099,7 @@ func build_woods_gap_gardens(low:Vector2i,width:int,depth:int,heights:PackedFloa
 						if scenic.grow(.04).intersects(trial_bounds):clear=false;break
 					if clear and woods_premium_reserve(imported,q):
 						pilot_placements[choice].append(trial)
+						if not woods_premium_lod_register(imported,trial,parts,placement,q):pilot_static[choice].append(trial)
 						substituted=true
 		if not substituted:placements[choice].append(placement)
 		# Reserve the original envelope even after a substitution.
@@ -5047,7 +5112,7 @@ func build_woods_gap_gardens(low:Vector2i,width:int,depth:int,heights:PackedFloa
 		batch_exterior_parts(families[i],batch)
 	for i in range(pilot_families.size()):
 		var batch:Array[Transform3D]=[]
-		batch.assign(pilot_placements[i])
+		batch.assign(pilot_static[i])
 		if not batch.is_empty():
 			# Recovered PBR assets are already authored; do not replace their
 			# materials or rebuild their mesh with legacy bark/foliage shaders.
@@ -7008,6 +7073,9 @@ func build_floor():
 	fx_performance_grace=1.5;fx_pressure_age=0.0;fx_recovery_age=0.0
 	fx_frame_average=1.0/60.0
 	clear_cascade_ambience()
+	woods_premium_lod_pairs.clear()
+	woods_premium_lod_clock=0.0
+	woods_premium_lod_switches=0
 	if is_instance_valid(geometry):geometry.hide();geometry.queue_free()
 	if is_instance_valid(actors):actors.hide();actors.queue_free()
 	geometry=Node3D.new();world.add_child(geometry);actors=Node3D.new();world.add_child(actors);actor_nodes.clear()
@@ -7052,6 +7120,7 @@ func build_floor():
 	build_exterior_surface()
 	if region==0 and OS.is_debug_build() and OS.get_environment("KINDRIA_RECOVERED_WOODS")=="1":
 		print("KINDRIA_A44_41_GEOMETRY_BUDGET triangles=",woods_premium_triangles," limit=",woods_premium_triangle_limit()," near=",woods_premium_band_triangles[0]," mid=",woods_premium_band_triangles[1]," far=",woods_premium_band_triangles[2]," admitted=",woods_premium_admitted," denied=",woods_premium_denied)
+	if woods_premium_lod_enabled():print("KINDRIA_A44_42_CAMERA_LOD pairs=",woods_premium_lod_pairs.size()," near=",WOODS_PREMIUM_LOD_NEAR," far=",WOODS_PREMIUM_LOD_FAR)
 	build_astral_cloud_banks()
 	if not natural_boundary(walls):
 		batch(geometry,walls,"box",Vector3(1.4,.88,1.4),palette[2],true)
@@ -25609,6 +25678,7 @@ func _process(dt:float):
 	var shake:float=minf(fx_ground_shake,.10)
 	var contact_shift:Vector3=fx_contact_camera*contact_camera_sample(fx_contact_camera_age/.18)
 	update_dungeon_camera(focus,shake,contact_shift)
+	woods_premium_lod_update(focus,dt)
 	if fx_diag_enabled:
 		var frame_end:int=Time.get_ticks_usec()
 		fx_diag_sample(start_usec,submit_usec,frame_active,actor_start-world_start,frame_end-actor_start,frame_end-process_start)
