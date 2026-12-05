@@ -67,3 +67,30 @@ for name in sorted(expected):
     print('WALL_GEOMETRY_AUDIT',name,json.dumps(parts,separators=(',',':')))
 (dst/'wall-geometry-audit.log').write_text(json.dumps(audit,indent=2))
 print('KINDRIA_WALL_GEOMETRY_AUDIT_PASS models=7')
+
+# Evaluate candidate cuts without changing the original geometry.
+# Count triangles crossing each plane: these require actual clipping,
+# not deletion by centroid, to avoid introducing visible gaps.
+for name in sorted(expected):
+    data=(assets/name).read_bytes()
+    size=struct.unpack_from('<I',data,12)[0]
+    doc=json.loads(data[20:20+size])
+    binary=data[28+size:]
+    for mesh in doc['meshes']:
+        for p in mesh['primitives']:
+            verts=positions(p['attributes']['POSITION'])
+            a=doc['accessors'][p['indices']]
+            v=doc['bufferViews'][a['bufferView']]
+            fmt={5121:'B',5123:'H',5125:'I'}[a['componentType']]
+            width=struct.calcsize('<'+fmt)
+            start=v.get('byteOffset',0)+a.get('byteOffset',0)
+            indices=[struct.unpack_from('<'+fmt,binary,start+i*v.get('byteStride',width))[0] for i in range(a['count'])]
+            lo=min(q[1] for q in verts)
+            hi=max(q[1] for q in verts)
+            spans=[(min(verts[k][1] for k in indices[i:i+3]),max(verts[k][1] for k in indices[i:i+3])) for i in range(0,len(indices),3)]
+            cuts=[]
+            for fraction in (.20,.25,.30,.65,.70,.75):
+                plane=lo+(hi-lo)*fraction
+                cuts.append({'fraction':fraction,'crossing':sum(a<plane<b for a,b in spans)})
+            print('WALL_CUT_CANDIDATES',name,json.dumps(cuts))
+print('KINDRIA_WALL_CUT_AUDIT_PASS')
