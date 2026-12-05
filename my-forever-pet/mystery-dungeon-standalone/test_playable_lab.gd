@@ -22,14 +22,30 @@ func test()->void:
 			var mm:MultiMesh=lab.wall_nodes[j].multimesh
 			var poses:Array=lab.wall_base_poses[j]
 			var layers:int=lab.wall_height_index+1
-			if mm.visible_instance_count!=layers*poses.size():quit(17);return
-			if not lab.fixture_mode:
-				for layer in range(layers):
-					for k in range(poses.size()):
-						var expected:Transform3D=lab.height_adjusted(poses[k],1.35)
-						expected.origin.y+=layer*lab.wall_layer_steps[j]
-						if not mm.get_instance_transform(layer*poses.size()+k).is_equal_approx(expected):
-							quit(17);return
+			if lab.fixture_mode:
+				if mm.visible_instance_count!=layers*poses.size():quit(17);return
+				continue
+			var node:MultiMeshInstance3D=lab.wall_core_nodes[j]
+			if not is_instance_valid(node):quit(17);return
+			var cm:MultiMesh=node.multimesh
+			var repeats:int=(layers-1)*2
+			if mm.visible_instance_count!=poses.size() or cm.visible_instance_count!=repeats*poses.size():
+				quit(17);return
+			for k in range(poses.size()):
+				var expected:Transform3D=lab.height_adjusted(poses[k],1.35)
+				var full:AABB=expected*mm.mesh.get_aabb()
+				var core:AABB=expected*cm.mesh.get_aabb()
+				var step:float=core.size.y*.94
+				for layer in range(repeats):
+					var ct:Transform3D=expected
+					ct.origin.y+=full.position.y-core.position.y+layer*step
+					if not cm.get_instance_transform(layer*poses.size()+k).is_equal_approx(ct):
+						quit(17);return
+					checks+=1
+				expected.origin.y+=repeats*step
+				if not mm.get_instance_transform(k).is_equal_approx(expected):
+					quit(17);return
+				checks+=1
 		checks+=1
 	print("KINDRIA_TALL_WALLS_PASS presets=3 grid_unchanged=true")
 	var measured:Array[float]=[]
