@@ -41,7 +41,7 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-      - name: Validate real models, gameplay and export ARM64
+      - name: Import with explicit lossless CPU texture policy and validate real gameplay
         run: |
           set -euo pipefail
           export GODOT_BIN=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
@@ -54,6 +54,13 @@ jobs:
           grep -E 'deviceName.*(llvmpipe|lavapipe)' /tmp/md-lab/vulkan-preflight.log
           LIBGL_ALWAYS_SOFTWARE=1 timeout 600 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path /tmp/md-lab --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --editor --import --quit 2>&1 | tee /tmp/md-lab/import.log
           if grep -Ei 'SCRIPT ERROR|Parse Error|Failed to import|Error importing|^ERROR:' /tmp/md-lab/import.log; then exit 1; fi
+          for tex in /tmp/md-lab/assets/textures/*.import; do
+            grep -Fx 'compress/mode=0' "$tex"
+            grep -Fx 'detect_3d/compress_to=0' "$tex"
+            grep -Fx 'mipmaps/generate=true' "$tex"
+          done
+          test "$(find /tmp/md-lab/assets/textures -name '*.import' | wc -l)" -eq 3
+          echo KINDRIA_LOSSLESS_TEXTURE_IMPORT_PASS
           LIBGL_ALWAYS_SOFTWARE=1 timeout 600 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path /tmp/md-lab --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --script res://test_playable_lab.gd 2>&1 | tee /tmp/md-lab/real-gameplay.log
           grep -E 'KINDRIA_LAB_REAL_ASSETS_PASS checks=[1-9][0-9]* REAL_ASSETS=true' /tmp/md-lab/real-gameplay.log
           if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/md-lab/real-gameplay.log; then exit 1; fi
@@ -61,7 +68,19 @@ jobs:
           grep -F 'KINDRIA_REAL_MESH_PASS models=7 triangles=220477' /tmp/md-lab/preview.log
           if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/md-lab/preview.log; then exit 1; fi
           test -s /tmp/md-preview-0.png && test -s /tmp/md-preview-1.png && test -s /tmp/md-preview-2.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kindria-standalone-real-previews
+          path: /tmp/md-preview-*.png
+          if-no-files-found: error
+      - name: Export and verify independent ARM64 APK
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
           LIBGL_ALWAYS_SOFTWARE=1 timeout 600 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path /tmp/md-lab --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --export-debug 'Android Standalone Lab' /tmp/Kindria-Dungeon-Lab-V08-arm64.apk 2>&1 | tee /tmp/md-lab/export.log
+          if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/md-lab/export.log; then exit 1; fi
           test -s /tmp/Kindria-Dungeon-Lab-V08-arm64.apk
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify /tmp/Kindria-Dungeon-Lab-V08-arm64.apk
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging /tmp/Kindria-Dungeon-Lab-V08-arm64.apk | tee /tmp/md-lab/badging.log
