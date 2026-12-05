@@ -18,6 +18,7 @@ var view_heading:int=0
 var look_start:=Vector2.ZERO
 var look_tracking:bool=false
 var orbit_controls:HBoxContainer
+var bottom_panel:PanelContainer
 var cam:Camera3D
 var sun_light:DirectionalLight3D
 var wall_height_multiplier:float=1.35
@@ -314,6 +315,7 @@ func update_camera_label()->void:
 	if is_instance_valid(camera_button):
 		camera_button.text="Adventure 3D" if angle_index==ADVENTURE_INDEX else "%s %d°"%[CAMERA_NAMES[angle_index],int(ANGLES[angle_index])]
 	if is_instance_valid(orbit_controls):orbit_controls.visible=angle_index==ADVENTURE_INDEX
+	if is_instance_valid(bottom_panel):bottom_panel.offset_top=-284 if angle_index==ADVENTURE_INDEX else -228
 
 func make_button(parent:Node,label_text:String,action:Callable)->Button:
 	var btn:=Button.new()
@@ -339,6 +341,7 @@ func build_ui()->void:
 	message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	top.add_child(message)
 	var bottom:=PanelContainer.new()
+	bottom_panel=bottom
 	layer.add_child(bottom)
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_top=-228
