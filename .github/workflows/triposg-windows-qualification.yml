@@ -1,0 +1,26 @@
+name: TripoSG Windows Hardware Qualification
+on:
+  push:
+    branches: [tools/triposg-windows-qualification]
+    paths: ['.github/workflows/triposg-windows-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Inventory Windows hardware
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture | Format-List
+          Get-CimInstance Win32_Processor | Select-Object Name, NumberOfLogicalProcessors | Format-List
+          Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion, AdapterRAM | Format-List
+          Get-PSDrive -PSProvider FileSystem | Format-Table Name, Used, Free
+          $smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
+          if (-not $smi) { throw 'CUDA qualification blocked: nvidia-smi not present.' }
+          & $smi.Source --query-gpu=name,memory.total,driver_version --format=csv
+          if ($LASTEXITCODE -ne 0) { throw 'CUDA qualification blocked: NVIDIA GPU not accessible.' }
+          Write-Host 'NVIDIA driver probe passed; model inference and offline qualification remain separate requirements.'
