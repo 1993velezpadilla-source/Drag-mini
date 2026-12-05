@@ -35,3 +35,35 @@ with zipfile.ZipFile(io.BytesIO(raw)) as z:
 assert sum(e['triangles'] for e in expected.values())==220477
 (assets/'asset-manifest.json').write_text(json.dumps(ev))
 print('KINDRIA_CANDIDATE_ARCHIVE_PASS models=7 triangles=220477')
+
+# Report vertical geometry distribution before attempting destructive mesh edits.
+# The source archive and all imported assets remain byte-identical.
+from collections import Counter
+audit={}
+for name in sorted(expected):
+    data=(assets/name).read_bytes()
+    size=struct.unpack_from('<I',data,12)[0]
+    doc=json.loads(data[20:20+size])
+    binary=data[28+size:]
+    def positions(index):
+        a=doc['accessors'][index]
+        v=doc['bufferViews'][a['bufferView']]
+        assert a['componentType']==5126 and a['type']=='VEC3'
+        start=v.get('byteOffset',0)+a.get('byteOffset',0)
+        stride=v.get('byteStride',12)
+        return [struct.unpack_from('<fff',binary,start+i*stride) for i in range(a['count'])]
+    parts=[]
+    for mesh in doc['meshes']:
+        for p in mesh['primitives']:
+            verts=positions(p['attributes']['POSITION'])
+            lo=min(v[1] for v in verts)
+            hi=max(v[1] for v in verts)
+            span=max(hi-lo,1e-9)
+            bands=Counter(min(9,int((v[1]-lo)/span*10)) for v in verts)
+            parts.append({'vertices':len(verts),'local_y_min':lo,'local_y_max':hi,
+                          'vertical_deciles':[bands[i] for i in range(10)],
+                          'material':p['material']})
+    audit[name]={'parts':parts,'nodes':doc.get('nodes',[])}
+    print('WALL_GEOMETRY_AUDIT',name,json.dumps(parts,separators=(',',':')))
+(dst/'wall-geometry-audit.log').write_text(json.dumps(audit,indent=2))
+print('KINDRIA_WALL_GEOMETRY_AUDIT_PASS models=7')
