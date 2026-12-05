@@ -21,6 +21,7 @@ var orbit_controls:HBoxContainer
 var bottom_panel:PanelContainer
 var cam:Camera3D
 var sun_light:DirectionalLight3D
+var world_environment:Environment
 const WALL_HEIGHTS=[1.35,2.70,4.05]
 var wall_height_multiplier:float=4.05
 var wall_height_index:int=2
@@ -87,6 +88,7 @@ func load_modules()->bool:
 func build_world()->void:
 	var env:=WorldEnvironment.new()
 	env.environment=Environment.new()
+	world_environment=env.environment
 	env.environment.background_mode=Environment.BG_COLOR
 	env.environment.background_color=Color("#314a31")
 	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
@@ -253,7 +255,15 @@ func input_direction(d:Vector2i)->bool:
 		return move_direction(Rules.DIR8[posmod(i+view_heading,8)])
 	return move_direction(d)
 
+func update_adventure_lighting()->void:
+	var adventure:bool=angle_index==ADVENTURE_INDEX
+	world_environment.ambient_light_color=Color("#dce7e4") if adventure else Color("#e4e8dd")
+	world_environment.ambient_light_energy=.48 if adventure else .32
+	sun_light.light_color=Color("#fff9ef") if adventure else Color("#fff7e6")
+	sun_light.light_energy=.48 if adventure else .58
+
 func camera_follow(immediate:bool=false)->void:
+	if immediate:update_adventure_lighting()
 	if angle_index==ADVENTURE_INDEX:
 		adventure_camera()
 		return
@@ -379,7 +389,7 @@ func build_ui()->void:
 	var top:=VBoxContainer.new()
 	panel.add_child(top)
 	status=Label.new()
-	status.text="Mystery Dungeon Standalone V0.9.5"
+	status.text="Mystery Dungeon Standalone V0.9.6"
 	top.add_child(status)
 	message=Label.new()
 	message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
