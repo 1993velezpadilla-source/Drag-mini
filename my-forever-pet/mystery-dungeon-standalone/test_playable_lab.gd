@@ -11,7 +11,12 @@ func test()->void:
 		return
 	var checks:int=0
 	var measured:Array[float]=[]
-	for i in range(3):
+	var first_index:int=lab.angle_index
+	if lab.ANGLES!=[15.0,22.0,30.0,48.0,68.0]:
+		printerr("CAMERA_PRESET_MISMATCH")
+		quit(8);return
+	checks+=1
+	for i in range(lab.ANGLES.size()):
 		lab.cycle_angle()
 		if not lab.cam.global_transform.is_finite():quit(1);return
 		checks+=1
@@ -31,6 +36,10 @@ func test()->void:
 			quit(7);return
 		checks+=1
 		measured.append(actual)
+	if lab.angle_index!=first_index or measured.size()!=5:
+		printerr("CAMERA_CYCLE_MISMATCH")
+		quit(9);return
+	checks+=1
 	print("KINDRIA_CAMERA_PASS measured=",measured," hero_anchor=",lab.HERO_SCREEN_Y)
 	for i in range(8):
 		lab.restart(943+i)

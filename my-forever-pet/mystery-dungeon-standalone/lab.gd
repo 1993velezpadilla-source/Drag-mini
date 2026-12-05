@@ -4,8 +4,8 @@ const Rules=preload("res://dungeon_rules.gd")
 const PixelArt=preload("res://pixel_pet_art.gd")
 const Assembler=preload("res://wall_corner_assembler.gd")
 const TILE=1.4
-const ANGLES=[30.0,48.0,68.0]
-const CAMERA_NAMES=["Low","Classic","Tactical"]
+const ANGLES=[15.0,22.0,30.0,48.0,68.0]
+const CAMERA_NAMES=["Ultra Low","Low 3D","Low","Classic","Tactical"]
 const HERO_SCREEN_Y=.42
 const REQUIRED=["straight_long","straight_short","straight_tall","straight_roots","corner_convex_a","corner_convex_b","corner_concave"]
 var run=Rules.new()
@@ -277,7 +277,7 @@ func build_ui()->void:
 	var top:=VBoxContainer.new()
 	panel.add_child(top)
 	status=Label.new()
-	status.text="Mystery Dungeon Standalone V0.9"
+	status.text="Mystery Dungeon Standalone V0.9.2"
 	top.add_child(status)
 	message=Label.new()
 	message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART

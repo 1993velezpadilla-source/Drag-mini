@@ -32,8 +32,9 @@ func capture()->void:
 		triangles+=actual
 		count+=1
 	print("KINDRIA_REAL_MESH_PASS models=",count," triangles=",triangles)
-	for i in range(3):
+	for i in range(lab.ANGLES.size()):
 		lab.angle_index=i
+		lab.update_camera_label()
 		lab.camera_follow(true)
 		await process_frame
 		await RenderingServer.frame_post_draw

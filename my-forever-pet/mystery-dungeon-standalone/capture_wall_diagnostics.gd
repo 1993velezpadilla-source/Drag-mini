@@ -9,7 +9,8 @@ func run_diagnostic()->void:
 	await process_frame
 	if not lab.ready_to_play or lab.fixture_mode:
 		quit(1);return
-	lab.angle_index=1
+	lab.angle_index=lab.ANGLES.find(48.0)
+	lab.update_camera_label()
 	var initial:Dictionary=lab.run.cells.duplicate()
 	var original_count:int=lab.placement_count
 	var mats:Dictionary={}
