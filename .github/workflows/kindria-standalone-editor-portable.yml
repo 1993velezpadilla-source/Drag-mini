@@ -1,0 +1,29 @@
+name: Kindria standalone portable editor
+on:
+  push:
+    branches: [feature/kindria-mystery-dungeon-standalone]
+    paths: ['.github/workflows/kindria-standalone-editor-portable.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  editor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Download official pinned Godot editor
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --version | tee /tmp/version.txt
+          sha256sum /tmp/godot.zip | tee /tmp/editor.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kindria-godot-editor-only
+          path: |
+            /tmp/godot.zip
+            /tmp/version.txt
+            /tmp/editor.sha256
+          compression-level: 0
+          retention-days: 7
