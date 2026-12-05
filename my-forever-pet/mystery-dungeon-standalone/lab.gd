@@ -4,7 +4,9 @@ const Rules=preload("res://dungeon_rules.gd")
 const PixelArt=preload("res://pixel_pet_art.gd")
 const Assembler=preload("res://wall_corner_assembler.gd")
 const TILE=1.4
-const ANGLES=[45.0,55.0,65.0]
+const ANGLES=[30.0,48.0,68.0]
+const CAMERA_NAMES=["Low","Classic","Tactical"]
+const HERO_SCREEN_Y=.42
 const REQUIRED=["straight_long","straight_short","straight_tall","straight_roots","corner_convex_a","corner_convex_b","corner_concave"]
 var run=Rules.new()
 var seed_value:int=943
@@ -16,6 +18,7 @@ var hero:Sprite3D
 var status:Label
 var message:Label
 var stairs_button:Button
+var camera_button:Button
 var calibration:Dictionary={}
 var meshes:Dictionary={}
 var ready_to_play:bool=false
@@ -174,12 +177,16 @@ ROUGHNESS=.96;
 	scenery.add_child(m)
 
 func camera_follow(immediate:bool=false)->void:
-	var focus:=world_pos(run.player)+Vector3(0,.45,1.5)
 	var a:float=deg_to_rad(ANGLES[angle_index])
-	var desired:=focus+Vector3(0,sin(a)*16,cos(a)*16)
+	var back:=Vector3(0,sin(a),cos(a))
+	var screen_up:=Vector3(0,cos(a),-sin(a))
+	var view_size:=get_viewport().get_visible_rect().size
+	var height:float=cam.size*view_size.y/maxf(view_size.x,1.0)
+	var focus:=world_pos(run.player)+Vector3(0,.625,0)-screen_up*((.5-HERO_SCREEN_Y)*height)
+	var desired:=focus+back*16.0
 	if immediate:cam.position=desired
 	else:cam.position=cam.position.lerp(desired,.24)
-	cam.look_at(cam.position-Vector3(0,sin(a)*16,cos(a)*16),Vector3.UP)
+	cam.look_at(cam.position-back*16.0,Vector3.UP)
 
 func _process(_dt:float)->void:
 	if ready_to_play:camera_follow()
@@ -239,7 +246,11 @@ func descend()->void:
 
 func cycle_angle()->void:
 	angle_index=(angle_index+1)%ANGLES.size()
+	update_camera_label()
 	if ready_to_play:camera_follow(true)
+
+func update_camera_label()->void:
+	if is_instance_valid(camera_button):camera_button.text="%s %d°"%[CAMERA_NAMES[angle_index],int(ANGLES[angle_index])]
 
 func make_button(parent:Node,label_text:String,action:Callable)->Button:
 	var btn:=Button.new()
@@ -259,7 +270,7 @@ func build_ui()->void:
 	var top:=VBoxContainer.new()
 	panel.add_child(top)
 	status=Label.new()
-	status.text="Mystery Dungeon Standalone V0.8"
+	status.text="Mystery Dungeon Standalone V0.9"
 	top.add_child(status)
 	message=Label.new()
 	message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -272,7 +283,9 @@ func build_ui()->void:
 	bottom.add_child(controls)
 	var actions:=HBoxContainer.new()
 	controls.add_child(actions)
-	make_button(actions,"Camera",cycle_angle)
+	camera_button=make_button(actions,"Camera",cycle_angle)
+	camera_button.focus_mode=Control.FOCUS_NONE
+	update_camera_label()
 	make_button(actions,"New Seed",func():restart(seed_value+1))
 	stairs_button=make_button(actions,"Stairs",descend)
 	stairs_button.disabled=true

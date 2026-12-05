@@ -10,10 +10,28 @@ func test()->void:
 		quit(1)
 		return
 	var checks:int=0
+	var measured:Array[float]=[]
 	for i in range(3):
 		lab.cycle_angle()
 		if not lab.cam.global_transform.is_finite():quit(1);return
 		checks+=1
+		var forward:Vector3=-lab.cam.global_transform.basis.z
+		var actual:float=rad_to_deg(asin(clampf(-forward.y,-1.0,1.0)))
+		if absf(actual-float(lab.ANGLES[lab.angle_index]))>.01:
+			printerr("CAMERA_ANGLE_MISMATCH ",actual)
+			quit(5);return
+		checks+=1
+		var view_size:Vector2=root.get_visible_rect().size
+		var screen:Vector2=lab.cam.unproject_position(lab.hero.global_position)
+		if absf(screen.x/view_size.x-.5)>.005 or absf(screen.y/view_size.y-lab.HERO_SCREEN_Y)>.005:
+			printerr("CAMERA_ANCHOR_MISMATCH ",screen," ",view_size)
+			quit(6);return
+		checks+=1
+		if not lab.camera_button.text.contains(str(int(lab.ANGLES[lab.angle_index]))):
+			quit(7);return
+		checks+=1
+		measured.append(actual)
+	print("KINDRIA_CAMERA_PASS measured=",measured," hero_anchor=",lab.HERO_SCREEN_Y)
 	for i in range(8):
 		lab.restart(943+i)
 		var before:Vector2i=lab.run.player
