@@ -10,6 +10,23 @@ func test()->void:
 		quit(1)
 		return
 	var checks:int=0
+	var initial_cells:Dictionary=lab.run.cells.duplicate()
+	var initial_turn:int=lab.run.turns
+	var initial_count:int=lab.placement_count
+	var initial_hero=lab.hero
+	for h in range(3):
+		lab.cycle_wall_height()
+		if lab.run.cells!=initial_cells or lab.run.turns!=initial_turn or lab.placement_count!=initial_count or lab.hero!=initial_hero:
+			quit(16);return
+		for j in range(lab.wall_nodes.size()):
+			var mm:MultiMesh=lab.wall_nodes[j].multimesh
+			for k in range(mm.instance_count):
+				var raw:Transform3D=lab.wall_base_poses[j][k]
+				var actual:Transform3D=mm.get_instance_transform(k)
+				if not actual.is_equal_approx(lab.height_adjusted(raw,lab.wall_height_multiplier)):
+					quit(17);return
+		checks+=1
+	print("KINDRIA_TALL_WALLS_PASS presets=3 grid_unchanged=true")
 	var measured:Array[float]=[]
 	var first_index:int=lab.angle_index
 	if lab.ANGLES!=[15.0,22.0,30.0,48.0,68.0,8.0]:
