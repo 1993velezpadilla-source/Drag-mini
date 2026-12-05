@@ -1,0 +1,93 @@
+{
+  "method": "area-weighted deterministic sampling in calibrated model coordinates; exact point-to-triangle distances to 12 nearest centroid candidates (approximate upper estimates, not Hausdorff guarantees)",
+  "seed": 943,
+  "models": [
+    {
+      "asset": "corner_concave",
+      "original_triangles": 371316,
+      "candidate_triangles": 28372,
+      "samples_each_direction": 12000,
+      "original_to_candidate_p95_m": 0.005605884047427459,
+      "candidate_to_original_p95_m": 0.004098407523237207,
+      "original_to_candidate_max_sample_m": 0.027798662224230043,
+      "candidate_to_original_max_sample_m": 0.020034750114356775,
+      "surface_area_ratio": 1.1975451902435972,
+      "candidate_zero_area_triangles": 0
+    },
+    {
+      "asset": "corner_convex_a",
+      "original_triangles": 407982,
+      "candidate_triangles": 34391,
+      "samples_each_direction": 12000,
+      "original_to_candidate_p95_m": 0.008832958880231083,
+      "candidate_to_original_p95_m": 0.006572270139506995,
+      "original_to_candidate_max_sample_m": 0.036764004299360546,
+      "candidate_to_original_max_sample_m": 0.025446935988580815,
+      "surface_area_ratio": 1.273666776178395,
+      "candidate_zero_area_triangles": 0
+    },
+    {
+      "asset": "corner_convex_b",
+      "original_triangles": 360532,
+      "candidate_triangles": 32957,
+      "samples_each_direction": 12000,
+      "original_to_candidate_p95_m": 0.008928157424298429,
+      "candidate_to_original_p95_m": 0.006417529886225878,
+      "original_to_candidate_max_sample_m": 0.03536724164101652,
+      "candidate_to_original_max_sample_m": 0.021763481440042823,
+      "surface_area_ratio": 1.2154249977857037,
+      "candidate_zero_area_triangles": 2
+    },
+    {
+      "asset": "straight_long",
+      "original_triangles": 440776,
+      "candidate_triangles": 34294,
+      "samples_each_direction": 12000,
+      "original_to_candidate_p95_m": 0.009411680859637074,
+      "candidate_to_original_p95_m": 0.008548304198064776,
+      "original_to_candidate_max_sample_m": 0.03209316807482282,
+      "candidate_to_original_max_sample_m": 0.03895957210273258,
+      "surface_area_ratio": 1.341266650952923,
+      "candidate_zero_area_triangles": 1
+    },
+    {
+      "asset": "straight_roots",
+      "original_triangles": 367790,
+      "candidate_triangles": 33711,
+      "samples_each_direction": 12000,
+      "original_to_candidate_p95_m": 0.006776683251649341,
+      "candidate_to_original_p95_m": 0.005541541345572538,
+      "original_to_candidate_max_sample_m": 0.03384347833557458,
+      "candidate_to_original_max_sample_m": 0.02222147588503827,
+      "surface_area_ratio": 1.2457605148670827,
+      "candidate_zero_area_triangles": 0
+    },
+    {
+      "asset": "straight_short",
+      "original_triangles": 197076,
+      "candidate_triangles": 27902,
+      "samples_each_direction": 12000,
+      "original_to_candidate_p95_m": 0.004511803523596951,
+      "candidate_to_original_p95_m": 0.0037493166641355416,
+      "original_to_candidate_max_sample_m": 0.02139911755363136,
+      "candidate_to_original_max_sample_m": 0.019213891225603064,
+      "surface_area_ratio": 1.1093797254008437,
+      "candidate_zero_area_triangles": 2
+    },
+    {
+      "asset": "straight_tall",
+      "original_triangles": 398106,
+      "candidate_triangles": 28850,
+      "samples_each_direction": 12000,
+      "original_to_candidate_p95_m": 0.009884642337310841,
+      "candidate_to_original_p95_m": 0.007762733462136482,
+      "original_to_candidate_max_sample_m": 0.03991679610190649,
+      "candidate_to_original_max_sample_m": 0.028922009924141925,
+      "surface_area_ratio": 1.3316838969970064,
+      "candidate_zero_area_triangles": 0
+    }
+  ],
+  "source_sha256": "47d1e38cf0c98cc0f1a9457f3d0884b61ee1eaf8c3e9037e96ad8af499589b62",
+  "visual_approval": false,
+  "godot_import_verified": false
+}
