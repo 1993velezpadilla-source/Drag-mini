@@ -22,11 +22,12 @@ var bottom_panel:PanelContainer
 var cam:Camera3D
 var sun_light:DirectionalLight3D
 const WALL_HEIGHTS=[1.35,2.70,4.05]
-var wall_height_multiplier:float=2.70
-var wall_height_index:int=1
+var wall_height_multiplier:float=4.05
+var wall_height_index:int=2
 var wall_button:Button
 var wall_nodes:Array[MultiMeshInstance3D]=[]
 var wall_base_poses:Array=[]
+var wall_layer_steps:Array[float]=[]
 var scenery:Node3D
 var actors:Node3D
 var hero:Sprite3D
@@ -128,6 +129,7 @@ func rebuild_floor()->void:
 	build_terrain()
 	wall_nodes.clear()
 	wall_base_poses.clear()
+	wall_layer_steps.clear()
 	var placements:Array[Dictionary]=Assembler.plan(run.cells,seed_value+run.floor_number,calibration)
 	placement_count=placements.size()
 	var groups:Dictionary={}
@@ -143,17 +145,22 @@ func rebuild_floor()->void:
 			var mm:=MultiMesh.new()
 			mm.transform_format=MultiMesh.TRANSFORM_3D
 			mm.mesh=part.mesh
-			mm.instance_count=group.poses.size()
+			mm.instance_count=group.poses.size()*3
 			var poses:Array[Transform3D]=[]
 			for i in range(group.poses.size()):
 				var raw:Transform3D=group.poses[i]*part.local
 				poses.append(raw)
-				mm.set_instance_transform(i,height_adjusted(raw,wall_height_multiplier))
+				mm.set_instance_transform(i,height_adjusted(raw,1.35))
 			var m:=MultiMeshInstance3D.new()
 			m.multimesh=mm
 			scenery.add_child(m)
 			wall_nodes.append(m)
 			wall_base_poses.append(poses)
+			var bounds:AABB=part.mesh.get_aabb()
+			var sample:Transform3D=height_adjusted(poses[0],1.35)
+			var world_bounds:AABB=sample*bounds
+			wall_layer_steps.append(maxf(.1,world_bounds.size.y*.82))
+	apply_wall_layers()
 	if is_instance_valid(actors):
 		remove_child(actors)
 		actors.queue_free()
@@ -319,19 +326,32 @@ func descend()->void:
 		if run.floor_number!=before:rebuild_floor()
 		refresh()
 
+func apply_wall_layers()->void:
+	var layers:int=clampi(roundi(wall_height_multiplier/1.35),1,3)
+	for j in range(wall_nodes.size()):
+		var mm:MultiMesh=wall_nodes[j].multimesh
+		var poses:Array=wall_base_poses[j]
+		for layer in range(layers):
+			for i in range(poses.size()):
+				var t:Transform3D=height_adjusted(poses[i],1.35)
+				t.origin.y+=layer*wall_layer_steps[j]
+				mm.set_instance_transform(layer*poses.size()+i,t)
+		mm.visible_instance_count=layers*poses.size()
+
 func cycle_wall_height()->void:
 	wall_height_index=(wall_height_index+1)%WALL_HEIGHTS.size()
 	wall_height_multiplier=WALL_HEIGHTS[wall_height_index]
 	if is_instance_valid(wall_button):wall_button.text="Walls ×%d"%(wall_height_index+1)
 	if ready_to_play:
-		for j in range(wall_nodes.size()):
-			var mm:MultiMesh=wall_nodes[j].multimesh
-			for i in range(mm.instance_count):
-				mm.set_instance_transform(i,height_adjusted(wall_base_poses[j][i],wall_height_multiplier))
+		apply_wall_layers()
 		camera_follow(true)
 
 func cycle_angle()->void:
 	angle_index=(angle_index+1)%ANGLES.size()
+	wall_height_index=2 if angle_index==ADVENTURE_INDEX else 0
+	wall_height_multiplier=WALL_HEIGHTS[wall_height_index]
+	if is_instance_valid(wall_button):wall_button.text="Walls ×%d"%(wall_height_index+1)
+	if ready_to_play:apply_wall_layers()
 	update_camera_label()
 	if ready_to_play:camera_follow(true)
 
@@ -359,7 +379,7 @@ func build_ui()->void:
 	var top:=VBoxContainer.new()
 	panel.add_child(top)
 	status=Label.new()
-	status.text="Mystery Dungeon Standalone V0.9.4"
+	status.text="Mystery Dungeon Standalone V0.9.5"
 	top.add_child(status)
 	message=Label.new()
 	message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -376,7 +396,7 @@ func build_ui()->void:
 	camera_button=make_button(actions,"Camera",cycle_angle)
 	camera_button.focus_mode=Control.FOCUS_NONE
 	update_camera_label()
-	wall_button=make_button(actions,"Walls ×2",cycle_wall_height)
+	wall_button=make_button(actions,"Walls ×3",cycle_wall_height)
 	wall_button.custom_minimum_size.x=60
 	make_button(actions,"New Seed",func():restart(seed_value+1))
 	stairs_button=make_button(actions,"Stairs",descend)
