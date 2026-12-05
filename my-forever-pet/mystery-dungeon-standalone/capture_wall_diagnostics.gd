@@ -46,5 +46,31 @@ func run_diagnostic()->void:
 		if image.is_empty() or image.save_png("/tmp/md-diagnostic-%s.png"%c.name)!=OK:
 			quit(3);return
 		print("KINDRIA_WALL_DIAGNOSTIC ",c.name," placements=",lab.placement_count)
+	lab.angle_index=lab.ADVENTURE_INDEX
+	lab.update_camera_label()
+	for layers in [1,2,3]:
+		lab.wall_height_multiplier=1.35*layers
+		lab.apply_wall_layers()
+		lab.refresh()
+		var core_count:int=0
+		for j in range(lab.wall_nodes.size()):
+			var node=lab.wall_core_nodes[j]
+			if not is_instance_valid(node):
+				printerr("MISSING_REAL_CORE")
+				quit(4);return
+			var expected:int=(layers-1)*2*lab.wall_base_poses[j].size()
+			if node.multimesh.visible_instance_count!=expected or lab.wall_nodes[j].multimesh.visible_instance_count!=lab.wall_base_poses[j].size():
+				quit(5);return
+			core_count+=expected
+		if lab.run.cells!=initial or lab.placement_count!=original_count:
+			quit(6);return
+		await process_frame
+		await RenderingServer.frame_post_draw
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var image:Image=root.get_texture().get_image()
+		if image.is_empty() or image.save_png("/tmp/md-diagnostic-adventure-x%d.png"%layers)!=OK:
+			quit(7);return
+		print("KINDRIA_ADVENTURE_CORE_PASS layers=",layers," extensions=",core_count)
 	print("KINDRIA_WALL_DIAGNOSTICS_PASS cases=5 grid_unchanged=true")
 	quit(0)
