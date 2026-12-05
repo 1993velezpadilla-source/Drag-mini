@@ -4,13 +4,20 @@ const Rules=preload("res://dungeon_rules.gd")
 const PixelArt=preload("res://pixel_pet_art.gd")
 const Assembler=preload("res://wall_corner_assembler.gd")
 const TILE=1.4
-const ANGLES=[15.0,22.0,30.0,48.0,68.0]
-const CAMERA_NAMES=["Ultra Low","Low 3D","Low","Classic","Tactical"]
+const ANGLES=[15.0,22.0,30.0,48.0,68.0,8.0]
+const CAMERA_NAMES=["Ultra Low","Low 3D","Low","Classic","Tactical","Adventure 3D"]
+const ADVENTURE_INDEX=5
+const ADVENTURE_DISTANCE=3.15
+const ADVENTURE_FOV=76.0
 const HERO_SCREEN_Y=.42
 const REQUIRED=["straight_long","straight_short","straight_tall","straight_roots","corner_convex_a","corner_convex_b","corner_concave"]
 var run=Rules.new()
 var seed_value:int=943
-var angle_index:int=1
+var angle_index:int=ADVENTURE_INDEX
+var view_heading:int=0
+var look_start:=Vector2.ZERO
+var look_tracking:bool=false
+var orbit_controls:HBoxContainer
 var cam:Camera3D
 var sun_light:DirectionalLight3D
 var wall_height_multiplier:float=1.35
@@ -183,7 +190,54 @@ ROUGHNESS=.96;
 	m.material_override=mat
 	scenery.add_child(m)
 
+func adventure_forward()->Vector3:
+	var d:Vector2i=Rules.DIR8[view_heading]
+	return Vector3(d.x,0,d.y).normalized()
+
+# Wall MultiMeshes lack physics bodies; use the gameplay floor mask.
+func camera_floor_clear(p:Vector3)->bool:
+	for off in [Vector2.ZERO,Vector2(.12,0),Vector2(-.12,0),Vector2(0,.12),Vector2(0,-.12)]:
+		var cell:=Vector2i(roundi((p.x+off.x)/TILE),roundi((p.z+off.y)/TILE))
+		if not run.cells.has(cell):return false
+	return true
+
+func adventure_camera()->void:
+	cam.projection=Camera3D.PROJECTION_PERSPECTIVE
+	cam.keep_aspect=Camera3D.KEEP_WIDTH
+	cam.fov=ADVENTURE_FOV
+	cam.near=.04
+	var center:=world_pos(run.player)
+	var forward:=adventure_forward()
+	var right:=forward.cross(Vector3.UP)
+	var offset:Vector3=-forward*ADVENTURE_DISTANCE+right*.34
+	var fraction:float=0.0
+	for i in range(1,33):
+		var t:float=float(i)/32.0
+		if not camera_floor_clear(center+offset*t):break
+		fraction=t
+	var height:float=lerpf(2.25,1.48,fraction)
+	cam.position=center+offset*fraction+Vector3.UP*height
+	var target:Vector3=center+forward*lerpf(.35,2.15,fraction)+Vector3.UP*.64
+	cam.look_at(target,Vector3.UP)
+
+func rotate_view(step:int)->void:
+	if angle_index!=ADVENTURE_INDEX:return
+	view_heading=posmod(view_heading+step,8)
+	if ready_to_play:camera_follow(true)
+
+func input_direction(d:Vector2i)->bool:
+	if angle_index==ADVENTURE_INDEX:
+		var i:int=Rules.DIR8.find(d)
+		if i<0:return false
+		return move_direction(Rules.DIR8[posmod(i+view_heading,8)])
+	return move_direction(d)
+
 func camera_follow(immediate:bool=false)->void:
+	if angle_index==ADVENTURE_INDEX:
+		adventure_camera()
+		return
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	cam.near=.05
 	var a:float=deg_to_rad(ANGLES[angle_index])
 	var back:=Vector3(0,sin(a),cos(a))
 	var screen_up:=Vector3(0,cos(a),-sin(a))
@@ -257,7 +311,9 @@ func cycle_angle()->void:
 	if ready_to_play:camera_follow(true)
 
 func update_camera_label()->void:
-	if is_instance_valid(camera_button):camera_button.text="%s %d°"%[CAMERA_NAMES[angle_index],int(ANGLES[angle_index])]
+	if is_instance_valid(camera_button):
+		camera_button.text="Adventure 3D" if angle_index==ADVENTURE_INDEX else "%s %d°"%[CAMERA_NAMES[angle_index],int(ANGLES[angle_index])]
+	if is_instance_valid(orbit_controls):orbit_controls.visible=angle_index==ADVENTURE_INDEX
 
 func make_button(parent:Node,label_text:String,action:Callable)->Button:
 	var btn:=Button.new()
@@ -277,7 +333,7 @@ func build_ui()->void:
 	var top:=VBoxContainer.new()
 	panel.add_child(top)
 	status=Label.new()
-	status.text="Mystery Dungeon Standalone V0.9.2"
+	status.text="Mystery Dungeon Standalone V0.9.3"
 	top.add_child(status)
 	message=Label.new()
 	message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -296,6 +352,11 @@ func build_ui()->void:
 	make_button(actions,"New Seed",func():restart(seed_value+1))
 	stairs_button=make_button(actions,"Stairs",descend)
 	stairs_button.disabled=true
+	orbit_controls=HBoxContainer.new()
+	controls.add_child(orbit_controls)
+	make_button(orbit_controls,"Look Left",func():rotate_view(-1))
+	make_button(orbit_controls,"Look Right",func():rotate_view(1))
+	update_camera_label()
 	var pad:=GridContainer.new()
 	pad.columns=3
 	pad.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -305,11 +366,28 @@ func build_ui()->void:
 	for i in range(dirs.size()):
 		var d:Vector2i=dirs[i]
 		if d==Vector2i.ZERO:make_button(pad,labels[i],strike)
-		else:make_button(pad,labels[i],func():move_direction(d))
+		else:make_button(pad,labels[i],func():input_direction(d))
+
+func _unhandled_input(event:InputEvent)->void:
+	if angle_index!=ADVENTURE_INDEX:
+		look_tracking=false
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			look_start=event.position
+			look_tracking=true
+		else:
+			if look_tracking:
+				var dx:float=event.position.x-look_start.x
+				if absf(dx)>48.0:
+					rotate_view(clampi(roundi(dx/90.0),-3,3) if absf(dx)>=90.0 else (1 if dx>0 else -1))
+			look_tracking=false
 
 func _unhandled_key_input(event:InputEvent)->void:
 	if not event is InputEventKey or not event.pressed or event.echo:return
 	var dirs={KEY_UP:Vector2i.UP,KEY_DOWN:Vector2i.DOWN,KEY_LEFT:Vector2i.LEFT,KEY_RIGHT:Vector2i.RIGHT,KEY_Q:Vector2i(-1,-1),KEY_E:Vector2i(1,-1),KEY_Z:Vector2i(-1,1),KEY_C:Vector2i(1,1)}
-	if dirs.has(event.keycode):move_direction(dirs[event.keycode])
+	if dirs.has(event.keycode):input_direction(dirs[event.keycode])
+	elif event.keycode==KEY_A:rotate_view(-1)
+	elif event.keycode==KEY_D:rotate_view(1)
 	elif event.keycode==KEY_SPACE:strike()
 	elif event.keycode==KEY_ENTER:descend()

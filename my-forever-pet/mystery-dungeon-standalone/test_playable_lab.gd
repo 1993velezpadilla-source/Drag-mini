@@ -12,13 +12,35 @@ func test()->void:
 	var checks:int=0
 	var measured:Array[float]=[]
 	var first_index:int=lab.angle_index
-	if lab.ANGLES!=[15.0,22.0,30.0,48.0,68.0]:
+	if lab.ANGLES!=[15.0,22.0,30.0,48.0,68.0,8.0]:
 		printerr("CAMERA_PRESET_MISMATCH")
 		quit(8);return
 	checks+=1
 	for i in range(lab.ANGLES.size()):
 		lab.cycle_angle()
 		if not lab.cam.global_transform.is_finite():quit(1);return
+		checks+=1
+		if lab.angle_index==lab.ADVENTURE_INDEX:
+			if lab.cam.projection!=Camera3D.PROJECTION_PERSPECTIVE or lab.cam.is_position_behind(lab.hero.global_position):
+				quit(10);return
+			if not lab.camera_button.text.contains("Adventure") or not lab.orbit_controls.visible:
+				quit(11);return
+			var old_turn:int=lab.run.turns
+			var old_player:Vector2i=lab.run.player
+			var original_heading:int=lab.view_heading
+			for h in range(8):
+				lab.rotate_view(1)
+				if not lab.cam.global_transform.is_finite() or not lab.camera_floor_clear(lab.cam.position):
+					quit(12);return
+				if lab.cam.is_position_behind(lab.hero.global_position):
+					quit(13);return
+				checks+=1
+			if lab.view_heading!=original_heading or lab.run.turns!=old_turn or lab.run.player!=old_player:
+				quit(14);return
+			checks+=3
+			continue
+		if lab.cam.projection!=Camera3D.PROJECTION_ORTHOGONAL or lab.orbit_controls.visible:
+			quit(15);return
 		checks+=1
 		var forward:Vector3=-lab.cam.global_transform.basis.z
 		var actual:float=rad_to_deg(asin(clampf(-forward.y,-1.0,1.0)))
@@ -40,7 +62,7 @@ func test()->void:
 		printerr("CAMERA_CYCLE_MISMATCH")
 		quit(9);return
 	checks+=1
-	print("KINDRIA_CAMERA_PASS measured=",measured," hero_anchor=",lab.HERO_SCREEN_Y)
+	print("KINDRIA_CAMERA_PASS measured=",measured," hero_anchor=",lab.HERO_SCREEN_Y," perspective_orbit=true")
 	for i in range(8):
 		lab.restart(943+i)
 		var before:Vector2i=lab.run.player
