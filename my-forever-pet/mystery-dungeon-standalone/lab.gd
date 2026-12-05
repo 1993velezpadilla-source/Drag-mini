@@ -29,6 +29,7 @@ var wall_button:Button
 var wall_nodes:Array[MultiMeshInstance3D]=[]
 var wall_base_poses:Array=[]
 var wall_layer_steps:Array[float]=[]
+var wall_core_nodes:Array[MultiMeshInstance3D]=[]
 var scenery:Node3D
 var actors:Node3D
 var hero:Sprite3D
@@ -86,6 +87,7 @@ func load_modules()->bool:
 		for part in parts:
 			var core:=central_wall_mesh(part.mesh)
 			if core.get_surface_count()>0:
+				part["core"]=core
 				print("KINDRIA_CORE_CLIP ",name," surfaces=",core.get_surface_count()," height=",core.get_aabb().size.y)
 	return true
 
@@ -189,6 +191,7 @@ func rebuild_floor()->void:
 	wall_nodes.clear()
 	wall_base_poses.clear()
 	wall_layer_steps.clear()
+	wall_core_nodes.clear()
 	var placements:Array[Dictionary]=Assembler.plan(run.cells,seed_value+run.floor_number,calibration)
 	placement_count=placements.size()
 	var groups:Dictionary={}
@@ -219,6 +222,17 @@ func rebuild_floor()->void:
 			var sample:Transform3D=height_adjusted(poses[0],1.35)
 			var world_bounds:AABB=sample*bounds
 			wall_layer_steps.append(maxf(.1,world_bounds.size.y*.82))
+			var core_node:MultiMeshInstance3D=null
+			if part.has("core"):
+				var cm:=MultiMesh.new()
+				cm.transform_format=MultiMesh.TRANSFORM_3D
+				cm.mesh=part.core
+				cm.instance_count=poses.size()*6
+				cm.visible_instance_count=0
+				core_node=MultiMeshInstance3D.new()
+				core_node.multimesh=cm
+				scenery.add_child(core_node)
+			wall_core_nodes.append(core_node)
 	apply_wall_layers()
 	if is_instance_valid(actors):
 		remove_child(actors)
@@ -398,6 +412,24 @@ func apply_wall_layers()->void:
 	for j in range(wall_nodes.size()):
 		var mm:MultiMesh=wall_nodes[j].multimesh
 		var poses:Array=wall_base_poses[j]
+		var core_node:MultiMeshInstance3D=wall_core_nodes[j]
+		if is_instance_valid(core_node):
+			var cm:MultiMesh=core_node.multimesh
+			var repeats:int=(layers-1)*2
+			for i in range(poses.size()):
+				var t:Transform3D=height_adjusted(poses[i],1.35)
+				var full:AABB=t*mm.mesh.get_aabb()
+				var core:AABB=t*cm.mesh.get_aabb()
+				var step:float=core.size.y*.94
+				for k in range(repeats):
+					var ct:Transform3D=t
+					ct.origin.y+=full.position.y-core.position.y+k*step
+					cm.set_instance_transform(k*poses.size()+i,ct)
+				t.origin.y+=repeats*step
+				mm.set_instance_transform(i,t)
+			cm.visible_instance_count=repeats*poses.size()
+			mm.visible_instance_count=poses.size()
+			continue
 		for layer in range(layers):
 			for i in range(poses.size()):
 				var t:Transform3D=height_adjusted(poses[i],1.35)
@@ -446,7 +478,7 @@ func build_ui()->void:
 	var top:=VBoxContainer.new()
 	panel.add_child(top)
 	status=Label.new()
-	status.text="Mystery Dungeon Standalone V0.9.6"
+	status.text="Mystery Dungeon Standalone V0.9.8"
 	top.add_child(status)
 	message=Label.new()
 	message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
