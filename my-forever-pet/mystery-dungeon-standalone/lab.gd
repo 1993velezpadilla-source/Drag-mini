@@ -83,7 +83,64 @@ func load_modules()->bool:
 		node.free()
 		if parts.is_empty():return false
 		meshes[name]=parts
+		for part in parts:
+			var core:=central_wall_mesh(part.mesh)
+			if core.get_surface_count()>0:
+				print("KINDRIA_CORE_CLIP ",name," surfaces=",core.get_surface_count()," height=",core.get_aabb().size.y)
 	return true
+
+static func clip_wall_polygon(poly:Array,plane:float,keep_above:bool)->Array:
+	var out:Array=[]
+	for i in range(poly.size()):
+		var a:Dictionary=poly[i]
+		var b:Dictionary=poly[(i+1)%poly.size()]
+		var inside_a:bool=a.p.y>=plane if keep_above else a.p.y<=plane
+		var inside_b:bool=b.p.y>=plane if keep_above else b.p.y<=plane
+		if inside_a:out.append(a)
+		if inside_a!=inside_b:
+			var t:float=(plane-a.p.y)/(b.p.y-a.p.y)
+			out.append({"p":a.p.lerp(b.p,t),"n":a.n.lerp(b.n,t).normalized(),"uv":a.uv.lerp(b.uv,t)})
+	return out
+
+static func central_wall_mesh(source:Mesh)->ArrayMesh:
+	var result:=ArrayMesh.new()
+	var bounds:AABB=source.get_aabb()
+	var low:float=bounds.position.y+bounds.size.y*.25
+	var high:float=bounds.position.y+bounds.size.y*.70
+	for surface in range(source.get_surface_count()):
+		var arr:Array=source.surface_get_arrays(surface)
+		var vertices:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
+		var normals:PackedVector3Array=arr[Mesh.ARRAY_NORMAL]
+		var uvs:PackedVector2Array=arr[Mesh.ARRAY_TEX_UV]
+		var indices:PackedInt32Array=arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
+		if normals.size()!=vertices.size() or uvs.size()!=vertices.size():continue
+		var st:=SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var count:int=indices.size() if not indices.is_empty() else vertices.size()
+		var emitted:int=0
+		for i in range(0,count-2,3):
+			var poly:Array=[]
+			for k in range(3):
+				var idx:int=indices[i+k] if not indices.is_empty() else i+k
+				poly.append({"p":vertices[idx],"n":normals[idx],"uv":uvs[idx]})
+			poly=clip_wall_polygon(poly,low,true)
+			poly=clip_wall_polygon(poly,high,false)
+			for k in range(1,poly.size()-1):
+				var a:Vector3=poly[0].p
+				var b:Vector3=poly[k].p
+				var c:Vector3=poly[k+1].p
+				if (b-a).cross(c-a).length_squared()<1e-20:continue
+				for q in [poly[0],poly[k],poly[k+1]]:
+					st.set_normal(q.n)
+					st.set_uv(q.uv)
+					st.add_vertex(q.p)
+					emitted+=1
+		if emitted>0:
+			st.set_material(source.surface_get_material(surface))
+			st.generate_tangents()
+			st.index()
+			st.commit(result)
+	return result
 
 func build_world()->void:
 	var env:=WorldEnvironment.new()
