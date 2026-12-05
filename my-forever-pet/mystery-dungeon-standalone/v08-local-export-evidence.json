@@ -1,0 +1,34 @@
+{
+  "version": "0.8",
+  "status": "LOCAL_ANDROID_DEBUG_EXPORT_PASS",
+  "engine": "4.4.1.stable.official.49a5bc7b6",
+  "apk": {
+    "bytes": 36297968,
+    "sha256": "c86f229369cb0d35ea83b41cb254eac5012e8f97eae55bc850aab6c7638e9cfc",
+    "package": "org.kindria.mysterydungeon.lab",
+    "version_code": 8,
+    "abi": "arm64-v8a",
+    "signature_schemes_verified": [
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "sdk_min": 21,
+    "sdk_target": 34
+  },
+  "models": 7,
+  "triangles": 220477,
+  "shared_etc2_textures": 3,
+  "gameplay_checks": 27,
+  "rendered_camera_angles": [
+    45,
+    55,
+    65
+  ],
+  "initial_placements": 343,
+  "physical_device_tested": false,
+  "art_approved": false,
+  "binary_assets_committed": false,
+  "apk_committed": false,
+  "notes": "Local real assets passed import, gameplay and desktop OpenGL rendering; debug APK exported and checked via apksigner, aapt and ZIP CRC. No Android device attached. Editor import produced headless dummy and Vulkan initialization messages; OpenGL runtime capture succeeded. Source GLBs and candidate binaries remain external to branch."
+}
