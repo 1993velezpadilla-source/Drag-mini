@@ -1,0 +1,39 @@
+name: Kindria standalone minimal Android tooling
+on:
+  push:
+    branches: [feature/kindria-mystery-dungeon-standalone]
+    paths: ['.github/workflows/kindria-standalone-android-minimal.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export-tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Retrieve official Godot Android debug template
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 -o /tmp/templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          unzip -j /tmp/templates.tpz templates/android_debug.apk -d /tmp/md-template
+          cd /tmp/md-template
+          sha256sum android_debug.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kindria-android-debug-template
+          path: /tmp/md-template/
+          compression-level: 0
+      - name: Collect only required Android SDK components
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;34.0.0' 'platform-tools' 'platforms;android-34'
+          mkdir -p /tmp/md-sdk/build-tools /tmp/md-sdk/platforms
+          cp -a "$ANDROID_HOME/build-tools/34.0.0" /tmp/md-sdk/build-tools/
+          cp -a "$ANDROID_HOME/platform-tools" /tmp/md-sdk/
+          cp -a "$ANDROID_HOME/platforms/android-34" /tmp/md-sdk/platforms/
+          tar -czf /tmp/md-sdk-minimal.tar.gz -C /tmp/md-sdk .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kindria-android-sdk-minimal
+          path: /tmp/md-sdk-minimal.tar.gz
+          compression-level: 0
