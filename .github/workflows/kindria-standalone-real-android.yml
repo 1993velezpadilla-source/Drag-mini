@@ -2,7 +2,7 @@ name: Kindria Standalone real Android APK
 on:
   push:
     branches: [feature/kindria-mystery-dungeon-standalone]
-    paths: ['my-forever-pet/mystery-dungeon-standalone/wall-kit-source/**', 'my-forever-pet/mystery-dungeon-standalone/prepare_mobile_wall_pack.py', 'my-forever-pet/mystery-dungeon-standalone/capture_real_lab.gd', '.github/workflows/kindria-standalone-real-android.yml']
+    paths: ['my-forever-pet/mystery-dungeon-standalone/**', '.github/workflows/kindria-standalone-real-android.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,12 +17,13 @@ jobs:
           set -euo pipefail
           src=my-forever-pet/mystery-dungeon-standalone
           mkdir -p /tmp/md-lab
-          cp "$src"/{*.gd,*.json,project.godot,lab.tscn,export_presets.cfg} /tmp/md-lab/
+          cp "$src"/{*.gd,*.json,project.godot,lab.tscn,lab_icon.svg,export_presets.cfg} /tmp/md-lab/
           cp my-forever-pet/godot-arcade/{dungeon_rules,pixel_pet_art,pet_part_rig,pet_external_fx}.gd /tmp/md-lab/
           python3 "$src/prepare_mobile_wall_pack.py" "$src" /tmp/md-lab | tee /tmp/md-lab/asset-preflight.log
-          sed -i 's/version\/code=6/version\/code=8/;s/0.6-wall-lab/0.8-wall-lab/' /tmp/md-lab/export_presets.cfg
+          test -s /tmp/md-lab/lab_icon.svg
       - name: Restore pinned Godot tool cache
-        uses: actions/cache@v4
+        id: godot-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             /tmp/md-tool-cache
@@ -73,6 +74,12 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
+      - name: Save verified pinned Godot tool cache
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/md-tool-cache
+          key: godot-4.4.1-linux-x86_64-android-templates-v1
       - name: Import with explicit lossless CPU texture policy and validate real gameplay
         run: |
           set -euo pipefail
@@ -119,18 +126,18 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
           export XDG_RUNTIME_DIR="$(mktemp -d)"
           chmod 700 "$XDG_RUNTIME_DIR"
-          LIBGL_ALWAYS_SOFTWARE=1 timeout 600 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path /tmp/md-lab --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --verbose --export-debug 'Android Standalone Lab' /tmp/Kindria-Dungeon-Lab-V08-arm64.apk 2>&1 | tee /tmp/md-lab/export.log
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 600 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path /tmp/md-lab --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --verbose --export-debug 'Android Standalone Lab' /tmp/Kindria-Dungeon-Lab-V087-arm64.apk 2>&1 | tee /tmp/md-lab/export.log
           if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/md-lab/export.log; then exit 1; fi
-          test -s /tmp/Kindria-Dungeon-Lab-V08-arm64.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify /tmp/Kindria-Dungeon-Lab-V08-arm64.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging /tmp/Kindria-Dungeon-Lab-V08-arm64.apk | tee /tmp/md-lab/badging.log
+          test -s /tmp/Kindria-Dungeon-Lab-V087-arm64.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify /tmp/Kindria-Dungeon-Lab-V087-arm64.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging /tmp/Kindria-Dungeon-Lab-V087-arm64.apk | tee /tmp/md-lab/badging.log
           grep -F "package: name='org.kindria.mysterydungeon.lab'" /tmp/md-lab/badging.log
           grep -F "native-code: 'arm64-v8a'" /tmp/md-lab/badging.log
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: kindria-standalone-real-arm64
-          path: /tmp/Kindria-Dungeon-Lab-V08-arm64.apk
+          path: /tmp/Kindria-Dungeon-Lab-V087-arm64.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:

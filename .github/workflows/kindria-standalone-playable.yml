@@ -16,7 +16,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/md-lab
-          cp my-forever-pet/mystery-dungeon-standalone/{*.gd,*.json,project.godot,lab.tscn} /tmp/md-lab/
+          cp my-forever-pet/mystery-dungeon-standalone/{*.gd,*.json,project.godot,lab.tscn,lab_icon.svg} /tmp/md-lab/
           cp my-forever-pet/godot-arcade/{dungeon_rules,pixel_pet_art,pet_part_rig,pet_external_fx}.gd /tmp/md-lab/
           test -s /tmp/md-lab/dungeon_rules.gd
           curl -fLsS --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
@@ -31,7 +31,7 @@ jobs:
       - name: Package portable source project (user GLB kit required)
         run: |
           cd /tmp/md-lab
-          zip -q /tmp/Kindria-Standalone-V05-source.zip *.gd *.json project.godot lab.tscn
+          zip -q /tmp/Kindria-Standalone-V05-source.zip *.gd *.json project.godot lab.tscn lab_icon.svg
       - uses: actions/upload-artifact@v4
         if: success()
         with:

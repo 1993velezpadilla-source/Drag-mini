@@ -1,6 +1,7 @@
 config_version=5
 [application]
 config/name="Kindria Mystery Dungeon Lab"
+config/icon="res://lab_icon.svg"
 run/main_scene="res://lab.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="KindriaMysteryDungeonLab"
