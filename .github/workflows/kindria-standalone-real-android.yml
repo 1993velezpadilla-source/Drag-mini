@@ -48,16 +48,16 @@ jobs:
           G="$GODOT_BIN"
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
-          "$G" --headless --path /tmp/md-lab --editor --import --quit 2>&1 | tee /tmp/md-lab/import.log
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 600 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path /tmp/md-lab --rendering-method gl_compatibility --editor --import --quit 2>&1 | tee /tmp/md-lab/import.log
           if grep -Ei 'SCRIPT ERROR|Parse Error|Failed to import|Error importing|^ERROR:' /tmp/md-lab/import.log; then exit 1; fi
-          "$G" --headless --path /tmp/md-lab --script res://test_playable_lab.gd 2>&1 | tee /tmp/md-lab/real-gameplay.log
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 600 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path /tmp/md-lab --rendering-method gl_compatibility --script res://test_playable_lab.gd 2>&1 | tee /tmp/md-lab/real-gameplay.log
           grep -E 'KINDRIA_LAB_REAL_ASSETS_PASS checks=[1-9][0-9]* REAL_ASSETS=true' /tmp/md-lab/real-gameplay.log
           if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/md-lab/real-gameplay.log; then exit 1; fi
           LIBGL_ALWAYS_SOFTWARE=1 timeout 180 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path /tmp/md-lab --rendering-method gl_compatibility --script res://capture_real_lab.gd 2>&1 | tee /tmp/md-lab/preview.log
           grep -F 'KINDRIA_REAL_MESH_PASS models=7 triangles=220477' /tmp/md-lab/preview.log
           if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/md-lab/preview.log; then exit 1; fi
           test -s /tmp/md-preview-0.png && test -s /tmp/md-preview-1.png && test -s /tmp/md-preview-2.png
-          "$G" --headless --path /tmp/md-lab --export-debug 'Android Standalone Lab' /tmp/Kindria-Dungeon-Lab-V08-arm64.apk 2>&1 | tee /tmp/md-lab/export.log
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 600 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path /tmp/md-lab --rendering-method gl_compatibility --export-debug 'Android Standalone Lab' /tmp/Kindria-Dungeon-Lab-V08-arm64.apk 2>&1 | tee /tmp/md-lab/export.log
           test -s /tmp/Kindria-Dungeon-Lab-V08-arm64.apk
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify /tmp/Kindria-Dungeon-Lab-V08-arm64.apk
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging /tmp/Kindria-Dungeon-Lab-V08-arm64.apk | tee /tmp/md-lab/badging.log
