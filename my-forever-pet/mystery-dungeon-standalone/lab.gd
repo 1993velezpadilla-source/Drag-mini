@@ -12,6 +12,8 @@ var run=Rules.new()
 var seed_value:int=943
 var angle_index:int=1
 var cam:Camera3D
+var sun_light:DirectionalLight3D
+var wall_height_multiplier:float=1.35
 var scenery:Node3D
 var actors:Node3D
 var hero:Sprite3D
@@ -78,6 +80,7 @@ func build_world()->void:
 	env.environment.ambient_light_energy=.32
 	add_child(env)
 	var sun:=DirectionalLight3D.new()
+	sun_light=sun
 	sun.rotation_degrees=Vector3(-52,-35,0)
 	sun.light_color=Color("#fff7e6")
 	sun.light_energy=.58
@@ -99,6 +102,10 @@ func restart(next_seed:int)->void:
 	rebuild_floor()
 	refresh()
 
+# Scale only world Y. The calibrated XZ sockets and gameplay grid remain intact.
+static func height_adjusted(t:Transform3D,height:float)->Transform3D:
+	return Transform3D(Basis.from_scale(Vector3(1,height,1))*t.basis,Vector3(t.origin.x,t.origin.y*height,t.origin.z))
+
 func rebuild_floor()->void:
 	if is_instance_valid(scenery):
 		remove_child(scenery)
@@ -111,7 +118,7 @@ func rebuild_floor()->void:
 	var groups:Dictionary={}
 	# Spatial chunks preserve frustum culling while sharing imported meshes.
 	for p in placements:
-		var t:Transform3D=p.transform
+		var t:Transform3D=height_adjusted(p.transform,wall_height_multiplier)
 		var chunk:=Vector2i(floori(t.origin.x/11.2),floori(t.origin.z/11.2))
 		var key:String="%s:%d:%d"%[p.asset,chunk.x,chunk.y]
 		if not groups.has(key):groups[key]={"asset":p.asset,"poses":[]}

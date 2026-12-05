@@ -112,6 +112,20 @@ jobs:
           name: kindria-standalone-real-previews
           path: /tmp/md-preview-*.png
           if-no-files-found: error
+      - name: Capture controlled wall height and material diagnostics
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 180 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path /tmp/md-lab --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --script res://capture_wall_diagnostics.gd 2>&1 | tee /tmp/md-lab/wall-diagnostics.log
+          grep -F 'KINDRIA_WALL_DIAGNOSTICS_PASS cases=5 grid_unchanged=true' /tmp/md-lab/wall-diagnostics.log
+          if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/md-lab/wall-diagnostics.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kindria-wall-diagnostics
+          path: /tmp/md-diagnostic-*.png
+          if-no-files-found: error
       - name: Export and verify independent ARM64 APK
         run: |
           set -euo pipefail
@@ -126,18 +140,18 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
           export XDG_RUNTIME_DIR="$(mktemp -d)"
           chmod 700 "$XDG_RUNTIME_DIR"
-          LIBGL_ALWAYS_SOFTWARE=1 timeout 600 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path /tmp/md-lab --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --verbose --export-debug 'Android Standalone Lab' /tmp/Kindria-Dungeon-Lab-V09-arm64.apk 2>&1 | tee /tmp/md-lab/export.log
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 600 xvfb-run -a -s '-screen 0 720x1280x24' "$G" --path /tmp/md-lab --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --verbose --export-debug 'Android Standalone Lab' /tmp/Kindria-Dungeon-Lab-V091-arm64.apk 2>&1 | tee /tmp/md-lab/export.log
           if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/md-lab/export.log; then exit 1; fi
-          test -s /tmp/Kindria-Dungeon-Lab-V09-arm64.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify /tmp/Kindria-Dungeon-Lab-V09-arm64.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging /tmp/Kindria-Dungeon-Lab-V09-arm64.apk | tee /tmp/md-lab/badging.log
+          test -s /tmp/Kindria-Dungeon-Lab-V091-arm64.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify /tmp/Kindria-Dungeon-Lab-V091-arm64.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging /tmp/Kindria-Dungeon-Lab-V091-arm64.apk | tee /tmp/md-lab/badging.log
           grep -F "package: name='org.kindria.mysterydungeon.lab'" /tmp/md-lab/badging.log
           grep -F "native-code: 'arm64-v8a'" /tmp/md-lab/badging.log
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: kindria-standalone-real-arm64
-          path: /tmp/Kindria-Dungeon-Lab-V09-arm64.apk
+          path: /tmp/Kindria-Dungeon-Lab-V091-arm64.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -145,4 +159,5 @@ jobs:
           path: |
             /tmp/md-lab/*.log
             /tmp/md-preview-*.png
+            /tmp/md-diagnostic-*.png
           if-no-files-found: warn
