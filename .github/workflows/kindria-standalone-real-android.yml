@@ -21,15 +21,47 @@ jobs:
           cp my-forever-pet/godot-arcade/{dungeon_rules,pixel_pet_art,pet_part_rig,pet_external_fx}.gd /tmp/md-lab/
           python3 "$src/prepare_mobile_wall_pack.py" "$src" /tmp/md-lab | tee /tmp/md-lab/asset-preflight.log
           sed -i 's/version\/code=6/version\/code=8/;s/0.6-wall-lab/0.8-wall-lab/' /tmp/md-lab/export_presets.cfg
+      - name: Restore pinned Godot tool cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/md-tool-cache
+          key: godot-4.4.1-linux-x86_64-android-templates-v1
       - name: Install Godot and Android signing tools
         run: |
           set -euo pipefail
-          curl -fLsS --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
-          unzip -q /tmp/godot.zip -d /tmp/godot
-          curl -fLsS --retry 3 -o /tmp/templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
-          unzip -q /tmp/templates.tpz templates/android_debug.apk templates/android_release.apk -d /tmp/templates
+          mkdir -p /tmp/md-tool-cache
+          download_zip() {
+            local filename="$1" required="$2"
+            local dest="/tmp/md-tool-cache/$filename"
+            if [ -s "$dest" ] && unzip -tq "$dest" >/dev/null && unzip -Z1 "$dest" | grep -Fx "$required" >/dev/null; then
+              echo "VERIFIED_CACHE_HIT $filename"
+              return 0
+            fi
+            rm -f "$dest" "$dest.partial"
+            for repo in godot-builds godot godot-builds; do
+              local url="https://github.com/godotengine/$repo/releases/download/4.4.1-stable/$filename"
+              if curl --fail --location --show-error --silent --retry 4 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 300 --output "$dest.partial" "$url" &&
+                 unzip -tq "$dest.partial" >/dev/null &&
+                 unzip -Z1 "$dest.partial" | grep -Fx "$required" >/dev/null; then
+                mv "$dest.partial" "$dest"
+                echo "VERIFIED_DOWNLOAD $filename"
+                sha256sum "$dest"
+                return 0
+              fi
+              rm -f "$dest.partial"
+            done
+            echo "::error::Unable to download a valid pinned archive: $filename"
+            return 1
+          }
+          download_zip Godot_v4.4.1-stable_linux.x86_64.zip Godot_v4.4.1-stable_linux.x86_64
+          download_zip Godot_v4.4.1-stable_export_templates.tpz templates/android_debug.apk
+          unzip -q /tmp/md-tool-cache/Godot_v4.4.1-stable_linux.x86_64.zip -d /tmp/godot
+          unzip -q /tmp/md-tool-cache/Godot_v4.4.1-stable_export_templates.tpz templates/android_debug.apk templates/android_release.apk -d /tmp/templates
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --version | grep -F '4.4.1.stable.official.49a5bc7b6'
           mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable" "$HOME/.config/godot" "$HOME/.android"
           cp /tmp/templates/templates/android_*.apk "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          echo KINDRIA_PINNED_TOOLCHAIN_PASS
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;34.0.0'
           keytool -genkeypair -keystore "$HOME/.android/md-lab-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Kindria Dungeon Lab"
           cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
