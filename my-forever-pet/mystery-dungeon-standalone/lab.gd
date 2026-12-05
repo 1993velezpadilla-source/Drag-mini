@@ -71,13 +71,13 @@ func build_world()->void:
 	env.environment.background_mode=Environment.BG_COLOR
 	env.environment.background_color=Color("#314a31")
 	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color=Color("#d5e5be")
-	env.environment.ambient_light_energy=.85
+	env.environment.ambient_light_color=Color("#e4e8dd")
+	env.environment.ambient_light_energy=.32
 	add_child(env)
 	var sun:=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-52,-35,0)
-	sun.light_color=Color("#fff1cf")
-	sun.light_energy=1.15
+	sun.light_color=Color("#fff7e6")
+	sun.light_energy=.58
 	sun.shadow_enabled=true
 	add_child(sun)
 	cam=Camera3D.new()
@@ -144,7 +144,7 @@ func build_terrain()->void:
 		for x in range(low.x,high.x+1):
 			var p:=Vector2i(x,z)
 			var center:=world_pos(p)
-			var tint:=Color("#a28c58") if run.cells.has(p) else Color("#53713d")
+			var tint:=Color(1,0,0) if run.cells.has(p) else Color(0,0,0)
 			for q in [Vector2(-.5,-.5),Vector2(.5,-.5),Vector2(.5,.5),Vector2(-.5,-.5),Vector2(.5,.5),Vector2(-.5,.5)]:
 				st.set_color(tint)
 				st.set_normal(Vector3.UP)
@@ -153,13 +153,19 @@ func build_terrain()->void:
 	m.mesh=st.commit()
 	var shader:=Shader.new()
 	shader.code="""shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, specular_disabled;
 varying vec3 wp;
+float hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash2(i),hash2(i+vec2(1.,0.)),f.x),mix(hash2(i+vec2(0.,1.)),hash2(i+1.),f.x),f.y);}
 void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;}
 void fragment(){
-float n=sin(wp.x*4.1+sin(wp.z*3.7))*cos(wp.z*4.3);
-float b=sin(wp.x*.51)*cos(wp.z*.63);
-ALBEDO=COLOR.rgb*(.92+.08*n+.12*b);
+vec2 p=wp.xz;
+float coarse=noise2(p*.48);
+float grit=noise2(p*15.);
+float patches=noise2(p*2.5);
+vec3 path=mix(vec3(.14,.09,.042),vec3(.28,.19,.10),coarse*.68+patches*.32);
+vec3 forest=mix(vec3(.035,.057,.022),vec3(.11,.16,.056),coarse*.65+patches*.35);
+ALBEDO=mix(forest,path,COLOR.r)*(.82+.36*grit);
 ROUGHNESS=.96;
 }"""
 	var mat:=ShaderMaterial.new()
@@ -168,7 +174,7 @@ ROUGHNESS=.96;
 	scenery.add_child(m)
 
 func camera_follow(immediate:bool=false)->void:
-	var focus:=world_pos(run.player)+Vector3(0,.45,0)
+	var focus:=world_pos(run.player)+Vector3(0,.45,1.5)
 	var a:float=deg_to_rad(ANGLES[angle_index])
 	var desired:=focus+Vector3(0,sin(a)*16,cos(a)*16)
 	if immediate:cam.position=desired
@@ -239,6 +245,7 @@ func make_button(parent:Node,label_text:String,action:Callable)->Button:
 	var btn:=Button.new()
 	btn.text=label_text
 	btn.custom_minimum_size=Vector2(76,52)
+	btn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	btn.pressed.connect(action)
 	parent.add_child(btn)
 	return btn
@@ -252,7 +259,7 @@ func build_ui()->void:
 	var top:=VBoxContainer.new()
 	panel.add_child(top)
 	status=Label.new()
-	status.text="Mystery Dungeon Standalone V0.5"
+	status.text="Mystery Dungeon Standalone V0.8"
 	top.add_child(status)
 	message=Label.new()
 	message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -271,9 +278,10 @@ func build_ui()->void:
 	stairs_button.disabled=true
 	var pad:=GridContainer.new()
 	pad.columns=3
+	pad.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	controls.add_child(pad)
 	var dirs=[Vector2i(-1,-1),Vector2i.UP,Vector2i(1,-1),Vector2i.LEFT,Vector2i.ZERO,Vector2i.RIGHT,Vector2i(-1,1),Vector2i.DOWN,Vector2i(1,1)]
-	var labels=["NW","N","NE","W","Strike","E","SW","S","SE"]
+	var labels=["↖","↑","↗","←","Strike","→","↙","↓","↘"]
 	for i in range(dirs.size()):
 		var d:Vector2i=dirs[i]
 		if d==Vector2i.ZERO:make_button(pad,labels[i],strike)
