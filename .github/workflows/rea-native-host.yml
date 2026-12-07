@@ -1,7 +1,7 @@
 name: REA native host qualification
 on:
   push:
-    branches: [tools/kindria-rea-portable]
+    branches: [tools/kindria-rea-portable, tools/rea-static-parameter-qualification]
     paths:
       - '.github/workflows/rea-native-host.yml'
       - 'tools/rea-remote/native/**'
