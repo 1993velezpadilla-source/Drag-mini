@@ -93,7 +93,7 @@ static std::vector<ParameterChange> readPlan(juce::AudioProcessor& p,int frames)
                 }
                 require(index>=0,"parameter name not found");
             }
-            require(params[index]->isAutomatable(),"parameter is not automatable");
+            require(params[index]->isAutomatable() || (!scheduled && juce::SystemStats::getEnvironmentVariable("REA_ALLOW_STATIC_CONFIGURATION",{})=="1"),"parameter is not automatable");
             auto v=spec->getProperty("value");
             require(v.isInt()||v.isInt64()||v.isDouble(),"normalized value must be numeric");
             double value=double(v);
@@ -264,12 +264,23 @@ int main(int argc,char** argv) {
         require(fx->getTotalNumOutputChannels()==2,"reference requires stereo output");
         fx->setNonRealtime(true);
         fx->setRateAndBufferSizeDetails(rate,block);
+        const auto changes=readPlan(*fx,frames);
+        size_t nextChange=0;
+        while(nextChange<changes.size() && changes[nextChange].sample==0) {
+            const auto& event=changes[nextChange++];
+            auto* param=fx->getParameters()[event.index];
+            param->setValueNotifyingHost(event.value);
+            auto* record=new juce::DynamicObject();
+            record->setProperty("sample",0);
+            record->setProperty("index",event.index);
+            record->setProperty("requested",double(event.value));
+            record->setProperty("readback",double(param->getValue()));
+            printJson("PARAMETER_CHANGE",juce::var(record));
+        }
         fx->prepareToPlay(rate,block);
         if(kind=="effect") requireStereoEffect(*fx,sideChannels);
         printJson("BUSES_CONFIGURED",busSnapshot(*fx));
         printJson("PARAMETERS_INITIAL",parameterSnapshot(*fx));
-        const auto changes=readPlan(*fx,frames);
-        size_t nextChange=0;
         juce::AudioBuffer<float> result(2,frames); result.clear();
         int channels=std::max(2,fx->getTotalNumInputChannels());
         for(int start=0;start<frames;) {
