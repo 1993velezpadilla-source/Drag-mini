@@ -22341,7 +22341,8 @@ func tile_cast_sample(points:Array,kind:String,progress:float,impact:float,airbo
 	var lo:Vector3=combat_path_sample(points,maxf(0.0,u-.015),metrics)
 	var hi:Vector3=combat_path_sample(points,minf(1.0,u+.015),metrics)
 	var motion:Vector3=(hi-lo).normalized()
-	if returning:motion=-motion
+	# The body backsteps along the route, keeping the outbound tangent.
+	# Displacement comes from location and never selects the sprite heading.
 	var arc:float=sin(PI*u)
 	var height:float=0.0
 	var visible:bool=true
@@ -22364,12 +22365,6 @@ func tile_cast_active()->bool:
 
 func finish_tile_cast()->void:
 	if player_tile_cast.is_empty():return
-	var points:Array=player_tile_cast.points
-	if points.size()>1:
-		var direction:Vector3=points[0]-points[1]
-		facing=Rules.aim8(Vector2(direction.x,direction.z))
-		lab_update_aim()
-		if is_instance_valid(aim_button):aim_button.text="Aim "+["↑","↗","→","↘","↓","↙","←","↖"][maxi(0,Rules.DIR8.find(facing))]
 	player_tile_cast.clear()
 
 func begin_player_cast_pose(event:Dictionary,age:float=0.0)->void:
@@ -22384,6 +22379,7 @@ func begin_player_cast_pose(event:Dictionary,age:float=0.0)->void:
 	player_tile_cast.clear()
 	var tile_kind:String=tile_cast_kind(str(event.fx))
 	if not tile_kind.is_empty() and event.from!=event.to:
+		set_combat_facing(Rules.aim8(Vector2(attack_direction.x,attack_direction.z)))
 		player_tile_cast={"kind":tile_kind,"points":tile_cast_route(event)}
 	if is_instance_valid(attack_fx):
 		attack_fx.position=pos(event.to)+Vector3(0,.24,0)

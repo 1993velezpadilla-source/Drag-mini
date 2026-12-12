@@ -45,6 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://test_tile_cast_facing.gd
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_3d.gd 2>&1 | tee /tmp/vfx-audit.log
           grep -F 'KINDRIA_COMBAT_VFX_3D_PASS' /tmp/vfx-audit.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-audit.log; then exit 1; fi
