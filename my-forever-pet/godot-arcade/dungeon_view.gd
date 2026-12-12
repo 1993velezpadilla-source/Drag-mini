@@ -20546,6 +20546,7 @@ func electric_world_arc(points:Array,t:float,role:String,tiles:Array,impact:floa
 # determines a distinct waveform. A 12-voice positional pool avoids allocations.
 # Original procedural SFX. Anatomy and trajectory determine the acoustic
 # gesture; elemental synthesis supplies the underlying material.
+const MoveScore=preload("res://combat_vfx_score.gd")
 const FireAudio=preload("res://combat_fire_audio.gd")
 const AUDIO_ELEMENT_FORM={"normal":"thump","fire":"flame","water":"liquid","electric":"arc","grass":"rustle","ice":"glass","ground":"rumble","rock":"stone","fighting":"thump","flying":"wind","poison":"viscous","bug":"chitin","psychic":"resonance","ghost":"spectral","dark":"void","dragon":"roar","steel":"metal","fairy":"chime"}
 func combat_audio_form(id:String,profile:Dictionary)->String:
@@ -21070,7 +21071,7 @@ func combat_sound(id:String,phase:String,variant:int)->AudioStreamWAV:
 	# Keep the same tonal identity across variants and playback phases.
 	var identity_seed:int=posmod(hash(id),2147483647)
 	var pitch:float=1.0+float(identity_seed%23-11)*.008+float(variant-1)*.025
-	var gesture:Vector4=combat_audio_gesture(id,profile)
+	var gesture:Vector4=MoveScore.voice(id,combat_audio_gesture(id,profile))
 	var strike:bool=phase=="impact"
 	var missed:bool=phase=="miss"
 	var status_phase:bool=phase=="status"

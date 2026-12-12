@@ -5,11 +5,25 @@ ROOT=Path(__file__).resolve().parents[3]
 REFERENCE={'eos_053':'furnace_breath','eos_308':'pressure_crown','eos_129':'sky_splinter','eos_182':'briar_lash','eos_028':'quarry_comet','eos_234':'thought_prism'}
 HERO={'eos_345':'ice_beam','eos_484':'earth_power','eos_280':'sludge_bomb','eos_442':'air_slash','eos_321':'mega_kick','eos_090':'cross_chop','eos_470':'x_scissor','eos_127':'shadow_ball','eos_538':'draco_meteor','eos_062':'crunch','eos_001':'iron_tail','lunar_dust':'lunar_dust'}
 PALETTES={'normal':['#d9bd8e','#fff0c4'],'fire':['#ed682c','#ffe3a0'],'water':['#258fbc','#c9faff'],'electric':['#9c8dd9','#fff6b5'],'grass':['#518e4b','#c4eb8e'],'ice':['#72b7dd','#defbff'],'fighting':['#b76b54','#ffdfb0'],'poison':['#7f468f','#c39dce'],'ground':['#8c6c50','#dab58b'],'flying':['#96bbcd','#ecffff'],'psychic':['#a276c8','#ecd6ff'],'bug':['#718c4e','#e2eeb7'],'rock':['#86715d','#d8bf9d'],'ghost':['#776d9e','#d6daf1'],'dragon':['#9b7ec5','#efd2ed'],'dark':['#3d3452','#a79ac4'],'steel':['#91a6b1','#edf8fa'],'fairy':['#dfa8c5','#ffe8dc']}
+# Native move categories describe gameplay and sometimes imply the wrong silhouette.
+FORMS_BY_ID = {
+ 'abyss_grasp':'bind', 'alt_abyss_colossus':'cloud', 'alt_anemoneye':'cloud',
+ 'alt_astro_golem':'volley', 'alt_leafwisp':'volley', 'alt_lunamoth':'wave',
+ 'alt_marrowray':'thorn', 'alt_mossmite':'volley', 'alt_shellguard':'roll',
+ 'alt_sporeling':'slam', 'alt_starlit_pup':'orb', 'antler_arc':'slash',
+ 'comet_drop':'slam', 'electric_lash':'lash', 'lib_bug_3':'cloud',
+ 'lib_dark_2':'vortex', 'lib_electric_2':'beam', 'lib_fairy_2':'vortex',
+ 'lib_flying_3':'vortex', 'lib_ghost_2':'lash', 'lib_ghost_3':'cloud',
+ 'lib_poison_3':'cloud', 'lib_psychic_1':'thorn', 'lib_psychic_3':'vortex',
+ 'lib_steel_3':'volley', 'orbit_lash':'lash', 'rolling_moss':'roll',
+ 'shell_impact':'slam', 'spiral_current':'vortex',
+}
 def contains(s,words):return any(x in s for x in words)
 def form(row):
  m=row['record'];role=row['profile']['role'];name=m['name'].lower();family=m['type'];s=role+' '+name
  if row['id'] in HERO:return 'hero'
  if row['id'] in REFERENCE:return 'reference'
+ if row['id'] in FORMS_BY_ID:return FORMS_BY_ID[row['id']]
  if role in ['status_splash']:return 'splash'
  if role=='support_lock':return 'focus'
  if role=='support_drum':return 'drum'

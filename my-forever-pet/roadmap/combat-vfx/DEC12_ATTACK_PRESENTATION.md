@@ -1,3 +1,6 @@
-# December 12 combat presentation
 
-Branch `feature/kindria-v27-1-validation`, base `a194c0c`. Source and regression live in the commit containing this checkpoint. The tile-travel fixture failed 512/512 on base. After restoring the launch aim and using the outbound tangent for the return sprite, Godot 4.7.2 passed all 512 casts (32 moves, eight headings, one and three tiles). Cast recovery no longer writes over an aim input. Physical Android and artistic review pending.
+## Revision 9, all 18 families
+
+Previous published facing fix: de471c312996b9ec45ad49b69f94be03439db059. Every one of the 589 move IDs now selects an explicitly assigned 3D silhouette, motion and arrangement. Within each elemental family every triple is different. These accents supplement the existing character poses and elemental geometry. The 23 original Fire Foley compositions are retained. The rest of the catalog blends its motion and material into the existing acoustic gesture. Twenty-nine native move forms were corrected. Staged real-time video review now has an optional dry Foley stem synthesized from game cues at the launch/contact frame.
+
+Godot 4.7.2 local: 589 moves, 18 families, 1,178 distinct non-silent launch/result PCM checks with zero failures. All 23 Fire audio designs and 138 variants passed. The six reference rigs, seven timeline scenarios and 512 tile-travel cases passed. Representative captures exposed contact accents hidden behind the enemy sprite; accents now sit slightly toward the camera, with larger visible profiles. Full-catalog technical validation is separate from artistic approval and physical Android testing. Review workflow: https://github.com/1993velezpadilla-source/Drag-mini/actions/workflows/kindria-combat-vfx-review.yml .

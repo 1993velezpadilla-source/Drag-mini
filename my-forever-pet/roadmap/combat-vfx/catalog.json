@@ -2,7 +2,7 @@
   "phase": "Kindria Combat VFX Remaster",
   "total_moves": 589,
   "art_approved_moves": 0,
-  "current_visual_revision": 8,
+  "current_visual_revision": 9,
   "aaa_individual_iterations": 41,
   "aaa_artistically_approved": 0,
   "approved_reference_revision": 2,
@@ -556,7 +556,7 @@
       "pattern": "fan",
       "source_mode": "cloud",
       "design": "bug_signal_lib_bug_3",
-      "form": "orb",
+      "form": "cloud",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -602,7 +602,7 @@
       "pattern": "radius",
       "source_mode": null,
       "design": "lash_abyss_grasp",
-      "form": "dash",
+      "form": "bind",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -840,7 +840,7 @@
       "pattern": "radius",
       "source_mode": null,
       "design": "cast_alt_abyss_colossus",
-      "form": "shield",
+      "form": "cloud",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -909,7 +909,7 @@
       "pattern": "corner",
       "source_mode": "web",
       "design": "dark_void_lib_dark_2",
-      "form": "orb",
+      "form": "vortex",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -1703,7 +1703,7 @@
       "pattern": "line",
       "source_mode": "lightning",
       "design": "electric_arc_lib_electric_2",
-      "form": "orb",
+      "form": "beam",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -1887,7 +1887,7 @@
       "pattern": "line",
       "source_mode": null,
       "design": "electric_arc_electric_lash",
-      "form": "orb",
+      "form": "lash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -2194,7 +2194,7 @@
       "pattern": "line",
       "source_mode": null,
       "design": "fairy_comet_comet_drop",
-      "form": "punch",
+      "form": "slam",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -2217,7 +2217,7 @@
       "pattern": "line",
       "source_mode": null,
       "design": "fairy_glimmer_alt_starlit_pup",
-      "form": "punch",
+      "form": "orb",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -2344,7 +2344,7 @@
       "pattern": "radius",
       "source_mode": "radiant",
       "design": "fairy_halo_lib_fairy_2",
-      "form": "orb",
+      "form": "vortex",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -4070,7 +4070,7 @@
       "pattern": "radius",
       "source_mode": "spiral",
       "design": "air_bounce_lib_flying_3",
-      "form": "dash",
+      "form": "vortex",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -4323,7 +4323,7 @@
       "pattern": "fan",
       "source_mode": null,
       "design": "projectile_alt_lunamoth",
-      "form": "orb",
+      "form": "wave",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -4722,7 +4722,7 @@
       "pattern": "corner",
       "source_mode": "whip",
       "design": "ghost_force_lib_ghost_2",
-      "form": "orb",
+      "form": "lash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -4883,7 +4883,7 @@
       "pattern": "radius",
       "source_mode": "cloud",
       "design": "ghost_ball_lib_ghost_3",
-      "form": "orb",
+      "form": "cloud",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -4952,7 +4952,7 @@
       "pattern": "fan",
       "source_mode": null,
       "design": "contact_antler_arc",
-      "form": "punch",
+      "form": "slash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -5067,7 +5067,7 @@
       "pattern": "front",
       "source_mode": null,
       "design": "contact_alt_sporeling",
-      "form": "punch",
+      "form": "slam",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -5512,7 +5512,7 @@
       "pattern": "fan",
       "source_mode": null,
       "design": "projectile_alt_leafwisp",
-      "form": "orb",
+      "form": "volley",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -10650,7 +10650,7 @@
       "pattern": "radius",
       "source_mode": null,
       "design": "cast_alt_anemoneye",
-      "form": "punch",
+      "form": "cloud",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -10949,7 +10949,7 @@
       "pattern": "radius",
       "source_mode": "cloud",
       "design": "poison_sludge_lib_poison_3",
-      "form": "orb",
+      "form": "cloud",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -11164,7 +11164,7 @@
       "pattern": "cross",
       "source_mode": "radiant",
       "design": "psi_luster_lib_psychic_3",
-      "form": "dash",
+      "form": "vortex",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -11670,7 +11670,7 @@
       "pattern": "line",
       "source_mode": "beam",
       "design": "psi_beam_lib_psychic_1",
-      "form": "mark",
+      "form": "thorn",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -11762,7 +11762,7 @@
       "pattern": "corner",
       "source_mode": null,
       "design": "cast_orbit_lash",
-      "form": "punch",
+      "form": "lash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -12253,7 +12253,7 @@
       "pattern": "radius",
       "source_mode": null,
       "design": "projectile_alt_astro_golem",
-      "form": "punch",
+      "form": "volley",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -12345,7 +12345,7 @@
       "pattern": "line",
       "source_mode": null,
       "design": "contact_rolling_moss",
-      "form": "punch",
+      "form": "roll",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -12368,7 +12368,7 @@
       "pattern": "radius",
       "source_mode": null,
       "design": "projectile_alt_mossmite",
-      "form": "punch",
+      "form": "volley",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -12552,7 +12552,7 @@
       "pattern": "front",
       "source_mode": null,
       "design": "ground_shell_impact",
-      "form": "punch",
+      "form": "slam",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -12575,7 +12575,7 @@
       "pattern": "line",
       "source_mode": null,
       "design": "contact_alt_shellguard",
-      "form": "punch",
+      "form": "roll",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -12928,7 +12928,7 @@
       "pattern": "fan",
       "source_mode": "shards",
       "design": "steel_meteor_lib_steel_3",
-      "form": "punch",
+      "form": "volley",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -13572,7 +13572,7 @@
       "pattern": "line",
       "source_mode": null,
       "design": "cast_spiral_current",
-      "form": "punch",
+      "form": "vortex",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -13653,7 +13653,7 @@
       "pattern": "fan",
       "source_mode": null,
       "design": "contact_alt_marrowray",
-      "form": "punch",
+      "form": "thorn",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,

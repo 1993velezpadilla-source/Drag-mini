@@ -340,7 +340,7 @@ jobs:
               'forest_pbr_manifest': json.loads(Path('/tmp/kindria-a35-terrain.json').read_text()),
               'forest_pbr_android_debug_enabled': True,
               'forest_placement_review': json.loads(Path('/tmp/kindria-a35-review/daylight.json').read_text()),
-              'vfx_visual_revision': 8,
+              'vfx_visual_revision': 9,
               'vfx_3d_moves': 589,
               'vfx_families': 18,
               'vfx_catalog_geometry_audit': 'passed',

@@ -4,7 +4,7 @@ const MOVES: Dictionary = {
   "abyss_grasp": {
     "family": "dark",
     "design": "lash_abyss_grasp",
-    "form": "dash",
+    "form": "bind",
     "role": "lash",
     "motif": "lash",
     "name": "Abyss Crush",
@@ -29,7 +29,7 @@ const MOVES: Dictionary = {
   "alt_abyss_colossus": {
     "family": "dark",
     "design": "cast_alt_abyss_colossus",
-    "form": "shield",
+    "form": "cloud",
     "role": "cast",
     "motif": "cast",
     "name": "Ink Veil",
@@ -54,7 +54,7 @@ const MOVES: Dictionary = {
   "alt_anemoneye": {
     "family": "poison",
     "design": "cast_alt_anemoneye",
-    "form": "punch",
+    "form": "cloud",
     "role": "cast",
     "motif": "cast",
     "name": "Nettle Bloom",
@@ -79,7 +79,7 @@ const MOVES: Dictionary = {
   "alt_astro_golem": {
     "family": "rock",
     "design": "projectile_alt_astro_golem",
-    "form": "punch",
+    "form": "volley",
     "role": "projectile",
     "motif": "projectile",
     "name": "Gravel Nova",
@@ -379,7 +379,7 @@ const MOVES: Dictionary = {
   "alt_leafwisp": {
     "family": "grass",
     "design": "projectile_alt_leafwisp",
-    "form": "orb",
+    "form": "volley",
     "role": "projectile",
     "motif": "projectile",
     "name": "Razor Leaves",
@@ -429,7 +429,7 @@ const MOVES: Dictionary = {
   "alt_lunamoth": {
     "family": "flying",
     "design": "projectile_alt_lunamoth",
-    "form": "orb",
+    "form": "wave",
     "role": "projectile",
     "motif": "projectile",
     "name": "Moon Wing",
@@ -479,7 +479,7 @@ const MOVES: Dictionary = {
   "alt_marrowray": {
     "family": "water",
     "design": "contact_alt_marrowray",
-    "form": "punch",
+    "form": "thorn",
     "role": "contact",
     "motif": "contact",
     "name": "Tail Barb",
@@ -504,7 +504,7 @@ const MOVES: Dictionary = {
   "alt_mossmite": {
     "family": "rock",
     "design": "projectile_alt_mossmite",
-    "form": "punch",
+    "form": "volley",
     "role": "projectile",
     "motif": "projectile",
     "name": "Pebble Scatter",
@@ -654,7 +654,7 @@ const MOVES: Dictionary = {
   "alt_shellguard": {
     "family": "rock",
     "design": "contact_alt_shellguard",
-    "form": "punch",
+    "form": "roll",
     "role": "contact",
     "motif": "contact",
     "name": "Shell Disc",
@@ -679,7 +679,7 @@ const MOVES: Dictionary = {
   "alt_sporeling": {
     "family": "grass",
     "design": "contact_alt_sporeling",
-    "form": "punch",
+    "form": "slam",
     "role": "contact",
     "motif": "contact",
     "name": "Cap Bonk",
@@ -704,7 +704,7 @@ const MOVES: Dictionary = {
   "alt_starlit_pup": {
     "family": "fairy",
     "design": "fairy_glimmer_alt_starlit_pup",
-    "form": "punch",
+    "form": "orb",
     "role": "fairy_glimmer",
     "motif": "glimmer",
     "name": "Comet Spark",
@@ -854,7 +854,7 @@ const MOVES: Dictionary = {
   "antler_arc": {
     "family": "grass",
     "design": "contact_antler_arc",
-    "form": "punch",
+    "form": "slash",
     "role": "contact",
     "motif": "contact",
     "name": "Antler Sweep",
@@ -979,7 +979,7 @@ const MOVES: Dictionary = {
   "comet_drop": {
     "family": "fairy",
     "design": "fairy_comet_comet_drop",
-    "form": "punch",
+    "form": "slam",
     "role": "fairy_comet",
     "motif": "comet",
     "name": "Comet Drop",
@@ -1029,7 +1029,7 @@ const MOVES: Dictionary = {
   "electric_lash": {
     "family": "electric",
     "design": "electric_arc_electric_lash",
-    "form": "orb",
+    "form": "lash",
     "role": "electric_arc",
     "motif": "arc",
     "name": "Static Lash",
@@ -12954,7 +12954,7 @@ const MOVES: Dictionary = {
   "lib_bug_3": {
     "family": "bug",
     "design": "bug_signal_lib_bug_3",
-    "form": "orb",
+    "form": "cloud",
     "role": "bug_signal",
     "motif": "signal",
     "name": "Wing Scales",
@@ -13004,7 +13004,7 @@ const MOVES: Dictionary = {
   "lib_dark_2": {
     "family": "dark",
     "design": "dark_void_lib_dark_2",
-    "form": "orb",
+    "form": "vortex",
     "role": "dark_void",
     "motif": "void",
     "name": "Night Rift",
@@ -13154,7 +13154,7 @@ const MOVES: Dictionary = {
   "lib_electric_2": {
     "family": "electric",
     "design": "electric_arc_lib_electric_2",
-    "form": "orb",
+    "form": "beam",
     "role": "electric_arc",
     "motif": "arc",
     "name": "Arc Current",
@@ -13229,7 +13229,7 @@ const MOVES: Dictionary = {
   "lib_fairy_2": {
     "family": "fairy",
     "design": "fairy_halo_lib_fairy_2",
-    "form": "orb",
+    "form": "vortex",
     "role": "fairy_halo",
     "motif": "halo",
     "name": "Pixie Halo",
@@ -13479,7 +13479,7 @@ const MOVES: Dictionary = {
   "lib_flying_3": {
     "family": "flying",
     "design": "air_bounce_lib_flying_3",
-    "form": "dash",
+    "form": "vortex",
     "role": "air_bounce",
     "motif": "bounce",
     "name": "Cyclone Ring",
@@ -13529,7 +13529,7 @@ const MOVES: Dictionary = {
   "lib_ghost_2": {
     "family": "ghost",
     "design": "ghost_force_lib_ghost_2",
-    "form": "orb",
+    "form": "lash",
     "role": "ghost_force",
     "motif": "force",
     "name": "Phantom Thread",
@@ -13554,7 +13554,7 @@ const MOVES: Dictionary = {
   "lib_ghost_3": {
     "family": "ghost",
     "design": "ghost_ball_lib_ghost_3",
-    "form": "orb",
+    "form": "cloud",
     "role": "ghost_ball",
     "motif": "ball",
     "name": "Spectral Bloom",
@@ -13929,7 +13929,7 @@ const MOVES: Dictionary = {
   "lib_poison_3": {
     "family": "poison",
     "design": "poison_sludge_lib_poison_3",
-    "form": "orb",
+    "form": "cloud",
     "role": "poison_sludge",
     "motif": "sludge",
     "name": "Toxic Bloom",
@@ -13954,7 +13954,7 @@ const MOVES: Dictionary = {
   "lib_psychic_1": {
     "family": "psychic",
     "design": "psi_beam_lib_psychic_1",
-    "form": "mark",
+    "form": "thorn",
     "role": "psi_beam",
     "motif": "beam",
     "name": "Mind Spear",
@@ -14004,7 +14004,7 @@ const MOVES: Dictionary = {
   "lib_psychic_3": {
     "family": "psychic",
     "design": "psi_luster_lib_psychic_3",
-    "form": "dash",
+    "form": "vortex",
     "role": "psi_luster",
     "motif": "luster",
     "name": "Astral Crush",
@@ -14154,7 +14154,7 @@ const MOVES: Dictionary = {
   "lib_steel_3": {
     "family": "steel",
     "design": "steel_meteor_lib_steel_3",
-    "form": "punch",
+    "form": "volley",
     "role": "steel_meteor",
     "motif": "meteor",
     "name": "Metal Storm",
@@ -14354,7 +14354,7 @@ const MOVES: Dictionary = {
   "orbit_lash": {
     "family": "psychic",
     "design": "cast_orbit_lash",
-    "form": "punch",
+    "form": "lash",
     "role": "cast",
     "motif": "cast",
     "name": "Orbit Lash",
@@ -14429,7 +14429,7 @@ const MOVES: Dictionary = {
   "rolling_moss": {
     "family": "rock",
     "design": "contact_rolling_moss",
-    "form": "punch",
+    "form": "roll",
     "role": "contact",
     "motif": "contact",
     "name": "Moss Crash",
@@ -14479,7 +14479,7 @@ const MOVES: Dictionary = {
   "shell_impact": {
     "family": "rock",
     "design": "ground_shell_impact",
-    "form": "punch",
+    "form": "slam",
     "role": "ground",
     "motif": "ground",
     "name": "Shell Bash",
@@ -14529,7 +14529,7 @@ const MOVES: Dictionary = {
   "spiral_current": {
     "family": "water",
     "design": "cast_spiral_current",
-    "form": "punch",
+    "form": "vortex",
     "role": "cast",
     "motif": "cast",
     "name": "Spiral Thrust",

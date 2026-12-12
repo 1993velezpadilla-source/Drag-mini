@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[3]
-SOURCES = ["combat_vfx_3d.gd", "combat_vfx_catalog.gd", "combat_vfx_recipes.gd",
+SOURCES = ["combat_vfx_accents.gd", "combat_vfx_score.gd", "combat_vfx_phenomena.gd", "combat_vfx_sculpted.gd", "combat_fire_audio.gd", "combat_vfx_3d.gd", "combat_vfx_catalog.gd", "combat_vfx_recipes.gd",
            "combat_vfx_surface.gdshader", "combat_vfx_fire.gdshader", "combat_vfx_water.gdshader",
            "combat_vfx_electric.gdshader", "combat_vfx_psychic.gdshader", "dungeon_view.gd", "capture_combat_vfx.gd"]
 

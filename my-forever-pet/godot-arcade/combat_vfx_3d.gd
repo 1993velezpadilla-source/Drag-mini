@@ -1,7 +1,8 @@
 extends Node3D
 # Authored combat geometry. Only reads the existing cast clock and confirmed results.
 # Meshes are batched by material family; no effect nodes are spawned during a cast.
-const VISUAL_REVISION: int = 8
+const VISUAL_REVISION: int = 9
+const Accents = preload("res://combat_vfx_accents.gd")
 const Catalog = preload("res://combat_vfx_catalog.gd")
 const Phenomena = preload("res://combat_vfx_phenomena.gd")
 const Sculpted = preload("res://combat_vfx_sculpted.gd")
@@ -317,6 +318,7 @@ func render_casts(casts: Array, world_reactions: Array = [], biome: int = -1) ->
 					"eos_028": _rock(burst.points, cast_phase, impact, targets)
 					"eos_234": _psychic(burst.points, cast_phase, impact, targets)
 					_: catalog_renderer.draw(self,burst,cast_phase,impact,targets)
+			Accents.draw(self,burst,cast_phase,impact,targets)
 			count += 1
 		# Buffer first: malformed paths and expired casts never open empty surfaces.
 		if vertices.is_empty():

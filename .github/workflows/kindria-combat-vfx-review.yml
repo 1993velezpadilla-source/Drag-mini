@@ -8,6 +8,8 @@ on:
       - 'my-forever-pet/godot-arcade/bake_combat_frames.gd'
       - 'my-forever-pet/godot-arcade/test_combat_auxiliary_bake.gd'
       - 'my-forever-pet/godot-arcade/capture_combat_vfx.gd'
+      - 'my-forever-pet/godot-arcade/render_combat_review_audio.gd'
+      - 'my-forever-pet/godot-arcade/test_tile_cast_facing.gd'
       - 'my-forever-pet/godot-arcade/test_combat_vfx*.gd'
       - 'my-forever-pet/godot-arcade/combat_fire_audio.gd'
       - 'my-forever-pet/godot-arcade/export_combat_vfx_profiles.gd'
@@ -46,6 +48,9 @@ jobs:
           set -euo pipefail
           G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_tile_cast_facing.gd
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_score.gd 2>&1 | tee /tmp/vfx-score.log
+          grep -F "KINDRIA_SCORED_MOVES moves=589 families=18 cues=1178 failures=0" /tmp/vfx-score.log
+          if grep -E "SCRIPT ERROR|^ERROR:" /tmp/vfx-score.log; then exit 1; fi
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_3d.gd 2>&1 | tee /tmp/vfx-audit.log
           grep -F 'KINDRIA_COMBAT_VFX_3D_PASS' /tmp/vfx-audit.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' /tmp/vfx-audit.log; then exit 1; fi
@@ -102,7 +107,7 @@ jobs:
           import json, pathlib
           root=pathlib.Path('/tmp/kindria-vfx-review/video')
           data=json.loads((root/'capture.json').read_text())
-          assert data['visual_revision']==8
+          assert data['visual_revision']==9
           assert len(data['moves'])==41 and len({m['family'] for m in data['moves']})==18 and not data['physical_android'] and data['staged_confirmed_hits']
           assert len(list(root.glob('frame_*.png')))==sum(m['frames'] for m in data['moves'])
           assert all((root/(m['id']+'.png')).stat().st_size>1000 for m in data['moves'])
@@ -114,7 +119,8 @@ jobs:
           grep -F 'KINDRIA_VFX_DUNGEON_CAPTURE_PASS moves=41' /tmp/vfx-realtime.log
           grep -F 'KINDRIA_CLEAN_COMBAT_STAGE_PASS moves=41' /tmp/vfx-realtime.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-realtime.log; then exit 1; fi
-          ffmpeg -y -framerate 24 -i /tmp/kindria-vfx-review/realtime/frame_%04d.png -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart /tmp/kindria-vfx-review/review-realtime.mp4
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path my-forever-pet/godot-arcade --script res://render_combat_review_audio.gd -- /tmp/kindria-vfx-review/realtime
+          ffmpeg -y -framerate 24 -i /tmp/kindria-vfx-review/realtime/frame_%04d.png -i /tmp/kindria-vfx-review/realtime/review-foley.wav -c:a aac -b:a 96k -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart /tmp/kindria-vfx-review/review-realtime.mp4
       - name: Capture full portrait gameplay camera contact sheets
         run: |
           set -euo pipefail
