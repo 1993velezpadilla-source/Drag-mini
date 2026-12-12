@@ -7,6 +7,13 @@ const VFX = preload("res://combat_vfx_3d.gd")
 func _initialize() -> void:
 	var view := Dungeon.new()
 	view.fx_audio_pack_checked = true
+	var output := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--audio-dir="): output = arg.trim_prefix("--audio-dir=")
+	if not output.is_empty() and DirAccess.make_dir_recursive_absolute(output)!=OK:
+		view.free()
+		quit(2)
+		return
 	var families := {}
 	var cues := {}
 	var failures: Array[String] = []
@@ -21,7 +28,10 @@ func _initialize() -> void:
 		if families[family].has(score): failures.append("Repeated silhouette, motion and layout: "+id)
 		families[family][score] = id
 		for phase in ["launch","status" if recipe.category=="status" else "impact"]:
-			var data: PackedByteArray = view.combat_sound(id,phase,0).data
+			var clip := view.combat_sound(id,phase,0)
+			if not output.is_empty() and clip.save_to_wav(output.path_join(id+"-"+phase+".wav"))!=OK:
+				failures.append("Could not export cue: "+id+" "+phase)
+			var data: PackedByteArray = clip.data
 			var digest := HashingContext.new()
 			digest.start(HashingContext.HASH_SHA256)
 			digest.update(data)

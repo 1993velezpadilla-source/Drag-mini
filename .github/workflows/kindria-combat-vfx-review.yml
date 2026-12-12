@@ -48,7 +48,7 @@ jobs:
           set -euo pipefail
           G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_tile_cast_facing.gd
-          "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_score.gd 2>&1 | tee /tmp/vfx-score.log
+          "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_score.gd -- --audio-dir=/tmp/vfx-catalog-foley 2>&1 | tee /tmp/vfx-score.log
           grep -F "KINDRIA_SCORED_MOVES moves=589 families=18 cues=1178 failures=0" /tmp/vfx-score.log
           if grep -E "SCRIPT ERROR|^ERROR:" /tmp/vfx-score.log; then exit 1; fi
           "$G" --headless --path my-forever-pet/godot-arcade --script res://test_combat_vfx_3d.gd 2>&1 | tee /tmp/vfx-audit.log
@@ -95,6 +95,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|SHADER ERROR|^ERROR:' /tmp/vfx-visible.log; then exit 1; fi
           grep -F 'KINDRIA_CLEAN_COMBAT_STAGE_PASS moves=589' /tmp/vfx-visible.log
           /usr/bin/python3 my-forever-pet/roadmap/combat-vfx/tools/build_gallery.py /tmp/kindria-vfx-crops /tmp/kindria-vfx-review/catalog
+          /usr/bin/python3 my-forever-pet/roadmap/combat-vfx/tools/build_catalog_reel.py /tmp/kindria-vfx-crops /tmp/vfx-catalog-foley /tmp/kindria-vfx-review/catalog/kindria-589-movimientos.mp4
       - name: Record forty-one authored iterations across eighteen families
         run: |
           set -euo pipefail

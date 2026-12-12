@@ -50,7 +50,7 @@ def build(capture, output):
         image = Image.new('RGB', (1080, 88 + ((len(group)+1)//2)*198), '#101a29')
         draw = ImageDraw.Draw(image)
         draw.text((16, 10), f'KINDRIA / COMBAT VFX / REVISION {data["visual_revision"]} / {page:02}', font=font(22), fill='#e4d4b2')
-        draw.text((16, 42), 'Godot 4.4.1 - staged engine renders - CAST / CONTACT - no physical Android test', font=font(15), fill='#afc2cd')
+        draw.text((16, 42), f"Godot {data['engine'].split('-')[0]} - staged engine renders - CAST / CONTACT - no physical Android test", font=font(15), fill='#afc2cd')
         for i, move in enumerate(group):
             x=(i%2)*540; y=88+(i//2)*198
             label=f'{move["name"]} / {move["family"]} / {move["id"]}'
