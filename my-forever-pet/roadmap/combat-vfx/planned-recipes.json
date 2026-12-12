@@ -302,7 +302,7 @@
   "alt_grovetitan": {
     "family": "grass",
     "design": "lash_alt_grovetitan",
-    "form": "eruption",
+    "form": "lash",
     "role": "lash",
     "motif": "lash",
     "name": "Root Hook",
@@ -352,7 +352,7 @@
   "alt_jellymancer": {
     "family": "water",
     "design": "lash_alt_jellymancer",
-    "form": "bite",
+    "form": "lash",
     "role": "lash",
     "motif": "lash",
     "name": "Tentacle Flick",
@@ -827,7 +827,7 @@
   "alt_voidspider": {
     "family": "bug",
     "design": "cast_alt_voidspider",
-    "form": "bind",
+    "form": "thorn",
     "role": "cast",
     "motif": "cast",
     "name": "Silk Dart",
@@ -1002,7 +1002,7 @@
   "double_pincer": {
     "family": "bug",
     "design": "contact_double_pincer",
-    "form": "claw",
+    "form": "bite",
     "role": "contact",
     "motif": "contact",
     "name": "Claw Snap",
@@ -1352,7 +1352,7 @@
   "eos_013": {
     "family": "ghost",
     "design": "ghost_confuse_eos_013",
-    "form": "mark",
+    "form": "beam",
     "role": "ghost_confuse",
     "motif": "confuse",
     "name": "Mirage Ray",
@@ -1527,7 +1527,7 @@
   "eos_020": {
     "family": "normal",
     "design": "normal_superfang_eos_020",
-    "form": "gaze",
+    "form": "bite",
     "role": "normal_superfang",
     "motif": "superfang",
     "name": "Crescent Fang",
@@ -1552,7 +1552,7 @@
   "eos_021": {
     "family": "normal",
     "design": "support_pain_eos_021",
-    "form": "boost",
+    "form": "swap",
     "role": "support_pain",
     "motif": "pain",
     "name": "Shared Vitality",
@@ -1577,7 +1577,7 @@
   "eos_022": {
     "family": "dark",
     "design": "dark_torment_eos_022",
-    "form": "mark",
+    "form": "seal",
     "role": "dark_torment",
     "motif": "torment",
     "name": "Silencing Seal",
@@ -1752,7 +1752,7 @@
   "eos_029": {
     "family": "fighting",
     "design": "fight_stonebreak_eos_029",
-    "form": "mark",
+    "form": "eruption",
     "role": "fight_stonebreak",
     "motif": "stonebreak",
     "name": "Stonebreaker",
@@ -1827,7 +1827,7 @@
   "eos_032": {
     "family": "water",
     "design": "water_whirlpool_eos_032",
-    "form": "sound",
+    "form": "vortex",
     "role": "water_whirlpool",
     "motif": "whirlpool",
     "name": "Whirlpool",
@@ -2427,7 +2427,7 @@
   "eos_056": {
     "family": "normal",
     "design": "support_double_eos_056",
-    "form": "sound",
+    "form": "copy",
     "role": "support_double",
     "motif": "double",
     "name": "Echo Image",
@@ -2502,7 +2502,7 @@
   "eos_059": {
     "family": "normal",
     "design": "status_disable_eos_059",
-    "form": "mark",
+    "form": "seal",
     "role": "status_disable",
     "motif": "disable",
     "name": "Nerve Seal",
@@ -2527,7 +2527,7 @@
   "eos_060": {
     "family": "normal",
     "design": "neutral_razor_eos_060",
-    "form": "orb",
+    "form": "slash",
     "role": "neutral_razor",
     "motif": "razor",
     "name": "Razor Gale",
@@ -2627,7 +2627,7 @@
   "eos_064": {
     "family": "electric",
     "design": "electric_sky_eos_064",
-    "form": "orb",
+    "form": "beam",
     "role": "electric_sky",
     "motif": "sky",
     "name": "Thunder",
@@ -3252,7 +3252,7 @@
   "eos_089": {
     "family": "normal",
     "design": "status_mean_eos_089",
-    "form": "mark",
+    "form": "bind",
     "role": "status_mean",
     "motif": "mean",
     "name": "Shadow Anchor",
@@ -3402,7 +3402,7 @@
   "eos_095": {
     "family": "psychic",
     "design": "psi_agility_eos_095",
-    "form": "mark",
+    "form": "boost",
     "role": "psi_agility",
     "motif": "agility",
     "name": "Fleet Mind",
@@ -3727,7 +3727,7 @@
   "eos_108": {
     "family": "psychic",
     "design": "psi_wave_eos_108",
-    "form": "mark",
+    "form": "wave",
     "role": "psi_wave",
     "motif": "wave",
     "name": "Mind Ripple",
@@ -3902,7 +3902,7 @@
   "eos_115": {
     "family": "normal",
     "design": "support_psych_eos_115",
-    "form": "sound",
+    "form": "copy",
     "role": "support_psych",
     "motif": "psych",
     "name": "Echo Mind",
@@ -4027,7 +4027,7 @@
   "eos_120": {
     "family": "ghost",
     "design": "ghost_lick_eos_120",
-    "form": "bite",
+    "form": "lash",
     "role": "ghost_lick",
     "motif": "lick",
     "name": "Lick",
@@ -4427,7 +4427,7 @@
   "eos_136": {
     "family": "fighting",
     "design": "fight_uppercut_eos_136",
-    "form": "slash",
+    "form": "punch",
     "role": "fight_uppercut",
     "motif": "uppercut",
     "name": "Sky Uppercut",
@@ -4527,7 +4527,7 @@
   "eos_140": {
     "family": "normal",
     "design": "normal_edge_eos_140",
-    "form": "punch",
+    "form": "dash",
     "role": "normal_edge",
     "motif": "edge",
     "name": "Double Edge",
@@ -4627,7 +4627,7 @@
   "eos_144": {
     "family": "electric",
     "design": "electric_spark_eos_144",
-    "form": "punch",
+    "form": "wave",
     "role": "electric_spark",
     "motif": "spark",
     "name": "Spark",
@@ -5177,7 +5177,7 @@
   "eos_166": {
     "family": "normal",
     "design": "neutral_egg_eos_166",
-    "form": "punch",
+    "form": "orb",
     "role": "neutral_egg",
     "motif": "egg",
     "name": "Egg Bomb",
@@ -5502,7 +5502,7 @@
   "eos_179": {
     "family": "flying",
     "design": "air_ace_eos_179",
-    "form": "punch",
+    "form": "slash",
     "role": "air_ace",
     "motif": "ace",
     "name": "Aerial Ace",
@@ -5877,7 +5877,7 @@
   "eos_194": {
     "family": "normal",
     "design": "status_block_eos_194",
-    "form": "mark",
+    "form": "bind",
     "role": "status_block",
     "motif": "block",
     "name": "Stone Anchor",
@@ -6052,7 +6052,7 @@
   "eos_201": {
     "family": "normal",
     "design": "neutral_spike_eos_201",
-    "form": "thorn",
+    "form": "volley",
     "role": "neutral_spike",
     "motif": "spike",
     "name": "Spike Volley",
@@ -6202,7 +6202,7 @@
   "eos_207": {
     "family": "normal",
     "design": "neutral_tri_eos_207",
-    "form": "orb",
+    "form": "volley",
     "role": "neutral_tri",
     "motif": "tri",
     "name": "Tri Attack",
@@ -6277,7 +6277,7 @@
   "eos_210": {
     "family": "fighting",
     "design": "fight_triple_eos_210",
-    "form": "punch",
+    "form": "kick",
     "role": "fight_triple",
     "motif": "triple",
     "name": "Triple Talon",
@@ -6352,7 +6352,7 @@
   "eos_213": {
     "family": "ground",
     "design": "earth_slap_eos_213",
-    "form": "punch",
+    "form": "orb",
     "role": "earth_slap",
     "motif": "slap",
     "name": "Mud Slap",
@@ -6627,7 +6627,7 @@
   "eos_224": {
     "family": "normal",
     "design": "status_leer_eos_224",
-    "form": "mark",
+    "form": "gaze",
     "role": "status_leer",
     "motif": "leer",
     "name": "Intense Gaze",
@@ -6727,7 +6727,7 @@
   "eos_228": {
     "family": "normal",
     "design": "neutral_pay_eos_228",
-    "form": "punch",
+    "form": "orb",
     "role": "neutral_pay",
     "motif": "pay",
     "name": "Pay Day",
@@ -6752,7 +6752,7 @@
   "eos_229": {
     "family": "normal",
     "design": "status_assist_eos_229",
-    "form": "sound",
+    "form": "copy",
     "role": "status_assist",
     "motif": "assist",
     "name": "Borrowed Echo",
@@ -7202,7 +7202,7 @@
   "eos_247": {
     "family": "normal",
     "design": "normal_guillotine_eos_247",
-    "form": "punch",
+    "form": "slash",
     "role": "normal_guillotine",
     "motif": "guillotine",
     "name": "Final Shear",
@@ -7302,7 +7302,7 @@
   "eos_251": {
     "family": "grass",
     "design": "grass_razor_eos_251",
-    "form": "punch",
+    "form": "volley",
     "role": "grass_razor",
     "motif": "razor",
     "name": "Razor Leaf",
@@ -7327,7 +7327,7 @@
   "eos_252": {
     "family": "normal",
     "design": "status_baton_eos_252",
-    "form": "teleport",
+    "form": "swap",
     "role": "status_baton",
     "motif": "baton",
     "name": "Relay Step",
@@ -7352,7 +7352,7 @@
   "eos_253": {
     "family": "grass",
     "design": "grass_petal_eos_253",
-    "form": "orb",
+    "form": "vortex",
     "role": "grass_petal",
     "motif": "petal",
     "name": "Petal Frenzy",
@@ -7677,7 +7677,7 @@
   "eos_266": {
     "family": "psychic",
     "design": "psi_imprison_eos_266",
-    "form": "mark",
+    "form": "seal",
     "role": "psi_imprison",
     "motif": "imprison",
     "name": "Stasis Seal",
@@ -7727,7 +7727,7 @@
   "eos_268": {
     "family": "normal",
     "design": "status_whirl_eos_268",
-    "form": "sound",
+    "form": "wave",
     "role": "status_whirl",
     "motif": "whirl",
     "name": "Gale Thrust",
@@ -7752,7 +7752,7 @@
   "eos_269": {
     "family": "dark",
     "design": "dark_beat_eos_269",
-    "form": "mark",
+    "form": "teleport",
     "role": "dark_beat",
     "motif": "beat",
     "name": "Rally Warp",
@@ -7877,7 +7877,7 @@
   "eos_274": {
     "family": "normal",
     "design": "status_dance_eos_274",
-    "form": "boost",
+    "form": "vortex",
     "role": "status_dance",
     "motif": "dance",
     "name": "Dizzy Waltz",
@@ -8627,7 +8627,7 @@
   "eos_304": {
     "family": "normal",
     "design": "status_sub_eos_304",
-    "form": "mark",
+    "form": "copy",
     "role": "status_sub",
     "motif": "sub",
     "name": "False Target",
@@ -8852,7 +8852,7 @@
   "eos_313": {
     "family": "ghost",
     "design": "ghost_bond_eos_313",
-    "form": "mark",
+    "form": "bind",
     "role": "ghost_bond",
     "motif": "bond",
     "name": "Fate Link",
@@ -9177,7 +9177,7 @@
   "eos_326": {
     "family": "normal",
     "design": "status_attract_eos_326",
-    "form": "mark",
+    "form": "gaze",
     "role": "status_attract",
     "motif": "attract",
     "name": "Heart Glance",
@@ -9202,7 +9202,7 @@
   "eos_327": {
     "family": "normal",
     "design": "status_mimic_eos_327",
-    "form": "sound",
+    "form": "copy",
     "role": "status_mimic",
     "motif": "mimic",
     "name": "Echo Strike",
@@ -9377,7 +9377,7 @@
   "eos_334": {
     "family": "dark",
     "design": "dark_snatch_eos_334",
-    "form": "song",
+    "form": "swap",
     "role": "dark_snatch",
     "motif": "snatch",
     "name": "Stolen Blessing",
@@ -9452,7 +9452,7 @@
   "eos_337": {
     "family": "normal",
     "design": "status_recycle_eos_337",
-    "form": "heal",
+    "form": "copy",
     "role": "status_recycle",
     "motif": "recycle",
     "name": "Script Renewal",
@@ -9502,7 +9502,7 @@
   "eos_339": {
     "family": "normal",
     "design": "support_refresh_eos_339",
-    "form": "boost",
+    "form": "cleanse",
     "role": "support_refresh",
     "motif": "refresh",
     "name": "Cleanse",
@@ -9727,7 +9727,7 @@
   "eos_348": {
     "family": "normal",
     "design": "normal_skull_eos_348",
-    "form": "shield",
+    "form": "dash",
     "role": "normal_skull",
     "motif": "skull",
     "name": "Armored Charge",
@@ -9902,7 +9902,7 @@
   "eos_360": {
     "family": "normal",
     "design": "neutral_wide_eos_360",
-    "form": "gaze",
+    "form": "slash",
     "role": "neutral_wide",
     "motif": "wide",
     "name": "Crescent Sweep",
@@ -10052,7 +10052,7 @@
   "eos_434": {
     "family": "water",
     "design": "water_ring_eos_434",
-    "form": "mark",
+    "form": "heal",
     "role": "water_ring",
     "motif": "ring",
     "name": "Tidal Halo",
@@ -10077,7 +10077,7 @@
   "eos_435": {
     "family": "dragon",
     "design": "dragon_rend_eos_435",
-    "form": "orb",
+    "form": "slash",
     "role": "dragon_rend",
     "motif": "rend",
     "name": "Spacial Rend",
@@ -10302,7 +10302,7 @@
   "eos_444": {
     "family": "flying",
     "design": "air_tailwind_eos_444",
-    "form": "mark",
+    "form": "boost",
     "role": "air_tailwind",
     "motif": "tailwind",
     "name": "Wind Escort",
@@ -10377,7 +10377,7 @@
   "eos_447": {
     "family": "normal",
     "design": "support_lucky_eos_447",
-    "form": "boost",
+    "form": "shield",
     "role": "support_lucky",
     "motif": "lucky",
     "name": "Fortune Chant",
@@ -10402,7 +10402,7 @@
   "eos_448": {
     "family": "psychic",
     "design": "psi_guard_eos_448",
-    "form": "shield",
+    "form": "swap",
     "role": "psi_guard",
     "motif": "guard",
     "name": "Ward Exchange",
@@ -10452,7 +10452,7 @@
   "eos_450": {
     "family": "psychic",
     "design": "psi_block_eos_450",
-    "form": "heal",
+    "form": "seal",
     "role": "psi_block",
     "motif": "block",
     "name": "Recovery Seal",
@@ -10477,7 +10477,7 @@
   "eos_451": {
     "family": "ghost",
     "design": "ghost_sneak_eos_451",
-    "form": "punch",
+    "form": "dash",
     "role": "ghost_sneak",
     "motif": "sneak",
     "name": "Shadow Sneak",
@@ -10527,7 +10527,7 @@
   "eos_453": {
     "family": "rock",
     "design": "rock_wrecker_eos_453",
-    "form": "punch",
+    "form": "orb",
     "role": "rock_wrecker",
     "motif": "wrecker",
     "name": "Rock Wrecker",
@@ -10677,7 +10677,7 @@
   "eos_459": {
     "family": "poison",
     "design": "poison_cross_eos_459",
-    "form": "punch",
+    "form": "slash",
     "role": "poison_cross",
     "motif": "cross",
     "name": "Cross Poison",
@@ -10702,7 +10702,7 @@
   "eos_460": {
     "family": "bug",
     "design": "bug_attack_eos_460",
-    "form": "punch",
+    "form": "volley",
     "role": "bug_attack",
     "motif": "attack",
     "name": "Attack Order",
@@ -10752,7 +10752,7 @@
   "eos_462": {
     "family": "ice",
     "design": "ice_shard_eos_462",
-    "form": "punch",
+    "form": "thorn",
     "role": "ice_shard",
     "motif": "shard",
     "name": "Ice Shard",
@@ -10827,7 +10827,7 @@
   "eos_465": {
     "family": "normal",
     "design": "status_first_eos_465",
-    "form": "sound",
+    "form": "copy",
     "role": "status_first",
     "motif": "first",
     "name": "First Echo",
@@ -10852,7 +10852,7 @@
   "eos_466": {
     "family": "dark",
     "design": "dark_embargo_eos_466",
-    "form": "mark",
+    "form": "seal",
     "role": "dark_embargo",
     "motif": "embargo",
     "name": "Supply Seal",
@@ -11027,7 +11027,7 @@
   "eos_474": {
     "family": "normal",
     "design": "neutral_wring_eos_474",
-    "form": "orb",
+    "form": "bind",
     "role": "neutral_wring",
     "motif": "wring",
     "name": "Wring Out",
@@ -11102,7 +11102,7 @@
   "eos_477": {
     "family": "ghost",
     "design": "ghost_force_eos_477",
-    "form": "punch",
+    "form": "slash",
     "role": "ghost_force",
     "motif": "force",
     "name": "Shade Rift",
@@ -11252,7 +11252,7 @@
   "eos_483": {
     "family": "dark",
     "design": "dark_void_eos_483",
-    "form": "shield",
+    "form": "sleep",
     "role": "dark_void",
     "motif": "void",
     "name": "Night Veil",
@@ -11302,7 +11302,7 @@
   "eos_485": {
     "family": "poison",
     "design": "poison_gunk_eos_485",
-    "form": "punch",
+    "form": "orb",
     "role": "poison_gunk",
     "motif": "gunk",
     "name": "Gunk Shot",
@@ -11327,7 +11327,7 @@
   "eos_486": {
     "family": "grass",
     "design": "grass_bomb_eos_486",
-    "form": "volley",
+    "form": "orb",
     "role": "grass_bomb",
     "motif": "bomb",
     "name": "Seed Bomb",
@@ -11402,7 +11402,7 @@
   "eos_489": {
     "family": "electric",
     "design": "electric_beam_eos_489",
-    "form": "dash",
+    "form": "beam",
     "role": "electric_beam",
     "motif": "beam",
     "name": "Charge Beam",
@@ -11427,7 +11427,7 @@
   "eos_490": {
     "family": "flying",
     "design": "air_pluck_eos_490",
-    "form": "punch",
+    "form": "thorn",
     "role": "air_pluck",
     "motif": "pluck",
     "name": "Pluck",
@@ -12202,7 +12202,7 @@
   "eos_521": {
     "family": "electric",
     "design": "electric_room_eos_521",
-    "form": "dash",
+    "form": "wave",
     "role": "electric_room",
     "motif": "room",
     "name": "Discharge",
@@ -12252,7 +12252,7 @@
   "eos_523": {
     "family": "steel",
     "design": "steel_magnet_eos_523",
-    "form": "punch",
+    "form": "orb",
     "role": "steel_magnet",
     "motif": "magnet",
     "name": "Magnet Bomb",
@@ -12302,7 +12302,7 @@
   "eos_525": {
     "family": "normal",
     "design": "status_copycat_eos_525",
-    "form": "sound",
+    "form": "copy",
     "role": "status_copycat",
     "motif": "copycat",
     "name": "Echo Casting",
@@ -12852,7 +12852,7 @@
   "jelly_pulse": {
     "family": "electric",
     "design": "cast_jelly_pulse",
-    "form": "thorn",
+    "form": "wave",
     "role": "cast",
     "motif": "cast",
     "name": "Sting Pulse",
@@ -13077,7 +13077,7 @@
   "lib_dragon_2": {
     "family": "dragon",
     "design": "dragon_breath_lib_dragon_2",
-    "form": "claw",
+    "form": "beam",
     "role": "dragon_breath",
     "motif": "breath",
     "name": "Drake Breath",
@@ -13302,7 +13302,7 @@
   "lib_fighting_2": {
     "family": "fighting",
     "design": "fight_roundkick_lib_fighting_2",
-    "form": "gaze",
+    "form": "kick",
     "role": "fight_roundkick",
     "motif": "roundkick",
     "name": "Crescent Kick",
@@ -13427,7 +13427,7 @@
   "lib_flying_1": {
     "family": "flying",
     "design": "air_cutter_lib_flying_1",
-    "form": "slash",
+    "form": "thorn",
     "role": "air_cutter",
     "motif": "cutter",
     "name": "Feather Needle",
@@ -13452,7 +13452,7 @@
   "lib_flying_2": {
     "family": "flying",
     "design": "air_blast_lib_flying_2",
-    "form": "beam",
+    "form": "slash",
     "role": "air_blast",
     "motif": "blast",
     "name": "Gale Scythe",
@@ -13877,7 +13877,7 @@
   "lib_poison_1": {
     "family": "poison",
     "design": "poison_gunk_lib_poison_1",
-    "form": "bite",
+    "form": "orb",
     "role": "poison_gunk",
     "motif": "gunk",
     "name": "Venom Flick",
@@ -14027,7 +14027,7 @@
   "lib_rock_1": {
     "family": "rock",
     "design": "rock_throw_lib_rock_1",
-    "form": "slam",
+    "form": "orb",
     "role": "rock_throw",
     "motif": "throw",
     "name": "Pebble Shot",
@@ -14102,7 +14102,7 @@
   "lib_steel_1": {
     "family": "steel",
     "design": "steel_claw_lib_steel_1",
-    "form": "claw",
+    "form": "slash",
     "role": "steel_claw",
     "motif": "claw",
     "name": "Iron Edge",

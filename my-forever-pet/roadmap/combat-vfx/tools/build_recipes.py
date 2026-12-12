@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[3]
 REFERENCE={'eos_053':'furnace_breath','eos_308':'pressure_crown','eos_129':'sky_splinter','eos_182':'briar_lash','eos_028':'quarry_comet','eos_234':'thought_prism'}
 HERO={'eos_345':'ice_beam','eos_484':'earth_power','eos_280':'sludge_bomb','eos_442':'air_slash','eos_321':'mega_kick','eos_090':'cross_chop','eos_470':'x_scissor','eos_127':'shadow_ball','eos_538':'draco_meteor','eos_062':'crunch','eos_001':'iron_tail','lunar_dust':'lunar_dust'}
 PALETTES={'normal':['#d9bd8e','#fff0c4'],'fire':['#ed682c','#ffe3a0'],'water':['#258fbc','#c9faff'],'electric':['#9c8dd9','#fff6b5'],'grass':['#518e4b','#c4eb8e'],'ice':['#72b7dd','#defbff'],'fighting':['#b76b54','#ffdfb0'],'poison':['#7f468f','#c39dce'],'ground':['#8c6c50','#dab58b'],'flying':['#96bbcd','#ecffff'],'psychic':['#a276c8','#ecd6ff'],'bug':['#718c4e','#e2eeb7'],'rock':['#86715d','#d8bf9d'],'ghost':['#776d9e','#d6daf1'],'dragon':['#9b7ec5','#efd2ed'],'dark':['#3d3452','#a79ac4'],'steel':['#91a6b1','#edf8fa'],'fairy':['#dfa8c5','#ffe8dc']}
-# Native move categories describe gameplay and sometimes imply the wrong silhouette.
+# Explicit silhouettes for moves whose names, categories or modes are ambiguous.
 FORMS_BY_ID = {
  'abyss_grasp':'bind', 'alt_abyss_colossus':'cloud', 'alt_anemoneye':'cloud',
  'alt_astro_golem':'volley', 'alt_leafwisp':'volley', 'alt_lunamoth':'wave',
@@ -17,6 +17,27 @@ FORMS_BY_ID = {
  'lib_poison_3':'cloud', 'lib_psychic_1':'thorn', 'lib_psychic_3':'vortex',
  'lib_steel_3':'volley', 'orbit_lash':'lash', 'rolling_moss':'roll',
  'shell_impact':'slam', 'spiral_current':'vortex',
+ 'alt_grovetitan':'lash', 'alt_jellymancer':'lash', 'alt_voidspider':'thorn',
+ 'double_pincer':'bite', 'lib_dragon_2':'beam', 'lib_flying_1':'thorn',
+ 'lib_flying_2':'slash', 'lib_rock_1':'orb', 'lib_steel_1':'slash',
+ 'lib_fighting_2':'kick', 'lib_poison_1':'orb', 'jelly_pulse':'wave',
+ 'eos_013':'beam', 'eos_020':'bite', 'eos_021':'swap', 'eos_022':'seal',
+ 'eos_029':'eruption', 'eos_032':'vortex', 'eos_056':'copy', 'eos_059':'seal',
+ 'eos_060':'slash', 'eos_064':'beam', 'eos_089':'bind', 'eos_095':'boost',
+ 'eos_108':'wave', 'eos_115':'copy', 'eos_120':'lash', 'eos_136':'punch',
+ 'eos_140':'dash', 'eos_144':'wave', 'eos_166':'orb', 'eos_179':'slash',
+ 'eos_194':'bind', 'eos_201':'volley', 'eos_207':'volley', 'eos_210':'kick',
+ 'eos_213':'orb', 'eos_224':'gaze', 'eos_228':'orb', 'eos_229':'copy',
+ 'eos_247':'slash', 'eos_251':'volley', 'eos_252':'swap', 'eos_253':'vortex',
+ 'eos_266':'seal', 'eos_268':'wave', 'eos_269':'teleport', 'eos_274':'vortex',
+ 'eos_304':'copy', 'eos_313':'bind', 'eos_326':'gaze', 'eos_327':'copy',
+ 'eos_334':'swap', 'eos_337':'copy', 'eos_339':'cleanse', 'eos_348':'dash',
+ 'eos_360':'slash', 'eos_434':'heal', 'eos_435':'slash', 'eos_444':'boost',
+ 'eos_447':'shield', 'eos_448':'swap', 'eos_450':'seal', 'eos_451':'dash',
+ 'eos_453':'orb', 'eos_459':'slash', 'eos_460':'volley', 'eos_462':'thorn',
+ 'eos_465':'copy', 'eos_466':'seal', 'eos_474':'bind', 'eos_477':'slash',
+ 'eos_483':'sleep', 'eos_485':'orb', 'eos_486':'orb', 'eos_489':'beam',
+ 'eos_490':'thorn', 'eos_521':'wave', 'eos_523':'orb', 'eos_525':'copy',
 }
 def contains(s,words):return any(x in s for x in words)
 def form(row):

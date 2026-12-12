@@ -42,7 +42,7 @@
       "pattern": "room",
       "source_mode": "slash",
       "design": "bug_attack_eos_460",
-      "form": "punch",
+      "form": "volley",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -142,7 +142,7 @@
       "pattern": "fan",
       "source_mode": null,
       "design": "contact_double_pincer",
-      "form": "claw",
+      "form": "bite",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -349,7 +349,7 @@
       "pattern": "line",
       "source_mode": null,
       "design": "cast_alt_voidspider",
-      "form": "bind",
+      "form": "thorn",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -955,7 +955,7 @@
       "pattern": "room",
       "source_mode": "wave",
       "design": "dark_void_eos_483",
-      "form": "shield",
+      "form": "sleep",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -1024,7 +1024,7 @@
       "pattern": "self",
       "source_mode": "wave",
       "design": "dark_beat_eos_269",
-      "form": "mark",
+      "form": "teleport",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -1185,7 +1185,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "dark_torment_eos_022",
-      "form": "mark",
+      "form": "seal",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -1231,7 +1231,7 @@
       "pattern": "self",
       "source_mode": "wave",
       "design": "dark_snatch_eos_334",
-      "form": "song",
+      "form": "swap",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -1277,7 +1277,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "dark_embargo_eos_466",
-      "form": "mark",
+      "form": "seal",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -1484,7 +1484,7 @@
       "pattern": "line",
       "source_mode": "fire_stream",
       "design": "dragon_breath_lib_dragon_2",
-      "form": "claw",
+      "form": "beam",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -1645,7 +1645,7 @@
       "pattern": "room",
       "source_mode": "fire_stream",
       "design": "dragon_rend_eos_435",
-      "form": "orb",
+      "form": "slash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -1726,7 +1726,7 @@
       "pattern": "corner_front",
       "source_mode": "lightning",
       "design": "electric_beam_eos_489",
-      "form": "dash",
+      "form": "beam",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -1749,7 +1749,7 @@
       "pattern": "room",
       "source_mode": "lightning",
       "design": "electric_room_eos_521",
-      "form": "dash",
+      "form": "wave",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -1818,7 +1818,7 @@
       "pattern": "front",
       "source_mode": "lightning",
       "design": "electric_spark_eos_144",
-      "form": "punch",
+      "form": "wave",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -1956,7 +1956,7 @@
       "pattern": "radius",
       "source_mode": null,
       "design": "cast_jelly_pulse",
-      "form": "thorn",
+      "form": "wave",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -2002,7 +2002,7 @@
       "pattern": "front",
       "source_mode": "lightning",
       "design": "electric_sky_eos_064",
-      "form": "orb",
+      "form": "beam",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -2467,7 +2467,7 @@
       "pattern": "fan",
       "source_mode": "slash",
       "design": "fight_roundkick_lib_fighting_2",
-      "form": "gaze",
+      "form": "kick",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -2973,7 +2973,7 @@
       "pattern": "front",
       "source_mode": "slash",
       "design": "fight_uppercut_eos_136",
-      "form": "slash",
+      "form": "punch",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -3019,7 +3019,7 @@
       "pattern": "front",
       "source_mode": "slash",
       "design": "fight_stonebreak_eos_029",
-      "form": "mark",
+      "form": "eruption",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -3088,7 +3088,7 @@
       "pattern": "front",
       "source_mode": "slash",
       "design": "fight_triple_eos_210",
-      "form": "punch",
+      "form": "kick",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -3878,7 +3878,7 @@
       "pattern": "front",
       "source_mode": "slash",
       "design": "air_ace_eos_179",
-      "form": "punch",
+      "form": "slash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -4162,7 +4162,7 @@
       "pattern": "line",
       "source_mode": "dart",
       "design": "air_cutter_lib_flying_1",
-      "form": "slash",
+      "form": "thorn",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -4254,7 +4254,7 @@
       "pattern": "fan",
       "source_mode": "fan",
       "design": "air_blast_lib_flying_2",
-      "form": "beam",
+      "form": "slash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -4369,7 +4369,7 @@
       "pattern": "front",
       "source_mode": "slash",
       "design": "air_pluck_eos_490",
-      "form": "punch",
+      "form": "thorn",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -4461,7 +4461,7 @@
       "pattern": "self",
       "source_mode": "spiral",
       "design": "air_tailwind_eos_444",
-      "form": "mark",
+      "form": "boost",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -4576,7 +4576,7 @@
       "pattern": "corner_front",
       "source_mode": "wave",
       "design": "ghost_bond_eos_313",
-      "form": "mark",
+      "form": "bind",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -4622,7 +4622,7 @@
       "pattern": "front",
       "source_mode": "slash",
       "design": "ghost_lick_eos_120",
-      "form": "bite",
+      "form": "lash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -4645,7 +4645,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "ghost_confuse_eos_013",
-      "form": "mark",
+      "form": "beam",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -4768,7 +4768,7 @@
       "pattern": "front",
       "source_mode": "slash",
       "design": "ghost_force_eos_477",
-      "form": "punch",
+      "form": "slash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -4860,7 +4860,7 @@
       "pattern": "line",
       "source_mode": "slash",
       "design": "ghost_sneak_eos_451",
-      "form": "punch",
+      "form": "dash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -5443,7 +5443,7 @@
       "pattern": "front",
       "source_mode": "spiral",
       "design": "grass_petal_eos_253",
-      "form": "orb",
+      "form": "vortex",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -5489,7 +5489,7 @@
       "pattern": "line",
       "source_mode": "vine",
       "design": "grass_razor_eos_251",
-      "form": "punch",
+      "form": "volley",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -5581,7 +5581,7 @@
       "pattern": "corner",
       "source_mode": null,
       "design": "lash_alt_grovetitan",
-      "form": "eruption",
+      "form": "lash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -5673,7 +5673,7 @@
       "pattern": "corner_front",
       "source_mode": "vine",
       "design": "grass_bomb_eos_486",
-      "form": "volley",
+      "form": "orb",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -6164,7 +6164,7 @@
       "pattern": "corner_front",
       "source_mode": "dart",
       "design": "earth_slap_eos_213",
-      "form": "punch",
+      "form": "orb",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -6678,7 +6678,7 @@
       "pattern": "line",
       "source_mode": "shards",
       "design": "ice_shard_eos_462",
-      "form": "punch",
+      "form": "thorn",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -6885,7 +6885,7 @@
       "pattern": "front",
       "source_mode": "slash",
       "design": "normal_skull_eos_348",
-      "form": "shield",
+      "form": "dash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -7092,7 +7092,7 @@
       "pattern": "self",
       "source_mode": "wave",
       "design": "status_assist_eos_229",
-      "form": "sound",
+      "form": "copy",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -7207,7 +7207,7 @@
       "pattern": "self",
       "source_mode": "wave",
       "design": "support_refresh_eos_339",
-      "form": "boost",
+      "form": "cleanse",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -7322,7 +7322,7 @@
       "pattern": "front",
       "source_mode": "slash",
       "design": "normal_superfang_eos_020",
-      "form": "gaze",
+      "form": "bite",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -7345,7 +7345,7 @@
       "pattern": "corner_front",
       "source_mode": "slash",
       "design": "neutral_wide_eos_360",
-      "form": "gaze",
+      "form": "slash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -7575,7 +7575,7 @@
       "pattern": "room",
       "source_mode": "spiral",
       "design": "status_dance_eos_274",
-      "form": "boost",
+      "form": "vortex",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -7598,7 +7598,7 @@
       "pattern": "front",
       "source_mode": "slash",
       "design": "normal_edge_eos_140",
-      "form": "punch",
+      "form": "dash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -7759,7 +7759,7 @@
       "pattern": "corner_front",
       "source_mode": "wave",
       "design": "status_copycat_eos_525",
-      "form": "sound",
+      "form": "copy",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -7782,7 +7782,7 @@
       "pattern": "self",
       "source_mode": "wave",
       "design": "support_double_eos_056",
-      "form": "sound",
+      "form": "copy",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -7828,7 +7828,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "support_psych_eos_115",
-      "form": "sound",
+      "form": "copy",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -7874,7 +7874,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "status_mimic_eos_327",
-      "form": "sound",
+      "form": "copy",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -7897,7 +7897,7 @@
       "pattern": "corner_front",
       "source_mode": "slash",
       "design": "neutral_egg_eos_166",
-      "form": "punch",
+      "form": "orb",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -8058,7 +8058,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "status_sub_eos_304",
-      "form": "mark",
+      "form": "copy",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -8150,7 +8150,7 @@
       "pattern": "front",
       "source_mode": "slash",
       "design": "normal_guillotine_eos_247",
-      "form": "punch",
+      "form": "slash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -8196,7 +8196,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "status_first_eos_465",
-      "form": "sound",
+      "form": "copy",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -8242,7 +8242,7 @@
       "pattern": "self",
       "source_mode": "wave",
       "design": "support_lucky_eos_447",
-      "form": "boost",
+      "form": "shield",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -8311,7 +8311,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "status_whirl_eos_268",
-      "form": "sound",
+      "form": "wave",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -8426,7 +8426,7 @@
       "pattern": "corner_front",
       "source_mode": "wave",
       "design": "status_attract_eos_326",
-      "form": "mark",
+      "form": "gaze",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -8618,7 +8618,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "status_leer_eos_224",
-      "form": "mark",
+      "form": "gaze",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -8894,7 +8894,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "status_disable_eos_059",
-      "form": "mark",
+      "form": "seal",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -8986,7 +8986,7 @@
       "pattern": "front",
       "source_mode": "slash",
       "design": "neutral_pay_eos_228",
-      "form": "punch",
+      "form": "orb",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -9308,7 +9308,7 @@
       "pattern": "corner_front",
       "source_mode": "wave",
       "design": "neutral_razor_eos_060",
-      "form": "orb",
+      "form": "slash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -9354,7 +9354,7 @@
       "pattern": "self",
       "source_mode": "wave",
       "design": "status_baton_eos_252",
-      "form": "teleport",
+      "form": "swap",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -9515,7 +9515,7 @@
       "pattern": "self",
       "source_mode": "wave",
       "design": "status_recycle_eos_337",
-      "form": "heal",
+      "form": "copy",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -9561,7 +9561,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "status_mean_eos_089",
-      "form": "mark",
+      "form": "bind",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -9584,7 +9584,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "support_pain_eos_021",
-      "form": "boost",
+      "form": "swap",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -9768,7 +9768,7 @@
       "pattern": "line",
       "source_mode": "dart",
       "design": "neutral_spike_eos_201",
-      "form": "thorn",
+      "form": "volley",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -9860,7 +9860,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "status_block_eos_194",
-      "form": "mark",
+      "form": "bind",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -10228,7 +10228,7 @@
       "pattern": "corner_front",
       "source_mode": "wave",
       "design": "neutral_tri_eos_207",
-      "form": "orb",
+      "form": "volley",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -10504,7 +10504,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "neutral_wring_eos_474",
-      "form": "orb",
+      "form": "bind",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -10604,7 +10604,7 @@
       "pattern": "front",
       "source_mode": "dart",
       "design": "poison_cross_eos_459",
-      "form": "punch",
+      "form": "slash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -10627,7 +10627,7 @@
       "pattern": "line",
       "source_mode": "dart",
       "design": "poison_gunk_eos_485",
-      "form": "punch",
+      "form": "orb",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -10972,7 +10972,7 @@
       "pattern": "front",
       "source_mode": "dart",
       "design": "poison_gunk_lib_poison_1",
-      "form": "bite",
+      "form": "orb",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -11394,7 +11394,7 @@
       "pattern": "self",
       "source_mode": "spiral",
       "design": "psi_agility_eos_095",
-      "form": "mark",
+      "form": "boost",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -11647,7 +11647,7 @@
       "pattern": "line",
       "source_mode": "wave",
       "design": "psi_wave_eos_108",
-      "form": "mark",
+      "form": "wave",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -11923,7 +11923,7 @@
       "pattern": "room",
       "source_mode": "wave",
       "design": "psi_block_eos_450",
-      "form": "heal",
+      "form": "seal",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -11969,7 +11969,7 @@
       "pattern": "front",
       "source_mode": "wave",
       "design": "psi_imprison_eos_266",
-      "form": "mark",
+      "form": "seal",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -12084,7 +12084,7 @@
       "pattern": "corner_front",
       "source_mode": "wave",
       "design": "psi_guard_eos_448",
-      "form": "shield",
+      "form": "swap",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -12391,7 +12391,7 @@
       "pattern": "line",
       "source_mode": "dart",
       "design": "rock_throw_lib_rock_1",
-      "form": "slam",
+      "form": "orb",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -12529,7 +12529,7 @@
       "pattern": "line",
       "source_mode": "roll",
       "design": "rock_wrecker_eos_453",
-      "form": "punch",
+      "form": "orb",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -12767,7 +12767,7 @@
       "pattern": "front",
       "source_mode": "slash",
       "design": "steel_claw_lib_steel_1",
-      "form": "claw",
+      "form": "slash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -12859,7 +12859,7 @@
       "pattern": "front",
       "source_mode": "slash",
       "design": "steel_magnet_eos_523",
-      "form": "punch",
+      "form": "orb",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -13676,7 +13676,7 @@
       "pattern": "front",
       "source_mode": null,
       "design": "lash_alt_jellymancer",
-      "form": "bite",
+      "form": "lash",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -13722,7 +13722,7 @@
       "pattern": "self",
       "source_mode": "wave",
       "design": "water_ring_eos_434",
-      "form": "mark",
+      "form": "heal",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,
@@ -13868,7 +13868,7 @@
       "pattern": "front",
       "source_mode": "bubble",
       "design": "water_whirlpool_eos_032",
-      "form": "sound",
+      "form": "vortex",
       "status": "revision_5_implemented_review_pending",
       "aaa": {
         "original_implementation_preserved": true,

@@ -579,10 +579,27 @@ func focus_glyph(center: Vector3, radius: float, opacity: float) -> void:
 		tube([p-cross_direction*0.055,p,p+direction*0.08],0.015,light_ink(opacity),false,4)
 	r._arc(center,radius*0.62,0.014,normal,spin+t*3.0,PI*1.4,ink(opacity),18)
 
+# Lock plates converge around a disabled action. Cleansing motes peel outward.
+func seal_or_cleanse(center: Vector3, phase: float, opacity: float) -> void:
+	var opening: bool = form == "cleanse"
+	var radius: float = lerpf(0.15,0.47,phase) if opening else lerpf(0.46,0.22,phase)
+	for i in range(3):
+		var angle: float = TAU*float(i)/3.0 + spin
+		var radial := Vector3(cos(angle),0,sin(angle))
+		var anchor := center + radial*radius
+		if opening:
+			var lift := Vector3.UP*phase*0.48
+			shard(anchor+lift,0.20,0.045,Vector3.UP+radial*0.4,angle,light_ink(opacity))
+		else:
+			r._arc(anchor,0.16,0.038,axis,angle,PI*1.2,light_ink(opacity),12)
+			shard(anchor,0.18,0.054,-radial,angle,ink(opacity))
+
 func status_cast() -> void:
 	var center: Vector3=source if str(recipe.pattern)=="self" else r._point(points,head)
 	var opacity: float=tail
 	match form:
+		"seal","cleanse":
+			seal_or_cleanse(center,head,opacity)
 		"focus":
 			focus_glyph(center,0.23+head*0.06,opacity)
 		"drum":
@@ -746,6 +763,9 @@ func common_impact(target: Vector3) -> void:
 	var opacity: float=1.0-age
 	var center: Vector3=target
 	if form=="splash":return
+	if form in ["seal","cleanse"]:
+		seal_or_cleanse(center,age,opacity)
+		return
 	if form=="focus":
 		focus_glyph(center,0.30+age*0.15,opacity)
 		return
